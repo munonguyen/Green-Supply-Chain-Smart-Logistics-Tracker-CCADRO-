@@ -5,7 +5,7 @@
 -- - Bổ sung OPERATOR và DRIVER vào danh mục hub_iam.hub_functional_roles
 -- =============================================================================
 
-INSERT INTO roles (name, description, is_system_role)
+INSERT INTO roles (name, description, is_system_fixed)
 VALUES (
     'OPERATOR',
     'Điều hành Vận tải, An toàn Đội xe, Kiểm toán Phát thải & Quản lý Bưu cục khu vực',
@@ -13,7 +13,7 @@ VALUES (
 )
 ON CONFLICT (name) DO UPDATE SET
     description = EXCLUDED.description,
-    is_system_role = TRUE;
+    is_system_fixed = TRUE;
 
 -- Kế thừa đầy đủ quyền nghiệp vụ điều hành nội bộ và điều phối bưu cục cho OPERATOR
 INSERT INTO role_permissions (role_name, permission_name)

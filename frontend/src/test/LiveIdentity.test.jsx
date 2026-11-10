@@ -48,3 +48,18 @@ it('accepts an empty server response instead of retaining stale accounts',async(
   await act(async()=>{await result.current.refresh()});
   expect(result.current.accounts).toEqual([]);
 });
+
+it('keeps the server OPERATOR role and its operations workspace when the profile has only a roles array', async () => {
+  vi.spyOn(api, 'login').mockResolvedValue(ok({ token: 'operator-real', role: 'OPERATOR' }));
+  vi.spyOn(api, 'getOwnProfile').mockResolvedValue(ok({
+    ...record,
+    roles: [{ name: 'OPERATOR', permissions: [{ name: 'SHIPMENT_DISPATCH' }] }]
+  }));
+  const { result } = hook();
+  let logged;
+  await act(async () => { logged = await result.current.authenticate('operator-qa', 'password'); });
+  expect(logged.user.role).toBe('OPERATOR');
+  expect(logged.user.portalType).toBe('INTERNAL');
+  expect(logged.user.permissions).toEqual(['SHIPMENT_DISPATCH']);
+  expect(JSON.parse(window.localStorage.getItem('ccadro_user')).role).toBe('OPERATOR');
+});

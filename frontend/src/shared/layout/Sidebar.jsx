@@ -326,7 +326,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
           </>
         )}
 
-        {['ADMIN', 'SAFETY_MANAGER'].includes(user?.role) && (
+        {['ADMIN', 'OPERATOR', 'SAFETY_MANAGER'].includes(user?.role) && (
           <NavLink
             to="/governance"
             title="Quản Trị IAM & An Toàn Đội Xe (/governance)"

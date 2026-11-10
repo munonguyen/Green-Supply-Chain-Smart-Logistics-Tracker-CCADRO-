@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
 
-const roleOrder = ['ADMIN', 'HUB_MANAGER', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR', 'DRIVER', 'HUB_AUDITOR', 'HUB_SHIPPER', 'SHIPPER', 'CUSTOMER'];
+const roleOrder = ['ADMIN', 'OPERATOR', 'HUB_MANAGER', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR', 'DRIVER', 'HUB_AUDITOR', 'HUB_SHIPPER', 'SHIPPER', 'CUSTOMER'];
 const unwrap = (response) => {
   if (!response || (response.code !== undefined && response.code !== 1000) || !response.result) {
     throw new Error(response?.message || 'Máy chủ chưa xác nhận thao tác.');

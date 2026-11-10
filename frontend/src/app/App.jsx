@@ -88,7 +88,7 @@ export default function App() {
 
             {/* 4. Internal Monitoring & Operations System */}
             {['dispatch','planning','tracking','carbon'].map((mode) => <Route key={mode} path={`/operations/${mode}`} element={
-              <RequireRole allowedRoles={mode === 'tracking' ? ['ADMIN','DISPATCHER','SAFETY_MANAGER','ESG_AUDITOR'] : mode === 'carbon' ? ['ADMIN','DISPATCHER','ESG_AUDITOR'] : ['ADMIN','DISPATCHER']}>
+              <RequireRole allowedRoles={mode === 'tracking' ? ['ADMIN','OPERATOR','DISPATCHER','SAFETY_MANAGER','ESG_AUDITOR'] : mode === 'carbon' ? ['ADMIN','OPERATOR','DISPATCHER','ESG_AUDITOR'] : ['ADMIN','OPERATOR','DISPATCHER']}>
                 <ConsoleLayout><OperationSelectionPage mode={mode} /></ConsoleLayout>
               </RequireRole>
             } />)}
@@ -107,7 +107,7 @@ export default function App() {
             <Route
               path="/shipments"
               element={
-                <RequireRole allowedRoles={['ADMIN','DISPATCHER','ESG_AUDITOR']}>
+                <RequireRole allowedRoles={['ADMIN','OPERATOR','DISPATCHER','ESG_AUDITOR']}>
                   <ConsoleLayout>
                     <ShipmentsPage />
                   </ConsoleLayout>
@@ -115,19 +115,19 @@ export default function App() {
               }
             />
             <Route path="/vehicle-fuels" element={
-              <RequireRole allowedRoles={['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR']}>
+              <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR']}>
                 <ConsoleLayout><VehicleFuelPage /></ConsoleLayout>
               </RequireRole>
             } />
             <Route path="/container-inspections" element={
-              <RequireRole allowedRoles={['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER']}>
+              <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER']}>
                 <ConsoleLayout><ContainerInspectionPage /></ConsoleLayout>
               </RequireRole>
             } />
             <Route
               path="/containers"
               element={
-                <RequireRole allowedRoles={['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER']}>
+                <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER']}>
                   <ConsoleLayout><ContainerManagementPage /></ConsoleLayout>
                 </RequireRole>
               }
@@ -135,7 +135,7 @@ export default function App() {
             <Route
               path="/shipments/new"
               element={
-                <RequireRole allowedRoles={['ADMIN', 'DISPATCHER']}>
+                <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER']}>
                   <ConsoleLayout>
                     <NewShipmentPage />
                   </ConsoleLayout>
@@ -145,7 +145,7 @@ export default function App() {
             <Route
               path="/planning/:shipmentId"
               element={
-                <RequireRole allowedRoles={['ADMIN', 'DISPATCHER']}>
+                <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER']}>
                   <ConsoleLayout>
                     <PlanningPage />
                   </ConsoleLayout>
@@ -155,7 +155,7 @@ export default function App() {
             <Route
               path="/dispatch/:shipmentId"
               element={
-                <RequireRole allowedRoles={['ADMIN', 'DISPATCHER']}>
+                <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER']}>
                   <ConsoleLayout>
                     <DispatchPage />
                   </ConsoleLayout>
@@ -185,7 +185,7 @@ export default function App() {
             <Route
               path="/trips/:tripId/carbon"
               element={
-                <RequireRole allowedRoles={['ADMIN', 'DISPATCHER', 'ESG_AUDITOR']}>
+                <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR']}>
                   <ConsoleLayout>
                     <TripCarbonPage />
                   </ConsoleLayout>
@@ -195,7 +195,7 @@ export default function App() {
             <Route
               path="/analytics/benchmark"
               element={
-                <RequireRole allowedRoles={['ADMIN', 'DISPATCHER', 'ESG_AUDITOR']}>
+                <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR']}>
                   <ConsoleLayout>
                     <BenchmarkPage />
                   </ConsoleLayout>
@@ -205,7 +205,7 @@ export default function App() {
             <Route
               path="/governance"
               element={
-                <RequireRole allowedRoles={['ADMIN', 'SAFETY_MANAGER']}>
+                <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'SAFETY_MANAGER']}>
                   <ConsoleLayout>
                     <GovernanceAndSafetyPage defaultTab="PRETRIP" />
                   </ConsoleLayout>
