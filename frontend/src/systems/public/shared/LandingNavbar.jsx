@@ -37,7 +37,7 @@ export default function LandingNavbar() {
             <CcadroLogo size={40} />
             <span>
               <span className="lp-brand__name" style={{ display: 'block' }}>
-                CCADRO
+                Lục Vận
               </span>
               <span className="lp-brand__tag">Green Supply Chain</span>
             </span>

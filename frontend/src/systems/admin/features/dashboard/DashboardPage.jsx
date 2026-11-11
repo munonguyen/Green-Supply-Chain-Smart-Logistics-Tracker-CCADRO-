@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { CountingNumber, SlidingPillTabs } from '../../../../shared/effects';
+import { SlidingPillTabs } from '../../../../shared/effects';
 import SearchToolbar from '../../../../shared/components/search/SearchToolbar';
 import { elasticSearchMatch } from '../../../../utils/elasticSearch';
 import CarbonBenchmarkChart from '../../../../shared/charts/CarbonBenchmarkChart';
@@ -28,6 +27,9 @@ import {
 } from '../../../../utils/adminOrgSync';
 import {
   Bell,
+  ArrowUpRight,
+  CheckCheck,
+  Plus,
   Building2,
   ChevronRight,
   CreditCard,
@@ -93,7 +95,8 @@ export default function DashboardPage() {
   const [sseTrackingLive, setSseTrackingLive] = useState(false);
   const [sseAlertLive, setSseAlertLive] = useState(false);
   const [lastSyncAt, setLastSyncAt] = useState(null);
-  const [snapshotErrors, setSnapshotErrors] = useState([]);
+  const [snapshotErrors, setSnapshotErrors] = useState(null);
+  const [ackError, setAckError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   const [activeTab, setActiveTab] = useState('shipments'); // 'shipments' | 'revenue' | 'vehicles' | 'org' | 'finance' | 'incidents' | 'users'
@@ -464,235 +467,91 @@ export default function DashboardPage() {
   }, [staffList]);
 
   const handleAckNotification = async (id) => {
+    setAckError('');
     try {
       await api.acknowledgeNotification(id);
       setNotificationsList((prev) => prev.map((n) => (n.id === id ? { ...n, status: 'ACKNOWLEDGED' } : n)));
     } catch (err) {
-      setSnapshotErrors([`Chưa xác nhận được thông báo: ${err.message}`]);
+      setAckError(`Chưa xác nhận được thông báo: ${err.message}`);
     }
   };
 
+  const canCreateShipment = ['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role);
+  const available = (...sources) => snapshotErrors !== null && sources.every(name => !snapshotErrors.includes(name));
+  const metrics = [
+    {
+      label: 'Vận đơn hoàn tất',
+      value: available('Vận đơn') ? visibleShipments.filter(s => s.status === 'COMPLETED').length : null,
+      detail: available('Vận đơn') && `Trong ${visibleShipments.length} vận đơn`,
+      icon: CheckCheck, tone: 'green'
+    },
+    {
+      label: 'Vận đơn', value: available('Vận đơn') ? visibleShipments.length : null,
+      detail: available('Chuyến đi') && `${trips.length} chuyến vận chuyển`,
+      icon: Package, tone: 'blue'
+    },
+    {
+      label: 'Phương tiện', value: available('Phương tiện') ? vehicles.length : null,
+      detail: available('Container') && `${containers.length} container`,
+      icon: Truck, tone: 'sand'
+    },
+    {
+      label: 'Cảnh báo & sự cố',
+      value: available('Thông báo', 'Sự cố') ? unackedNotificationsCount + openIncidentsCount : null,
+      detail: available('Sự cố') && `${openIncidentsCount} sự cố đang mở`,
+      icon: Bell, tone: 'rose'
+    }
+  ];
+
   return (
-    <div className="page-body" style={{ position: 'relative' }}>
-      {snapshotErrors.length > 0 && <p role="alert">Dữ liệu chưa được đồng bộ đầy đủ: {snapshotErrors.join(', ')}. Không dùng số liệu đang hiển thị để xác nhận hoàn tất nghiệp vụ.</p>}
-      <div className="ambient-gradient-mesh" />
-
-      {/* 1. ADMIN HERO & REAL-TIME TELEMETRY STATUS BAR */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-        className="card glass-card-interactive"
-        style={{
-          marginBottom: '22px',
-          background:
-            'linear-gradient(135deg, rgba(16, 185, 129, 0.09) 0%, var(--bg-card) 60%, rgba(56, 189, 248, 0.08) 100%)',
-          border: `1px solid ${user?.border || 'rgba(16, 185, 129, 0.35)'}`
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            flexWrap: 'wrap',
-            gap: '16px'
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
-              <span
-                style={{
-                  background: user?.bgDim || 'rgba(16, 185, 129, 0.15)',
-                  color: user?.color || '#34d399',
-                  border: `1px solid ${user?.color || '#10b981'}`,
-                  padding: '3px 10px',
-                  borderRadius: '20px',
-                  fontSize: '0.72rem',
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                <span className="radar-dot" style={{ backgroundColor: user?.color || '#34d399' }}></span>
-                {user?.role || 'ADMIN'}
-              </span>
-
-              <span className={`badge ${sseTrackingLive ? 'badge-green' : 'badge-amber'}`} style={{ fontSize: '0.7rem' }}>
-                <Truck size={12} />
-                <span>Vị trí đội xe: {sseTrackingLive ? 'Cập nhật trực tiếp' : 'Cập nhật định kỳ'}</span>
-              </span>
-
-              <span className={`badge ${sseAlertLive ? 'badge-blue' : 'badge-amber'}`} style={{ fontSize: '0.7rem' }}>
-                <Bell size={12} />
-                <span>Cảnh báo khẩn: {sseAlertLive ? 'Cập nhật trực tiếp' : 'Cập nhật định kỳ'}</span>
-              </span>
-
-              <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-                Đồng bộ lúc: <strong>{lastSyncAt}</strong>
-              </span>
-            </div>
-
-            <h2
-              style={{
-                fontSize: '1.42rem',
-                fontWeight: 800,
-                letterSpacing: '-0.02em',
-                marginBottom: '6px'
-              }}
-            >
-              Trung Tâm Giám Sát Toàn Hệ Thống • {user?.fullName || 'Root Administrator'}
-            </h2>
-
-            <p style={{ fontSize: '0.84rem', color: 'var(--text-muted)', maxWidth: '880px', lineHeight: 1.5, margin: 0 }}>
-              Theo dõi vận đơn, đội xe, an toàn hành trình, phát thải carbon, công nợ và hoạt động giao nhận.
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => loadAdminRealtimeSnapshot(true)}
-              disabled={refreshing}
-              className="btn btn-secondary"
-              style={{ fontSize: '0.8rem' }}
-            >
-              <RefreshCw size={14} />
-              <span>{refreshing ? 'Đang đồng bộ...' : 'Làm Mới Real-time'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/branches')}
-              className="btn btn-secondary"
-              style={{ fontSize: '0.8rem' }}
-            >
-              <Building2 size={14} color="#f59e0b" />
-              <span>Chi Nhánh ({branches.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/staff')}
-              className="btn btn-secondary"
-              style={{ fontSize: '0.8rem' }}
-            >
-              <UserCheck size={14} color="#a855f7" />
-              <span>Nhân Sự ({staffList.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/admin/users')}
-              className="btn btn-secondary"
-              style={{ fontSize: '0.8rem' }}
-            >
-              <Users size={14} color="#38bdf8" />
-              <span>Tài Khoản IAM</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/shipments/new')}
-              className="btn btn-primary"
-              style={{ fontSize: '0.8rem' }}
-            >
-              <Package size={14} />
-              <span>Tạo Vận Đơn Mới</span>
+    <div className="page-body lv-dashboard">
+      <section className="lv-hero" aria-labelledby="lv-overview-title">
+        <div className="lv-hero-copy">
+          <span className="lv-hero-date">{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'full' }).format(new Date())}</span>
+          <h2 id="lv-overview-title">Điều hành vận tải</h2>
+          <p>Theo dõi đội xe, vận đơn và các sự cố cần xử lý.</p>
+          <div className="lv-actions">
+            {canCreateShipment && <button className="lv-primary" onClick={() => navigate('/shipments/new')}>
+              <Plus size={17} /> Tạo vận đơn
+            </button>}
+            <button className="lv-secondary" onClick={() => navigate('/operations/tracking')}>
+              Giám sát hành trình <ArrowUpRight size={16} />
             </button>
           </div>
         </div>
-      </motion.div>
+      </section>
 
-      {/* 2. TOP REAL-TIME ADMIN KPI ROW */}
-      <div className="grid-4">
-        <motion.div
-          initial={{ opacity: 0, y: 16, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          whileHover={{ y: -4 }}
-          transition={{ duration: 0.42, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
-          className="card stat-card glass-card-interactive"
-        >
-          <div>
-            <div className="stat-label">Vận Đơn Hoàn Tất</div>
-            <div className="stat-value" style={{ color: 'var(--accent-green-light)' }}>
-              <CountingNumber value={visibleShipments.filter((s) => s.status === 'COMPLETED').length} />
-            </div>
-            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              Trong tổng số {visibleShipments.length} vận đơn
-            </span>
-          </div>
-          <Package size={30} color="var(--accent-green)" />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          whileHover={{ y: -4 }}
-          transition={{ duration: 0.42, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-          className="card stat-card glass-card-interactive"
-        >
-          <div>
-            <div className="stat-label">Vận Đơn &amp; Chuyến Thực Tế</div>
-            <div className="stat-value" style={{ color: 'var(--text-main)' }}>
-              <CountingNumber value={visibleShipments.length} />
-            </div>
-            <span style={{ fontSize: '0.73rem', color: '#34d399' }}>
-              {liveFleet.length} xe đang phát GPS • {trips.length} chuyến vận chuyển
-            </span>
-          </div>
-          <Package size={30} color="#34d399" />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          whileHover={{ y: -4 }}
-          transition={{ duration: 0.42, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
-          className="card stat-card glass-card-interactive"
-        >
-          <div>
-            <div className="stat-label">Hạm Đội &amp; Smart Container</div>
-            <div className="stat-value" style={{ color: '#38bdf8' }}>
-              <CountingNumber value={vehicles.length} />{' '}
-              <span style={{ fontSize: '1rem' }}>Xe</span>
-            </div>
-            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              {containers.length} Cont IoT • {hubItems.length} kiện Hub 3PL
-            </span>
-          </div>
-          <Truck size={30} color="#38bdf8" />
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          whileHover={{ y: -4 }}
-          transition={{ duration: 0.42, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="card stat-card glass-card-interactive"
-        >
-          <div>
-            <div className="stat-label">Cảnh Báo, Sự Cố &amp; IAM Khóa</div>
-            <div
-              className="stat-value"
-              style={{
-                color:
-                  unackedNotificationsCount + lockedAccountsCount > 0 ? '#f87171' : '#34d399',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}
-            >
-              {unackedNotificationsCount > 0 && <span className="radar-dot radar-dot-red"></span>}
-              <CountingNumber value={unackedNotificationsCount + openIncidentsCount} />
-              <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>Cảnh báo</span>
-            </div>
-            <span style={{ fontSize: '0.73rem', color: lockedAccountsCount > 0 ? '#fca5a5' : 'var(--text-muted)' }}>
-              {openIncidentsCount} sự cố hiện trường • {lockedAccountsCount} tài khoản khóa
-            </span>
-          </div>
-          <Bell size={30} color="#ef4444" />
-        </motion.div>
+      <div className="lv-section-heading">
+        <h2>Tình hình vận hành</h2>
+        <button type="button" className="lv-refresh" onClick={() => loadAdminRealtimeSnapshot(true)} disabled={refreshing}>
+          <RefreshCw size={14} /><span>{refreshing ? 'Đang cập nhật…' : 'Cập nhật'}</span>
+        </button>
+      </div>
+      <div className="lv-sync">
+        <span><Truck size={14} /> Vị trí đội xe · {sseTrackingLive ? 'Trực tiếp' : 'Định kỳ'}</span>
+        <span><Bell size={14} /> Cảnh báo · {sseAlertLive ? 'Trực tiếp' : 'Định kỳ'}</span>
+        {lastSyncAt && <span>Đồng bộ lúc {lastSyncAt}</span>}
+      </div>
+      {snapshotErrors?.length > 0 && <p role="alert" className="lv-warning">Dữ liệu chưa được đồng bộ đầy đủ: {snapshotErrors.join(', ')}. Không dùng số liệu đang hiển thị để xác nhận hoàn tất nghiệp vụ.</p>}
+      {ackError && <p role="alert" className="lv-warning">{ackError}</p>}
+      <div className="lv-metrics" aria-busy={snapshotErrors === null}>
+        {metrics.map(({ label, value, detail, icon: Icon, tone }) => (
+          <article key={label} className={`lv-metric lv-${tone}`}>
+            <span className="lv-metric-icon"><Icon size={18} /></span>
+            <h3>{label}</h3>
+            <strong>{value === null ? '—' : value.toLocaleString('vi-VN')}</strong>
+            <p>{value === null ? (snapshotErrors === null ? 'Đang tải dữ liệu…' : 'Chưa có dữ liệu') : detail}</p>
+          </article>
+        ))}
       </div>
 
-      {/* 2R. FINANCIAL REVENUE, NET-30 DEBT & NETWORK SUPERVISION KPI ROW */}
+      <details className="lv-finance">
+        <summary><span><Wallet size={17} /> Tài chính &amp; tổ chức</span><ChevronRight size={17} /></summary>
+        {user?.role === 'ADMIN' && <div className="lv-org-links">
+          <button onClick={() => navigate('/admin/branches')}>Chi nhánh <ArrowUpRight size={14}/></button>
+          <button onClick={() => navigate('/admin/staff')}>Nhân sự <ArrowUpRight size={14}/></button>
+          <button onClick={() => navigate('/admin/users')}>Tài khoản IAM <ArrowUpRight size={14}/></button>
+        </div>}
       <div className="grid-4" style={{ marginTop: '14px' }}>
         <div className="card stat-card glass-card-interactive">
           <div>
@@ -773,8 +632,12 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      </details>
+
       {/* 2A. EXECUTIVE MULTI-PILLAR SYSTEM EVALUATION SUITE */}
       <SystemEvaluationDashboard
+        role={user?.role}
+        snapshotErrors={snapshotErrors}
         shipments={visibleShipments}
         vehicles={vehicles}
         containers={containers}

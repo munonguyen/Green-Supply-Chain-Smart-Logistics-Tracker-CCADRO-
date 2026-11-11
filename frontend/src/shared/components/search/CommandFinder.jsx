@@ -32,7 +32,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Trung Tâm Giám Sát NOC',
     hint: 'Tổng quan đội xe, KPIs, doanh thu & bản đồ trực tuyến',
     path: '/portal',
-    roles: ['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'],
     icon: LayoutDashboard
   },
   {
@@ -41,7 +41,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Quản Lý Vận Đơn',
     hint: 'Theo dõi vận đơn UC03–UC11 & trạng thái giao nhận',
     path: '/shipments',
-    roles: ['ADMIN', 'DISPATCHER', 'ESG_AUDITOR'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'],
     icon: Package
   },
   {
@@ -50,7 +50,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Quản Lý Container & Soi Chiếu 3D',
     hint: 'Niêm phong, cân tải & kiểm tra an toàn container',
     path: '/container-inspections',
-    roles: ['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'],
     icon: ShieldCheck
   },
   {
@@ -59,7 +59,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Tạo Đơn Hàng Mới (UC03)',
     hint: 'Khởi tạo vận đơn mới trong hệ thống',
     path: '/shipments/new',
-    roles: ['ADMIN', 'DISPATCHER'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER'],
     icon: PlusCircle
   },
   {
@@ -68,7 +68,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Điều Phối & Xuất Bến (UC06–UC07)',
     hint: 'Gán xe, tài xế và xác nhận tuyến đường thực tế',
     path: '/operations/dispatch',
-    roles: ['ADMIN', 'DISPATCHER'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER'],
     icon: Navigation
   },
   {
@@ -77,7 +77,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Giám Sát GPS & Lệch Tuyến',
     hint: 'Theo dõi GPS hành trình & cảnh báo lệch hành lang',
     path: '/operations/tracking',
-    roles: ['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'],
     icon: MapPin
   },
   {
@@ -86,7 +86,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Đa Mục Tiêu Pareto (UC05)',
     hint: 'Tối ưu quãng đường ngắn, thời gian tắc đường & carbon',
     path: '/operations/planning',
-    roles: ['ADMIN', 'DISPATCHER'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER'],
     icon: Route
   },
   {
@@ -95,7 +95,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Kiểm Toán GLEC v3 (UC12)',
     hint: 'Báo cáo phát thải CO₂e theo chuẩn ISO 14083 / GLEC v3',
     path: '/operations/carbon',
-    roles: ['ADMIN', 'DISPATCHER', 'ESG_AUDITOR'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'],
     icon: Leaf
   },
   {
@@ -104,7 +104,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Định Mức Hành Lang (UC13)',
     hint: 'So sánh hiệu suất CO₂ theo từng hành lang vận tải',
     path: '/analytics/benchmark',
-    roles: ['ADMIN', 'DISPATCHER', 'ESG_AUDITOR'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'],
     icon: BarChart3
   },
   {
@@ -113,7 +113,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'Nhiên Liệu & CO₂ Đội Xe',
     hint: 'Chọn xăng dầu Petrolimex thực tế & bài toán tối ưu Pareto',
     path: '/vehicle-fuels',
-    roles: ['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'],
+    roles: ['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'],
     icon: Fuel
   },
   {
@@ -167,7 +167,7 @@ const ALL_COMMAND_ITEMS = [
     label: 'An Toàn & Sự Cố',
     hint: 'Quản trị sự cố hành trình & điều phối khẩn cấp',
     path: '/governance',
-    roles: ['ADMIN', 'SAFETY_MANAGER'],
+    roles: ['ADMIN', 'OPERATOR', 'SAFETY_MANAGER'],
     icon: ShieldCheck
   }
 ];

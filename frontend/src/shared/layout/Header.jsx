@@ -72,7 +72,7 @@ const INITIAL_DEMO_NOTIFICATIONS = [
 ];
 
 export default function Header({
-  title = 'Hệ Thống Điều Hành Logistics Xanh CCADRO',
+  title = 'Hệ Thống Điều Hành Logistics Xanh Lục Vận',
   sidebarCollapsed = false,
   onToggleSidebar
 }) {
@@ -265,7 +265,7 @@ export default function Header({
         )}
         <div className="topbar-title-group">
           <div className="topbar-eyebrow">
-            <span style={{ color: roleMeta.accentColor }}>{roleMeta.badgeLabel}</span>
+            <span>{roleMeta.badgeLabel}</span>
           </div>
           <h1 className="topbar-title" title={title}>
             {title}
@@ -313,14 +313,14 @@ export default function Header({
           <kbd className="halvi-kbd">⌘K</kbd>
         </motion.button>
 
-        {/* CCADRO Messenger Launcher */}
+        {/* Lục Vận Messenger Launcher */}
         <motion.button
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.97 }}
           type="button"
           className="topbar-btn topbar-btn-messenger"
           onClick={() => setOpenMessenger(true)}
-          title="Mở CCADRO Messenger (Chat đa người & nhóm)"
+          title="Mở Lục Vận Messenger (Chat đa người & nhóm)"
         >
           <MessageCircle size={15} />
           <span className="topbar-label">Messenger</span>

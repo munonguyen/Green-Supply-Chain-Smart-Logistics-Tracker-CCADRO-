@@ -44,7 +44,7 @@ describe('Executive System Evaluation Dashboard', () => {
     );
 
     expect(
-      screen.getByText(/Dashboard Đánh Giá Hiệu Suất Chuỗi Cung Ứng Xanh CCADRO/i)
+      screen.getByText(/Dashboard Đánh Giá Hiệu Suất Chuỗi Cung Ứng Xanh Lục Vận/i)
     ).toBeInTheDocument();
     expect(screen.getByText(/Chỉ Số Sẵn Sàng Hệ Thống/i)).toBeInTheDocument();
     expect(screen.getByText(/1 vận đơn đang PENDING chưa hoạch định/i)).toBeInTheDocument();

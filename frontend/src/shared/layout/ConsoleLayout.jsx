@@ -6,7 +6,8 @@ import Sidebar from './Sidebar';
 export function getConsolePageTitle(pathname) {
   if (pathname === '/vehicle-fuels') return 'Nhiên Liệu & Dự Toán CO₂ Đội Xe';
   if (pathname === '/container-inspections') return 'Kiểm Tra Kỹ Thuật & An Toàn Container';
-  if (pathname === '/dashboard') return 'Tổng Quan Hệ Thống (Dashboard NOC)';
+  if (pathname === '/portal' || pathname === '/dashboard') return 'Tổng quan';
+  if (pathname === '/containers') return 'Quản lý container';
   if (pathname === '/shipments') return 'Vận Đơn & Quản Lý Đơn Hàng';
   if (pathname === '/shipments/new') return 'Tạo Đơn Hàng Vận Chuyển Mới';
   if (pathname.startsWith('/planning/') || pathname === '/operations/planning')
@@ -36,7 +37,7 @@ export function getConsolePageTitle(pathname) {
   if (pathname === '/admin/companies')
     return 'Quản Lý Công Ty, Pháp Lý B2B & Đối Tác Vận Tải';
   if (pathname === '/governance') return 'An toàn & Sự cố';
-  return 'Hệ Thống Điều Hành Logistics Xanh CCADRO';
+  return 'Hệ Thống Điều Hành Logistics Xanh Lục Vận';
 }
 
 export default function ConsoleLayout({ children }) {
@@ -53,7 +54,7 @@ export default function ConsoleLayout({ children }) {
   }, []);
 
   return (
-    <div className="app-container">
+    <div className="app-container lv-console">
       <Sidebar
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((v) => !v)}

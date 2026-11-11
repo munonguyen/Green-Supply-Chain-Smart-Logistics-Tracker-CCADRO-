@@ -184,7 +184,7 @@ export default function RegisterPage() {
                 lineHeight: 1.1
               }}
             >
-              CCADRO
+              Lục Vận
             </div>
             <div
               style={{
@@ -290,7 +290,7 @@ export default function RegisterPage() {
                 lineHeight: 1.55
               }}
             >
-              Điền thông tin bên dưới để tạo tài khoản mới trên hệ thống CCADRO
+              Điền thông tin bên dưới để tạo tài khoản mới trên hệ thống Lục Vận
             </p>
           </div>
 
@@ -584,7 +584,7 @@ export default function RegisterPage() {
           color: 'rgba(226, 232, 240, 0.7)'
         }}
       >
-        © {new Date().getFullYear()} CCADRO Green Supply Chain Platform. All rights reserved.
+        © {new Date().getFullYear()} Lục Vận Green Supply Chain Platform. All rights reserved.
       </footer>
     </div>
   );

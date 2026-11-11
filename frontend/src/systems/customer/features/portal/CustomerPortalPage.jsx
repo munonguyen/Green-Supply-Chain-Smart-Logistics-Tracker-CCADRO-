@@ -2908,12 +2908,12 @@ export default function CustomerPortalPage() {
                 display: 'inline-flex',
                 alignItems: 'center'
               }}
-              title="Về trang chủ CCADRO"
+              title="Về trang chủ Lục Vận"
             >
               <CcadroLogo
                 size={36}
                 showText={!isSidebarCollapsed}
-                title="CCADRO B2B"
+                title="Lục Vận"
                 subtitle="HỆ THỐNG KHÁCH HÀNG"
               />
             </button>

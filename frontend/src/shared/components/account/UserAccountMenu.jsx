@@ -469,7 +469,7 @@ export default function UserAccountMenu({
                   }}
                 >
                   <Globe size={14} />
-                  <span>Trang Chủ Giới Thiệu &amp; Tra Cứu CCADRO</span>
+                  <span>Trang Chủ Giới Thiệu &amp; Tra Cứu Lục Vận</span>
                 </button>
               )}
             </div>

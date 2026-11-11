@@ -71,7 +71,7 @@ describe('Role Isolation 404 Auth, Logout Token Blacklist & Unified Driver Conso
     expect(await screen.findByRole('heading', { name: 'Không tìm thấy trang' })).toBeInTheDocument();
     expect(screen.getByText('404')).toBeInTheDocument();
     expect(screen.queryByText('Root Admin')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Trung Tâm Giám Sát Toàn Hệ Thống/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Điều hành vận tải' })).not.toBeInTheDocument();
     expect(store.get('ccadro_token')).toBe('eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJhZG1pbiJ9.sig');
 
     const logoutCalls = global.fetch.mock.calls.filter(([url]) =>
