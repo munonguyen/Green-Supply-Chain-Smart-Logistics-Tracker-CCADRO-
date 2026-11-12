@@ -1097,7 +1097,7 @@ export default function ShipperPortalPage() {
     const [toast, setToast] = useState(null);
     const [syncingAction, setSyncingAction] = useState(null);
 
-    // Two-way chat with container driver & Lục Vận Messenger
+    // Two-way chat with container driver & Verdant Messenger
     const [messengerOpen, setMessengerOpen] = useState(false);
     const [openSettings, setOpenSettings] = useState(false);
     const [chatThreadsMap, setChatThreadsMap] = useState(() => loadChatThreadsMap());
@@ -2755,12 +2755,12 @@ export default function ShipperPortalPage() {
                                 display: 'inline-flex',
                                 alignItems: 'center'
                             }}
-                            title="Về trang chủ Lục Vận"
+                            title="Về trang chủ Verdant"
                         >
                             <CcadroLogo
                                 size={36}
                                 showText={!isSidebarCollapsed}
-                                title="Lục Vận"
+                                title="Verdant"
                                 subtitle="Giao nhận tại bưu cục"
                             />
                         </button>

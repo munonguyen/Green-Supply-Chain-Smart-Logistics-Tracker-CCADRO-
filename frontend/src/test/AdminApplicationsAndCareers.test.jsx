@@ -48,7 +48,7 @@ describe('Public Careers Portal & Admin Job Application Onboarding', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Lục Vận Green Logistics Careers/i)).toBeInTheDocument();
+    expect(screen.getByText(/Verdant Green Logistics Careers/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText('VD: Đỗ Văn Khải'), {
       target: { value: 'Nguyễn Hoàng Nam' }

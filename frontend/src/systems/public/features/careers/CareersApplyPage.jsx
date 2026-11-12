@@ -245,7 +245,7 @@ export default function CareersApplyPage() {
               <Leaf size={22} color="#34d399" />
             </div>
             <div>
-              <div style={{ fontWeight: 800, fontSize: 18 }}>Lục Vận Green Logistics Careers</div>
+              <div style={{ fontWeight: 800, fontSize: 18 }}>Verdant Green Logistics Careers</div>
               <div style={{ fontSize: 12.5, color: '#cbd5e1' }}>
                 Cổng Ứng Tuyển Đội Xe Điện EV, Shipper Hub & Kiểm Soát Nghiệp Vụ (Zero-Trust Onboarding)
               </div>

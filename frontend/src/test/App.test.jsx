@@ -19,7 +19,7 @@ global.fetch = vi.fn(() =>
 describe('CCADRO Frontend App', () => {
   it('renders brand and navigation menu links without crashing', () => {
     render(<App />);
-    expect(screen.getByText('Lục Vận')).toBeInTheDocument();
+    expect(screen.getByText('Verdant')).toBeInTheDocument();
     expect(screen.getByText('Green Supply Chain')).toBeInTheDocument();
     expect(screen.getAllByText('Trang Chủ')[0]).toBeInTheDocument();
     expect(screen.getAllByText('Định Hướng Net-Zero')[0]).toBeInTheDocument();

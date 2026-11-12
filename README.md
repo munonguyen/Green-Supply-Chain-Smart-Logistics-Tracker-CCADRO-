@@ -1,6 +1,8 @@
 > **Current source baseline:** use `develop` and the domain portals under `frontend/src/systems/*`. `main` is the older monolith snapshot. Branch `codex/integrate-all-branches` reconciles all 53 captured remote branch tips. See [branch integration and verification](docs/integration/BRANCH_INTEGRATION.md) and run `python3 scripts/verify-branch-integration.py` on the integration checkout.
 
-# CCADRO - Smart Green Supply Chain Logistics Tracker
+# Verdant
+
+Verdant is the product name for the Verdant Freight logistics platform.
 
 Hạ tầng: [Eureka theo dõi từng service](docs/EUREKA_MONITORING.md). Quy ước backend: [MapStruct theo từng service](docs/MAPSTRUCT_BACKEND.md).
 

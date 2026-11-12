@@ -2908,12 +2908,12 @@ export default function CustomerPortalPage() {
                 display: 'inline-flex',
                 alignItems: 'center'
               }}
-              title="Về trang chủ Lục Vận"
+              title="Về trang chủ Verdant"
             >
               <CcadroLogo
                 size={36}
                 showText={!isSidebarCollapsed}
-                title="Lục Vận"
+                title="Verdant"
                 subtitle="HỆ THỐNG KHÁCH HÀNG"
               />
             </button>

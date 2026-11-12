@@ -15,11 +15,11 @@ export default function LandingFooter() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 11, marginBottom: 14 }}>
               <CcadroLogo size={38} />
-              <span style={{ fontSize: '1.18rem', fontWeight: 800 }}>Lục Vận Ecosystem</span>
+              <span style={{ fontSize: '1.18rem', fontWeight: 800 }}>Verdant Ecosystem</span>
             </div>
             <p className="lp-footer__about">
               Tổng công ty Giải pháp Công nghệ Chuỗi Cung Ứng Xanh &amp; Giám Sát Vận Tải Đa Phương
-              Thức Lục Vận. Phân tách độc lập giữa Cổng Khách Hàng B2B và Trung Tâm Giám Sát Nội Bộ.
+              Thức Verdant. Phân tách độc lập giữa Cổng Khách Hàng B2B và Trung Tâm Giám Sát Nội Bộ.
             </p>
             <span className="lp-chip is-active" style={{ cursor: 'default', fontSize: '0.72rem' }}>
               <ShieldCheck size={13} /> GLEC v3 &amp; ISO 14083
@@ -71,7 +71,7 @@ export default function LandingFooter() {
               }}
             >
               Truy cập không gian dành riêng cho Khách hàng B2B hoặc Trung tâm Giám sát Nội bộ
-              Lục Vận.
+              Verdant.
             </p>
             <div style={{ display: 'grid', gap: 8 }}>
               <button

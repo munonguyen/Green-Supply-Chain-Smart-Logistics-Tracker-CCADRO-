@@ -201,7 +201,7 @@ export default function ErrorReportModal({
                   textTransform: 'uppercase'
                 }}
               >
-                Lục Vận SOC • INCIDENT DISPATCH
+                Verdant SOC • INCIDENT DISPATCH
               </div>
               <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
                 {submittedTicket ? 'Phiếu Báo Cáo Sự Cố Đã Gửi' : 'Báo Cáo Sự Cố & Trục Trặc Hệ Thống'}

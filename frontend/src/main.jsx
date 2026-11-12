@@ -4,7 +4,7 @@ import ReactDOM from 'react-dom/client';
 import App from './app/App';
 import './index.css';
 import './shared/effects/halvi-effects.css';
-import './styles/luc-van.css';
+import './styles/verdant.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

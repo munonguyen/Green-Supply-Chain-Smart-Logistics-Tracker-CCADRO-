@@ -72,7 +72,7 @@ const INITIAL_DEMO_NOTIFICATIONS = [
 ];
 
 export default function Header({
-  title = 'Hệ Thống Điều Hành Logistics Xanh Lục Vận',
+  title = 'Hệ Thống Điều Hành Logistics Xanh Verdant',
   sidebarCollapsed = false,
   onToggleSidebar
 }) {
@@ -313,14 +313,14 @@ export default function Header({
           <kbd className="halvi-kbd">⌘K</kbd>
         </motion.button>
 
-        {/* Lục Vận Messenger Launcher */}
+        {/* Verdant Messenger Launcher */}
         <motion.button
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.97 }}
           type="button"
           className="topbar-btn topbar-btn-messenger"
           onClick={() => setOpenMessenger(true)}
-          title="Mở Lục Vận Messenger (Chat đa người & nhóm)"
+          title="Mở Verdant Messenger (Chat đa người & nhóm)"
         >
           <MessageCircle size={15} />
           <span className="topbar-label">Messenger</span>

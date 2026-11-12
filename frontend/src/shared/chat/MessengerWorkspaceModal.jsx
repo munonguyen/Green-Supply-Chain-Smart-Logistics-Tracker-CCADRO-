@@ -649,7 +649,7 @@ export default function MessengerWorkspaceModal({
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: '0.96rem', fontWeight: 800, letterSpacing: '-0.01em' }}>
-                    Lục Vận Messenger
+                    Verdant Messenger
                   </div>
                   <div
                     style={{
@@ -2172,7 +2172,7 @@ export default function MessengerWorkspaceModal({
                     </button>
                   )}
                   <span style={{ fontSize: '0.84rem', fontWeight: 700, color: textMuted }}>
-                    {formattedChatError ? 'Trạng thái Kết nối Chat Service' : 'Không gian Hội thoại Lục Vận'}
+                    {formattedChatError ? 'Trạng thái Kết nối Chat Service' : 'Không gian Hội thoại Verdant'}
                   </span>
                 </div>
                 {!inline && onClose && (
@@ -2342,7 +2342,7 @@ export default function MessengerWorkspaceModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Lục Vận Messenger Đa Kênh Trực Tuyến"
+      aria-label="Verdant Messenger Đa Kênh Trực Tuyến"
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) onClose();
       }}

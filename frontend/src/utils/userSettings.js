@@ -171,7 +171,7 @@ export function getDefaultLandingOptionsForRole(role) {
     return [
       { value: 'navigation', label: 'Bản đồ Dẫn đường & Telemetry' },
       { value: 'pretrip', label: 'Kiểm định Pre-Trip & Pin EV' },
-      { value: 'chat', label: 'Lục Vận Messenger Cabin' }
+      { value: 'chat', label: 'Verdant Messenger Cabin' }
     ];
   }
   if (r === 'ESG_AUDITOR') {
