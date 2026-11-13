@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -85,7 +86,7 @@ export default function SystemErrorPage({
         <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 12, textDecoration: 'none', color: 'inherit' }}>
           <CcadroLogo size={36} />
           <div>
-            <div style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.02em' }}>Verdant</div>
+            <div style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.02em' }}>{BRAND_NAME}</div>
             <div style={{ fontSize: '0.62rem', color: '#10b981', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700 }}>
               Green Supply Chain
             </div>
@@ -346,7 +347,7 @@ export default function SystemErrorPage({
           color: isDark ? '#64748b' : '#94a3b8'
         }}
       >
-        <div>Verdant Green Supply Chain • Nền Tảng Quản Trị Chuỗi Cung Ứng & Vận Tải Xanh</div>
+        <div>{BRAND_NAME} Green Supply Chain • Nền Tảng Quản Trị Chuỗi Cung Ứng & Vận Tải Xanh</div>
         <div>Mã tham chiếu: #{errorCode}-SUPPORT</div>
       </footer>
 

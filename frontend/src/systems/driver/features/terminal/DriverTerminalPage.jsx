@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -1271,7 +1272,7 @@ export default function DriverTerminalPage() {
             <button
               type="button"
               onClick={() => navigate('/')}
-              title="Về trang chủ Verdant"
+              title={`Về trang chủ ${BRAND_NAME}`}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -1287,7 +1288,7 @@ export default function DriverTerminalPage() {
               <CcadroLogo size={38} />
               {!isSidebarCollapsed && (
                 <div className="logo-text">
-                  <h1>Verdant</h1>
+                  <h1>{BRAND_NAME}</h1>
                   <span>CABIN OS • TÀI XẾ</span>
                 </div>
               )}

@@ -1,15 +1,16 @@
+import { BRAND_ICON, BRAND_NAME } from '@/config/brand';
 import React from 'react';
 
 export default function BrandLogo({
   size = 40,
   showText = false,
-  title = 'Verdant',
+  title = BRAND_NAME,
   subtitle = 'Điều hành vận tải',
   className = ''
 }) {
   return (
     <span className={`lv-brand ${className}`.trim()}>
-      <img src="/brand/verdant.svg" width={size} height={size} alt={showText ? '' : title} />
+      <img src={BRAND_ICON} width={size} height={size} alt={showText ? '' : title} />
       {showText && (
         <span className="lv-brand-copy">
           <strong>{title}</strong>

@@ -792,9 +792,9 @@ export default function DashboardPage() {
                       <td style={{ display: 'flex', gap: 6 }}>
                         <button
                           type="button"
-                          onClick={() =>
-                            navigate(`/planning/${s.id || 'c0000000-0000-0000-0000-000000000001'}`)
-                          }
+                          disabled={!s.id}
+                          title={s.id ? undefined : 'Chưa có mã định danh vận đơn để lập tuyến'}
+                          onClick={() => navigate(`/planning/${encodeURIComponent(s.id)}`)}
                           className="btn btn-secondary"
                           style={{ padding: '4px 9px', fontSize: '0.73rem' }}
                         >
@@ -837,7 +837,7 @@ export default function DashboardPage() {
                 {vehicles.length === 0 ? (
                   <tr>
                     <td colSpan={5} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
-                      Chưa nhận được danh sách đội xe từ Asset Service (:8888).
+                      Chưa nhận được danh sách đội xe từ dịch vụ quản lý đội xe.
                     </td>
                   </tr>
                 ) : (

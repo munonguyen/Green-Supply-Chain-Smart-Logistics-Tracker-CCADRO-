@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useEffect, useId, useState } from 'react';
 import { Box, Check, ChevronRight, Layers3, Palette, Rotate3d, Truck, Wrench } from 'lucide-react';
 import { CONTAINER_TYPES } from './containerPresentation';
@@ -140,7 +141,7 @@ function TruckDrawing({ type, side, id, visualsByKey = {}, activeKey = '', onSel
       <polygon points={face([[end-105,0,136],[end-18,0,136],[end-18,0,178],[end-105,0,178]])} fill="#dfe8df" stroke="#899f99" />
       {!side && <g stroke="#657d81" strokeWidth="2.5">{[42,98].map(y => <path key={y} d={`M${p(end,y,127).join(' ')}L${p(end,y,338).join(' ')}`} />)}<path d={`M${p(end,70,112).join(' ')}L${p(end,70,351).join(' ')}`} />
         {[45,95].map(y => <path key={y} d={`M${p(end,y-9,210).join(' ')}L${p(end,y+9,210).join(' ')}`} strokeWidth="4" />)}</g>}
-      <g transform={`translate(${p(reefer?420:370,0,250).join(' ')})`}><text fill="#5d7776" stroke="none" fontSize="20" fontWeight="800" letterSpacing="3">Verdant</text><text y="19" fill="#6b8381" stroke="none" fontSize="8" letterSpacing="2">GREEN LOGISTICS</text></g>
+      <g transform={`translate(${p(reefer?420:370,0,250).join(' ')})`}><text fill="#5d7776" stroke="none" fontSize="20" fontWeight="800" letterSpacing="3">{BRAND_NAME}</text><text y="19" fill="#6b8381" stroke="none" fontSize="8" letterSpacing="2">GREEN LOGISTICS</text></g>
       {reefer && <g stroke="#71898e"><polygon points={face([[305,0,145],[385,0,145],[385,0,337],[305,0,337]])} fill="#eef3f1" />
         <polygon points={face([[316,0,292],[373,0,292],[373,0,322],[316,0,322]])} fill="#1f4a53" />
         {[207,256].map(z => {const [cx,cy]=p(345,0,z);return <g key={z}><circle cx={cx} cy={cy} r="15" fill="#afc6c7" /><circle cx={cx} cy={cy} r="5" fill="#557f87" />{[0,60,120].map(angle=><path key={angle} transform={`rotate(${angle} ${cx} ${cy})`} d={`M${cx-12} ${cy}h24`} stroke="#557f87" />)}</g>;})}

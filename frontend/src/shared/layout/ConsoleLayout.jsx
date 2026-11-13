@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Header from './Header';
@@ -37,7 +38,7 @@ export function getConsolePageTitle(pathname) {
   if (pathname === '/admin/companies')
     return 'Quản Lý Công Ty, Pháp Lý B2B & Đối Tác Vận Tải';
   if (pathname === '/governance') return 'An toàn & Sự cố';
-  return 'Hệ Thống Điều Hành Logistics Xanh Verdant';
+  return `Hệ Thống Điều Hành Logistics Xanh ${BRAND_NAME}`;
 }
 
 export default function ConsoleLayout({ children }) {

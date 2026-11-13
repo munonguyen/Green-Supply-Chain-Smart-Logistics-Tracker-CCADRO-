@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -37,7 +38,7 @@ export default function LandingNavbar() {
             <CcadroLogo size={40} />
             <span>
               <span className="lp-brand__name" style={{ display: 'block' }}>
-                Verdant
+                {BRAND_NAME}
               </span>
               <span className="lp-brand__tag">Green Supply Chain</span>
             </span>

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useEffect, useMemo, useState } from 'react';
 import L from 'leaflet';
 import { AnimatePresence, motion } from 'motion/react';
@@ -736,7 +737,7 @@ export default function CarbonSavingsHub() {
                   </strong>
                 </div>
                 <div className="lp-compare__row">
-                  <span>Thực tế Verdant</span>
+                  <span>Thực tế {BRAND_NAME}</span>
                   <div className="lp-compare__bar">
                     <motion.span
                       initial={{ width: 0 }}
@@ -1027,7 +1028,7 @@ export default function CarbonSavingsHub() {
                               marginTop: 3
                             }}
                           >
-                            <span>Verdant: {c.actual}</span>
+                            <span>{BRAND_NAME}: {c.actual}</span>
                             <span>Mốc: {c.baseline}</span>
                           </div>
                         </div>
@@ -1111,7 +1112,7 @@ export default function CarbonSavingsHub() {
                 <div className="lp-cert__head">
                   <Leaf size={32} color="#10b981" />
                   <h4 style={{ fontWeight: 800, fontSize: '1.1rem', marginTop: 8 }}>
-                    Verdant Green Certificate
+                    {BRAND_NAME} Green Certificate
                   </h4>
                   <p
                     style={{

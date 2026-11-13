@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -75,7 +76,7 @@ export default function NetZeroPage() {
                 Kiến Tạo Chuỗi Cung Ứng <em>Phát Thải Ròng Bằng Không</em>
               </h1>
               <p className="lp-lead" style={{ color: 'rgba(255,255,255,0.82)' }}>
-                Verdant đặt mục tiêu cắt giảm 50% cường độ phát thải trên mỗi tấn-km trước năm 2030,
+                {BRAND_NAME} đặt mục tiêu cắt giảm 50% cường độ phát thải trên mỗi tấn-km trước năm 2030,
                 kết hợp giữa chuyển đổi phương tiện năng lượng sạch, tối ưu thuật toán lập tuyến đa
                 mục tiêu và minh bạch hóa dữ liệu kiểm kê khí nhà kính.
               </p>
@@ -229,7 +230,7 @@ export default function NetZeroPage() {
                   Ba Trọng Tâm Giảm Phát Thải <em>Toàn Trình (Well-to-Wheel)</em>
                 </h2>
                 <p className="lp-lead" style={{ textAlign: 'center', margin: '0 auto' }}>
-                  Không dừng lại ở khâu vận hành trên đường (Tank-to-Wheel), Verdant kiểm soát cả
+                  Không dừng lại ở khâu vận hành trên đường (Tank-to-Wheel), {BRAND_NAME} kiểm soát cả
                   phát thải từ nguồn sản xuất năng lượng (Well-to-Tank).
                 </p>
               </div>

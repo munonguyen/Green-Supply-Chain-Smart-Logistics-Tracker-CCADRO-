@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 /**
  * Static marketing content for the public landing page.
  * Content is kept separate from presentation so copy can be updated
@@ -409,7 +410,7 @@ export const NEWS = [
 export const FAQS = [
   {
     q: 'GLEC Framework v3 và ISO 14083 mang lại lợi ích gì cho doanh nghiệp xuất khẩu?',
-    a: 'Đây là chuẩn hạch toán phát thải logistics được các thị trường EU, Mỹ, Nhật Bản công nhận cho báo cáo Scope 3. Dữ liệu từ Verdant giúp doanh nghiệp đáp ứng yêu cầu kiểm toán của đối tác mà không phải tự tổng hợp thủ công.'
+    a: `Đây là chuẩn hạch toán phát thải logistics được các thị trường EU, Mỹ, Nhật Bản công nhận cho báo cáo Scope 3. Dữ liệu từ ${BRAND_NAME} giúp doanh nghiệp đáp ứng yêu cầu kiểm toán của đối tác mà không phải tự tổng hợp thủ công.`
   },
   {
     q: 'Hệ thống phát hiện xe đi lệch tuyến như thế nào?',
@@ -421,6 +422,6 @@ export const FAQS = [
   },
   {
     q: 'Có thể kết nối với ERP hoặc phần mềm quản lý vận tải hiện có không?',
-    a: 'Có. Verdant cung cấp API chuẩn để đồng bộ đơn hàng, trạng thái chuyến và chứng nhận phát thải về hệ thống ERP/TMS của doanh nghiệp.'
+    a: `Có. ${BRAND_NAME} cung cấp API chuẩn để đồng bộ đơn hàng, trạng thái chuyến và chứng nhận phát thải về hệ thống ERP/TMS của doanh nghiệp.`
   }
 ];

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import L from 'leaflet';
 import { useNavigate } from 'react-router-dom';
@@ -2908,12 +2909,12 @@ export default function CustomerPortalPage() {
                 display: 'inline-flex',
                 alignItems: 'center'
               }}
-              title="Về trang chủ Verdant"
+              title={`Về trang chủ ${BRAND_NAME}`}
             >
               <CcadroLogo
                 size={36}
                 showText={!isSidebarCollapsed}
-                title="Verdant"
+                title={BRAND_NAME}
                 subtitle="HỆ THỐNG KHÁCH HÀNG"
               />
             </button>
