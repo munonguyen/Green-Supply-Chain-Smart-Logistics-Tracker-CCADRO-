@@ -4,6 +4,7 @@ import path from 'path';
 import { BRAND_ICON, BRAND_NAME } from './src/config/brand.js';
 import { fileURLToPath } from 'url';
 
+const gatewayTarget = process.env.API_GATEWAY_URL || 'http://127.0.0.1:8888';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
@@ -22,12 +23,11 @@ export default defineConfig({
     host: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:8888',
-        changeOrigin: true
+        target: gatewayTarget,
+        ws: true
       },
       '/actuator': {
-        target: 'http://localhost:8888',
-        changeOrigin: true
+        target: gatewayTarget
       }
     }
   },

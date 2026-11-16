@@ -4,6 +4,12 @@
 
 Verdant is the product name for the Verdant Freight logistics platform.
 
+### Mở Verdant trên laptop và điện thoại
+
+- Khi phát triển trên mạng LAN, đặt `FRONTEND_HOST=0.0.0.0` trong tệp `.env` tại thư mục gốc, chạy `scripts/dev-start.sh` và mở `http://<IP-LAN-của-máy-chạy-Verdant>:5173` từ thiết bị cùng mạng. Để trống `VITE_API_URL` để trình duyệt gửi yêu cầu đến cùng địa chỉ với giao diện. Thêm chính origin vừa mở (gồm giao thức, IP và cổng) vào `CCADRO_CORS_ALLOWED_ORIGINS` trước khi khởi động các dịch vụ. Vite chuyển tiếp yêu cầu API và WebSocket qua `API_GATEWAY_URL`.
+- Bản Docker của frontend dùng Nginx. Đặt `API_GATEWAY_URL` khi chạy container nếu gateway trong mạng Docker có địa chỉ khác `http://api-gateway:8888`. Thêm origin công khai của frontend vào cùng danh sách CORS của gateway và các dịch vụ. Đặt HTTPS ở điểm truy cập của người dùng để dùng định vị và camera trên điện thoại.
+- Nếu triển khai frontend tĩnh trên tên miền riêng, đặt `VITE_API_URL` thành URL công khai của gateway khi build và cấu hình `CCADRO_CORS_ALLOWED_ORIGINS` với origin của frontend.
+
 Hạ tầng: [Eureka theo dõi từng service](docs/EUREKA_MONITORING.md). Quy ước backend: [MapStruct theo từng service](docs/MAPSTRUCT_BACKEND.md).
 
 

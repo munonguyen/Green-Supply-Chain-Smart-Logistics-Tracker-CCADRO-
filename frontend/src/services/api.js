@@ -1,4 +1,5 @@
-const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8888').replace(/\/+$/, '');
+const gateway = new URL(import.meta.env.VITE_API_URL || '/', window.location.origin);
+const API_BASE = gateway.href.replace(/\/+$/, '');
 
 export const gatewayUrl = (path) => `${API_BASE}${path}`;
 const identityTimeout = () => AbortSignal.timeout?.(12000);
@@ -214,8 +215,8 @@ async function fetchJson(endpoint, options = {}) {
   return text ? JSON.parse(text) : null;
 }
 
-export const chatSocketUrl = () => API_BASE;
-export const chatSocketPath = () => new URL('/api/v1/chat/socket.io/', API_BASE).pathname;
+export const chatSocketUrl = () => gateway.origin;
+export const chatSocketPath = () => new URL(gatewayUrl('/api/v1/chat/socket.io/')).pathname;
 
 export const chatApi = {
   socketTicket: () => fetchJson('/api/v1/chat/socket-ticket', { method: 'POST' }),
