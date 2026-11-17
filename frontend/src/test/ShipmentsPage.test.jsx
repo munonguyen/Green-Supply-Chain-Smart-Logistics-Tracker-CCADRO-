@@ -99,6 +99,16 @@ describe('ShipmentsPage Professional UI & Behavior', () => {
     expect(plannedPill).not.toHaveClass('is-active');
   });
 
+  it('shows the failed response and recovers on a manual reload', async () => {
+    api.getShipments.mockRejectedValueOnce(Object.assign(new Error(), { status: 503 }));
+    render(<MemoryRouter><ShipmentsPage /></MemoryRouter>);
+    expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 503');
+    expect(screen.queryByText('SH-2026-081')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Tải lại danh sách' }));
+    expect(await screen.findByText('SH-2026-081')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('filters shipments when clicking status pills', async () => {
     render(
       <MemoryRouter>

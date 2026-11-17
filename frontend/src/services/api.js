@@ -1,3 +1,5 @@
+import { getHttpStatus, retryAfterTime } from '../config/httpStatus';
+
 const gateway = new URL(import.meta.env.VITE_API_URL || '/', window.location.origin);
 const API_BASE = gateway.href.replace(/\/+$/, '');
 
@@ -203,8 +205,9 @@ async function fetchJson(endpoint, options = {}) {
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({}));
-    const error = new Error(errorBody.message || `API request failed with status ${res.status}`);
+    const error = new Error(errorBody?.message || getHttpStatus(res.status)?.title || `Yêu cầu thất bại (HTTP ${res.status})`);
     error.status = res.status;
+    error.retryAt = retryAfterTime(res.headers?.get?.('Retry-After'));
     throw error;
   }
 
@@ -420,7 +423,7 @@ export const api = {
     fetchJson(`/api/v1/staff/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
 
   // Health
-  getHealth: () => fetchJson('/api/v1/health'),
+  getHealth: (options) => fetchJson('/api/v1/health', options),
   getSystemHealth: () => fetchJson('/api/v1/health'),
   getDataInventory: () => fetchJson("/api/v1/admin/system/data"),
   getDiscoveredServiceHealth: () => fetchJson('/api/v1/admin/system/health'),
