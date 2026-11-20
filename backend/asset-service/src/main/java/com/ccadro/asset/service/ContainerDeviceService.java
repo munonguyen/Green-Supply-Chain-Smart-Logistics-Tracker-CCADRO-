@@ -48,8 +48,8 @@ public class ContainerDeviceService {
     }
     public record Connection(String deviceId, String label, boolean enabled, String configuredBy,
                              Instant configuredAt, Instant lastReceivedAt, Instant lastObservedAt) {}
-    public record RouteLink(UUID tripId, UUID routeVersionId, String tripStatus) {}
-    public record Forward(String status, Instant receivedAt, int attempts) {}
+    public record RouteLink(UUID tripId, UUID routeVersionId, String tripStatus, String tripCode, Integer versionNumber) {}
+    public record Forward(String status, Instant receivedAt, int attempts, Instant observedAt, Instant forwardedAt, UUID tripId, UUID routeVersionId) {}
     public record State(Connection connection, RouteLink route, Forward latestPacket, String linkageIssue) {}
     public record Configured(State state, String deviceKey, String ingestPath) {}
     public record Receipt(UUID eventId, boolean duplicate, String trackingStatus) {}
@@ -64,11 +64,15 @@ public class ContainerDeviceService {
                 instant(row.getTimestamp("last_received_at")), instant(row.getTimestamp("last_observed_at"))), code);
         RouteLink route = route(code);
         var forwards = jdbc.query("""
-            SELECT forward_status, received_at, attempts FROM container_device_packet
+            SELECT forward_status, received_at, attempts, observed_at,
+                   CASE WHEN forward_status = 'SENT' THEN last_attempt_at END, trip_id, route_version_id
+            FROM container_device_packet
             WHERE container_code = ? AND received_at >=
                 (SELECT configured_at FROM container_device_connection WHERE container_code = ?)
-                ORDER BY received_at DESC LIMIT 1
-            """, (row,index) -> new Forward(row.getString(1),instant(row.getTimestamp(2)),row.getInt(3)),code,code);
+                ORDER BY received_at DESC, event_id DESC LIMIT 1
+            """, (row,index) -> new Forward(row.getString(1),instant(row.getTimestamp(2)),row.getInt(3),
+                instant(row.getTimestamp(4)), instant(row.getTimestamp(5)), row.getObject(6,UUID.class),
+                row.getObject(7,UUID.class)),code,code);
         String issue = container.getAssignedShipmentId() == null ? "Chưa liên kết ID vận đơn; mã vận đơn hiển thị chưa đủ để gắn định tuyến."
             : container.getAssignedVehicleId() == null || container.getAssignedDriverId() == null ? "Chưa liên kết đủ xe và tài xế."
             : route == null ? "Chưa có chuyến EN_ROUTE/DELAYED với tuyến hiệu lực khớp phân công." : null;
@@ -213,10 +217,10 @@ public class ContainerDeviceService {
         RouteLink route=route(code);
         String status=route==null?"CONTAINER_ONLY":"PENDING";
         jdbc.update("""
-            INSERT INTO container_device_packet(event_id,container_code,device_id,observed_at,trip_id,vehicle_id,payload,forward_status)
-            VALUES (?,?,?,?,?,?,?::jsonb,?)
+            INSERT INTO container_device_packet(event_id,container_code,device_id,observed_at,trip_id,vehicle_id,route_version_id,payload,forward_status)
+            VALUES (?,?,?,?,?,?,?,?::jsonb,?)
             """,packet.eventId(),code,deviceId,java.sql.Timestamp.from(packet.observedAt()),
-            route==null?null:route.tripId(),route==null?null:container.getAssignedVehicleId(),payload,status);
+            route==null?null:route.tripId(),route==null?null:container.getAssignedVehicleId(),route==null?null:route.routeVersionId(),payload,status);
         containerService.updateTelemetry(code, ContainerTelemetryUpdateRequest.builder()
             .lastLatitude(packet.latitude())
             .lastLongitude(packet.longitude())
@@ -239,14 +243,15 @@ public class ContainerDeviceService {
 
     private RouteLink route(String code) {
         var links=jdbc.query("""
-            SELECT t.id,t.active_route_version_id,t.status FROM trip t
+            SELECT t.id,t.active_route_version_id,t.status,t.trip_code,r.version_number FROM trip t
             JOIN container c ON c.assigned_shipment_id=t.shipment_id AND c.assigned_vehicle_id=t.vehicle_id
                 AND c.assigned_driver_id=t.driver_id
             JOIN route_version r ON r.id=t.active_route_version_id AND r.shipment_id=t.shipment_id AND r.is_active
             WHERE c.container_code=? AND NOT t.is_deleted AND t.status IN ('EN_ROUTE','DELAYED')
                 AND r.route_geometry IS NOT NULL
             ORDER BY t.created_at DESC LIMIT 2
-            """,(row,index)->new RouteLink(row.getObject(1,UUID.class),row.getObject(2,UUID.class),row.getString(3)),code);
+            """,(row,index)->new RouteLink(row.getObject(1,UUID.class),row.getObject(2,UUID.class),
+                row.getString(3),row.getString(4),row.getObject(5,Integer.class)),code);
         return links.size()==1?links.get(0):null;
     }
 

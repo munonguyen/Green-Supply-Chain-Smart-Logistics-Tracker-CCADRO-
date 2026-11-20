@@ -55,10 +55,14 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
                 LIMIT 1
             ) te ON true
             LEFT JOIN LATERAL (
-                SELECT c1.id, c1.last_position_received_at, c1.last_position_observed_at, c1.container_code, c1.supply_air_temp_c, c1.last_latitude, c1.last_longitude,
+                SELECT c1.id, c1.last_position_received_at, c1.last_position_observed_at, c1.container_code, c1.supply_air_temp_c,
+                       CASE WHEN device.container_code IS NULL THEN c1.last_latitude END AS last_latitude,
+                       CASE WHEN device.container_code IS NULL THEN c1.last_longitude END AS last_longitude,
                        c1.last_location_name, c1.speed_kmh AS c_speed, c1.progress_pct,
                        c1.eta_minutes, c1.battery_pct
                 FROM container c1
+                -- Bound devices must pass the trip/route checks in Tracking before appearing on a trip.
+                LEFT JOIN container_device_connection device ON device.container_code = c1.container_code
                 WHERE COALESCE(c1.is_deleted, false) = false
                   AND (c1.assigned_shipment_id = t.shipment_id
                        OR (c1.assigned_shipment_code IS NOT NULL AND c1.assigned_shipment_code = s.shipment_code))
@@ -108,10 +112,14 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
                 LIMIT 1
             ) te ON true
             LEFT JOIN LATERAL (
-                SELECT c1.id, c1.last_position_received_at, c1.last_position_observed_at, c1.container_code, c1.supply_air_temp_c, c1.last_latitude, c1.last_longitude,
+                SELECT c1.id, c1.last_position_received_at, c1.last_position_observed_at, c1.container_code, c1.supply_air_temp_c,
+                       CASE WHEN device.container_code IS NULL THEN c1.last_latitude END AS last_latitude,
+                       CASE WHEN device.container_code IS NULL THEN c1.last_longitude END AS last_longitude,
                        c1.last_location_name, c1.speed_kmh AS c_speed, c1.progress_pct,
                        c1.eta_minutes, c1.battery_pct
                 FROM container c1
+                -- Bound devices must pass the trip/route checks in Tracking before appearing on a trip.
+                LEFT JOIN container_device_connection device ON device.container_code = c1.container_code
                 WHERE COALESCE(c1.is_deleted, false) = false
                   AND (c1.assigned_shipment_id = t.shipment_id
                        OR (c1.assigned_shipment_code IS NOT NULL AND c1.assigned_shipment_code = s.shipment_code))

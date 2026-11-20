@@ -22,17 +22,20 @@ public class ContainerDeviceForwarder {
     private final TransactionTemplate transaction;
     private final RestClient tracking;
     private final ObjectMapper json;
+    private final int batchSize;
     public ContainerDeviceForwarder(JdbcTemplate jdbc, PlatformTransactionManager manager, ObjectMapper json,
-            @Value("${services.tracking.url:http://127.0.0.1:8084}") String trackingUrl) {
+            @Value("${services.tracking.url:http://127.0.0.1:8084}") String trackingUrl,
+            @Value("${ccadro.device.forward-batch-size:32}") int batchSize) {
+        this.batchSize = Math.max(1, batchSize);
         this.jdbc=jdbc; this.json=json; this.transaction=new TransactionTemplate(manager);
         var factory=new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(1000); factory.setReadTimeout(3000);
         this.tracking=RestClient.builder().baseUrl(trackingUrl).requestFactory(factory).build();
     }
 
-    @Scheduled(fixedDelayString="${ccadro.device.forward-delay-ms:3000}")
+    @Scheduled(fixedDelayString="${ccadro.device.forward-delay-ms:1000}")
     public void forward() {
-        for(int index=0; index<5; index++) {
+        for(int index=0; index<batchSize; index++) {
             Boolean found=transaction.execute(status -> next());
             if(!Boolean.TRUE.equals(found)) break;
         }
@@ -54,12 +57,15 @@ public class ContainerDeviceForwarder {
         boolean eligible=Boolean.TRUE.equals(jdbc.queryForObject("""
             SELECT EXISTS(SELECT 1 FROM trip t JOIN container c ON c.assigned_shipment_id=t.shipment_id
                 AND c.assigned_vehicle_id=t.vehicle_id AND c.assigned_driver_id=t.driver_id
+                JOIN route_version r ON r.id=t.active_route_version_id AND r.shipment_id=t.shipment_id
+                AND r.is_active AND r.route_geometry IS NOT NULL
                 JOIN container_device_connection d ON d.container_code=c.container_code
              WHERE t.id=? AND t.vehicle_id=? AND NOT t.is_deleted AND t.status IN ('EN_ROUTE','DELAYED')
-                AND c.container_code=? AND NOT c.is_deleted AND d.device_id=? AND d.enabled
+                AND r.id=? AND c.container_code=? AND NOT c.is_deleted AND d.device_id=? AND d.enabled
                 AND d.configured_at <= ?::timestamptz
                 AND ?::timestamptz >= now() - interval '10 minutes')
-            """,Boolean.class,packet.get("trip_id"),packet.get("vehicle_id"),packet.get("container_code"),
+            """,Boolean.class,packet.get("trip_id"),packet.get("vehicle_id"),
+                packet.get("route_version_id"),packet.get("container_code"),
                 packet.get("device_id"),packet.get("received_at"),packet.get("observed_at")));
         if(!eligible) {
             jdbc.update("UPDATE container_device_packet SET forward_status='OUTDATED',last_attempt_at=now() WHERE event_id=?",id);
@@ -70,6 +76,7 @@ public class ContainerDeviceForwarder {
             var source=json.readTree(packet.get("payload").toString());
             Map<String,Object> body=new LinkedHashMap<>();
             body.put("externalEventId",id);
+            body.put("routeVersionId",packet.get("route_version_id"));
             body.put("tripId",packet.get("trip_id")); body.put("vehicleId",packet.get("vehicle_id"));
             body.put("timestamp",source.get("observedAt").asText());
             body.put("latitude",source.get("latitude").decimalValue());
@@ -79,7 +86,7 @@ public class ContainerDeviceForwarder {
             Map<?,?> response=tracking.post().uri("/api/v1/tracking/telemetry").body(body).retrieve().body(Map.class);
             if(response==null || !Integer.valueOf(1000).equals(response.get("code"))) throw new IllegalStateException();
             jdbc.update("""
-                UPDATE container_device_packet SET forward_status='SENT',attempts=?,last_attempt_at=now() WHERE event_id=?
+                UPDATE container_device_packet SET forward_status='SENT',attempts=?,last_attempt_at=clock_timestamp() WHERE event_id=?
                 """,attempts,id);
         } catch(Exception error) {
             // Retry with the same externalEventId; Tracking deduplicates ambiguous responses.

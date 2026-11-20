@@ -1,7 +1,8 @@
 import { haversineDistanceMeters } from '@/services/roadRoutingService';
 import { gpsPosition } from '@/shared/map/fleetTelemetry';
 
-export const MAX_FIX_AGE_MS = 30_000;
+import { MAX_FIX_AGE_MS } from '@/shared/map/gpsFreshness';
+export { MAX_FIX_AGE_MS };
 const CORRIDOR_METERS = 50;
 
 const maneuvers = {

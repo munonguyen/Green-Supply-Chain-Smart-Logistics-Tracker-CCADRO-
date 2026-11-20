@@ -37,6 +37,8 @@ export default function MapView({
   defaultLayer = 'google_hybrid',
   defaultTile,
   navigationMode = false,
+  showHud = !navigationMode,
+  signalActive = true,
   default3D = false,
   defaultPitch,
   height = 520,
@@ -175,7 +177,7 @@ export default function MapView({
         transition: 'height 0.3s ease'
       }}
     >
-      {!navigationMode && <>
+      {showHud && <>
       {/* 3D Horizon Sky & Depth Atmosphere Overlay when 3D is active */}
       {is3D && (
         <div
@@ -213,7 +215,7 @@ export default function MapView({
           pointerEvents: 'none'
         }}
       >
-        <span className="radar-dot" />
+        <span className="radar-dot" style={signalActive ? undefined : { background: "#94a3b8", animation: "none", boxShadow: "none" }} />
         <div style={{ minWidth: 0 }}>
           <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.78rem', fontWeight: 700, lineHeight: 1.2 }}>{resolvedHudTitle}</div>
           <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: 2 }}>
@@ -223,6 +225,7 @@ export default function MapView({
         </div>
       </div>
 
+      {!navigationMode && <>
       {/* Top-Right Layer Switcher (Google Satellite 3D / Google Maps / Terrain / Dark) */}
       <div
         className="map-view-layer-dock"
@@ -281,8 +284,10 @@ export default function MapView({
           );
         })}
       </div>
-
+      </>}
       </div>
+      </>}
+      {!navigationMode && <>
       {/* Bottom-Left 3D Perspective & Camera Control Dock */}
       <div
         className="map-view-camera-dock"

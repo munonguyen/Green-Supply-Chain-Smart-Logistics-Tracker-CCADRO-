@@ -40,7 +40,7 @@ public class FleetTelemetryStreamService {
             emitter.send(SseEmitter.event()
                     .name("fleet-snapshot")
                     .data(initialSnapshot));
-        } catch (IOException ex) {
+        } catch (IOException | IllegalStateException ex) {
             emitters.remove(emitter);
         }
         return emitter;
@@ -55,7 +55,7 @@ public class FleetTelemetryStreamService {
                 emitter.send(SseEmitter.event()
                         .name("fleet-telemetry-update")
                         .data(telemetry));
-            } catch (IOException ex) {
+            } catch (IOException | IllegalStateException ex) {
                 emitters.remove(emitter);
             }
         }

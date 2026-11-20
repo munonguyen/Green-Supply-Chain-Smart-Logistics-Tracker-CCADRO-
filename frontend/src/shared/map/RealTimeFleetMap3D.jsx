@@ -20,14 +20,13 @@ export default function RealTimeFleetMap3D({
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedTime, setLastSyncedTime] = useState(null);
   const [selectedKey, setSelectedKey] = useState(null);
-  const [focusCoords, setFocusCoords] = useState(null);
+  const [focusCoords, setFocusCoords] = useState(undefined);
   const [following, setFollowing] = useState(false);
   const [scrollSelection, setScrollSelection] = useState(null);
   const [now, setNow] = useState(Date.now);
   const refreshRef = useRef(() => {});
   const listRef = useRef(null);
   const cardRefs = useRef(new Map());
-  const initiallyFocused = useRef(false);
 
   useEffect(() => {
     let active = true, inFlight = false, revision = 0;
@@ -36,9 +35,8 @@ export default function RealTimeFleetMap3D({
     setSelectedKey(null);
     setBackendConnected(false);
     setFollowing(false);
-    setFocusCoords(null);
+    setFocusCoords(undefined);
     setLastSyncedTime(null);
-    initiallyFocused.current = false;
     const receive = (list, partial = false) => {
       setFleetVehicles((previous) => reconcileFleet(previous, list, { partial, customerId: filterCustomerId }));
       setBackendConnected(true);
@@ -66,7 +64,7 @@ export default function RealTimeFleetMap3D({
     refreshRef.current = refresh;
     refresh();
     const poll = setInterval(refresh, 10000);
-    const clock = setInterval(() => setNow(Date.now()), 15000);
+    const clock = setInterval(() => setNow(Date.now()), 1000);
     let es;
     if (window.EventSource) {
       const params = new URLSearchParams();
@@ -102,10 +100,7 @@ export default function RealTimeFleetMap3D({
   const latitude = selected?.currentPos?.[0], longitude = selected?.currentPos?.[1];
   useEffect(() => {
     if (latitude == null || longitude == null) return;
-    if (following || !initiallyFocused.current) {
-      setFocusCoords([latitude, longitude]);
-      initiallyFocused.current = true;
-    }
+    setFocusCoords(previous => following || previous === undefined ? [latitude, longitude] : previous);
   }, [latitude, longitude, following]);
   // If an authoritative snapshot removes the selected trip, stop following it.
   useEffect(() => {
@@ -152,7 +147,8 @@ export default function RealTimeFleetMap3D({
     <div className="split-map-grid fleet-map-workspace" style={{ '--fleet-map-height': typeof height === 'number' ? `${height}px` : height }}>
       <div className="fleet-map-canvas">
         <MapView center={selected?.currentPos || route[0] || [10.8231, 106.74]} zoom={12} height={height}
-          focusPosition={focusCoords} focusZoom={14} defaultLayer="google_hybrid" default3D={false}
+          focusPosition={focusCoords ?? null} focusZoom={14} defaultLayer="google_hybrid" default3D navigationMode showHud
+          signalActive={Boolean(selected?.currentPos && backendConnected && !stale)}
           hudTitle={selected ? `${selected.containerCode || selected.vehicleCode} · ${selected.plate}` : 'Chưa có container để định vị'}
           hudSubtitle={selected ? `${stale ? 'GPS cũ / chưa rõ thời điểm' : 'GPS ghi nhận'} · ${timeLabel(selected.lastTelemetryAt)}` : 'Chờ tọa độ từ thiết bị GPS'}>
           {route.length >= 2 && <OriginMarker position={route[0]} title={selected.originName} />}

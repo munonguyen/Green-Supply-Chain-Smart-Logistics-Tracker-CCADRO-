@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { gpsAgeMs, MAX_FIX_AGE_MS } from '@/shared/map/gpsFreshness';
 import { Cable, Check, Copy, Link2, RefreshCw, Settings2, Unplug } from 'lucide-react';
 import { api, gatewayUrl } from '../../../../services/api';
 import { formatDate } from './containerPresentation';
@@ -13,7 +14,7 @@ const forwardingLabels = {
   OUTDATED: 'Gói tin đã cũ hoặc phân công chuyến đã thay đổi'
 };
 
-export default function ContainerDeviceConnection({ container, now, onRefresh, onSelectTab, actionRequest }) {
+export default function ContainerDeviceConnection({ container, onRefresh, onSelectTab, actionRequest }) {
   const [state, setState] = useState(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -27,21 +28,45 @@ export default function ContainerDeviceConnection({ container, now, onRefresh, o
   const [trips, setTrips] = useState([]);
   const [tripId, setTripId] = useState('');
   const [linkReason, setLinkReason] = useState('');
+  const revision = useRef(0);
+  const pending = useRef(null);
+  const applyState = next => {
+    revision.current++;
+    setState(next);
+  };
   const load = useCallback(async () => {
-    if (typeof api.getContainerDeviceConnection !== 'function') return;
+    if (pending.current || typeof api.getContainerDeviceConnection !== 'function') return;
+    const request = Symbol();
+    pending.current = request;
+    const started = revision.current;
     try {
       const response = await api.getContainerDeviceConnection(container.containerCode);
+      if (started !== revision.current || pending.current !== request) return;
       setState(response?.result || null);
       setError('');
     } catch (failure) {
-      setError(failure.message || 'Chưa tải được liên kết thiết bị.');
+      if (started === revision.current && pending.current === request) setError(failure.message || 'Chưa tải được liên kết thiết bị.');
+    } finally {
+      if (pending.current === request) pending.current = null;
     }
   }, [container.containerCode]);
   useEffect(() => {
     load();
-  }, [load, now]);
+    const timer = setInterval(load, 3000);
+    return () => { clearInterval(timer); pending.current = null; };
+  }, [load]);
   const connection = state?.connection;
   const route = state?.route;
+  const packet = state?.latestPacket;
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(clock);
+  }, []);
+  const age = gpsAgeMs(packet?.observedAt, now);
+  const matchesRoute = Boolean(route && packet?.routeVersionId && packet.routeVersionId === route.routeVersionId && packet.tripId === route.tripId);
+  const verified = !error && connection?.enabled && matchesRoute && packet.status === 'SENT' && age !== null && age <= MAX_FIX_AGE_MS;
+  const forwardingMs = packet?.forwardedAt && packet?.receivedAt ? Date.parse(packet.forwardedAt) - Date.parse(packet.receivedAt) : null;
   const endpoint = connection
     ? gatewayUrl('/api/v1/assets/device-ingest/' + encodeURIComponent(connection.deviceId))
     : null;
@@ -138,16 +163,22 @@ export default function ContainerDeviceConnection({ container, now, onRefresh, o
           <span>Liên kết với định tuyến</span>
           <strong>{route ? 'Đã xác định chuyến và tuyến' : 'Chưa đủ liên kết chuyến'}</strong>
           <small>
-            {state?.linkageIssue || (route ? 'Chuyến ' + route.tripId : 'Đang kiểm tra…')}
+            {state?.linkageIssue || (route ? ['Chuyến ' + (route.tripCode || route.tripId),
+              route.versionNumber != null && 'Tuyến v' + route.versionNumber].filter(Boolean).join(' · ') : 'Đang kiểm tra…')}
           </small>
         </div>
       </div>
-      {state?.latestPacket && (
-        <p className="dispatch-device-receipt">
-          <Link2 size={15} />
-          {forwardingLabels[state.latestPacket.status] || state.latestPacket.status}
-        </p>
-      )}
+      {packet && <div className={'dispatch-gps-proof' + (verified ? ' is-current' : '')}>
+        <strong>{verified ? 'GPS mới · đã khớp chuyến và tuyến' : error ? 'Chưa xác minh được kết nối' :
+          !connection?.enabled ? 'Thiết bị đã ngắt kết nối' : age !== null && age > MAX_FIX_AGE_MS ? 'GPS đã cũ' :
+          packet.status === 'SENT' ? 'Chưa xác nhận GPS trên tuyến hiện tại' : forwardingLabels[packet.status] || 'Đang kiểm tra gói GPS'}</strong>
+        <dl><div><dt>Thiết bị đo</dt><dd>{packet.observedAt ? formatDate(packet.observedAt) : 'Chưa rõ'}</dd></div>
+          <div><dt>Máy chủ nhận</dt><dd>{formatDate(packet.receivedAt)}</dd></div>
+          <div><dt>Chuyển sang tracking</dt><dd>{Number.isFinite(forwardingMs) && forwardingMs >= 0
+            ? (forwardingMs / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' giây'
+            : forwardingLabels[packet.status] || 'Chưa xác nhận'}</dd></div></dl>
+        {route && <a href={'/trips/' + encodeURIComponent(route.tripId)}>Xem vị trí trên bản đồ chuyến →</a>}
+      </div>}
       {!route && state && (
         <p className="container-field-hint">
           Thiết bị vẫn có thể gửi GPS vào container. Định tuyến nhận GPS khi có chuyến đang chạy,
@@ -193,7 +224,7 @@ export default function ContainerDeviceConnection({ container, now, onRefresh, o
                     tripId,
                     reason: linkReason.trim()
                   });
-                  setState(response.result);
+                  applyState(response.result);
                   setLinking(false);
                   setMessage(
                     'Đã đối soát chuyến. Gói GPS tiếp theo sẽ được chuyển vào tuyến phù hợp.'
@@ -282,7 +313,7 @@ export default function ContainerDeviceConnection({ container, now, onRefresh, o
                 });
                 if (!response?.result?.deviceKey)
                   throw new Error('Chưa nhận được khóa cấu hình. Tải lại và kiểm tra kết nối.');
-                setState(response.result.state);
+                applyState(response.result.state);
                 setSecret(response.result);
                 setReveal(false);
                 setEditing(false);
@@ -461,7 +492,7 @@ export default function ContainerDeviceConnection({ container, now, onRefresh, o
               setError('');
               try {
                 const response = await api.disableContainerDevice(container.containerCode);
-                setState(response.result);
+                applyState(response.result);
                 setSecret(null);
                 setMessage('Đã thu hồi khóa thiết bị.');
               } catch (failure) {

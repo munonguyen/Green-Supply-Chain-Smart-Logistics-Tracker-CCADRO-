@@ -19,6 +19,7 @@ public class IngestTelemetryRequest {
     @NotNull(message = "Trip ID is required")
     private UUID tripId;
     private UUID externalEventId;
+    private UUID routeVersionId;
 
     private UUID vehicleId;
 

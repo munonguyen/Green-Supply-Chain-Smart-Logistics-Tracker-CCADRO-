@@ -1,3 +1,4 @@
+import { gpsAgeMs, MAX_FIX_AGE_MS } from './gpsFreshness';
 import { extractGeoJsonLineStringPoints } from '../../services/roadRoutingService';
 
 const numeric = (value) => value !== null && value !== undefined && typeof value !== 'boolean'
@@ -10,8 +11,10 @@ export const telemetryKey = (item) => item.containerId ? `container:${item.conta
   : item.containerCode ? `container:${item.containerCode}` : item.tripId ? `trip:${item.tripId}`
     : item.vehicleId ? `vehicle:${item.vehicleId}` : item.vehicleCode ? `vehicle:${item.vehicleCode}` : null;
 export const telemetryTime = (value) => Number.isFinite(Date.parse(value)) ? Date.parse(value) : null;
-export const isGpsStale = (item, now) => telemetryTime(item.lastTelemetryAt) === null
-  || now - telemetryTime(item.lastTelemetryAt) > 120_000;
+export const isGpsStale = (item, now) => {
+  const age = gpsAgeMs(item.lastTelemetryAt, now);
+  return age === null || age > MAX_FIX_AGE_MS;
+};
 
 export function mapFleetTelemetry(item) {
   const key = telemetryKey(item);

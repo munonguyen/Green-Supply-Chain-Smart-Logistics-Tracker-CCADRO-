@@ -49,3 +49,11 @@ it('keeps an estimated proposal unapproved when no road geometry is available', 
   expect(await screen.findByRole('button',{name:/Phê Duyệt Đổi Tuyến/})).toBeDisabled();
   expect(screen.getByText(/chưa có hình học đường mới/)).toBeInTheDocument();
 });
+
+it('keeps the last known coordinates and marks GPS stale even when HTTP succeeds', async () => {
+  api.getLiveTripTelemetry.mockResolvedValue({ result: { tripId: 'trip-1', latitude: 10.8, longitude: 106.7,
+    lastTelemetryAt: new Date(Date.now() - 60000).toISOString() } });
+  mount();
+  expect(await screen.findByText(/GPS đã cũ · vị trí cuối/)).toBeInTheDocument();
+  expect(screen.getByText('10.8000, 106.7000')).toBeInTheDocument();
+});
