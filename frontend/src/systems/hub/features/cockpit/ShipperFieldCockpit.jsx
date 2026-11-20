@@ -23,6 +23,7 @@ import {
   XCircle,
   Zap
 } from 'lucide-react';
+import { gpsPosition } from '@/shared/map/fleetTelemetry';
 import MapView from '../../../../shared/map/MapView';
 import { formatVnd } from '../../../../utils/formatters';
 import { parseTrackingTimeline } from '../../shared/hubShipperSeedData';
@@ -126,6 +127,11 @@ export default function ShipperFieldCockpit({
     );
   }, [activeItems, selectedStopCode]);
 
+  const headingToHub = ['ASSIGNED_TO_SHIPPER', 'RETURN_PENDING'].includes(focusedStop?.dispatchStatus);
+  const directionsTarget = headingToHub
+    ? gpsPosition(activeHub?.centerLat, activeHub?.centerLng)
+    : focusedStop?.dispatchStatus === 'OUT_FOR_DELIVERY'
+      ? gpsPosition(focusedStop.deliveryLat, focusedStop.deliveryLng) : null;
   const hubCoords = useMemo(
     () => [Number(activeHub?.centerLat || 21.1145), Number(activeHub?.centerLng || 105.9585)],
     [activeHub?.centerLat, activeHub?.centerLng]
@@ -612,6 +618,15 @@ export default function ShipperFieldCockpit({
               </span>
             </div>
 
+            {directionsTarget && isHubShipper && (
+              <a className="spx-directions-link" target="_blank" rel="noopener noreferrer"
+                href={`https://www.google.com/maps/dir/?${new URLSearchParams({
+                  api: '1', travelmode: 'driving', dir_action: 'navigate', destination: directionsTarget.join(',')
+                })}`}>
+                <Navigation size={17} aria-hidden="true" />
+                {headingToHub ? 'Chỉ đường đến bưu cục' : 'Chỉ đường đến điểm giao'} · Google Maps
+              </a>
+            )}
             {/* 3-Step Real-World Logistics SOP Stepper */}
             <div className="spx-sop-stepper" aria-label="Quy trình tác nghiệp 3 bước chuẩn thực tế">
               <div

@@ -369,3 +369,18 @@
     grid-template-columns: 1fr;
   }
 }
+
+.spx-directions-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: #16533d;
+  color: #fff;
+  font-weight: 650;
+  text-decoration: none;
+}
+.spx-directions-link:focus-visible { outline: 3px solid #479aca; outline-offset: 2px; }

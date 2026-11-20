@@ -36,6 +36,7 @@ export default function MapView({
   focusZoom = 15,
   defaultLayer = 'google_hybrid',
   defaultTile,
+  navigationMode = false,
   default3D = false,
   defaultPitch,
   height = 520,
@@ -67,8 +68,16 @@ export default function MapView({
     const map = L.map(mapContainerRef.current, {
       center: center || [10.8231, 106.74],
       zoom,
+      // Leaflet 1.x can finish a tile zoom after a role tab unmounts its map.
+      zoomAnimation: false,
       zoomControl: false
     });
+
+    // Keep attribution and zoom controls legible outside the tilted map surface.
+    if (navigationMode) {
+      const controls = map.getContainer().querySelector('.leaflet-control-container');
+      if (controls) mapContainerRef.current.parentElement.parentElement.appendChild(controls);
+    }
 
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
@@ -83,6 +92,7 @@ export default function MapView({
     setMapReady(true);
 
     return () => {
+      map.stop();
       map.remove();
       mapInstanceRef.current = null;
       tileLayerRef.current = null;
@@ -125,9 +135,8 @@ export default function MapView({
   // Recalculate size when expanded changes
   useEffect(() => {
     if (mapInstanceRef.current) {
-      setTimeout(() => {
-        mapInstanceRef.current?.invalidateSize();
-      }, 260);
+      const timer = setTimeout(() => mapInstanceRef.current?.invalidateSize(), 260);
+      return () => clearTimeout(timer);
     }
   }, [isExpanded, is3D]);
 
@@ -166,6 +175,7 @@ export default function MapView({
         transition: 'height 0.3s ease'
       }}
     >
+      {!navigationMode && <>
       {/* 3D Horizon Sky & Depth Atmosphere Overlay when 3D is active */}
       {is3D && (
         <div
@@ -418,6 +428,8 @@ export default function MapView({
           <span>{isExpanded ? 'Thu gọn' : 'Mở rộng'}</span>
         </button>
       </div>
+
+      </>}
 
       {/* 3D Perspective Stage Wrapping the Leaflet Canvas */}
       <div
