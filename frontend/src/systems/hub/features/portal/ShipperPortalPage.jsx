@@ -990,6 +990,7 @@ export default function ShipperPortalPage() {
         logout,
         accounts = [],
         hubAuthAuditLogs = [],
+        demoIdentity,
         provisionHubAccount,
         toggleHubAccountStatus,
         adminDeleteAccount,
@@ -5067,8 +5068,8 @@ export default function ShipperPortalPage() {
                             isDark={isDark}
                             onProvisionAccount={provisionHubAccount}
                             onToggleStatus={toggleHubAccountStatus}
-                            onSoftDeleteAccount={adminDeleteAccount}
-                            onRestoreAccount={adminRestoreAccount}
+                            onSoftDeleteAccount={demoIdentity ? adminDeleteAccount : api.softDeleteHubIamAccount}
+                            onRestoreAccount={demoIdentity ? adminRestoreAccount : api.restoreHubIamAccount}
                         />
                     )}
                 </main>

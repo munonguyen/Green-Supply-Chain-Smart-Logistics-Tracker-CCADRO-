@@ -3,6 +3,7 @@ package com.ccadro.identity.service;
 import com.ccadro.identity.dto.request.UserCreationRequest;
 import com.ccadro.identity.dto.request.UserUpdateRequest;
 import com.ccadro.identity.dto.response.UserResponse;
+import com.ccadro.identity.entity.BusinessRole;
 import com.ccadro.identity.entity.Company;
 import com.ccadro.identity.entity.Role;
 import com.ccadro.identity.entity.User;
@@ -82,27 +83,24 @@ public class UserService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         applyCompanyResolution(user, request.getCompanyId(), request.getCompanyName(), request.getCustomerId(), request.getTaxCode());
 
-        HashSet<Role> roles = new HashSet<>();
-        if (request.getRoles() != null && !request.getRoles().isEmpty()) {
-            Set<String> normalizedRoles = request.getRoles().stream()
-                    .map(r -> r == null ? "" : r.trim().toUpperCase(Locale.ROOT))
-                    .collect(java.util.stream.Collectors.toSet());
-            for (String roleName : normalizedRoles) {
-                if (!RoleService.SYSTEM_FIXED_ROLES.contains(roleName)) {
-                    throw new AppException(
-                            ErrorCode.ROLE_NOT_FOUND,
-                            "Vai trò không nằm trong các vai trò chuẩn hệ thống: " + roleName
-                    );
-                }
-            }
-            roleRepository.findAllById(normalizedRoles).forEach(roles::add);
-        } else {
-            roleRepository.findById("CUSTOMER").ifPresent(roles::add);
-        }
-        user.setRoles(roles);
+        Set<String> requested = request.getRoles();
+        user.setRoles(resolveAssignment(requested == null || requested.isEmpty() ? Set.of("CUSTOMER") : requested));
 
         user = userRepository.save(user);
         return userMapper.toResponse(user);
+    }
+
+    private Set<Role> resolveAssignment(Set<String> requested) {
+        if (requested.size() != 1) {
+            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Chọn một phạm vi nghiệp vụ cho tài khoản.");
+        }
+        String raw = requested.iterator().next();
+        String profile = raw == null ? "" : raw.trim().toUpperCase(Locale.ROOT);
+        if (BusinessRole.forProfile(profile) == null) {
+            throw new AppException(ErrorCode.ROLE_NOT_FOUND, "Phạm vi nghiệp vụ không hợp lệ: " + profile);
+        }
+        return new HashSet<>(Set.of(roleRepository.findById(profile)
+                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND))));
     }
 
     @Transactional
@@ -157,14 +155,11 @@ public class UserService {
             if (isRootAdmin && !normalizedRoles.contains("ADMIN")) {
                 throw new AppException(ErrorCode.UNAUTHORIZED, "Không thể gỡ quyền ADMIN khỏi tài khoản Root Admin.");
             }
-            for (String roleName : normalizedRoles) {
-                if (!RoleService.SYSTEM_FIXED_ROLES.contains(roleName)) {
-                    throw new AppException(ErrorCode.ROLE_NOT_FOUND, "Vai trò không hợp lệ: " + roleName);
-                }
+            Set<String> current = user.getRoles().stream().map(Role::getName).collect(java.util.stream.Collectors.toSet());
+            if (!current.equals(normalizedRoles)) {
+                user.setRoles(resolveAssignment(normalizedRoles));
+                if (authenticationService != null) authenticationService.revokeAllSessionsForUser(user.getUsername(), "PROFILE_CHANGED");
             }
-            HashSet<Role> nextRoles = new HashSet<>();
-            roleRepository.findAllById(normalizedRoles).forEach(nextRoles::add);
-            user.setRoles(nextRoles);
         }
 
         user.setUpdatedAt(Instant.now());

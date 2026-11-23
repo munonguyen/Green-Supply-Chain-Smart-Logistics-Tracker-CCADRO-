@@ -25,8 +25,8 @@ public class ContainerDispatchNoteController {
     public record Note(UUID id, String category, String content, String createdBy, Instant createdAt) {}
 
     private void authorize(String scope) {
-        var roles = scope == null ? List.of() : Arrays.asList(scope.trim().split("\\s+"));
-        if (Collections.disjoint(roles, List.of("ROLE_ADMIN", "ROLE_DISPATCHER", "ROLE_SAFETY_MANAGER"))) {
+
+        if (!ContainerOperationsAccess.allows(scope)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
     }

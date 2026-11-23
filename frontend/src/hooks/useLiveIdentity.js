@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
 
+import { scopedProfile } from '../config/businessRoles';
+
 const roleOrder = ['ADMIN', 'OPERATOR', 'HUB_MANAGER', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR', 'DRIVER', 'HUB_AUDITOR', 'HUB_SHIPPER', 'SHIPPER', 'CUSTOMER'];
 const unwrap = (response) => {
   if (!response || (response.code !== undefined && response.code !== 1000) || !response.result) {
@@ -10,8 +12,9 @@ const unwrap = (response) => {
 };
 export function identityProfile(record, templates = {}) {
   const names = (record.roles || []).map((r) => typeof r === 'string' ? r : r.name);
-  const role = roleOrder.find((r) => names.includes(r)) || record.role || 'CUSTOMER';
-  const permissions = record.permissions || [...new Set((record.roles || []).flatMap((r) =>
+  const assigned = roleOrder.find((r) => names.includes(r)) || record.role || 'CUSTOMER';
+  const role = scopedProfile(assigned, record.assignedHubCode, record.assignedShipperCode);
+  const permissions = assigned !== role ? (record.effectivePermissions || []) : record.permissions || [...new Set((record.roles || []).flatMap((r) =>
     typeof r === 'string' ? [] : (r.permissions || []).map((p) => typeof p === 'string' ? p : p.name)))];
   return {
     ...templates[role], ...record,
@@ -96,13 +99,13 @@ export function useLiveIdentity({ user, token, setUser, setToken, setAuthMode, t
       await api.logout(prevToken, prevRefreshToken).catch(() => {});
     }
     const profile = unwrap(await api.getOwnProfile(auth.token));
-    return saveSession(identityProfile(profile, templates), auth);
+    return saveSession(identityProfile({ ...profile, assignedHubCode: auth.assignedHubCode ?? profile.assignedHubCode, assignedShipperCode: auth.assignedShipperCode ?? profile.assignedShipperCode, effectivePermissions: auth.permissions }, templates), auth);
   }
   async function register(payload) {
     const parts = payload.fullName?.trim().split(/\s+/) || [];
     const auth = unwrap(await api.registerCustomer({ ...payload, firstName: parts.at(-1), lastName: parts.slice(0, -1).join(' ') }));
     const profile = unwrap(await api.getOwnProfile(auth.token));
-    return saveSession(identityProfile(profile, templates), auth);
+    return saveSession(identityProfile({ ...profile, assignedHubCode: auth.assignedHubCode ?? profile.assignedHubCode, assignedShipperCode: auth.assignedShipperCode ?? profile.assignedShipperCode, effectivePermissions: auth.permissions }, templates), auth);
   }
   function requireAdmin() {
     if (currentUser.current?.role !== 'ADMIN') throw new Error('Chỉ quản trị viên được thực hiện thao tác này.');

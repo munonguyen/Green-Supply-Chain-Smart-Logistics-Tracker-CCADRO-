@@ -220,15 +220,21 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         boolean isOps = roles.contains("OPERATOR") || roles.contains("DISPATCHER");
         boolean isSafety = roles.contains("OPERATOR") || roles.contains("SAFETY_MANAGER");
         boolean isAuditor = roles.contains("OPERATOR") || roles.contains("ESG_AUDITOR");
-        boolean isHubMgr = roles.contains("OPERATOR") || roles.contains("HUB_MANAGER");
+        boolean isHubMgr = roles.contains("HUB_MANAGER");
 
+        if (!verb.equals("GET") && !path.equals(apiPrefix + "/users/me")
+                && (path.startsWith(apiPrefix + "/users") || path.startsWith(apiPrefix + "/permissions")
+                    || path.startsWith(apiPrefix + "/roles"))) return false;
         if (path.startsWith(apiPrefix + "/users") || path.startsWith(apiPrefix + "/roles")
                 || path.startsWith(apiPrefix + "/permissions") || path.startsWith(apiPrefix + "/companies")
                 || path.startsWith(apiPrefix + "/branches") || path.startsWith(apiPrefix + "/staff")) {
             return path.equals(apiPrefix + "/users/me") || isOps || isSafety || isAuditor;
         }
+        if (path.equals(apiPrefix + "/auth/hub-audit-logs")) {
+            return verb.equals("GET") && (isHubMgr || roles.contains("HUB_AUDITOR"));
+        }
         if (path.startsWith(apiPrefix + "/auth/hub-accounts")) {
-            return isHubMgr || roles.contains("HUB_AUDITOR");
+            return isHubMgr || (verb.equals("GET") && roles.contains("HUB_AUDITOR"));
         }
         if (path.startsWith(apiPrefix + "/shipments")) {
             if (path.contains("/customer/")) {
@@ -246,7 +252,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             if (verb.equals("GET")) {
                 return isOps || isAuditor || roles.contains("DRIVER");
             }
-            return isOps || isAuditor;
+            return isOps;
         }
         if (path.startsWith(apiPrefix + "/tracking")) {
             if (path.endsWith("/stream") && roles.contains("DRIVER") && !isOps) return false;
@@ -284,8 +290,8 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             return roles.contains("CUSTOMER") || isOps;
         }
         if (path.startsWith(apiPrefix + "/hub-shipper")) {
-            return isHubMgr || roles.contains("DRIVER") || roles.contains("HUB_SHIPPER")
-                    || roles.contains("HUB_AUDITOR") || roles.contains("SHIPPER");
+            return isHubMgr || roles.contains("HUB_SHIPPER") || roles.contains("SHIPPER")
+                    || (verb.equals("GET") && roles.contains("HUB_AUDITOR"));
         }
         if (path.startsWith(apiPrefix + "/chat")) {
             return roles.contains("CUSTOMER") || roles.contains("DRIVER") || isOps
@@ -308,7 +314,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         boolean isOps = roles.contains("OPERATOR") || roles.contains("DISPATCHER");
         boolean isSafety = roles.contains("OPERATOR") || roles.contains("SAFETY_MANAGER");
         boolean isAuditor = roles.contains("OPERATOR") || roles.contains("ESG_AUDITOR");
-        boolean isHubMgr = roles.contains("OPERATOR") || roles.contains("HUB_MANAGER");
+        boolean isHubMgr = roles.contains("HUB_MANAGER");
 
         if (path.equals(apiPrefix + "/assets/vehicle-fuels")
                 || path.equals(apiPrefix + "/assets/vehicle-fuels/batch-optimize")

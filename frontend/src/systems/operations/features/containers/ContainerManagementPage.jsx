@@ -51,7 +51,7 @@ const requestError = (error, fallback) =>
 export default function ContainerManagementPage() {
   const { user } = useAuth();
   const role = user?.role;
-  const canManage = ['ADMIN', 'DISPATCHER'].includes(role);
+  const canManage = ['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(role);
   const [now, setNow] = useState(Date.now);
   const [lastSuccessAt, setLastSuccessAt] = useState(null);
   const [offline, setOffline] = useState(() => !navigator.onLine);

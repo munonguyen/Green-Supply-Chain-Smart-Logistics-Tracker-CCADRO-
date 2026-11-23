@@ -17,24 +17,16 @@ import { elasticSearchMatch } from '../../../../utils/elasticSearch';
 
 const HUB_SHIPPER_ROLE_OPTIONS = [
   {
-    role: 'DRIVER',
-    label: 'DRIVER — Tài xế giao vận Bưu cục (Khóa 1 Trụ sở + 1 Mã Shipper)'
-  },
-  {
-    role: 'OPERATOR',
-    label: 'OPERATOR — Nhân viên điều hành / Trưởng Bưu cục (Quản lý trạm)'
-  },
-  {
     role: 'HUB_SHIPPER',
-    label: 'HUB_SHIPPER — Nhân viên Giao hàng Chặng cuối (Khóa 1 Trụ sở + 1 Mã Shipper)'
+    label: 'Tài xế và giao hàng · Nhân viên Giao hàng Chặng cuối (Khóa 1 Trụ sở + 1 Mã Shipper)'
   },
   {
     role: 'HUB_AUDITOR',
-    label: 'HUB_AUDITOR — Kiểm tra viên Ảnh POD & SLA Trụ sở (Chỉ đọc)'
+    label: 'Điều hành · Kiểm tra viên Ảnh POD & SLA Trụ sở (Chỉ đọc)'
   },
   {
     role: 'HUB_MANAGER',
-    label: 'HUB_MANAGER — Trưởng Trụ sở Giao nhận (ADMIN cấp)'
+    label: 'Điều hành · Trưởng Trụ sở Giao nhận (ADMIN cấp)'
   }
 ];
 
@@ -67,6 +59,7 @@ export default function HubIamAccountsTab({
   const [formMsg, setFormMsg] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const [revision, refreshDirectory] = React.useReducer(n => n + 1, 0);
   const [remoteAccounts, setRemoteAccounts] = useState(null);
   const [remoteLogs, setRemoteLogs] = useState(null);
   const [accountSearch, setAccountSearch] = useState('');
@@ -81,14 +74,14 @@ export default function HubIamAccountsTab({
     const syncRemoteIam = async () => {
       try {
         const [accRes, logRes] = await Promise.all([
-          api.getHubIamAccounts(isAdmin ? '' : lockedHub),
+          api.getHubIamAccounts(isAdmin ? '' : lockedHub, { includeDeleted: showDeletedAccounts }),
           api.getHubAuthAuditLogs(isAdmin ? '' : lockedHub)
         ]);
         if (!active) return;
-        if (Array.isArray(accRes?.result) && accRes.result.length > 0) {
+        if (Array.isArray(accRes?.result)) {
           setRemoteAccounts(accRes.result);
         }
-        if (Array.isArray(logRes?.result) && logRes.result.length > 0) {
+        if (Array.isArray(logRes?.result)) {
           setRemoteLogs(logRes.result);
         }
       } catch (_) {
@@ -99,7 +92,7 @@ export default function HubIamAccountsTab({
     return () => {
       active = false;
     };
-  }, [isAdmin, lockedHub]);
+  }, [isAdmin, lockedHub, revision, showDeletedAccounts]);
 
   const cardBg = isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff';
   const subtleBg = isDark ? 'rgba(30, 41, 59, 0.55)' : '#f8fafc';
@@ -122,7 +115,7 @@ export default function HubIamAccountsTab({
     return source
       .map((acc) => ({
         ...acc,
-        primaryRole: acc.primaryRole || acc.role
+        primaryRole: acc.functionalRole || acc.primaryRole || acc.role
       }))
       .filter((acc) => hubRoles.includes(acc.primaryRole))
       .filter((acc) => {
@@ -181,6 +174,7 @@ export default function HubIamAccountsTab({
         assignedHubCode: isAdmin ? targetHubCode : lockedHub,
         assignedShipperCode: (role === 'HUB_SHIPPER' || role === 'DRIVER') ? targetShipperCode : null
       });
+      refreshDirectory();
       setFormMsg({
         type: 'success',
         text: `Đã cấp tài khoản @${created.username} (${created.role}) vào phân vùng bảo mật hub_iam cho ${created.assignedHubCode}.`
@@ -204,6 +198,7 @@ export default function HubIamAccountsTab({
     setFormMsg(null);
     try {
       await onToggleStatus(acc.username, nextStatus);
+      refreshDirectory();
       setFormMsg({
         type: 'success',
         text: `Đã chuyển tài khoản @${acc.username} sang trạng thái ${nextStatus}.`
@@ -593,6 +588,7 @@ export default function HubIamAccountsTab({
                                 setFormMsg(null);
                                 try {
                                   await onRestoreAccount(acc.username);
+                                      refreshDirectory();
                                   setFormMsg({
                                     type: 'success',
                                     text: `Đã khôi phục tài khoản @${acc.username}.`
@@ -649,6 +645,7 @@ export default function HubIamAccountsTab({
                                     setFormMsg(null);
                                     try {
                                       await onSoftDeleteAccount(acc.username);
+                                      refreshDirectory();
                                       setFormMsg({
                                         type: 'success',
                                         text: `Đã xóa mềm tài khoản @${acc.username}.`

@@ -7,15 +7,13 @@ import com.ccadro.asset.service.TransportHistoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Arrays;
-import java.util.Set;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/assets")
 @RequiredArgsConstructor
 public class TransportHistoryController {
-    private static final Set<String> READ_ROLES = Set.of("ROLE_ADMIN", "ROLE_DISPATCHER", "ROLE_SAFETY_MANAGER");
+
     private final TransportHistoryService history;
 
     @GetMapping("/containers/{code}/transport-history")
@@ -43,7 +41,7 @@ public class TransportHistoryController {
     }
 
     private void authorize(String scope) {
-        if (scope == null || Arrays.stream(scope.split("\\s+")).noneMatch(READ_ROLES::contains)) {
+        if (!ContainerOperationsAccess.allows(scope)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
     }

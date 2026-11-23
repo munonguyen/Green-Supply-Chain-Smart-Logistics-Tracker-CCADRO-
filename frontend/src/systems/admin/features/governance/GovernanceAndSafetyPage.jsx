@@ -25,6 +25,7 @@ import SearchToolbar from '../../../../shared/components/search/SearchToolbar';
 import UserCompanyDetailModal from '../../shared/UserCompanyDetailModal';
 import AdminCompaniesTab from '../organization/AdminCompaniesTab';
 import AdminBranchesTab from '../organization/AdminBranchesTab';
+import AccountRolePicker from './AccountRolePicker';
 import AdminStaffByRoleTab from '../organization/AdminStaffByRoleTab';
 import AdminApplicationsTab from '../recruitment/AdminApplicationsTab';
 import {
@@ -54,7 +55,8 @@ export default function GovernanceAndSafetyPage({
 
   const isAdminUser = user?.role === 'ADMIN';
   const permissionsCatalog = demoIdentity ? ALL_SYSTEM_PERMISSIONS : identityPermissions.map((p) => ({ code: p.name, label: p.description || p.name }));
-  const roleNames = demoIdentity ? Object.keys(ENTERPRISE_ROLES) : identityRoles.map((r) => r.name);
+  const catalogue = demoIdentity ? Object.keys(ENTERPRISE_ROLES).map(name => ({ name })) : identityRoles;
+  const centralProfiles = catalogue.filter(profile => !profile.name.startsWith('HUB_'));
   const [activeTab, setActiveTab] = useState(
     !isAdminUser && defaultTab === 'RBAC' ? 'PRETRIP' : defaultTab
   ); // 'RBAC' | 'PRETRIP' | 'INCIDENT'
@@ -199,6 +201,7 @@ export default function GovernanceAndSafetyPage({
     setNewUserForm((prev) => ({
       ...prev,
       role: roleKey,
+      assignedHubCode: '',
       department: tpl.department,
       permissions: [...tpl.permissions]
     }));
@@ -827,29 +830,10 @@ export default function GovernanceAndSafetyPage({
                                   {isRoot ? 'ROOT ADMIN' : `${acc.role} (CỐ ĐỊNH)`}
                                 </span>
                               ) : (
-                                <select
-                                  disabled={!isAdmin}
-                                  value={acc.role}
-                                  onChange={(e) =>
-                                    handleChangeAccountRole(acc.username, e.target.value)
-                                  }
-                                  style={{
-                                    padding: '5px 8px',
-                                    borderRadius: 6,
-                                    background: 'var(--bg-primary)',
-                                    border: `1px solid ${acc.color || '#38bdf8'}`,
-                                    color: acc.color || '#38bdf8',
-                                    fontWeight: 700,
-                                    fontSize: '0.76rem',
-                                    cursor: isAdmin ? 'pointer' : 'not-allowed'
-                                  }}
-                                >
-                                  {roleNames.map((rKey) => (
-                                    <option key={rKey} value={rKey}>
-                                      {rKey}
-                                    </option>
-                                  ))}
-                                </select>
+                                <AccountRolePicker key={acc.username + acc.role} value={acc.role} confirm
+                                  catalogue={acc.assignedHubCode || acc.role.startsWith('HUB_') ? catalogue.filter(row => row.name === acc.role) : centralProfiles.filter(row => row.name !== 'SHIPPER')}
+                                  disabled={!isAdmin || Boolean(acc.assignedHubCode) || acc.role.startsWith('HUB_')}
+                                  onChange={profile => handleChangeAccountRole(acc.username, profile)} />
                               )}
                             </td>
 
@@ -1257,33 +1241,12 @@ export default function GovernanceAndSafetyPage({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
                   <div>
-                    <label
-                      style={{
-                        display: 'block',
-                        fontSize: '0.76rem',
-                        fontWeight: 700,
-                        color: 'var(--text-muted)',
-                        marginBottom: '4px'
-                      }}
-                    >
-                      Gán Vai trò (Role Nội bộ / Hệ thống) *
-                    </label>
-                    <select
-                      value={newUserForm.role}
-                      onChange={(e) => handleSelectRoleInForm(e.target.value)}
-                      style={{
-                        width: '100%',
-                        padding: '9px 10px',
-                        borderRadius: '7px',
-                        background: 'var(--bg-primary)',
-                        border: '1px solid #10b981',
-                        color: 'var(--accent-green)',
-                        fontWeight: 700,
-                        fontSize: '0.84rem'
-                      }}
-                    >
-                      {roleNames.map((name) => <option key={name} value={name}>{name} — {ENTERPRISE_ROLES[name]?.fullName || name}</option>)}
-                    </select>
+                    <AccountRolePicker value={newUserForm.role} catalogue={centralProfiles} onChange={handleSelectRoleInForm} />
+                    <a href="/shipper">Cấp tài khoản theo bưu cục</a>
+                    {newUserForm.role === 'SHIPPER' && <label>Mã bưu cục của kho đối tác
+                      <input required className="form-control" value={newUserForm.assignedHubCode || ''}
+                        onChange={e => setNewUserForm(prev => ({ ...prev, assignedHubCode: e.target.value }))} />
+                    </label>}
                   </div>
 
                   <div>
