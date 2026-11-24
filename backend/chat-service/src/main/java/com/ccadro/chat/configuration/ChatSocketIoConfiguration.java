@@ -26,7 +26,7 @@ public class ChatSocketIoConfiguration {
         configuration.setAuthorizationListener(handshake -> {
             String origin = handshake.getHttpHeaders().get("Origin");
             String ticket = handshake.getSingleUrlParam("ticket");
-            return origins.contains(origin) && ticket != null && ticket.length() == 43
+            return origin != null && origins.contains(origin) && ticket != null && ticket.length() == 43
                     ? AuthorizationResult.SUCCESSFUL_AUTHORIZATION : AuthorizationResult.FAILED_AUTHORIZATION;
         });
         return new SocketIOServer(configuration);
