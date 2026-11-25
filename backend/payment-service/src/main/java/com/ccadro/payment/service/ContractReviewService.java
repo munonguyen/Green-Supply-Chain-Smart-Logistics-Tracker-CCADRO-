@@ -1,0 +1,303 @@
+package com.ccadro.payment.service;
+
+import com.ccadro.payment.entity.B2bContract;
+import com.ccadro.payment.repository.B2bContractRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@RequiredArgsConstructor
+public class ContractReviewService {
+  private final JdbcTemplate jdbc;
+  private final B2bContractRepository contracts;
+  private final FinancialActorAccess access;
+  private final ObjectMapper json;
+
+  @Transactional
+  public Map<String, Object> invite(String number, String actor, String scope) {
+    access.requireAdmin(scope);
+    B2bContract c = contract(number);
+    require(
+        Set.of("DRAFT", "SIGNED_ACTIVE").contains(c.getContractStatus()),
+        "Chỉ phát hành hợp đồng còn hiệu lực xử lý");
+    var company =
+        jdbc.queryForList(
+            "SELECT company_email,company_name,tax_code,headquarters_address,representative_name"
+                + " FROM companies WHERE company_code=? AND is_deleted=false AND"
+                + " kyc_status='VERIFIED'",
+            c.getCustomerId());
+    require(
+        company.size() == 1 && company.get(0).get("company_email") != null,
+        "Cần xác minh doanh nghiệp và email liên hệ trước khi phát hành");
+    String email = company.get(0).get("company_email").toString();
+    require(!email.isBlank(), "Email doanh nghiệp chưa có");
+    String snapshot;
+    try {
+      snapshot = json.writeValueAsString(c);
+    } catch (Exception e) {
+      throw new IllegalStateException("Cannot snapshot contract", e);
+    }
+    byte[] issuedPdf = ContractIssueDocument.render(c, company.get(0));
+    jdbc.update(
+        "INSERT INTO"
+            + " contract_review(contract_number,invited_by,recipient_email,document_snapshot,document_sha256,issued_pdf)"
+            + " VALUES (?,?,?,?,?,?) ON CONFLICT(contract_number) DO NOTHING",
+        number,
+        actor,
+        email,
+        snapshot,
+        sha256(issuedPdf),
+        issuedPdf);
+    var review = lock(number);
+    require("INVITED".equals(review.get("status")), "Hợp đồng đã được nộp hoặc thẩm định");
+    // Only one invitation event per immutable issued contract.
+    jdbc.update(
+        "INSERT INTO contract_mail_outbox(id,contract_number,recipient_email,document_snapshot)"
+            + " VALUES (?,?,?,?) ON CONFLICT(id) DO NOTHING",
+        UUID.nameUUIDFromBytes(("contract-invite:" + number).getBytes(StandardCharsets.UTF_8)),
+        number,
+        review.get("recipient_email"),
+        review.get("document_snapshot"));
+    return view(number, actor, scope);
+  }
+
+  @Transactional(readOnly = true)
+  public Map<String, Object> view(String number, String actor, String scope) {
+    var c = contract(number);
+    access.requireCustomer(c.getCustomerId(), actor, scope);
+    var rows =
+        jdbc.queryForList(
+            "SELECT"
+                + " r.contract_number,r.status,r.document_sha256,r.representative_name,r.authority_reference,r.submitted_at,r.reviewed_at,r.reviewed_by,r.review_evidence,r.rejection_reason,COALESCE(i.status,m.status,'PENDING')"
+                + " AS email_status FROM contract_review r LEFT JOIN contract_mail_outbox m ON"
+                + " m.contract_number=r.contract_number LEFT JOIN contract_mail_inbox i ON"
+                + " i.id=m.id WHERE r.contract_number=?",
+            number);
+    if (rows.isEmpty()) return Map.of("status", "NOT_ISSUED");
+    return rows.get(0);
+  }
+
+  @Transactional(readOnly = true)
+  public String document(String number, String actor, String scope) {
+    var c = contract(number);
+    access.requireCustomer(c.getCustomerId(), actor, scope);
+    var rows =
+        jdbc.queryForList("SELECT issued_pdf FROM contract_review WHERE contract_number=?", number);
+    require(!rows.isEmpty(), "Hợp đồng chưa phát hành");
+    return Base64.getEncoder().encodeToString((byte[]) rows.get(0).get("issued_pdf"));
+  }
+
+  @Transactional
+  public Map<String, Object> submit(String number, Submission s, String actor, String scope) {
+    var c = contract(number);
+    access.requireCustomer(c.getCustomerId(), actor, scope);
+    require(
+        Set.of("DRAFT", "SIGNED_ACTIVE").contains(c.getContractStatus()),
+        "Hợp đồng không còn nhận hồ sơ");
+    var r = lock(number);
+    require(Set.of("INVITED", "REJECTED").contains(r.get("status")), "Hồ sơ đã gửi, chờ thẩm định");
+    require(
+        Objects.equals(r.get("document_sha256"), s.documentSha256()),
+        "Phiên bản hợp đồng đã thay đổi");
+    Integer sent =
+        jdbc.queryForObject(
+            "SELECT count(*) FROM contract_mail_outbox m JOIN contract_mail_inbox i ON i.id=m.id "
+                + "WHERE m.contract_number=? AND i.status='SENT'",
+            Integer.class,
+            number);
+    require(sent != null && sent > 0, "Email hợp đồng chưa được nhà cung cấp xác nhận gửi");
+    byte[] signed = pdf(s.signedPdfBase64()), authority = pdf(s.authorityPdfBase64());
+    jdbc.update(
+        "UPDATE contract_review SET"
+            + " status='PENDING_REVIEW',submitted_by=?,representative_name=?,authority_reference=?,signed_pdf=?,signed_pdf_sha256=?,authority_pdf=?,submitted_at=now(),reviewed_by=NULL,reviewed_at=NULL,review_evidence=NULL,rejection_reason=NULL"
+            + " WHERE contract_number=?",
+        actor,
+        s.representativeName(),
+        s.authorityReference(),
+        signed,
+        sha256(signed),
+        authority,
+        number);
+    audit(number, "SUBMITTED", actor);
+    return view(number, actor, scope);
+  }
+
+  @Transactional
+  public Map<String, Object> review(String number, Decision d, String actor, String scope) {
+    access.requireAdmin(scope);
+    var c = contract(number);
+    var r = lock(number);
+    require("PENDING_REVIEW".equals(r.get("status")), "Hồ sơ không ở trạng thái chờ thẩm định");
+    require(
+        !Objects.equals(actor, r.get("submitted_by"))
+            && !Objects.equals(actor, r.get("invited_by")),
+        "Người thẩm định phải độc lập với người phát hành và người nộp");
+    if (d.approve()) {
+      try {
+        require(
+            json.readTree(r.get("document_snapshot").toString())
+                .equals(json.readTree(json.writeValueAsString(c))),
+            "Nội dung hợp đồng đã thay đổi sau phát hành, cần phát hành lại phiên bản mới");
+      } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        throw new IllegalStateException(e);
+      }
+      require(
+          d.companyRegistryChecked()
+              && d.signerAuthorityChecked()
+              && d.signatureValidated()
+              && d.documentMatched(),
+          "Cần hoàn thành đối chiếu doanh nghiệp, thẩm quyền, chữ ký và nội dung hợp đồng");
+      require(
+          d.evidenceReference() != null && !d.evidenceReference().isBlank(),
+          "Cần lưu tham chiếu biên bản xác minh độc lập");
+      require(
+          Set.of("DRAFT", "SIGNED_ACTIVE").contains(c.getContractStatus()),
+          "Hợp đồng không còn ở trạng thái được thẩm định");
+      c.setContractStatus("SIGNED_ACTIVE");
+      c.setSignedByCustomerUser(r.get("submitted_by").toString());
+      c.setCustomerSignatureHash("SHA256:" + r.get("signed_pdf_sha256"));
+      c.setSignedAt(java.time.Instant.now());
+      contracts.save(c);
+    } else require(d.reason() != null && !d.reason().isBlank(), "Cần ghi rõ lý do từ chối");
+    jdbc.update(
+        "UPDATE contract_review SET"
+            + " status=?,reviewed_by=?,reviewed_at=now(),review_evidence=?,rejection_reason=? WHERE"
+            + " contract_number=?",
+        d.approve() ? "APPROVED" : "REJECTED",
+        actor,
+        d.evidenceReference(),
+        d.approve() ? null : d.reason(),
+        number);
+    audit(number, d.approve() ? "APPROVED" : "REJECTED", actor);
+    return view(number, actor, scope);
+  }
+
+  @Transactional(readOnly = true)
+  public byte[] attachment(String number, boolean authority, String actor, String scope) {
+    access.requireAdmin(scope);
+    var rows =
+        jdbc.queryForList(
+            "SELECT signed_pdf,authority_pdf FROM contract_review WHERE contract_number=?", number);
+    require(!rows.isEmpty(), "Hồ sơ chưa nộp");
+    byte[] bytes = (byte[]) rows.get(0).get(authority ? "authority_pdf" : "signed_pdf");
+    require(bytes != null, "Chưa có tài liệu");
+    return bytes;
+  }
+
+  public void requireApproved(String shipment, String customer) {
+    Integer count =
+        jdbc.queryForObject(
+            "SELECT count(*) FROM b2b_contracts c JOIN contract_review r ON"
+                + " r.contract_number=c.contract_number JOIN companies co ON"
+                + " co.company_code=c.customer_id WHERE co.kyc_status='VERIFIED' AND"
+                + " co.is_deleted=false AND c.shipment_code=? AND c.customer_id=? AND"
+                + " c.is_deleted=false AND c.contract_status IN ('SIGNED_ACTIVE','SETTLED') AND"
+                + " r.status='APPROVED' AND"
+                + " (r.document_snapshot::jsonb->>'contractValueVnd')::bigint=c.contract_value_vnd",
+            Integer.class,
+            shipment,
+            customer);
+    require(count != null && count > 0, "Hợp đồng phải được thẩm định trước khi thanh toán");
+  }
+
+  private void audit(String number, String event, String actor) {
+    jdbc.update(
+        "INSERT INTO"
+            + " contract_review_history(id,contract_number,event_type,actor,metadata,signed_pdf,authority_pdf)"
+            + " SELECT"
+            + " ?,contract_number,?,?,to_jsonb(r)-'signed_pdf'-'authority_pdf'-'issued_pdf',signed_pdf,authority_pdf"
+            + " FROM contract_review r WHERE contract_number=?",
+        UUID.randomUUID(),
+        event,
+        actor,
+        number);
+  }
+
+  private Map<String, Object> lock(String n) {
+    var rows =
+        jdbc.queryForList("SELECT * FROM contract_review WHERE contract_number=? FOR UPDATE", n);
+    require(!rows.isEmpty(), "Hợp đồng chưa được phát hành qua email");
+    return rows.get(0);
+  }
+
+  private B2bContract contract(String n) {
+    var c =
+        contracts
+            .findByContractNumber(n)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    require(!Boolean.TRUE.equals(c.getIsDeleted()), "Hợp đồng đã xóa");
+    return c;
+  }
+
+  private byte[] pdf(String value) {
+    byte[] bytes;
+    try {
+      bytes = Base64.getDecoder().decode(value);
+    } catch (Exception e) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tệp PDF không hợp lệ");
+    }
+    require(
+        bytes.length > 5
+            && bytes.length <= 2_000_000
+            && new String(bytes, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-"),
+        "Chỉ nhận PDF tối đa 2 MB");
+    try (var document = org.apache.pdfbox.pdmodel.PDDocument.load(bytes)) {
+      require(!document.isEncrypted() && document.getNumberOfPages() > 0, "PDF không được mã hóa");
+      for (var object : document.getDocument().getObjects()) {
+        if (object.getObject() instanceof org.apache.pdfbox.cos.COSDictionary dictionary) {
+          require(
+              !dictionary.containsKey(org.apache.pdfbox.cos.COSName.JS)
+                  && !dictionary.containsKey(org.apache.pdfbox.cos.COSName.JAVA_SCRIPT)
+                  && !dictionary.containsKey(org.apache.pdfbox.cos.COSName.OPEN_ACTION)
+                  && !dictionary.containsKey(org.apache.pdfbox.cos.COSName.EMBEDDED_FILES),
+              "PDF chứa hành động hoặc tệp nhúng, cần nộp tài liệu an toàn");
+        }
+      }
+    } catch (java.io.IOException e) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không đọc được PDF");
+    }
+    return bytes;
+  }
+
+  private static void require(boolean condition, String message) {
+    if (!condition) throw new ResponseStatusException(HttpStatus.CONFLICT, message);
+  }
+
+  static String sha256(byte[] bytes) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  public record Submission(
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200)
+          String representativeName,
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 500)
+          String authorityReference,
+      @jakarta.validation.constraints.Pattern(regexp = "[a-f0-9]{64}")
+          @jakarta.validation.constraints.NotNull
+          String documentSha256,
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_666_668)
+          String signedPdfBase64,
+      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_666_668)
+          String authorityPdfBase64) {}
+
+  public record Decision(
+      boolean approve,
+      boolean companyRegistryChecked,
+      boolean signerAuthorityChecked,
+      boolean signatureValidated,
+      boolean documentMatched,
+      @jakarta.validation.constraints.Size(max = 2000) String evidenceReference,
+      @jakarta.validation.constraints.Size(max = 2000) String reason) {}
+}

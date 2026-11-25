@@ -26,6 +26,8 @@ import java.util.Map;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final com.ccadro.payment.service.FinancialActorAccess access;
+    private final com.ccadro.payment.service.PayosService payosService;
     private final com.ccadro.payment.service.PaymentEvidenceService evidenceService;
 
     @GetMapping("/{transactionCode}/evidence")
@@ -53,8 +55,10 @@ public class PaymentController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String shipmentCode,
             @RequestParam(required = false) String q,
-            @RequestParam(required = false, defaultValue = "false") boolean includeDeleted
+            @RequestParam(required = false, defaultValue = "false") boolean includeDeleted,
+        @RequestHeader("X-Auth-Username") String actor,@RequestHeader("X-Auth-Scope") String scope
     ) {
+        customerId=access.effectiveCustomer(customerId,actor,scope);
         return ApiResponse.success(paymentService.getPayments(customerId, status, shipmentCode, q, includeDeleted));
     }
 
@@ -62,34 +66,43 @@ public class PaymentController {
     @Operation(summary = "Xóa mềm giao dịch/hóa đơn B2B")
     public ApiResponse<PaymentTransactionResponse> softDeletePayment(
             @PathVariable String transactionCode,
-            @RequestHeader(value = "X-Auth-Username", required = false) String callerUsername
+            @RequestHeader("X-Auth-Username") String callerUsername,
+        @RequestHeader("X-Auth-Scope") String scope
     ) {
+        access.requireAdmin(scope);
         return ApiResponse.success("Đã xóa mềm giao dịch thanh toán", paymentService.softDeletePayment(transactionCode, callerUsername));
     }
 
     @PostMapping("/{transactionCode}/restore")
     @Operation(summary = "Khôi phục giao dịch thanh toán đã xóa mềm")
-    public ApiResponse<PaymentTransactionResponse> restorePayment(@PathVariable String transactionCode) {
+    public ApiResponse<PaymentTransactionResponse> restorePayment(@PathVariable String transactionCode, @RequestHeader("X-Auth-Scope") String scope) {
+        access.requireAdmin(scope);
         return ApiResponse.success("Đã khôi phục giao dịch thanh toán", paymentService.restorePayment(transactionCode));
     }
 
     @GetMapping("/summary")
     @Operation(summary = "Thống kê tổng quan thanh toán, công nợ Net-30 và ưu đãi cước xanh ESG")
     public ApiResponse<PaymentSummaryResponse> getSummary(
-            @RequestParam(required = false) String customerId
+            @RequestParam(required = false) String customerId,
+        @RequestHeader("X-Auth-Username") String actor,@RequestHeader("X-Auth-Scope") String scope
     ) {
+        customerId=access.effectiveCustomer(customerId,actor,scope);
         return ApiResponse.success(paymentService.getSummary(customerId));
     }
 
     @GetMapping("/{transactionCode}")
     @Operation(summary = "Xem chi tiết giao dịch & hóa đơn VAT theo mã giao dịch")
-    public ApiResponse<PaymentTransactionResponse> getPaymentDetail(@PathVariable String transactionCode) {
+    public ApiResponse<PaymentTransactionResponse> getPaymentDetail(@PathVariable String transactionCode,
+        @RequestHeader("X-Auth-Username") String actor,@RequestHeader("X-Auth-Scope") String scope) {
+        access.requireCustomer(paymentService.getByTransactionCode(transactionCode).getCustomerId(),actor,scope);
         return ApiResponse.success(paymentService.getByTransactionCode(transactionCode));
     }
 
     @GetMapping("/{transactionCode}/logs")
     @Operation(summary = "Xem lịch sử đối soát trạng thái giao dịch")
-    public ApiResponse<List<PaymentAuditLogResponse>> getPaymentLogs(@PathVariable String transactionCode) {
+    public ApiResponse<List<PaymentAuditLogResponse>> getPaymentLogs(@PathVariable String transactionCode,
+        @RequestHeader("X-Auth-Username") String actor,@RequestHeader("X-Auth-Scope") String scope) {
+        access.requireCustomer(paymentService.getByTransactionCode(transactionCode).getCustomerId(),actor,scope);
         return ApiResponse.success(paymentService.getAuditLogs(transactionCode));
     }
 
@@ -103,6 +116,7 @@ public class PaymentController {
             @RequestHeader(value="X-Auth-Scope",required=false) String scope
     ) {
         if (email.isBlank()) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Tài khoản cần có email nhận hồ sơ");
+        access.requireCustomer(request.getCustomerId(),username,scope);
         request.setCreatedByUsername(username);
         request.setReceiptEmail(email);
         if(Boolean.TRUE.equals(request.getInstantConfirm())) requireAdmin(scope);
@@ -121,7 +135,7 @@ public class PaymentController {
     ) {
         requireAdmin(scope);
         return ApiResponse.success(
-                "Xác nhận thanh toán thành công",
+                "Đã ghi nhận đối soát thanh toán",
                 paymentService.confirmPayment(transactionCode, request)
         );
     }
@@ -150,12 +164,21 @@ public class PaymentController {
     @Operation(summary = "Khởi tạo phiên chuyển hướng cổng thanh toán bên thứ 3 (VNPay HMAC-SHA512 / PayOS / Sandbox QR)")
     public ApiResponse<Map<String, Object>> createCheckoutSession(
             @PathVariable String transactionCode,
-            @RequestParam(defaultValue = "VNPAY") String provider
+            @RequestParam(defaultValue = "PAYOS") String provider,
+            @RequestHeader("X-Auth-Username") String actor,
+            @RequestHeader("X-Auth-Scope") String scope
     ) {
+        if (!"PAYOS".equalsIgnoreCase(provider)) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,"Sử dụng PAYOS cho luồng thanh toán này");
         return ApiResponse.success(
                 "Đã khởi tạo phiên thanh toán",
-                paymentService.createCheckoutSession(transactionCode, provider)
+                payosService.checkout(transactionCode, actor, scope)
         );
+    }
+
+    @PostMapping("/webhook/payos")
+    public ApiResponse<String> payosWebhook(@RequestBody com.fasterxml.jackson.databind.JsonNode payload) {
+        payosService.webhook(payload);
+        return ApiResponse.success("Đã tiếp nhận PayOS");
     }
 
     @PostMapping("/webhook/{provider}")

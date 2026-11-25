@@ -139,6 +139,7 @@ vi.mock('../services/api', () => ({
     getContractDetail: vi.fn(() => Promise.reject(new Error('offline'))),
     getContractEvents: vi.fn(() => Promise.reject(new Error('offline'))),
     createContract: vi.fn(() => Promise.reject(new Error('offline'))),
+    getContractVerification: vi.fn(async () => ({ result: { status: 'NOT_ISSUED' } })),
     signContract: vi.fn(() => Promise.reject(new Error('offline'))),
     recordContractSlaEvent: vi.fn(() => Promise.reject(new Error('offline'))),
     settleContractWithEpod: vi.fn(() => Promise.reject(new Error('offline')))
@@ -370,13 +371,9 @@ describe('B2B Contract, SLA Settlement, Net-30 Credit & Payment Webhook E2E Flow
 
     expect(screen.getByText('HD-SHP-UI-01')).toBeInTheDocument();
     expect(screen.getByText('Khởi tạo Dự thảo')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Ký Số SHA-256 Kích Hoạt/i }));
-    await waitFor(() => {
-      expect(onSignContract).toHaveBeenCalledWith('HD-SHP-UI-01', {
-        signedByUsername: 'customer',
-        notes: expect.any(String)
-      });
-    });
+    expect(await screen.findByText('Chờ phát hành hợp đồng')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Ký Số SHA-256 Kích Hoạt/i })).not.toBeInTheDocument();
+    expect(onSignContract).not.toHaveBeenCalled();
 
     // Switch modal to SIGNED_ACTIVE state & trigger SLA breach + ePOD settle
     rerender(
@@ -464,12 +461,8 @@ describe('B2B Contract, SLA Settlement, Net-30 Credit & Payment Webhook E2E Flow
       name: /Chi Tiết Hợp Đồng Điện Tử & Đối Soát SLA/i
     });
     expect(within(contractDialog).getByText('Khởi tạo Dự thảo')).toBeInTheDocument();
-    fireEvent.click(
-      within(contractDialog).getByRole('button', { name: /Ký Số SHA-256 Kích Hoạt/i })
-    );
-    await waitFor(() => {
-      expect(within(contractDialog).getByText(/Đã ký số SHA-256 và kích hoạt hợp đồng thành công/i)).toBeInTheDocument();
-    });
+    expect(await within(contractDialog).findByText('Chờ phát hành hợp đồng')).toBeInTheDocument();
+    expect(within(contractDialog).queryByRole('button', { name: /Ký Số SHA-256 Kích Hoạt/i })).not.toBeInTheDocument();
     fireEvent.click(within(contractDialog).getByRole('button', { name: /Đóng hợp đồng/i }));
 
     // 3. Open HD-SHP-2026-4920 -> Record SLA Breach (-5%) -> Settle ePOD -> Open Payment

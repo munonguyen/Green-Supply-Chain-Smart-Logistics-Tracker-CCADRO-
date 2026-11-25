@@ -1,6 +1,6 @@
 import { BRAND_NAME } from '@/config/brand';
 import { api } from '../../../services/api';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Building2,
   CheckCircle2,
@@ -22,72 +22,6 @@ import {
   PAYMENT_STATUS_META,
   calculateGreenInvoiceBreakdown
 } from '../../../utils/paymentSync';
-
-function DeterministicQrSvg({ seed = 'CCADRO-QR', size = 148 }) {
-  const cells = 15;
-  const grid = useMemo(() => {
-    let h = 2166136261;
-    for (let i = 0; i < seed.length; i += 1) {
-      h ^= seed.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    const matrix = [];
-    for (let r = 0; r < cells; r += 1) {
-      const row = [];
-      for (let c = 0; c < cells; c += 1) {
-        const inTopLeft = r < 4 && c < 4;
-        const inTopRight = r < 4 && c >= cells - 4;
-        const inBottomLeft = r >= cells - 4 && c < 4;
-        if (inTopLeft || inTopRight || inBottomLeft) {
-          const lr = r < 4 ? r : r - (cells - 4);
-          const lc = c < 4 ? c : c - (cells - 4);
-          const border = lr === 0 || lr === 3 || lc === 0 || lc === 3;
-          const center = lr >= 1 && lr <= 2 && lc >= 1 && lc <= 2 && (inTopLeft || inTopRight || inBottomLeft);
-          row.push(border || (center && lr === 1 && lc === 1) || (lr === 2 && lc === 2));
-        } else {
-          h ^= (r * 31 + c * 17) + 0x9e3779b9;
-          h = Math.imul(h, 0x85ebca6b);
-          row.push((Math.abs(h) % 10) < 5);
-        }
-      }
-      matrix.push(row);
-    }
-    return matrix;
-  }, [seed]);
-
-  const cellSize = size / cells;
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox={`0 0 ${size} ${size}`}
-      style={{
-        background: '#ffffff',
-        padding: 8,
-        borderRadius: 12,
-        border: '1px solid rgba(16, 185, 129, 0.35)',
-        flexShrink: 0
-      }}
-      aria-label="Mã QR Thanh Toán VietQR"
-    >
-      {grid.map((row, r) =>
-        row.map((filled, c) =>
-          filled ? (
-            <rect
-              key={`${r}-${c}`}
-              x={c * cellSize}
-              y={r * cellSize}
-              width={cellSize}
-              height={cellSize}
-              rx={1.5}
-              fill="#0f172a"
-            />
-          ) : null
-        )
-      )}
-    </svg>
-  );
-}
 
 export default function CustomerPaymentModal({
   isOpen,
@@ -200,9 +134,6 @@ export default function CustomerPaymentModal({
   const isAlreadyPaid = targetPayment?.paymentStatus === 'PAID';
   const isRefunded = targetPayment?.paymentStatus === 'REFUNDED';
   const isQrMethod = ['VIETQR_NAPAS', 'VNPAY_QR', 'MOMO_WALLET'].includes(selectedMethod);
-  const qrSeed =
-    targetPayment?.qrPayload ||
-    `VIETQR|BANK=VCB|ACC=1038889999|AMT=${breakdown.totalAmountVnd}|SHIP=${shipmentCode}`;
 
   const handleCopy = (value, label) => {
     if (navigator?.clipboard?.writeText) {
@@ -251,7 +182,7 @@ export default function CustomerPaymentModal({
         (targetPayment.paymentStatus === 'PENDING' || targetPayment.paymentStatus === 'NET30_CREDIT')
       ) {
         if (!canReconcile) {
-          const session = await api.createPaymentCheckoutSession(targetPayment.transactionCode, 'VNPAY');
+          const session = await api.createPaymentCheckoutSession(targetPayment.transactionCode, 'PAYOS');
           const checkoutUrl = session?.result?.checkoutUrl;
           if (checkoutUrl) window.location.assign(checkoutUrl);
           else throw new Error('Chờ cổng thanh toán xác nhận. Chưa có phiên thanh toán được cấu hình.');
@@ -474,7 +405,7 @@ export default function CustomerPaymentModal({
                 </div>
               </div>
 
-              {isQrMethod && !isAlreadyPaid && !isRefunded && (
+              {demoMode && isQrMethod && !isAlreadyPaid && !isRefunded && (
                 <div
                   style={{
                     padding: 16,
@@ -486,7 +417,7 @@ export default function CustomerPaymentModal({
                     alignItems: 'center'
                   }}
                 >
-                  <DeterministicQrSvg seed={qrSeed} size={132} />
+                  <ShieldCheck size={42} aria-hidden="true" />
                   <div style={{ flex: 1, fontSize: '0.76rem', display: 'grid', gap: 6 }}>
                     <div style={{ fontWeight: 800, color: '#10b981', display: 'flex', alignItems: 'center', gap: 5 }}>
                       <QrCode size={14} /> Quét VietQR / NAPAS 24/7
@@ -594,7 +525,7 @@ export default function CustomerPaymentModal({
               </div>
 
               <div style={{ display: 'grid', gap: 8 }}>
-                {PAYMENT_METHODS.map((m) => {
+                {(demoMode ? PAYMENT_METHODS : [{ id: 'VIETQR_NAPAS', label: 'Thanh toán qua PayOS', description: 'Mở trang PayOS để thanh toán. Trạng thái cập nhật sau khi máy chủ đối soát giao dịch.' }]).map((m) => {
                   const active = selectedMethod === m.id;
                   const Icon =
                     m.id === 'CORPORATE_CARD'

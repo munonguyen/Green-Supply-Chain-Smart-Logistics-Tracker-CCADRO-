@@ -23,12 +23,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.time.Year;
 import java.time.temporal.ChronoUnit;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
 
@@ -110,6 +107,7 @@ public class ContractService {
 
         List<B2bContract> active = list.stream()
                 .filter(c -> includeDeleted || !Boolean.TRUE.equals(c.getIsDeleted()))
+                .filter(c -> customerId == null || customerId.isBlank() || customerId.equals(c.getCustomerId()))
                 .toList();
 
         List<B2bContract> ranked = ElasticSearchSupport.filterAndRank(
@@ -189,7 +187,10 @@ public class ContractService {
                 ? request.getCreditLimitVnd()
                 : paymentProperties.getDefaultCreditLimitVnd();
 
-        boolean autoSign = Boolean.TRUE.equals(request.getAutoSign());
+        if (Boolean.TRUE.equals(request.getAutoSign())) {
+            throw new AppException(ErrorCode.CONTRACT_INVALID_STATE, "Cần phát hành và thẩm định hợp đồng trước khi kích hoạt");
+        }
+        boolean autoSign = false;
         Instant now = Instant.now();
         String signer = request.getSignedByCustomerUser() != null && !request.getSignedByCustomerUser().isBlank()
                 ? request.getSignedByCustomerUser().trim()
@@ -203,7 +204,7 @@ public class ContractService {
                 .customerId(request.getCustomerId().trim())
                 .customerName(request.getCustomerName().trim())
                 .signedByCustomerUser(autoSign ? signer : null)
-                .customerSignatureHash(autoSign ? sha256Signature(contractNumber, signer, now) : null)
+                .customerSignatureHash(null)
                 .corridorScope(request.getCorridorScope())
                 .containerCode(request.getContainerCode())
                 .eSealNumber(request.getESealNumber())
@@ -246,34 +247,8 @@ public class ContractService {
 
     @Transactional
     public B2bContractResponse signContract(String contractNumber, SignContractRequest request) {
-        B2bContract contract = findOrThrow(contractNumber);
-        financialValidator.requireContractDraftForSign(contract);
-
-        Instant now = Instant.now();
-        String signer = (request != null && request.getSignedByUsername() != null && !request.getSignedByUsername().isBlank())
-                ? request.getSignedByUsername().trim()
-                : contract.getCustomerId();
-        String sigHash = sha256Signature(contract.getContractNumber(), signer, now);
-
-        contract.setSignedByCustomerUser(signer);
-        contract.setCustomerSignatureHash(sigHash);
-        contract.setContractStatus("SIGNED_ACTIVE");
-        contract.setSignedAt(now);
-        if (request != null && request.getNotes() != null && !request.getNotes().isBlank()) {
-            contract.setNotes(request.getNotes().trim());
-        }
-
-        B2bContract saved = contractRepository.save(contract);
-        recordSlaEvent(
-                saved.getContractNumber(),
-                saved.getShipmentCode(),
-                "SIGNED",
-                "INFO",
-                0L,
-                signer,
-                "Ký số xác nhận hợp đồng (" + sigHash.substring(0, 22) + "...)"
-        );
-        return contractMapper.toResponse(saved);
+        throw new AppException(ErrorCode.CONTRACT_INVALID_STATE,
+                "Nộp hợp đồng và chứng minh thẩm quyền qua form xác minh. Hồ sơ cần được thẩm định độc lập.");
     }
 
     @Transactional
@@ -317,7 +292,7 @@ public class ContractService {
     @Transactional
     public B2bContractResponse settleContractWithEpod(String contractNumber, SettleContractRequest request) {
         B2bContract contract = findOrThrow(contractNumber);
-        if ("CANCELLED".equals(contract.getContractStatus())) {
+        if (!"SIGNED_ACTIVE".equals(contract.getContractStatus())) {
             throw new AppException(ErrorCode.CONTRACT_INVALID_STATE);
         }
 
@@ -403,15 +378,4 @@ public class ContractService {
                 .build());
     }
 
-    private String sha256Signature(String contractNumber, String signer, Instant timestamp) {
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest((contractNumber + "|" + signer + "|" + timestamp.toEpochMilli())
-                    .getBytes(StandardCharsets.UTF_8));
-            return "SHA256:" + HexFormat.of().formatHex(digest);
-        } catch (Exception ex) {
-            return "SHA256:" + UUID.randomUUID().toString().replace("-", "");
-        }
-    }
 }
-

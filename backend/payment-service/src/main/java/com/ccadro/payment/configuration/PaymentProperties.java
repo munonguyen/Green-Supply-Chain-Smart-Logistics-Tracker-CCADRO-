@@ -52,6 +52,9 @@ public class PaymentProperties {
     private String vnpayHashSecret = "";
     private String vnpayPayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
     private String vnpayReturnUrl = "http://localhost:5173/customer?payment=vnpay-return";
+    private String payosBaseUrl = "https://api-merchant.payos.vn";
+    private String payosReturnUrl = "";
+    private String payosCancelUrl = "";
     private String payosClientId = "";
     private String payosApiKey = "";
     private String payosChecksumKey = "";

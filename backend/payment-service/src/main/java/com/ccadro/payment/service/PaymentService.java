@@ -117,6 +117,7 @@ public class PaymentService {
 
         List<PaymentTransaction> active = list.stream()
                 .filter(tx -> includeDeleted || !Boolean.TRUE.equals(tx.getIsDeleted()))
+                .filter(tx -> customerId == null || customerId.isBlank() || customerId.equals(tx.getCustomerId()))
                 .toList();
 
         List<PaymentTransaction> ranked = ElasticSearchSupport.filterAndRank(

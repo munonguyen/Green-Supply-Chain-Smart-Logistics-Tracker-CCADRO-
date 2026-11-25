@@ -96,9 +96,10 @@ class ContractServiceTest {
 
         SignContractRequest signReq = new SignContractRequest();
         signReq.setSignedByUsername("customer");
-        B2bContractResponse signed = contractService.signContract("HD-SHP-2026-7700", signReq);
-        assertEquals("SIGNED_ACTIVE", signed.getContractStatus());
-        assertTrue(signed.getCustomerSignatureHash().startsWith("SHA256:"));
+        assertThrows(com.ccadro.payment.exception.AppException.class,
+                () -> contractService.signContract("HD-SHP-2026-7700", signReq));
+        // The independent review workflow is the sole activation entry point.
+        storedEntity.setContractStatus("SIGNED_ACTIVE");
 
         RecordSlaEventRequest breachReq = new RecordSlaEventRequest();
         breachReq.setEventType("TEMP_BREACH");

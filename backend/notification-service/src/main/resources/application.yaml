@@ -95,3 +95,6 @@ eureka:
     lease-expiration-duration-in-seconds: 90
     status-page-url-path: /actuator/info
     health-check-url-path: /actuator/health
+
+ccadro.contract.portal-url: ${CCADRO_CONTRACT_PORTAL_URL:}
+ccadro.contract.mail-topic: ${CCADRO_CONTRACT_MAIL_TOPIC:ccadro.contract.mail.v1}
