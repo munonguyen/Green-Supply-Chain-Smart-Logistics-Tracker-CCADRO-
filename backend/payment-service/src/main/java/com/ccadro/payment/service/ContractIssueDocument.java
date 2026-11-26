@@ -54,9 +54,9 @@ final class ContractIssueDocument {
 
   private static String row(String label, Object value) {
     return "<tr><td>"
-        + HtmlUtils.htmlEscape(label)
+        + HtmlUtils.htmlEscape(label, "UTF-8")
         + "</td><td>"
-        + HtmlUtils.htmlEscape(text(value))
+        + HtmlUtils.htmlEscape(text(value), "UTF-8")
         + "</td></tr>";
   }
 
