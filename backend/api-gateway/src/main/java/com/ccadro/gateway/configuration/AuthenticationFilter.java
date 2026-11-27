@@ -225,6 +225,9 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         if (!verb.equals("GET") && !path.equals(apiPrefix + "/users/me")
                 && (path.startsWith(apiPrefix + "/users") || path.startsWith(apiPrefix + "/permissions")
                     || path.startsWith(apiPrefix + "/roles"))) return false;
+        if (path.equals(apiPrefix + "/companies/onboarding/me")) {
+            return roles.contains("CUSTOMER") && (verb.equals("GET") || verb.equals("POST"));
+        }
         if (path.startsWith(apiPrefix + "/users") || path.startsWith(apiPrefix + "/roles")
                 || path.startsWith(apiPrefix + "/permissions") || path.startsWith(apiPrefix + "/companies")
                 || path.startsWith(apiPrefix + "/branches") || path.startsWith(apiPrefix + "/staff")) {

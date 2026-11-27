@@ -34,6 +34,7 @@ class ContractIssueDocumentTest {
       assertTrue(pdf.getNumberOfPages() > 0);
       String text = new PDFTextStripper().getText(pdf);
       assertTrue(text.contains("HD-QA-001"));
+      assertTrue(text.contains("Hợp đồng vận tải từng chuyến"));
       assertTrue(text.contains("Hòa Bình & Đối tác"));
       assertTrue(text.contains("Hàng hóa <đông lạnh> & giao nhận"));
     }

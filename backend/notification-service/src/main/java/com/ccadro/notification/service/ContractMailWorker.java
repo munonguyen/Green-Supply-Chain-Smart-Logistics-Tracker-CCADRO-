@@ -61,15 +61,20 @@ public class ContractMailWorker {
         String number = node.path("contractNumber").asText();
         var request = new SendEmailRequest();
         request.setToEmail(node.path("recipientEmail").asText());
-        request.setSubject("Hợp đồng dịch vụ vận tải " + number);
+        request.setSubject(
+            ("MASTER_MSA".equals(node.path("contractType").asText())
+                    ? "Hợp đồng hợp tác chính thức "
+                    : "Hợp đồng vận tải từng chuyến ")
+                + number);
         request.setHtmlContent(
             "<p>Kính gửi Quý doanh nghiệp,</p><p>Vui lòng kiểm tra hợp đồng "
                 + HtmlUtils.htmlEscape(number)
-                + " đính kèm, ký bởi người đại diện có thẩm quyền và nộp bản PDF cùng hồ sơ ủy"
-                + " quyền tại <a href=\""
+                + " đính kèm, ký bởi người đại diện đã được duyệt và gửi lại bản PDF có chữ ký"
+                + " tại <a href=\""
                 + HtmlUtils.htmlEscape(portal)
-                + "\">cổng khách hàng</a>.</p><p>Hồ sơ sẽ được thẩm định trước khi mở thanh toán."
-                + " Quý doanh nghiệp có thể kiểm tra tiến độ trong mục Hợp đồng.</p>");
+                + "\">cổng khách hàng</a>.</p><p>Bản gửi lại sẽ được kiểm tra nội dung và chữ ký"
+                + " trước khi xác nhận hợp đồng. Quý doanh nghiệp có thể kiểm tra tiến độ trong mục"
+                + " Hợp đồng.</p>");
         request.setAttachments(
             List.of(Map.of("name", "contract.pdf", "content", node.path("pdf").asText())));
         request.setIdempotencyKey(row.get("id").toString());

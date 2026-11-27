@@ -25,6 +25,7 @@ public class ContractReviewService {
   public Map<String, Object> invite(String number, String actor, String scope) {
     access.requireAdmin(scope);
     B2bContract c = contract(number);
+    requirePartnership(c);
     require(
         Set.of("DRAFT", "SIGNED_ACTIVE").contains(c.getContractStatus()),
         "Chỉ phát hành hợp đồng còn hiệu lực xử lý");
@@ -77,7 +78,10 @@ public class ContractReviewService {
         jdbc.queryForList(
             "SELECT"
                 + " r.contract_number,r.status,r.document_sha256,r.representative_name,r.authority_reference,r.submitted_at,r.reviewed_at,r.reviewed_by,r.review_evidence,r.rejection_reason,COALESCE(i.status,m.status,'PENDING')"
-                + " AS email_status FROM contract_review r LEFT JOIN contract_mail_outbox m ON"
+                + " AS email_status,r.document_text_check,r.digital_signature_present,co.representative_name"
+                + " AS approved_representative_name FROM contract_review r JOIN b2b_contracts c ON"
+                + " c.contract_number=r.contract_number LEFT JOIN companies co ON"
+                + " co.company_code=c.customer_id LEFT JOIN contract_mail_outbox m ON"
                 + " m.contract_number=r.contract_number LEFT JOIN contract_mail_inbox i ON"
                 + " i.id=m.id WHERE r.contract_number=?",
             number);
@@ -103,7 +107,9 @@ public class ContractReviewService {
         Set.of("DRAFT", "SIGNED_ACTIVE").contains(c.getContractStatus()),
         "Hợp đồng không còn nhận hồ sơ");
     var r = lock(number);
-    require(Set.of("INVITED", "REJECTED").contains(r.get("status")), "Hồ sơ đã gửi, chờ thẩm định");
+    require(
+        Set.of("INVITED", "REJECTED").contains(r.get("status")),
+        "Đã nhận bản hợp đồng có chữ ký, đang chờ xác nhận");
     require(
         Objects.equals(r.get("document_sha256"), s.documentSha256()),
         "Phiên bản hợp đồng đã thay đổi");
@@ -114,19 +120,37 @@ public class ContractReviewService {
             Integer.class,
             number);
     require(sent != null && sent > 0, "Email hợp đồng chưa được nhà cung cấp xác nhận gửi");
-    byte[] signed = pdf(s.signedPdfBase64()), authority = pdf(s.authorityPdfBase64());
+    requirePartnership(c);
+    var company =
+        jdbc.queryForList(
+            "SELECT representative_name FROM companies WHERE company_code=? AND"
+                + " kyc_status='VERIFIED' AND is_deleted=false",
+            c.getCustomerId());
+    require(
+        company.size() == 1 && company.get(0).get("representative_name") != null,
+        "Chưa có người đại diện doanh nghiệp đã duyệt");
+    String representative = company.get(0).get("representative_name").toString().trim();
+    require(
+        representative.equalsIgnoreCase(s.representativeName().trim()),
+        "Người ký phải khớp người đại diện đã duyệt. Cập nhật hồ sơ doanh nghiệp nếu có thay đổi ủy"
+            + " quyền.");
+    byte[] signed = pdf(s.signedPdfBase64());
+    String textCheck = ContractReturnChecks.textCheck((byte[]) r.get("issued_pdf"), signed);
+    boolean digitalSignature = ContractReturnChecks.hasSignature(signed);
     jdbc.update(
         "UPDATE contract_review SET"
-            + " status='PENDING_REVIEW',submitted_by=?,representative_name=?,authority_reference=?,signed_pdf=?,signed_pdf_sha256=?,authority_pdf=?,submitted_at=now(),reviewed_by=NULL,reviewed_at=NULL,review_evidence=NULL,rejection_reason=NULL"
+            + " status='PENDING_REVIEW',submitted_by=?,representative_name=?,authority_reference=?,signed_pdf=?,signed_pdf_sha256=?,document_text_check=?,digital_signature_present=?,submitted_document_sha256=?,submitted_at=now(),reviewed_by=NULL,reviewed_at=NULL,review_evidence=NULL,rejection_reason=NULL"
             + " WHERE contract_number=?",
         actor,
         s.representativeName(),
-        s.authorityReference(),
+        "Người đại diện theo hồ sơ doanh nghiệp đã duyệt",
         signed,
         sha256(signed),
-        authority,
+        textCheck,
+        digitalSignature,
+        s.documentSha256(),
         number);
-    audit(number, "SUBMITTED", actor);
+    audit(number, "SIGNED_COPY_RECEIVED", actor);
     return view(number, actor, scope);
   }
 
@@ -134,6 +158,7 @@ public class ContractReviewService {
   public Map<String, Object> review(String number, Decision d, String actor, String scope) {
     access.requireAdmin(scope);
     var c = contract(number);
+    requirePartnership(c);
     var r = lock(number);
     require("PENDING_REVIEW".equals(r.get("status")), "Hồ sơ không ở trạng thái chờ thẩm định");
     require(
@@ -141,6 +166,21 @@ public class ContractReviewService {
             && !Objects.equals(actor, r.get("invited_by")),
         "Người thẩm định phải độc lập với người phát hành và người nộp");
     if (d.approve()) {
+      var representatives =
+          jdbc.queryForList(
+              "SELECT representative_name FROM companies WHERE company_code=? AND"
+                  + " kyc_status='VERIFIED' AND is_deleted=false",
+              c.getCustomerId());
+      require(
+          representatives.size() == 1
+              && representatives.get(0).get("representative_name") != null
+              && representatives
+                  .get(0)
+                  .get("representative_name")
+                  .toString()
+                  .trim()
+                  .equalsIgnoreCase(Objects.toString(r.get("representative_name"), "").trim()),
+          "Người ký gửi lại không khớp người đại diện đang được duyệt");
       try {
         require(
             json.readTree(r.get("document_snapshot").toString())
@@ -150,11 +190,8 @@ public class ContractReviewService {
         throw new IllegalStateException(e);
       }
       require(
-          d.companyRegistryChecked()
-              && d.signerAuthorityChecked()
-              && d.signatureValidated()
-              && d.documentMatched(),
-          "Cần hoàn thành đối chiếu doanh nghiệp, thẩm quyền, chữ ký và nội dung hợp đồng");
+          d.signerAuthorityChecked() && d.signatureValidated() && d.documentMatched(),
+          "Cần đối chiếu người ký với hồ sơ đã duyệt, chữ ký và nội dung hợp đồng gửi lại");
       require(
           d.evidenceReference() != null && !d.evidenceReference().isBlank(),
           "Cần lưu tham chiếu biên bản xác minh độc lập");
@@ -205,7 +242,27 @@ public class ContractReviewService {
             Integer.class,
             shipment,
             customer);
-    require(count != null && count > 0, "Hợp đồng phải được thẩm định trước khi thanh toán");
+    require(count != null && count > 0, "Hợp đồng gửi lại phải được xác nhận trước khi thanh toán");
+    requireActivePartnership(customer);
+  }
+
+  private void requirePartnership(B2bContract contract) {
+    if (!"MASTER_MSA".equals(contract.getContractType()))
+      requireActivePartnership(contract.getCustomerId());
+  }
+
+  private void requireActivePartnership(String customer) {
+    var partner =
+        contracts.findTopByCustomerIdAndContractTypeAndContractStatusOrderByCreatedAtDesc(
+            customer, "MASTER_MSA", "SIGNED_ACTIVE");
+    require(
+        partner.isPresent()
+            && (partner.get().getEffectiveTo() == null
+                || partner.get().getEffectiveTo().isAfter(java.time.Instant.now()))
+            && (partner.get().getEffectiveFrom() == null
+                || !partner.get().getEffectiveFrom().isAfter(java.time.Instant.now())),
+        "Doanh nghiệp cần có hợp đồng hợp tác chính thức còn hiệu lực trước khi làm việc từng"
+            + " chuyến");
   }
 
   private void audit(String number, String event, String actor) {
@@ -282,15 +339,13 @@ public class ContractReviewService {
   public record Submission(
       @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 200)
           String representativeName,
-      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 500)
-          String authorityReference,
+      @jakarta.validation.constraints.Size(max = 500) String authorityReference,
       @jakarta.validation.constraints.Pattern(regexp = "[a-f0-9]{64}")
           @jakarta.validation.constraints.NotNull
           String documentSha256,
       @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_666_668)
           String signedPdfBase64,
-      @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 2_666_668)
-          String authorityPdfBase64) {}
+      @jakarta.validation.constraints.Size(max = 2_666_668) String authorityPdfBase64) {}
 
   public record Decision(
       boolean approve,
