@@ -44,8 +44,12 @@ public class PaymentEmailStatusConsumer {
             String errorMessage = node.path("errorMessage").asText(null);
 
             String evidenceState;
-            if ("SENT".equalsIgnoreCase(providerStatus) || "SKIPPED_TEST_MODE".equalsIgnoreCase(providerStatus)) {
+            if ("DELIVERED".equalsIgnoreCase(providerStatus)) {
                 evidenceState = "DELIVERED";
+            } else if ("SENT".equalsIgnoreCase(providerStatus)) {
+                evidenceState = "PROVIDER_ACCEPTED";
+            } else if ("REVIEW_REQUIRED".equalsIgnoreCase(providerStatus)) {
+                evidenceState = "REVIEW_REQUIRED";
             } else if ("FAILED".equalsIgnoreCase(providerStatus)) {
                 evidenceState = "FAILED";
             } else {
@@ -53,7 +57,7 @@ public class PaymentEmailStatusConsumer {
             }
 
             Timestamp deliveredAt = null;
-            if (sentAtRaw != null && !sentAtRaw.isBlank()) {
+            if ("DELIVERED".equals(evidenceState) && sentAtRaw != null && !sentAtRaw.isBlank()) {
                 try {
                     deliveredAt = Timestamp.from(Instant.parse(sentAtRaw));
                 } catch (Exception ignored) {

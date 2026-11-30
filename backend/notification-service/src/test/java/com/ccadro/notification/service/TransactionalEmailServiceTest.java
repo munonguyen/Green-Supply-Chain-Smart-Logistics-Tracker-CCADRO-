@@ -17,9 +17,19 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class TransactionalEmailServiceTest {
 
     @Test
+    void keyWithoutExplicitSenderDoesNotEnableLiveEmail() {
+        var props=new EmailProperties();props.setBrevoApikey("qa-key");
+        var service=new TransactionalEmailService(props,RestClient.builder());
+        assertFalse(service.isLiveProviderConfigured());
+        assertTrue(service.getProviderStatus().get("missingConfiguration").toString().contains("CCADRO_EMAIL_SENDER"));
+    }
+
+    @Test
     void evidenceWithAmbiguousAcknowledgementRequiresReviewInsteadOfAutomaticResend() {
         for (boolean timeout : new boolean[]{false, true}) {
             EmailProperties props = new EmailProperties();
+        props.setSenderEmail("qa@example.invalid");
+        props.setSenderName("QA notifications");
             props.setBrevoApikey("local-key");
             props.setMode("LIVE");
             var builder = RestClient.builder().baseUrl("https://api.brevo.com");
@@ -40,6 +50,8 @@ class TransactionalEmailServiceTest {
     @Test
     void sendEmail_runsInSandboxModeWhenApiKeyMissing() {
         EmailProperties props = new EmailProperties();
+        props.setSenderEmail("qa@example.invalid");
+        props.setSenderName("QA notifications");
         props.setMode("AUTO");
         props.setBrevoApikey("");
 
@@ -60,6 +72,8 @@ class TransactionalEmailServiceTest {
     @Test
     void sendEmail_callsBrevoApiWhenLiveKeyConfigured() {
         EmailProperties props = new EmailProperties();
+        props.setSenderEmail("qa@example.invalid");
+        props.setSenderName("QA notifications");
         props.setMode("AUTO");
         props.setBrevoUrl("https://api.brevo.com");
         props.setBrevoApikey("test-brevo-key");

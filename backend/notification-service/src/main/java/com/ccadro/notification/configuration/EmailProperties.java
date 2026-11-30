@@ -11,8 +11,8 @@ public class EmailProperties {
     private String mode = "AUTO";
     private String brevoUrl = "https://api.brevo.com";
     private String brevoApikey = "";
-    private String senderEmail = "noreply@ccadro.com";
+    private String senderEmail = "";
     private String replyToEmail = "";
-    private String senderName = "CCADRO Green Logistics";
+    private String senderName = "";
 }
 

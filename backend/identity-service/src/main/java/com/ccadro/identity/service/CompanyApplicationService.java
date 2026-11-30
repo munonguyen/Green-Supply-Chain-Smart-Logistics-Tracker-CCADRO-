@@ -185,15 +185,30 @@ public class CompanyApplicationService {
   }
 
   private void audit(UUID id, String actor, String event) {
+    UUID eventId = UUID.randomUUID();
     jdbc.update(
         "INSERT INTO"
             + " company_application_history(id,application_id,actor,event_type,review_reference,rejection_reason,profile_json,registration_pdf,authority_pdf)"
             + " SELECT"
             + " ?,id,?,?,review_reference,rejection_reason,profile_json,registration_pdf,authority_pdf"
             + " FROM company_applications WHERE id=?",
-        UUID.randomUUID(),
+        eventId,
         actor,
         event,
+        id);
+
+    String type =
+        "SUBMITTED".equals(event) ? "COMPANY_APPLICATION_RECEIVED" : "COMPANY_APPLICATION_" + event;
+    jdbc.update(
+        "INSERT INTO"
+            + " business_email_outbox(id,event_type,aggregate_reference,recipient_email,payload_json)"
+            + " SELECT"
+            + " ?,?,a.id::text,u.email,jsonb_build_object('companyName',a.profile_json->>'companyName','reason',a.rejection_reason)"
+            + " FROM company_applications a JOIN users u ON u.username=a.applicant_username WHERE"
+            + " a.id=? AND u.email IS NOT NULL AND length(trim(u.email))>0 ON CONFLICT(id) DO"
+            + " NOTHING",
+        eventId,
+        type,
         id);
   }
 

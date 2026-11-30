@@ -95,3 +95,7 @@ Khóa phải đặt trong secret manager. Endpoint nội bộ chỉ cho phép ga
 Mẫu hợp đồng, thông tin pháp lý đơn vị vận tải và quy tắc đại diện cần được xác nhận trước khi phát hành cho khách hàng thật.
 
 Tài liệu API PayOS chính thức được dùng để đối chiếu cấu trúc và chữ ký. https://payos.vn/docs/api/
+
+## Email theo từng mốc
+
+Các bước nhận đăng ký, duyệt/bổ sung doanh nghiệp và nhận/xác nhận/yêu cầu gửi lại hợp đồng đều phát sinh email theo trạng thái nghiệp vụ. Triển khai, cấu hình và trạng thái được mô tả trong EMAIL_NOTIFICATIONS.md.

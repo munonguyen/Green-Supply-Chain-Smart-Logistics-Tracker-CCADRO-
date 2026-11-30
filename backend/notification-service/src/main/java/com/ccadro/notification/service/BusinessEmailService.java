@@ -1,0 +1,237 @@
+package com.ccadro.notification.service;
+
+import com.ccadro.notification.configuration.EmailProperties;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+@RequiredArgsConstructor
+public class BusinessEmailService {
+  private final JdbcTemplate jdbc;
+  private final ObjectMapper json;
+  private final KafkaTemplate<String, String> kafka;
+  private final TransactionalEmailService email;
+  private final EmailProperties properties;
+  private final PlatformTransactionManager transactions;
+
+  @Value("${ccadro.business-email.topic:ccadro.business.email.v1}")
+  private String topic;
+
+  @Value("${ccadro.business-email.enabled:true}")
+  private boolean enabled;
+
+  @Value("${ccadro.contract.portal-url:}")
+  private String portal;
+
+  @Value("${ccadro.business-email.max-attempts:10}")
+  private int maxAttempts;
+
+  @Value("${ccadro.business-email.retry-seconds:60}")
+  private int retrySeconds;
+
+  @Value("${ccadro.business-email.processing-timeout-seconds:120}")
+  private int processingTimeout;
+
+  @Scheduled(fixedDelayString = "${ccadro.business-email.poll-ms:5000}")
+  @Transactional
+  public void publish() {
+    if (!enabled) return;
+    var rows =
+        jdbc.queryForList(
+            "SELECT * FROM business_email_outbox WHERE status='PENDING' AND next_attempt_at<=now()"
+                + " ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED");
+    for (var row : rows) {
+      try {
+        var event = new LinkedHashMap<String, Object>();
+        event.put("id", row.get("id").toString());
+        event.put("eventType", row.get("event_type"));
+        event.put("reference", row.get("aggregate_reference"));
+        event.put("recipientEmail", row.get("recipient_email"));
+        event.put("data", json.readTree(row.get("payload_json").toString()));
+        kafka
+            .send(topic, row.get("aggregate_reference").toString(), json.writeValueAsString(event))
+            .get(5, TimeUnit.SECONDS);
+        jdbc.update(
+            "UPDATE business_email_outbox SET status='PUBLISHED',published_at=now(),last_error=NULL"
+                + " WHERE id=?",
+            row.get("id"));
+      } catch (Exception e) {
+        int attempts = ((Number) row.get("attempts")).intValue() + 1;
+        jdbc.update(
+            "UPDATE business_email_outbox SET"
+                + " attempts=?,status=?,last_error=?,next_attempt_at=now()+(? * interval '1"
+                + " second') WHERE id=?",
+            attempts,
+            "PENDING",
+            "Kafka publication unavailable",
+            retrySeconds,
+            row.get("id"));
+      }
+    }
+  }
+
+  @KafkaListener(
+      topics = "${ccadro.business-email.topic:ccadro.business.email.v1}",
+      groupId = "business-email",
+      properties = {"auto.offset.reset=earliest", "enable.auto.commit=false"})
+  @Transactional
+  public void accept(String payload) throws Exception {
+    JsonNode event = json.readTree(payload);
+    UUID id = UUID.fromString(event.path("id").asText());
+    if (!BusinessEmailTemplates.supports(event.path("eventType").asText())
+        || event.path("recipientEmail").asText().isBlank()
+        || event.path("reference").asText().isBlank()
+        || !event.path("data").isObject())
+      throw new IllegalArgumentException("Invalid business email event");
+    jdbc.update(
+        "INSERT INTO"
+            + " business_email_inbox(id,event_type,aggregate_reference,recipient_email,payload_json)"
+            + " VALUES (?,?,?,?,CAST(? AS jsonb)) ON CONFLICT(id) DO NOTHING",
+        id,
+        event.path("eventType").asText(),
+        event.path("reference").asText(),
+        event.path("recipientEmail").asText(),
+        payload);
+  }
+
+  @Scheduled(fixedDelayString = "${ccadro.business-email.poll-ms:5000}")
+  public void deliver() {
+    jdbc.update(
+        "UPDATE business_email_inbox SET status='REVIEW_REQUIRED',last_error='Interrupted delivery;"
+            + " check provider before retry' WHERE status='PROCESSING' AND processing_started_at <"
+            + " now()-(? * interval '1 second')",
+        processingTimeout);
+    if (!enabled || !email.isLiveProviderConfigured() || !portalConfigured()) return;
+    // Commit the claim before calling the provider. A crashed delivery remains reviewable.
+    var rows =
+        new TransactionTemplate(transactions)
+            .execute(
+                status -> {
+                  var pending =
+                      jdbc.queryForList(
+                          "SELECT * FROM business_email_inbox WHERE status='PENDING' AND"
+                              + " next_attempt_at<=now() ORDER BY created_at LIMIT 5 FOR UPDATE"
+                              + " SKIP LOCKED");
+                  for (var row : pending)
+                    jdbc.update(
+                        "UPDATE business_email_inbox SET"
+                            + " status='PROCESSING',processing_started_at=now(),attempts=attempts+1"
+                            + " WHERE id=?",
+                        row.get("id"));
+                  return pending;
+                });
+    if (rows == null) return;
+    for (var row : rows) {
+      com.ccadro.notification.dto.response.EmailDispatchResponse response;
+      try {
+        var request =
+            BusinessEmailTemplates.render(
+                json.readTree(row.get("payload_json").toString()), properties, portal);
+        response = email.sendEmail(request);
+      } catch (Exception e) {
+        int attempts = ((Number) row.get("attempts")).intValue() + 1;
+        jdbc.update(
+            "UPDATE business_email_inbox SET status=?,last_error='Email delivery"
+                + " failed',next_attempt_at=now()+(? * interval '1 second') WHERE id=? AND"
+                + " status='PROCESSING'",
+            attempts >= maxAttempts ? "FAILED" : "PENDING",
+            retrySeconds,
+            row.get("id"));
+        continue;
+      }
+      // A failure persisting the acknowledgement must retain PROCESSING for review.
+      if ("LIVE".equals(response.getMode()) && "SENT".equals(response.getStatus())) {
+        jdbc.update(
+            "UPDATE business_email_inbox SET"
+                + " status='SENT',provider_message_id=?,sent_at=now(),last_error=NULL WHERE id=?"
+                + " AND status='PROCESSING'",
+            response.getMessageId(),
+            row.get("id"));
+      } else
+        jdbc.update(
+            "UPDATE business_email_inbox SET status='REVIEW_REQUIRED',last_error='Provider"
+                + " acknowledgement requires review' WHERE id=? AND status='PROCESSING'",
+            row.get("id"));
+    }
+  }
+
+  @Transactional(readOnly = true)
+  public Map<String, Object> jobs(String scope) {
+    admin(scope);
+    return Map.of(
+        "provider",
+        email.getProviderStatus(),
+        "portalConfigured",
+        portalConfigured(),
+        "jobs",
+        jdbc.queryForList(
+            "SELECT"
+                + " id,event_type,aggregate_reference,recipient_email,status,attempts,provider_message_id,last_error,created_at,sent_at"
+                + " FROM business_email_inbox ORDER BY created_at DESC LIMIT 100"),
+        "outbox",
+        jdbc.queryForList(
+            "SELECT id,event_type,aggregate_reference,status,attempts,last_error,created_at FROM"
+                + " business_email_outbox WHERE status<>'PUBLISHED' ORDER BY created_at DESC LIMIT"
+                + " 100"));
+  }
+
+  @Transactional
+  public void retry(UUID id, String actor, String scope, Retry request) {
+    admin(scope);
+    var rows =
+        jdbc.queryForList("SELECT status FROM business_email_inbox WHERE id=? FOR UPDATE", id);
+    if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    if (!Set.of("FAILED", "REVIEW_REQUIRED").contains(rows.get(0).get("status"))
+        || request == null
+        || !request.providerChecked()
+        || request.evidenceReference() == null
+        || request.evidenceReference().isBlank())
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Cần đối soát nhà cung cấp trước khi gửi lại email lỗi");
+    jdbc.update(
+        "INSERT INTO business_email_retry_audit(id,email_id,actor,evidence_reference) VALUES"
+            + " (?,?,?,?)",
+        UUID.randomUUID(),
+        id,
+        actor,
+        request.evidenceReference());
+    jdbc.update(
+        "UPDATE business_email_inbox SET"
+            + " status='PENDING',attempts=0,next_attempt_at=now(),processing_started_at=NULL,last_error=NULL"
+            + " WHERE id=?",
+        id);
+  }
+
+  boolean portalConfigured() {
+    try {
+      var uri = java.net.URI.create(portal);
+      return "https".equals(uri.getScheme()) && uri.getHost() != null;
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
+  private static void admin(String scope) {
+    if (scope == null || !Arrays.asList(scope.split("\s+")).contains("ROLE_ADMIN"))
+      throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+  }
+
+  public record Retry(
+      boolean providerChecked, @NotBlank @Size(max = 2000) String evidenceReference) {}
+}
