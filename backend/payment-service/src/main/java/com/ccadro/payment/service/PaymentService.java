@@ -525,14 +525,20 @@ public class PaymentService {
     public Map<String, Object> getGatewayStatus() {
         boolean vnpayLive = isNotBlank(paymentProperties.getVnpayTmnCode())
                 && isNotBlank(paymentProperties.getVnpayHashSecret());
-        boolean payosLive = isNotBlank(paymentProperties.getPayosClientId())
-                && isNotBlank(paymentProperties.getPayosApiKey())
-                && isNotBlank(paymentProperties.getPayosChecksumKey());
+        var missingPayos = new java.util.ArrayList<String>();
+        if (!isNotBlank(paymentProperties.getPayosClientId())) missingPayos.add("CCADRO_PAYOS_CLIENT_ID");
+        if (!isNotBlank(paymentProperties.getPayosApiKey())) missingPayos.add("CCADRO_PAYOS_API_KEY");
+        if (!isNotBlank(paymentProperties.getPayosChecksumKey())) missingPayos.add("CCADRO_PAYOS_CHECKSUM_KEY");
+        if (!isNotBlank(paymentProperties.getPayosReturnUrl())) missingPayos.add("CCADRO_PAYOS_RETURN_URL");
+        if (!isNotBlank(paymentProperties.getPayosCancelUrl())) missingPayos.add("CCADRO_PAYOS_CANCEL_URL");
+        boolean payosLive = missingPayos.isEmpty();
         boolean anyLive = vnpayLive || payosLive;
         return Map.of(
                 "mode", anyLive ? "LIVE_3RD_PARTY" : "SANDBOX_LEDGER",
                 "vnpayConfigured", vnpayLive,
                 "payosConfigured", payosLive,
+                "payosMissingConfiguration", missingPayos,
+                "providerConnectionVerified", false,
                 "thirdPartyRequiredForRealCharge", true,
                 "note", anyLive
                         ? "Đã cấu hình cổng thanh toán bên thứ 3 (VNPay/PayOS)."

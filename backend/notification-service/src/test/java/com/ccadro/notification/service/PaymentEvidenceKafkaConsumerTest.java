@@ -63,7 +63,10 @@ class PaymentEvidenceKafkaConsumerTest {
                 .mode("LIVE").status("SENT").messageId("brevo-msg-99").build());
 
         PaymentEvidenceInbox inbox = new PaymentEvidenceInbox(jdbc);
-        PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(jdbc, email, kafkaTemplate, mapper);
+        var claims=mock(EmailDeliveryClaims.class);
+        when(claims.claim(eq(EmailDeliveryClaims.Inbox.PAYMENT),any())).thenAnswer(i -> jdbc.queryForList("FROM payment_email_inbox WHERE event_id=? AND status='PENDING'",i.getArgument(1,UUID.class)));
+        doAnswer(i->{((Runnable)i.getArgument(0)).run();return null;}).when(claims).complete(any());
+        PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(jdbc, email, kafkaTemplate, mapper,claims);
         PaymentEvidenceKafkaConsumer consumer = new PaymentEvidenceKafkaConsumer(inbox, worker, mapper);
 
         String kafkaPayload = mapper.writeValueAsString(Map.ofEntries(
@@ -92,6 +95,9 @@ class PaymentEvidenceKafkaConsumerTest {
         assertEquals("XacNhanThanhToan_TX-KAFKA-01.pdf", sentReq.getAttachments().get(1).get("name"));
         assertTrue(sentReq.getAttachments().get(2).get("name").endsWith(".zip"));
 
+        when(jdbc.queryForList(contains("WHERE status_callback_pending"))).thenReturn(List.of(Map.of("event_id",evidenceId,"status","PROVIDER_ACCEPTED","provider_message_id","brevo-msg-99")));
+        when(kafkaTemplate.send(anyString(),anyString(),anyString())).thenReturn(java.util.concurrent.CompletableFuture.completedFuture(null));
+        worker.publishStatusCallbacks();
         verify(kafkaTemplate).send(eq("ccadro.payment.email.status.v1"), eq(evidenceId.toString()), contains("\"SENT\""));
     }
 
@@ -109,7 +115,10 @@ class PaymentEvidenceKafkaConsumerTest {
         byte[] fakePdf = "%PDF-1.4\n%%EOF".getBytes(StandardCharsets.UTF_8);
 
         PaymentEvidenceInbox inbox = new PaymentEvidenceInbox(jdbc);
-        PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(jdbc, email, kafkaTemplate, mapper);
+        var claims=mock(EmailDeliveryClaims.class);
+        when(claims.claim(eq(EmailDeliveryClaims.Inbox.PAYMENT),any())).thenAnswer(i -> jdbc.queryForList("FROM payment_email_inbox WHERE event_id=? AND status='PENDING'",i.getArgument(1,UUID.class)));
+        doAnswer(i->{((Runnable)i.getArgument(0)).run();return null;}).when(claims).complete(any());
+        PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(jdbc, email, kafkaTemplate, mapper,claims);
         PaymentEvidenceKafkaConsumer consumer = new PaymentEvidenceKafkaConsumer(inbox, worker, mapper);
         ReflectionTestUtils.setField(consumer, "kafkaTemplate", kafkaTemplate);
 

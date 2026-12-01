@@ -14,6 +14,14 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<PaymentTransaction> findByTransactionCode(String transactionCode);
 
+    @org.springframework.data.jpa.repository.Query(value =
+            "SELECT EXISTS(SELECT 1 FROM payos_orders WHERE transaction_code=:code)", nativeQuery = true)
+    boolean hasPayosOrder(@org.springframework.data.repository.query.Param("code") String code);
+
+    @org.springframework.data.jpa.repository.Query(value =
+            "SELECT transaction_code FROM payment_transactions WHERE shipment_code=:shipment ORDER BY created_at DESC LIMIT 1", nativeQuery = true)
+    Optional<String> findLatestCodeByShipmentCode(@org.springframework.data.repository.query.Param("shipment") String shipment);
+
     Optional<PaymentTransaction> findTopByShipmentCodeOrderByCreatedAtDesc(String shipmentCode);
 
     List<PaymentTransaction> findAllByOrderByCreatedAtDesc();

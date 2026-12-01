@@ -865,6 +865,8 @@ export const api = {
     fetchJson(`/api/v1/contracts/${encodeURIComponent(contractNumber)}/restore`, {
       method: 'POST'
     }),
+  getWorkflowMonitor: () => fetchJson('/api/v1/notifications/workflow-monitor'),
+  getPaymentGatewayStatus: () => fetchJson('/api/v1/payments/gateway/status'),
   getBusinessEmailJobs: () => fetchJson('/api/v1/notifications/email-jobs'),
   retryBusinessEmail: (id,payload) => fetchJson(`/api/v1/notifications/email-jobs/${id}/retry`, {method:'POST',body:JSON.stringify(payload)}),
   getOwnCompanyApplication: () => fetchJson('/api/v1/companies/onboarding/me'),

@@ -1,0 +1,129 @@
+.workflow-monitor {
+  --monitor-border: var(--border-color, #dce5e3);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--text-main, #173b31);
+}
+.workflow-monitor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+.workflow-monitor-toolbar span {
+  font-size: 0.85rem;
+  color: var(--text-muted, #526963);
+}
+.workflow-monitor-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.workflow-monitor .workflow-monitor-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--bg-card, #fff);
+  color: var(--text-main, #173b31);
+  border: 1px solid var(--monitor-border);
+  border-radius: 12px;
+  padding: 18px;
+}
+.workflow-monitor .workflow-monitor-metric strong {
+  font-size: 1.8rem;
+}
+.workflow-monitor .workflow-monitor-metric.critical strong {
+  color: var(--accent-red, #ef635a);
+}
+.workflow-monitor .workflow-monitor-metric.warning strong {
+  color: var(--accent-yellow, #d19a2e);
+}
+.workflow-monitor-metric[aria-pressed='true'] {
+  outline: 2px solid #22725c;
+}
+.workflow-monitor .workflow-monitor-metric span {
+  color: var(--text-main, #173b31);
+}
+.workflow-monitor select {
+  color: var(--text-main, #173b31);
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--monitor-border);
+  border-radius: 8px;
+  padding: 10px;
+}
+.workflow-monitor-readiness {
+  border-left: 3px solid #ab7a1e;
+  padding: 4px 16px;
+  margin: 20px 0;
+  background: var(--bg-secondary, #f5f7f6);
+}
+.workflow-monitor-stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.workflow-monitor-stages section {
+  padding: 16px;
+  border: 1px solid var(--monitor-border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.workflow-monitor-stages h4 {
+  margin: 0 0 12px;
+}
+.workflow-monitor-stages p {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+.workflow-monitor-table {
+  overflow: auto;
+  max-height: 480px;
+  margin-top: 16px;
+}
+.workflow-monitor table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.workflow-monitor th,
+.workflow-monitor td {
+  padding: 12px;
+  border-bottom: 1px solid var(--monitor-border);
+  vertical-align: top;
+}
+.workflow-monitor td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .workflow-monitor-metrics {
+    grid-template-columns: 1fr;
+  }
+  .workflow-monitor-stages {
+    grid-template-columns: 1fr;
+  }
+  .workflow-monitor-table table {
+    min-width: 640px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workflow-monitor[open] {
+    animation: monitor-appear 0.2s ease-out;
+  }
+  @keyframes monitor-appear {
+    from {
+      opacity: 0.5;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

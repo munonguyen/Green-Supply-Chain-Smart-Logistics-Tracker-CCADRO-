@@ -135,16 +135,22 @@ public class TransactionalEmailService {
                     .dispatchedAt(Instant.now())
                     .build();
         } catch (Exception ex) {
-            if (requiresAcknowledgement(request) &&
-                    (ex instanceof org.springframework.web.client.ResourceAccessException ||
-                     ex instanceof org.springframework.web.client.HttpServerErrorException ||
-                     (ex instanceof org.springframework.web.client.HttpClientErrorException http && http.getResponseBodyAsString().contains("duplicate_parameter")))) {
+            // A decoding failure can wrap a read timeout after the provider accepted the mail.
+            // Only an explicit client rejection is safe to retry automatically.
+            if (requiresAcknowledgement(request) && !definitivelyRejected(ex)) {
                 return reviewRequired(request);
             }
             log.error("Lỗi gửi email qua Brevo cho {}: {}", request.getToEmail(), ex.getMessage());
             throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION,
                     "Không thể gửi email qua cổng Brevo: " + ex.getMessage());
         }
+    }
+
+    private boolean definitivelyRejected(Exception ex) {
+        if (!(ex instanceof org.springframework.web.client.HttpClientErrorException http)) return false;
+        int status = http.getStatusCode().value();
+        return status != 408 && status != 409
+                && !http.getResponseBodyAsString().contains("duplicate_parameter");
     }
 
     private boolean requiresAcknowledgement(SendEmailRequest request) {

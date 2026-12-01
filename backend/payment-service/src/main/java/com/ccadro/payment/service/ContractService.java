@@ -165,6 +165,12 @@ public class ContractService {
                 ? request.getContractType().trim().toUpperCase()
                 : "SPOT_TRIP";
 
+        if (!java.util.Set.of("MASTER_MSA", "SPOT_TRIP").contains(type)) {
+            throw new AppException(ErrorCode.CONTRACT_INVALID_STATE, "Loại hợp đồng không hợp lệ");
+        }
+        if ("MASTER_MSA".equals(type) && request.getShipmentCode() != null && !request.getShipmentCode().isBlank()) {
+            throw new AppException(ErrorCode.CONTRACT_INVALID_STATE, "Hợp đồng hợp tác không gắn với một chuyến vận tải");
+        }
         String year = String.valueOf(Year.now().getValue());
         String suffix = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
         String contractNumber = "MASTER_MSA".equals(type)
@@ -248,7 +254,7 @@ public class ContractService {
     @Transactional
     public B2bContractResponse signContract(String contractNumber, SignContractRequest request) {
         throw new AppException(ErrorCode.CONTRACT_INVALID_STATE,
-                "Nộp hợp đồng và chứng minh thẩm quyền qua form xác minh. Hồ sơ cần được thẩm định độc lập.");
+                "Gửi lại bản hợp đồng có chữ ký để thẩm định độc lập trên hồ sơ doanh nghiệp đã duyệt.");
     }
 
     @Transactional
@@ -324,13 +330,19 @@ public class ContractService {
 
         // Đồng bộ giảm trừ SLA sang PaymentTransaction đang mở (nếu có)
         if (saved.getShipmentCode() != null && !saved.getShipmentCode().isBlank()) {
-            paymentTransactionRepository.findTopByShipmentCodeOrderByCreatedAtDesc(saved.getShipmentCode())
+            paymentTransactionRepository.findLatestCodeByShipmentCode(saved.getShipmentCode())
+                    .flatMap(paymentTransactionRepository::findByTransactionCode)
                     .ifPresent(tx -> {
                         if (!"PAID".equals(tx.getPaymentStatus()) && !"REFUNDED".equals(tx.getPaymentStatus())) {
                             long netBase = Math.max(0L, tx.getBaseFreightVnd() - deduction);
                             long esgDiscount = Math.min(tx.getGreenEsgDiscountVnd(), netBase);
                             long taxable = Math.max(0L, netBase - esgDiscount);
                             long vat = Math.round(taxable * paymentProperties.getVatRate());
+                            if (taxable + vat != tx.getTotalAmountVnd()
+                                    && paymentTransactionRepository.hasPayosOrder(tx.getTransactionCode())) {
+                                throw new AppException(ErrorCode.CONTRACT_INVALID_STATE,
+                                        "Đã phát hành lệnh PayOS. Cần đối soát và xử lý điều chỉnh riêng trước khi đổi khoản phải thu.");
+                            }
                             tx.setVatAmountVnd(vat);
                             tx.setTotalAmountVnd(taxable + vat);
                             tx.setNotes("Đã chốt ePOD & đối soát hợp đồng " + saved.getContractNumber()

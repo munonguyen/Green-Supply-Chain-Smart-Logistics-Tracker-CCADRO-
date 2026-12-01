@@ -22,6 +22,7 @@ public class PaymentEvidenceEmailWorker {
     private final TransactionalEmailService email;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
+    private final EmailDeliveryClaims claims;
 
     @Value("${ccadro.payment-email.max-attempts:10}")
     private int maxAttempts = 10;
@@ -34,46 +35,32 @@ public class PaymentEvidenceEmailWorker {
             JdbcTemplate jdbc,
             TransactionalEmailService email,
             @Nullable KafkaTemplate<String, String> kafkaTemplate,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            EmailDeliveryClaims claims
     ) {
         this.jdbc = jdbc;
         this.email = email;
         this.kafkaTemplate = kafkaTemplate;
+        this.claims = claims;
         this.objectMapper = Objects.requireNonNull(objectMapper, "A configured JSON mapper is required");
     }
 
     @Scheduled(fixedDelayString = "${ccadro.payment-email.poll-ms:15000}")
-    @Transactional
     public void deliver() {
-        // Sandbox must never mark business evidence as sent. Keep queued until real email is configured.
-        if (!email.isLiveProviderConfigured()) {
-            return;
-        }
-        var rows = jdbc.queryForList(
-                "SELECT * FROM payment_email_inbox WHERE status='PENDING' AND next_attempt_at<=NOW() ORDER BY created_at LIMIT 5 FOR UPDATE SKIP LOCKED"
-        );
-        for (var row : rows) {
-            deliverRow(row);
-        }
+        claims.recover(EmailDeliveryClaims.Inbox.PAYMENT);
+        if (!email.isLiveProviderConfigured()) return;
+        for(var row:claims.claim(EmailDeliveryClaims.Inbox.PAYMENT,null)) deliverRow(row);
     }
 
-    @Transactional
     public void deliverSingle(UUID eventId) {
-        if (!email.isLiveProviderConfigured()) {
-            return;
-        }
-        var rows = jdbc.queryForList(
-                "SELECT * FROM payment_email_inbox WHERE event_id=? AND status='PENDING' FOR UPDATE SKIP LOCKED",
-                eventId
-        );
-        for (var row : rows) {
-            deliverRow(row);
-        }
+        if (!email.isLiveProviderConfigured()) return;
+        for(var row:claims.claim(EmailDeliveryClaims.Inbox.PAYMENT,eventId)) deliverRow(row);
     }
 
     private void deliverRow(Map<String, Object> row) {
         int attempts = ((Number) row.get("attempts")).intValue() + 1;
         Object eventId = row.get("event_id");
+        com.ccadro.notification.dto.response.EmailDispatchResponse result;
         try {
             var req = new SendEmailRequest();
             req.setToEmail((String) row.get("recipient_email"));
@@ -84,44 +71,29 @@ public class PaymentEvidenceEmailWorker {
             req.setAttachments(buildAttachments(row));
             req.setIdempotencyKey(eventId.toString());
 
-            var result = email.sendEmail(req);
-            if ("REVIEW_REQUIRED".equals(result.getStatus())) {
-                jdbc.update(
-                        "UPDATE payment_email_inbox SET status='REVIEW_REQUIRED',attempts=?,last_error=? WHERE event_id=?",
-                        attempts,
-                        "Ambiguous provider acknowledgement; reconcile provider logs before retry",
-                        eventId
-                );
-                audit(eventId, "REVIEW_REQUIRED", null);
-                publishStatusCallback(row, "REVIEW_REQUIRED", null, "Ambiguous provider acknowledgement");
-                return;
-            }
-            if (!"LIVE".equals(result.getMode()) || !"SENT".equals(result.getStatus())) {
-                throw new IllegalStateException("Provider did not accept email");
-            }
-            jdbc.update(
-                    "UPDATE payment_email_inbox SET status='PROVIDER_ACCEPTED',attempts=?,provider_message_id=?,accepted_at=NOW(),last_error=NULL WHERE event_id=?",
-                    attempts,
-                    result.getMessageId(),
-                    eventId
-            );
-            audit(eventId, "PROVIDER_ACCEPTED", result.getMessageId());
-            publishStatusCallback(row, "SENT", result.getMessageId(), null);
+            result = email.sendEmail(req);
         } catch (Exception e) {
             String nextStatus = attempts >= maxAttempts ? "FAILED" : "PENDING";
             jdbc.update(
-                    "UPDATE payment_email_inbox SET status=?,attempts=?,next_attempt_at=NOW()+(? * interval '1 second'),last_error=? WHERE event_id=?",
+                    "UPDATE payment_email_inbox SET status=?,attempts=?,next_attempt_at=NOW()+(? * interval '1 second'),last_error=?,status_callback_pending=? WHERE event_id=? AND status='PROCESSING'",
                     nextStatus,
                     attempts,
                     retrySeconds,
                     "Email provider failure; retry required",
+                    "FAILED".equals(nextStatus),
                     eventId
             );
             audit(eventId, "FAILED_ATTEMPT", null);
-            if ("FAILED".equals(nextStatus)) {
-                publishStatusCallback(row, "FAILED", null, e.getMessage());
-            }
+            return;
         }
+        // Do not convert a persistence failure after acceptance into another delivery attempt.
+        boolean accepted="LIVE".equals(result.getMode()) && "SENT".equals(result.getStatus());
+        claims.complete(() -> {
+        jdbc.update("UPDATE payment_email_inbox SET status='"+(accepted?"PROVIDER_ACCEPTED":"REVIEW_REQUIRED")
+            +"',provider_message_id=?,accepted_at=CASE WHEN ? THEN now() ELSE NULL END,last_error=?,status_callback_pending=true WHERE event_id=? AND status='PROCESSING'",
+            result.getMessageId(),accepted,accepted?null:"Ambiguous provider acknowledgement; check provider before retry",eventId);
+        audit(eventId,accepted?"PROVIDER_ACCEPTED":"REVIEW_REQUIRED",result.getMessageId());
+        });
     }
 
     private List<Map<String, String>> buildAttachments(Map<String, Object> row) throws java.io.IOException {
@@ -165,24 +137,27 @@ public class PaymentEvidenceEmailWorker {
         );
     }
 
-    private void publishStatusCallback(Map<String, Object> row, String status, String messageId, String errorMessage) {
-        if (kafkaTemplate == null) {
-            return;
-        }
-        try {
-            Map<String, Object> event = new LinkedHashMap<>();
-            event.put("evidenceId", row.get("event_id") != null ? row.get("event_id").toString() : null);
-            event.put("transactionCode", asString(row.get("transaction_code")));
-            event.put("contractNumber", asString(row.get("contract_number")));
-            event.put("status", status);
-            event.put("providerMessageId", messageId);
-            event.put("sentAt", "SENT".equals(status) ? Instant.now().toString() : null);
-            event.put("errorMessage", errorMessage);
-            String json = objectMapper.writeValueAsString(event);
-            String key = row.get("event_id") != null ? row.get("event_id").toString() : UUID.randomUUID().toString();
-            kafkaTemplate.send(emailStatusTopic, key, json);
-        } catch (Exception ex) {
-            log.warn("Cannot publish payment email status callback: {}", ex.getMessage());
+    @Scheduled(fixedDelayString = "${ccadro.payment-email.callback-poll-ms:5000}")
+    @Transactional
+    public void publishStatusCallbacks() {
+        if (kafkaTemplate == null) return;
+        var rows=jdbc.queryForList("SELECT * FROM payment_email_inbox WHERE status_callback_pending AND status IN ('PROVIDER_ACCEPTED','REVIEW_REQUIRED','FAILED') ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED");
+        for(var row:rows) {
+            try {
+                boolean accepted="PROVIDER_ACCEPTED".equals(row.get("status"));
+                var event=new LinkedHashMap<String,Object>();
+                event.put("evidenceId",row.get("event_id").toString());
+                event.put("transactionCode",row.get("transaction_code"));
+                event.put("contractNumber",row.get("contract_number"));
+                event.put("status",accepted?"SENT":row.get("status"));
+                event.put("providerMessageId",row.get("provider_message_id"));
+                event.put("sentAt",accepted && row.get("accepted_at") instanceof java.util.Date at ? at.toInstant().toString() : null);
+                event.put("errorMessage",row.get("last_error"));
+                kafkaTemplate.send(emailStatusTopic,row.get("event_id").toString(),objectMapper.writeValueAsString(event)).get(5,java.util.concurrent.TimeUnit.SECONDS);
+                jdbc.update("UPDATE payment_email_inbox SET status_callback_pending=false WHERE event_id=?",row.get("event_id"));
+            } catch(Exception ex) {
+                log.warn("Payment email status callback remains pending for retry");
+            }
         }
     }
 

@@ -140,4 +140,74 @@ class BusinessEmailServiceTest {
     verify(jdbc, never())
         .update(contains("INSERT INTO business_email_retry_audit"), any(), any(), any(), any());
   }
+
+  @Test
+  void brokerFailureKeepsDurableEventPendingForRecovery() throws Exception {
+    var event =
+        Map.<String, Object>of(
+            "id",
+            id,
+            "attempts",
+            0,
+            "aggregate_reference",
+            "QA-COMPANY",
+            "event_type",
+            "COMPANY_APPLICATION_RECEIVED",
+            "recipient_email",
+            "qa@example.invalid",
+            "payload_json",
+            "{}");
+    when(jdbc.queryForList(contains("SELECT * FROM business_email_outbox")))
+        .thenReturn(List.of(event));
+    @SuppressWarnings("unchecked")
+    var kafka = (KafkaTemplate<String, String>) ReflectionTestUtils.getField(service, "kafka");
+    when(kafka.send(anyString(), anyString(), anyString()))
+        .thenReturn(
+            java.util.concurrent.CompletableFuture.failedFuture(
+                new IllegalStateException("QA broker offline")));
+    service.publish();
+    verify(jdbc)
+        .update(
+            contains("attempts=?,status=?"),
+            eq(1),
+            eq("PENDING"),
+            eq("Kafka publication unavailable"),
+            eq(60),
+            eq(id));
+    verify(jdbc, never()).update(contains("status='PUBLISHED'"), eq(id));
+    verifyNoInteractions(email);
+  }
+
+  @Test
+  void documentRetryRequiresProviderReviewAndCannotResendAcceptedMail() {
+    for (String kind : List.of("CONTRACT", "PAYMENT")) {
+      String table = "PAYMENT".equals(kind) ? "payment_email_inbox" : "contract_mail_inbox";
+      when(jdbc.queryForList(contains("SELECT status FROM " + table), eq(id)))
+          .thenReturn(List.of(Map.of("status", "REVIEW_REQUIRED")));
+      assertThrows(
+          ResponseStatusException.class,
+          () ->
+              service.retry(
+                  id,
+                  "reviewer",
+                  "ROLE_ADMIN",
+                  new BusinessEmailService.Retry(false, "QA reference", kind)));
+      service.retry(
+          id,
+          "reviewer",
+          "ROLE_ADMIN",
+          new BusinessEmailService.Retry(true, "QA provider confirms safe retry", kind));
+      verify(jdbc).update(contains("UPDATE " + table + " SET status='PENDING'"), eq(id));
+      when(jdbc.queryForList(contains("SELECT status FROM " + table), eq(id)))
+          .thenReturn(List.of(Map.of("status", "PROVIDER_ACCEPTED")));
+      assertThrows(
+          ResponseStatusException.class,
+          () ->
+              service.retry(
+                  id,
+                  "reviewer",
+                  "ROLE_ADMIN",
+                  new BusinessEmailService.Retry(true, "QA reference", kind)));
+    }
+  }
 }

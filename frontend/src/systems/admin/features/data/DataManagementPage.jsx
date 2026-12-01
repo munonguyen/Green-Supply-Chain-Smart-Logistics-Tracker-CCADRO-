@@ -1,3 +1,4 @@
+import WorkflowMonitorPanel from '../../shared/WorkflowMonitorPanel';
 import EmailNotificationPanel from '../../shared/EmailNotificationPanel';
 import CompanyRegistrationPanel from '../../../customer/shared/CompanyRegistrationPanel';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -192,6 +193,7 @@ export default function DataManagementPage() {
         <p>Chưa kiểm kê route candidates, lịch sử giao sự kiện, Redis session/cache, độ trễ Kafka, MongoDB chat, việc gửi thông báo, kho chứng từ và khả năng phục hồi bản sao lưu.</p>
         <p>Kiến trúc repo hiện dùng chung PostgreSQL database cho nhiều business service; sơ đồ tham khảo thể hiện database-per-service. Registry/Actuator coverage chỉ quan sát runtime của service đăng ký, không thay thế đối soát đầy đủ dữ liệu, migration, backup/restore, log/audit hoặc quyền đọc từng bảng.</p>
       </section>
+    <WorkflowMonitorPanel/>
     <EmailNotificationPanel/>
       <CompanyRegistrationPanel admin/>
       <section className="contract-verification" aria-label="Thẩm định hợp đồng">

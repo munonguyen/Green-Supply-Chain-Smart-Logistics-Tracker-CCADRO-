@@ -114,6 +114,9 @@ export default function ContractVerificationPanel({ number, user, contractType =
         Gửi lại bản hợp đồng có chữ ký. Hệ thống đối chiếu bản phát hành và người đại diện đã duyệt
         trước khi xác nhận hợp đồng.
       </p>
+      {review?.verification_method === 'MANUAL_INDEPENDENT_REVIEW' && (
+        <p>Đã thẩm định độc lập theo biên bản xác minh. Chưa có kết quả xác thực chứng thư số tự động.</p>
+      )}
       {error && (
         <p role="alert" className="contract-verification-error">
           {error}
