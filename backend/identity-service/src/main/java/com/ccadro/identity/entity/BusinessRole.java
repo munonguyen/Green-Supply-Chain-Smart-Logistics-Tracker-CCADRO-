@@ -15,6 +15,8 @@ public enum BusinessRole {
         this.profiles = Set.of(profiles);
     }
 
+    public Set<String> profiles() { return profiles; }
+
     public static BusinessRole forProfile(String profile) {
         if (profile == null) return null;
         for (BusinessRole role : values()) {

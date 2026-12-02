@@ -50,8 +50,10 @@ public class FleetTelemetryService {
         List<LiveFleetTelemetryResponse> snapshots = new ArrayList<>();
         Set<UUID> trackedShipmentIds = new HashSet<>();
 
+        boolean nativeAvailable = false;
         try {
             List<Object[]> nativeRows = tripRepository.findLiveFleetTelemetryRows();
+            nativeAvailable = nativeRows != null;
             if (nativeRows != null) {
                 for (Object[] row : nativeRows) {
                     LiveFleetTelemetryResponse item = mapNativeTripRow(row);
@@ -67,12 +69,8 @@ public class FleetTelemetryService {
             log.debug("Native fleet telemetry join skipped, falling back to JPA repositories: {}", ex.getMessage());
         }
 
-        if (snapshots.isEmpty()) {
-            List<Trip> activeTrips = tripRepository.findAll().stream()
-                    .filter(t -> !Boolean.TRUE.equals(t.getIsDeleted()))
-                    .filter(t -> !"COMPLETED".equalsIgnoreCase(t.getStatus())
-                            && !"CANCELLED".equalsIgnoreCase(t.getStatus()))
-                    .toList();
+        if (!nativeAvailable) {
+            List<Trip> activeTrips = tripRepository.findByStatusInAndIsDeletedFalse(List.of("SCHEDULED","EN_ROUTE","DELAYED","IN_TRANSIT"));
             for (Trip trip : activeTrips) {
                 buildFromTripEntity(trip).ifPresent(snapshots::add);
             }

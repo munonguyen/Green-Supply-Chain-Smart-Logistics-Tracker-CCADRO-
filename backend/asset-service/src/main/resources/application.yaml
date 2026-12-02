@@ -84,3 +84,9 @@ eureka:
     lease-expiration-duration-in-seconds: 90
     status-page-url-path: /actuator/info
     health-check-url-path: /actuator/health
+
+# Paged lists load association batches instead of issuing one query per row.
+spring.jpa.properties.hibernate.default_batch_fetch_size: 50
+
+ccadro.container.signal-fresh-seconds: ${CCADRO_CONTAINER_SIGNAL_FRESH_SECONDS:120}
+ccadro.container.signal-future-tolerance-seconds: ${CCADRO_CONTAINER_SIGNAL_FUTURE_SECONDS:30}

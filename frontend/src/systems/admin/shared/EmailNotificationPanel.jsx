@@ -1,3 +1,5 @@
+import Pagination from '../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, hasBackendListSession } from '../../../hooks/usePagedList';
 import React, { useState } from 'react';
 import { api } from '../../../services/api';
 
@@ -21,6 +23,7 @@ const EVENTS = {
   CONTRACT_REJECTED: 'Yêu cầu gửi lại hợp đồng'
 };
 export default function EmailNotificationPanel() {
+  const [open, setOpen] = useState(false);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -28,11 +31,16 @@ export default function EmailNotificationPanel() {
   const [kind, setKind] = useState('BUSINESS');
   const [reference, setReference] = useState('');
   const [checked, setChecked] = useState(false);
+  const live = typeof hasBackendListSession === 'function' && hasBackendListSession();
+  const remote = useRemoteList('emailJobs', {}, { enabled: live && open, refreshMs:30000 });
+  const emailPage = useListPage(remote.enabled ? remote.items : data?.jobs || [], remote);
+  const getConfiguration = () => live ? api.getListSummary('emailJobs') : api.getBusinessEmailJobs();
+
   const load = async () => {
     setBusy(true);
     setError('');
     try {
-      setData((await api.getBusinessEmailJobs()).result);
+      setData((await getConfiguration()).result);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -52,7 +60,7 @@ export default function EmailNotificationPanel() {
       setSelected('');
       setReference('');
       setChecked(false);
-      setData((await api.getBusinessEmailJobs()).result);
+      setData((await getConfiguration()).result);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -63,6 +71,7 @@ export default function EmailNotificationPanel() {
     <details
       className="contract-verification"
       onToggle={(e) => {
+        setOpen(e.currentTarget.open);
         if (e.currentTarget.open && !data && !busy) load();
       }}
     >
@@ -96,7 +105,7 @@ export default function EmailNotificationPanel() {
                 </tr>
               </thead>
               <tbody>
-                {data.jobs.map((row) => (
+                {emailPage.items.map((row) => (
                   <tr key={`${row.kind || 'BUSINESS'}-${row.id}`}>
                     <td>{EVENTS[row.event_type] || row.event_type}</td>
                     <td>{row.aggregate_reference}</td>
@@ -125,10 +134,11 @@ export default function EmailNotificationPanel() {
               </tbody>
             </table>
           </div>
-          {!data.jobs.length && <p>Chưa có email nghiệp vụ trong hộp thư xử lý.</p>}
-          {!!data.outbox.length && (
+          <Pagination {...emailPage} label="email"/>
+          {!emailPage.items.length && <p>Chưa có email nghiệp vụ trong hộp thư xử lý.</p>}
+          {!!(data.outboxCount || data.outbox?.length) && (
             <p>
-              {data.outbox.length} sự kiện đang chờ chuyển qua Kafka hoặc cần xử lý lỗi phát sự
+              {data.outboxCount || data.outbox?.length} sự kiện đang chờ chuyển qua Kafka hoặc cần xử lý lỗi phát sự
               kiện.
             </p>
           )}

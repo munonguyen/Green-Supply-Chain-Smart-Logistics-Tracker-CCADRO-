@@ -20,6 +20,10 @@ import java.util.UUID;
 @Entity
 @Table(name = "container")
 public class Container extends BaseEntity {
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
+    private String searchDocument;
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)

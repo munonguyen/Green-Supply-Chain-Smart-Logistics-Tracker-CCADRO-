@@ -1,3 +1,6 @@
+import { useAuth } from '../../../context/AuthContext';
+import Pagination from '../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage } from '../../../hooks/usePagedList';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../../services/api';
@@ -7,12 +10,18 @@ import CarbonAuditHub from '../features/carbon/CarbonAuditHub';
 import { ArrowRight, CheckCircle, Clock, Radio } from 'lucide-react';
 
 function OperationSelectionContent({ mode }) {
-  const [items, setItems] = useState([]);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
+  const { token, demoIdentity } = useAuth();
+  const [localItems, setItems] = useState([]);
+  const [localError, setError] = useState('');
+  const [localLoading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
 
   const trips = mode === 'tracking';
+  const remote = useRemoteList(trips ? 'trips' : 'shipments', { q: searchQuery }, { enabled: Boolean(token) && !demoIdentity });
+  const items = remote.enabled ? remote.items : localItems;
+  const error = remote.enabled ? remote.error : localError;
+  const loading = remote.enabled ? remote.loading : localLoading;
+
   const meta = {
     dispatch: {
       overline: 'ĐIỀU PHỐI VẬN TẢI & GÁN TÀI XẾ',
@@ -40,6 +49,7 @@ function OperationSelectionContent({ mode }) {
   };
 
   useEffect(() => {
+    if (remote.enabled) return undefined;
     let active = true;
     setLoading(true);
     setError('');
@@ -56,7 +66,7 @@ function OperationSelectionContent({ mode }) {
     return () => {
       active = false;
     };
-  }, [trips]);
+  }, [trips, remote.enabled]);
 
   const path = (id) => (mode === 'tracking' ? `/trips/${id}` : `/${mode}/${id}`);
 
@@ -73,6 +83,8 @@ function OperationSelectionContent({ mode }) {
       ]),
     [items, searchQuery]
   );
+
+  const listPage = useListPage(remote.enabled ? items : elasticItems.items, remote, searchQuery);
 
   return (
     <div className="page-body">
@@ -154,14 +166,14 @@ function OperationSelectionContent({ mode }) {
                     Đang tải danh sách {trips ? 'chuyến xe' : 'vận đơn'}…
                   </td>
                 </tr>
-              ) : elasticItems.items.length === 0 ? (
+              ) : listPage.items.length === 0 ? (
                 <tr>
                   <td colSpan="4" style={{ textAlign: 'center', padding: '28px', color: 'var(--text-muted)' }}>
                     Chưa có {trips ? 'chuyến' : 'vận đơn'} phù hợp với từ khóa "{searchQuery}".
                   </td>
                 </tr>
               ) : (
-                elasticItems.items.map((i) => {
+                listPage.items.map((i) => {
                   const code = i.tripCode || i.shipmentCode || i.id;
                   const isLive = i.status === 'EN_ROUTE' || i.status === 'IN_TRANSIT';
                   const isDone = i.status === 'COMPLETED' || i.status === 'DELIVERED';
@@ -225,6 +237,7 @@ function OperationSelectionContent({ mode }) {
               )}
             </tbody>
           </table>
+          <Pagination {...listPage} label={trips ? "chuyến xe" : "vận đơn"}/>
         </div>
       </div>
     </div>

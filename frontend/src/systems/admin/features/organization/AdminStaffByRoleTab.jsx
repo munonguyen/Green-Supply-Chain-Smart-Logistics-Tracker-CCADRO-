@@ -1,3 +1,7 @@
+import PagedSelect from '../../../../shared/components/pagination/PagedSelect';
+import { useAuth } from '../../../../context/AuthContext';
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BadgeCheck,
@@ -125,7 +129,8 @@ export default function AdminStaffByRoleTab({
   onStaffChanged
 }) {
   const config = FOCUS_CONFIG[focusMode] || FOCUS_CONFIG.ALL;
-  const [staffList, setStaffList] = useState(() => getLocalStaff(true));
+  const { token, demoIdentity } = useAuth();
+  const [localStaffList, setStaffList] = useState(() => getLocalStaff(true));
   const [branches, setBranches] = useState(() => getLocalBranches(false));
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [verificationFilter, setVerificationFilter] = useState('ALL');
@@ -138,6 +143,11 @@ export default function AdminStaffByRoleTab({
   const [historyDriver, setHistoryDriver] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [saving, setSaving] = useState(false);
+  const remote = useRemoteList('staff', { q: searchQuery, roleCode: roleFilter === 'ALL' ? undefined : roleFilter, roleCodes: focusMode === 'ALL' ? undefined : config.allowedRoles.join(','), verificationStatus: verificationFilter, branchId: branchFilter === 'ALL' ? undefined : branchFilter, deletedOnly: showDeleted }, { enabled: Boolean(token) && !demoIdentity });
+  const staffList = remote.enabled ? remote.items : localStaffList;
+  const summary = useListSummary('staff', remote.enabled, { roleCodes: focusMode === 'ALL' ? undefined : config.allowedRoles.join(',') });
+  const { enabled: remoteEnabled, reload: reloadPage } = remote;
+
 
   useEffect(() => {
     setRoleFilter('ALL');
@@ -147,6 +157,7 @@ export default function AdminStaffByRoleTab({
   }, [focusMode]);
 
   const loadData = useCallback(async () => {
+    if (remoteEnabled) { reloadPage(); return; }
     try {
       const [stRes, brRes] = await Promise.all([
         api.getStaff({ includeDeleted: true }),
@@ -169,7 +180,7 @@ export default function AdminStaffByRoleTab({
       setBranches(getLocalBranches(false));
       if (onStaffChanged) onStaffChanged(localStaff);
     }
-  }, [onStaffChanged]);
+  }, [onStaffChanged, remoteEnabled, reloadPage]);
 
   useEffect(() => {
     loadData();
@@ -183,36 +194,45 @@ export default function AdminStaffByRoleTab({
 
   const roleBreakdown = useMemo(
     () =>
-      buildRoleBreakdown(focusScopedStaff).filter((r) =>
+      buildRoleBreakdown(remote.enabled ? [] : focusScopedStaff).map((r) => {
+        if(!remote.enabled)return r;
+        const data=summary.data?.roles?.find((row)=>row.role_code===r.roleCode);
+        return {...r,totalCount:Number(data?.count||0),activeCount:Number(data?.active_count||0),onLeaveCount:Number(data?.leave_count||0),suspendedCount:Number(data?.suspended_count||0),monthlyPayrollVnd:Number(data?.payroll||0)};
+      }).filter((r) =>
         focusMode === 'ALL' ? true : config.allowedRoles.includes(r.roleCode)
       ),
-    [focusScopedStaff, focusMode, config.allowedRoles]
+    [focusScopedStaff, focusMode, config.allowedRoles, remote.enabled, summary.data]
   );
 
   const activeStaff = useMemo(
     () => focusScopedStaff.filter((s) => !s.isDeleted),
     [focusScopedStaff]
   );
-  const approvedCount = useMemo(
+  const localApprovedCount = useMemo(
     () => activeStaff.filter((s) => (s.verificationStatus || 'PENDING_REVIEW') === 'APPROVED').length,
     [activeStaff]
   );
-  const pendingOrRevisionCount = useMemo(
+  const localPendingOrRevisionCount = useMemo(
     () =>
       activeStaff.filter((s) =>
         ['PENDING_REVIEW', 'REVISION_REQUIRED'].includes(s.verificationStatus || 'PENDING_REVIEW')
       ).length,
     [activeStaff]
   );
-  const deletedStaffCount = useMemo(
+  const localDeletedStaffCount = useMemo(
     () => focusScopedStaff.filter((s) => Boolean(s.isDeleted)).length,
     [focusScopedStaff]
   );
-  const totalMonthlyPayroll = useMemo(
+  const localTotalMonthlyPayroll = useMemo(
     () => activeStaff.reduce((sum, s) => sum + Number(s.baseSalaryVnd || 0), 0),
     [activeStaff]
   );
 
+  const activeStaffCount = remote.enabled ? Number(summary.data?.active || 0) : activeStaff.length;
+  const approvedCount = remote.enabled ? Number(summary.data?.approved || 0) : localApprovedCount;
+  const pendingOrRevisionCount = remote.enabled ? Number(summary.data?.pending || 0) : localPendingOrRevisionCount;
+  const deletedStaffCount = remote.enabled ? Number(summary.data?.deleted || 0) : localDeletedStaffCount;
+  const totalMonthlyPayroll = remote.enabled ? Number(summary.data?.salary || 0) : localTotalMonthlyPayroll;
   const visiblePool = useMemo(() => {
     return focusScopedStaff.filter((s) => {
       if (showDeleted ? !s.isDeleted : Boolean(s.isDeleted)) return false;
@@ -251,9 +271,11 @@ export default function AdminStaffByRoleTab({
     [visiblePool, searchQuery]
   );
 
+  const staffPage = useListPage(remote.enabled ? staffList : elasticResult.items, remote, [searchQuery,roleFilter,verificationFilter,branchFilter,showDeleted,focusMode]);
+
   const groupedByRole = useMemo(() => {
     const groups = new Map();
-    elasticResult.items.forEach((member) => {
+    staffPage.items.forEach((member) => {
       const key = member.roleCode || 'OTHER';
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(member);
@@ -263,7 +285,7 @@ export default function AdminStaffByRoleTab({
       const ib = STAFF_ROLE_ORDER.indexOf(b);
       return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
     });
-  }, [elasticResult.items]);
+  }, [staffPage.items]);
 
   const handleEditClick = (member) => {
     setFeedback(null);
@@ -675,7 +697,7 @@ export default function AdminStaffByRoleTab({
                   : 'Tổng Nhân Sự Hoạt Động'}
             </div>
             <div className="stat-value" style={{ color: '#10b981' }}>
-              {activeStaff.length} <span style={{ fontSize: '0.95rem' }}>NV</span>
+              {activeStaffCount} <span style={{ fontSize: '0.95rem' }}>NV</span>
             </div>
             <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
               Trên {roleBreakdown.filter((r) => r.totalCount > 0).length} vai trò chuyên môn
@@ -694,10 +716,10 @@ export default function AdminStaffByRoleTab({
           <div>
             <div className="stat-label">Đã Kiểm Duyệt Đạt Chuẩn</div>
             <div className="stat-value" style={{ color: '#22c55e' }}>
-              {approvedCount}/{activeStaff.length}
+              {approvedCount}/{activeStaffCount}
             </div>
             <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              {activeStaff.length > 0 ? Math.round((approvedCount / activeStaff.length) * 100) : 0}% đạt quy chuẩn nghiệp vụ
+              {activeStaffCount > 0 ? Math.round((approvedCount / activeStaffCount) * 100) : 0}% đạt quy chuẩn nghiệp vụ
             </span>
           </div>
           <CheckCircle2 size={28} color="#22c55e" />
@@ -754,7 +776,7 @@ export default function AdminStaffByRoleTab({
           <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>
             TẤT CẢ VAI TRÒ ({focusMode})
           </div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: 4 }}>{activeStaff.length} NV</div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 800, marginTop: 4 }}>{activeStaffCount} NV</div>
           <div style={{ fontSize: '0.7rem', color: '#10b981' }}>{approvedCount} đã kiểm duyệt</div>
         </button>
 
@@ -795,7 +817,7 @@ export default function AdminStaffByRoleTab({
           Trạng thái kiểm duyệt nghiệp vụ:
         </span>
         {[
-          { code: 'ALL', label: `Tất cả (${activeStaff.length})` },
+          { code: 'ALL', label: `Tất cả (${activeStaffCount})` },
           { code: 'APPROVED', label: 'Đã kiểm duyệt đạt chuẩn' },
           { code: 'PENDING_REVIEW', label: 'Chờ kiểm duyệt' },
           { code: 'REVISION_REQUIRED', label: 'Cần bổ sung hồ sơ' },
@@ -849,7 +871,7 @@ export default function AdminStaffByRoleTab({
           >
             <div>
               <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 700 }}>
-                {config.heading} ({elasticResult.items.length})
+                {config.heading} ({remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticResult.items.length})
               </h3>
               <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                 {config.subtitle}
@@ -902,9 +924,9 @@ export default function AdminStaffByRoleTab({
               label="Tìm nhân sự"
               placeholder="Mã nhân viên, họ tên, biển số hoặc chi nhánh…"
               totalCount={visiblePool.length}
-              matchedCount={elasticResult.items.length}
+              matchedCount={remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticResult.items.length}
             />
-            <select
+            {remote.enabled ? <PagedSelect resource="branches" value={branchFilter} emptyValue="ALL" placeholder="Tất cả chi nhánh" emptyLabel="Tất cả chi nhánh" label="Lọc theo chi nhánh" getLabel={(b)=>`${b.branchCode} — ${b.city}`} onSelect={(b)=>setBranchFilter(b?.id||'ALL')}/> : (<select
               aria-label="Lọc theo chi nhánh"
               className="form-input"
               style={{ minWidth: '180px' }}
@@ -917,10 +939,10 @@ export default function AdminStaffByRoleTab({
                   {b.branchCode} — {b.city}
                 </option>
               ))}
-            </select>
+            </select>)}
           </div>
 
-          {elasticResult.items.length === 0 ? (
+          {staffPage.items.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)' }}>
               Không tìm thấy nhân viên phù hợp điều kiện lọc.
             </div>
@@ -1014,7 +1036,7 @@ export default function AdminStaffByRoleTab({
                   </tr>
                 </thead>
                 <tbody>
-                  {elasticResult.items.map((m) => (
+                  {staffPage.items.map((m) => (
                     <tr key={m.id || m.employeeCode}>
                       <td>
                         <code style={{ color: '#38bdf8', fontWeight: 700 }}>{m.employeeCode}</code>
@@ -1048,6 +1070,7 @@ export default function AdminStaffByRoleTab({
               </table>
             </div>
           )}
+          <Pagination {...staffPage} label="nhân sự"/>
         </div>
 
         {/* Right: Create / Edit Staff Form */}
@@ -1176,7 +1199,7 @@ export default function AdminStaffByRoleTab({
 
             <div>
               <label className="form-label" htmlFor="staff-branch">Chi Nhánh Trực Thuộc</label>
-              <select
+              {remote.enabled ? <PagedSelect resource="branches" value={staffForm.branchId} label="Chi Nhánh Trực Thuộc" getLabel={(b)=>`${b.branchCode} — ${b.branchName}`} onSelect={(b)=>{if(b)setBranches((old)=>[b,...old.filter(x=>x.id!==b.id)]);setStaffForm({...staffForm,branchId:b?.id||''});}}/> : (<select
                 id="staff-branch"
                 className="form-input"
                 value={staffForm.branchId}
@@ -1188,7 +1211,7 @@ export default function AdminStaffByRoleTab({
                     {b.branchCode} — {b.branchName}
                   </option>
                 ))}
-              </select>
+              </select>)}
             </div>
 
             {/* Driver-specific compliance fields */}

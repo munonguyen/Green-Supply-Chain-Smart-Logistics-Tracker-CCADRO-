@@ -221,6 +221,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         boolean isSafety = roles.contains("OPERATOR") || roles.contains("SAFETY_MANAGER");
         boolean isAuditor = roles.contains("OPERATOR") || roles.contains("ESG_AUDITOR");
         boolean isHubMgr = roles.contains("HUB_MANAGER");
+        if(path.equals(apiPrefix+"/operations/dashboard")) return verb.equals("GET") && isOps;
 
         if (!verb.equals("GET") && !path.equals(apiPrefix + "/users/me")
                 && (path.startsWith(apiPrefix + "/users") || path.startsWith(apiPrefix + "/permissions")
@@ -233,7 +234,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
                 || path.startsWith(apiPrefix + "/branches") || path.startsWith(apiPrefix + "/staff")) {
             return path.equals(apiPrefix + "/users/me") || isOps || isSafety || isAuditor;
         }
-        if (path.equals(apiPrefix + "/auth/hub-audit-logs")) {
+        if (path.startsWith(apiPrefix + "/auth/hub-audit-logs")) {
             return verb.equals("GET") && (isHubMgr || roles.contains("HUB_AUDITOR"));
         }
         if (path.startsWith(apiPrefix + "/auth/hub-accounts")) {
@@ -241,7 +242,9 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         }
         if (path.startsWith(apiPrefix + "/shipments")) {
             if (path.contains("/customer/")) {
-                String requestedCustomer = path.substring(path.indexOf("/customer/") + "/customer/".length());
+                String[] customerPath = path.substring(path.indexOf("/customer/") + "/customer/".length()).split("/", -1);
+                if (customerPath.length != 1 && !(customerPath.length == 2 && Set.of("page","summary").contains(customerPath[1]))) return false;
+                String requestedCustomer = customerPath[0];
                 return roles.contains("CUSTOMER") && customerId != null && !customerId.isBlank()
                         && requestedCustomer.equalsIgnoreCase(customerId);
             }
@@ -270,6 +273,8 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             if (!verb.equals("GET")) return isOps;
             return isOps || isSafety || isAuditor || roles.contains("DRIVER");
         }
+        if (Set.of(apiPrefix + "/assets/customer/containers", apiPrefix + "/assets/customer/drivers/page").contains(path) && verb.equals("GET"))
+            return roles.contains("CUSTOMER") && customerId != null && !customerId.isBlank();
         if (path.startsWith(apiPrefix + "/assets")) return authorizeAssets(path, verb, roles);
         if (path.startsWith(apiPrefix + "/incidents")) {
             if (path.endsWith("/resolve") || path.contains("/demerits/") && path.endsWith("/review"))
@@ -357,6 +362,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         if (path.startsWith(apiPrefix + "/assets/drivers/dispatch-eligibility")) {
             return verb.equals("GET") && (isOps || isSafety);
         }
+        if (path.equals(apiPrefix + "/assets/drivers/page")) return verb.equals("GET") && (isOps || isSafety || isAuditor);
         if (path.equals(apiPrefix + "/assets/drivers") && verb.equals("POST")) return false;
         if (path.contains("/inspections")) return verb.equals("GET")
                 ? isSafety || roles.contains("DRIVER") : roles.contains("DRIVER");

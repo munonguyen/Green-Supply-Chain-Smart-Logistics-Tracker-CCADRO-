@@ -38,6 +38,11 @@
     </dependencyManagement>
 
     <dependencies>
+        <dependency>
+            <groupId>com.ccadro</groupId>
+            <artifactId>pagination-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <!-- JSON APIs used directly; versions are managed by Spring Boot. -->
         <dependency>

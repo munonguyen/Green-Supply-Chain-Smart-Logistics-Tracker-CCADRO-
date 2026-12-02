@@ -44,6 +44,30 @@ class AuthenticationFilterTest {
         }
 
         @Test
+        void operationsDashboardOnlyAllowsDispatchReaders() {
+            for(String role:new String[]{"ROLE_OPERATOR","ROLE_DISPATCHER"}) {
+                Boolean allowed=org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter,"isAuthorized","/api/v1/operations/dashboard",HttpMethod.GET,role,"COMPANY-A");
+                assertEquals(Boolean.TRUE,allowed);
+            }
+            for(String role:new String[]{"ROLE_CUSTOMER","ROLE_DRIVER"}) {
+                Boolean allowed=org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter,"isAuthorized","/api/v1/operations/dashboard",HttpMethod.GET,role,"COMPANY-A");
+                assertEquals(Boolean.FALSE,allowed);
+            }
+        }
+
+        @Test
+        void pagedCustomerListsKeepOwnershipAndRejectUnrecognizedSuffixes() {
+            for(String path:new String[]{"/api/v1/shipments/customer/COMPANY-A/page","/api/v1/shipments/customer/COMPANY-A/summary","/api/v1/assets/customer/containers","/api/v1/assets/customer/drivers/page"}) {
+                Boolean allowed=org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter,"isAuthorized",path,HttpMethod.GET,"ROLE_CUSTOMER","COMPANY-A");
+                assertEquals(Boolean.TRUE,allowed,path);
+            }
+            for(String path:new String[]{"/api/v1/shipments/customer/COMPANY-B/page","/api/v1/shipments/customer/COMPANY-A/page/extra","/api/v1/shipments/page","/api/v1/assets/drivers/page"}) {
+                Boolean allowed=org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter,"isAuthorized",path,HttpMethod.GET,"ROLE_CUSTOMER","COMPANY-A");
+                assertEquals(Boolean.FALSE,allowed,path);
+            }
+        }
+
+        @Test
         void filter_shouldRejectProtectedEndpointsWithoutBearerToken() {
                 MockServerWebExchange exchange = MockServerWebExchange.from(
                                 MockServerHttpRequest.get("/api/v1/shipments")

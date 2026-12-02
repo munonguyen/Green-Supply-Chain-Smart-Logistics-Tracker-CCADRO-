@@ -1,3 +1,5 @@
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
 import CompanyRegistrationPanel from '../../shared/CompanyRegistrationPanel';
 import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
@@ -885,7 +887,7 @@ const SIDEBAR_SECTIONS = [
 
 export default function CustomerPortalPage() {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, token, demoIdentity } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const mapInstanceRef = useRef(null);
 
@@ -899,7 +901,7 @@ export default function CustomerPortalPage() {
       setIsSidebarCollapsed(true);
     }
   };
-  const [allShipments, setAllShipments] = useState(() => loadStoredUserShipments());
+  const [localShipments, setAllShipments] = useState(() => loadStoredUserShipments());
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [selectedCode, setSelectedCode] = useState(null);
@@ -962,7 +964,7 @@ export default function CustomerPortalPage() {
   });
 
   // Payment & Billing Service states (Port 8088)
-  const [customerPayments, setCustomerPayments] = useState([]);
+  const [linkedPayments, setCustomerPayments] = useState([]);
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('ALL');
   const [paymentSearch, setPaymentSearch] = useState('');
   const [paymentModalState, setPaymentModalState] = useState({
@@ -973,7 +975,7 @@ export default function CustomerPortalPage() {
   const [paymentNotice, setPaymentNotice] = useState(null);
 
   // B2B Contracts & SLA Settlement states (Port 8088)
-  const [customerContracts, setCustomerContracts] = useState([]);
+  const [linkedContracts, setCustomerContracts] = useState([]);
   const [contractFilter, setContractFilter] = useState('ALL');
   const [contractSearch, setContractSearch] = useState('');
   const [showDeletedOrders, setShowDeletedOrders] = useState(false);
@@ -993,6 +995,59 @@ export default function CustomerPortalPage() {
   });
   const [activeContractModal, setActiveContractModal] = useState(null);
   const [contractNotice, setContractNotice] = useState(null);
+
+  const serverLists = Boolean(token) && !demoIdentity;
+  const financeCustomer = user?.role === 'CUSTOMER' ? user.customerId : undefined;
+  const linkedCompany = user?.role !== 'CUSTOMER' || Boolean(user?.customerId);
+  const orderRemote = useRemoteList('shipments', { ownCustomerId: financeCustomer, q: searchQuery, status: statusFilter, deletedOnly: showDeletedOrders }, { enabled: serverLists && linkedCompany, refreshMs: 30000 });
+  const paymentRemote = useRemoteList('payments', { customerId: financeCustomer, q: paymentSearch, status: paymentStatusFilter, deletedOnly: showDeletedPayments }, { enabled: serverLists && linkedCompany && activeTab === 'payments', refreshMs: 15000 });
+  const contractRemote = useRemoteList('contracts', { customerId: financeCustomer, q: contractSearch, contractType: ['MASTER_MSA','SPOT_TRIP'].includes(contractFilter) ? contractFilter : undefined, status: ['SIGNED_ACTIVE','DRAFT','SETTLED'].includes(contractFilter) ? contractFilter : undefined, deletedOnly: showDeletedContracts }, { enabled: serverLists && linkedCompany && activeTab === 'contracts', refreshMs: 15000 });
+  const containerRemote = useRemoteList('shipments',{ownCustomerId:financeCustomer,q:containerSearch,status:containerStatusFilter,containerType:containerTypeFilter==='ALL'?undefined:containerTypeFilter==='40_REEFER'?'REEFER_40FT':containerTypeFilter==='20_STANDARD'?'DRY_20FT':'DRY_40FT'},{enabled:serverLists&&linkedCompany&&activeTab==='containers',refreshMs:30000});
+  const driverRemote = useRemoteList('ownDrivers',{q:driverSearch,status:driverStatusFilter,licenseClass:driverLicenseFilter},{enabled:serverLists&&user?.role==='CUSTOMER'&&linkedCompany&&activeTab==='drivers',refreshMs:30000});
+  const visibleOrderRemote = activeTab==='containers' ? containerRemote : orderRemote;
+  const orderTotals = useListSummary('shipments',serverLists&&linkedCompany,{ownCustomerId:financeCustomer});
+  const paymentTotals = useListSummary('payments', serverLists && linkedCompany, { customerId: financeCustomer });
+  const contractTotals = useListSummary('contracts', serverLists && linkedCompany, { customerId: financeCustomer });
+  const [orderTelemetry, setOrderTelemetry] = useState({});
+  const ownOrderIds = visibleOrderRemote.items.map((row) => row.id).join(',');
+  useEffect(() => {
+    if (!serverLists || user?.role !== 'CUSTOMER' || !ownOrderIds) return undefined;
+    let current = true;
+    api.getOwnShipmentContainers(ownOrderIds.split(',')).then((response) => {
+      if (!current) return;
+      const byShipment = {};
+      (response.result || []).forEach((c) => {
+        byShipment[c.assignedShipmentCode] = {
+          containerCode:c.containerCode,containerTypeId:c.isReefer?'40_REEFER':c.containerType==='DRY_20FT'?'20_STANDARD':'40_DRY_HC',isoType:c.isoType,containerOwner:c.ownerName,eSealNumber:c.eSealNumber,eSealStatus:c.eSealStatus,eSealIntegrityPct:c.eSealIntegrityPct,
+          iotUnitModel:c.telematicsModel,supplyAirTempC:c.supplyAirTempC,returnAirTempC:c.returnAirTempC,temperatureC:c.supplyAirTempC,humidityPct:c.humidityPct,shockG:c.shockG,solarPowerWatts:c.solarPowerWatts,batteryPct:c.batteryPct,
+          currentLocation:c.lastLocationName,progress:c.progressPct,speedKmh:c.speedKmh,etaMinutes:c.etaMinutes,
+          driverName:c.driverName,driverPhone:c.driverPhone,driverLicense:c.driverLicense,licensePlate:c.vehicleLicensePlate,vehicleType:c.vehicleTypeLabel,
+          originName:c.originName,destinationName:c.destinationName,lastPositionReceivedAt:c.lastPositionReceivedAt,lastTelemetryReceivedAt:c.lastTelemetryReceivedAt
+        };
+      });setOrderTelemetry(byShipment);setDbSyncState('LIVE_DB');setLastDbSync(new Date().toLocaleTimeString('vi-VN'));
+    }).catch((error) => { if(current)setPaymentNotice(error.message); });
+    return () => { current=false; };
+  }, [serverLists,user?.role,ownOrderIds,visibleOrderRemote.pagination]);
+  const allShipments = useMemo(() => serverLists ? visibleOrderRemote.items.map((row) => ({ ...row, ...Object.fromEntries(Object.entries(orderTelemetry[row.shipmentCode] || {}).filter(([,v]) => v != null)) })) : localShipments,[serverLists,visibleOrderRemote.items,orderTelemetry,localShipments]);
+  const customerPayments = useMemo(() => paymentRemote.enabled ? [...paymentRemote.items, ...linkedPayments.filter((p) => !paymentRemote.items.some((v) => v.transactionCode === p.transactionCode))] : linkedPayments,[paymentRemote.enabled,paymentRemote.items,linkedPayments]);
+  const customerContracts = useMemo(() => contractRemote.enabled ? [...contractRemote.items, ...linkedContracts.filter((c) => !contractRemote.items.some((v) => v.contractNumber === c.contractNumber))] : linkedContracts,[contractRemote.enabled,contractRemote.items,linkedContracts]);
+  const { reload: reloadPaymentPage } = paymentRemote;
+  const { reload: reloadContractPage } = contractRemote;
+  const financeGeneration = useRef(0);
+  const visibleOrderCodes = allShipments.filter((s) => !s.isDeleted).map((s) => s.shipmentCode).filter(Boolean).slice(0,100).join(',');
+  const syncFinancialLinks = useCallback(async () => {
+    if (!serverLists || !linkedCompany) return;
+    const epoch = ++financeGeneration.current;
+    const result = await api.getFinancialLinks(financeCustomer, visibleOrderCodes ? visibleOrderCodes.split(',') : []);
+    if (epoch !== financeGeneration.current) return;
+    setCustomerPayments(result.payments); setCustomerContracts(result.contracts);
+  }, [serverLists, linkedCompany, financeCustomer, visibleOrderCodes]);
+  useEffect(() => {
+    if (!serverLists) return undefined;
+    syncFinancialLinks().catch((e) => setPaymentNotice(e.message));
+    const timer = setInterval(() => { if (!document.hidden) syncFinancialLinks().catch((e) => setPaymentNotice(e.message)); },30000);
+    return () => { financeGeneration.current += 1; clearInterval(timer); };
+  }, [serverLists, syncFinancialLinks]);
 
   // Notification preferences state
   const [notifPrefs, setNotifPrefs] = useState({
@@ -1018,6 +1073,7 @@ export default function CustomerPortalPage() {
   const [lastDbSync, setLastDbSync] = useState(() => new Date().toLocaleTimeString('vi-VN'));
 
   const syncContainersFromDb = useCallback(async () => {
+    if (serverLists) return;
     try {
       const res = await api.getContainers();
       const dbContainers = res?.result || res?.data || res;
@@ -1175,7 +1231,7 @@ export default function CustomerPortalPage() {
     } catch (_) {
       setDbSyncState('LOCAL_CACHE');
     }
-  }, []);
+  }, [serverLists]);
 
   // Poll backend DB every 10 seconds for real-time telemetry updates
   useEffect(() => {
@@ -1186,29 +1242,33 @@ export default function CustomerPortalPage() {
 
   // Sync Payment Service ledger (Port 8088)
   const syncPaymentsFromDb = useCallback(async () => {
+    if (serverLists) { reloadPaymentPage(); await syncFinancialLinks(); return; }
     const customerKey = user?.customerId || 'DOANH_NGHIEP_B2B';
     const { payments } = await loadCustomerPayments(customerKey);
     setCustomerPayments(payments || []);
-  }, [user?.customerId]);
+  }, [user?.customerId, serverLists, reloadPaymentPage, syncFinancialLinks]);
 
   useEffect(() => {
+    if (serverLists) return undefined;
     syncPaymentsFromDb();
     const timer = setInterval(syncPaymentsFromDb, 10000);
     return () => clearInterval(timer);
-  }, [syncPaymentsFromDb]);
+  }, [syncPaymentsFromDb, serverLists]);
 
   // Sync B2B Contracts & SLA ledger
   const syncContractsFromDb = useCallback(async () => {
+    if (serverLists) { reloadContractPage(); await syncFinancialLinks(); return; }
     const customerKey = user?.customerId || 'DOANH_NGHIEP_B2B';
     const { contracts } = await loadCustomerContracts(customerKey);
     setCustomerContracts(contracts || []);
-  }, [user?.customerId]);
+  }, [user?.customerId, serverLists, reloadContractPage, syncFinancialLinks]);
 
   useEffect(() => {
+    if (serverLists) return undefined;
     syncContractsFromDb();
     const timer = setInterval(syncContractsFromDb, 10000);
     return () => clearInterval(timer);
-  }, [syncContractsFromDb]);
+  }, [syncContractsFromDb, serverLists]);
 
   const isPaymentSoftDeleted = useCallback(
     (p) => Boolean(p?.isDeleted) || softDeletedIds.payments.includes(p?.transactionCode),
@@ -1216,6 +1276,7 @@ export default function CustomerPortalPage() {
   );
 
   const paymentSummary = useMemo(() => {
+    if (serverLists && paymentTotals.data) return { ...paymentTotals.data, totalCount: Number(paymentTotals.data.totalTransactions) };
     const activePayments = customerPayments.filter((p) => !isPaymentSoftDeleted(p));
     const paidList = activePayments.filter((p) => p.paymentStatus === 'PAID');
     const pendingList = activePayments.filter((p) => p.paymentStatus === 'PENDING');
@@ -1232,7 +1293,7 @@ export default function CustomerPortalPage() {
         .filter((p) => p.paymentStatus !== 'REFUNDED')
         .reduce((sum, p) => sum + Number(p.greenEsgDiscountVnd || 0), 0)
     };
-  }, [customerPayments, isPaymentSoftDeleted]);
+  }, [customerPayments, isPaymentSoftDeleted, serverLists, paymentTotals.data]);
 
   const paymentByShipmentMap = useMemo(() => {
     const map = {};
@@ -1255,8 +1316,8 @@ export default function CustomerPortalPage() {
   }, [customerPayments, isPaymentSoftDeleted, showDeletedPayments, paymentStatusFilter]);
 
   const deletedPaymentsCount = useMemo(
-    () => customerPayments.filter((p) => isPaymentSoftDeleted(p)).length,
-    [customerPayments, isPaymentSoftDeleted]
+    () => serverLists ? Number(paymentTotals.data?.deletedCount||0) : customerPayments.filter((p) => isPaymentSoftDeleted(p)).length,
+    [customerPayments, isPaymentSoftDeleted,serverLists,paymentTotals.data]
   );
 
   const elasticPaymentsResult = useMemo(
@@ -1271,7 +1332,8 @@ export default function CustomerPortalPage() {
       ]),
     [paymentStatusFiltered, paymentSearch]
   );
-  const filteredPayments = elasticPaymentsResult.items;
+  const paymentPage = useListPage(paymentRemote.enabled ? paymentRemote.items : elasticPaymentsResult.items, paymentRemote, [paymentSearch,paymentStatusFilter,showDeletedPayments]);
+  const filteredPayments = paymentPage.items;
 
   const handleSoftDeletePayment = useCallback((pay) => {
     const code = pay?.transactionCode;
@@ -1312,20 +1374,28 @@ export default function CustomerPortalPage() {
   }, []);
 
   const openPaymentForOrder = useCallback(
-    (order) => {
-      const existing = paymentByShipmentMap[order.shipmentCode] || null;
+    async (order) => {
+      let existing = paymentByShipmentMap[order.shipmentCode] || null;
+      if (serverLists) {
+        try {
+          const links = await api.getFinancialLinks(financeCustomer, [order.shipmentCode]);
+          existing = links.payments[0] || null;
+          setCustomerPayments((old) => [...links.payments, ...old.filter((p) => p.shipmentCode !== order.shipmentCode)]);
+        } catch (error) { setPaymentNotice(error.message); return; }
+      }
       setPaymentModalState({
         isOpen: true,
         targetOrder: order,
         targetPayment: existing
       });
     },
-    [paymentByShipmentMap]
+    [paymentByShipmentMap, serverLists, financeCustomer]
   );
 
   const handleCreateAndConfirmPayment = useCallback(
     async (order, modalPayload) => {
-      const existingPayment = import.meta.env.VITE_DEMO_MODE !== 'true' && paymentByShipmentMap[order.shipmentCode];
+      let existingPayment = import.meta.env.VITE_DEMO_MODE !== 'true' && paymentByShipmentMap[order.shipmentCode];
+      if (serverLists) existingPayment = (await api.getFinancialLinks(financeCustomer,[order.shipmentCode])).payments[0];
       const { payment } = existingPayment ? { payment: existingPayment } : await createCustomerPayment({
         shipmentCode: order.shipmentCode,
         customerId: user?.customerId || order.customerId || 'DOANH_NGHIEP_B2B',
@@ -1357,7 +1427,7 @@ export default function CustomerPortalPage() {
       );
       setTimeout(() => setPaymentNotice(null), 5000);
     },
-    [paymentByShipmentMap, syncContractsFromDb, syncPaymentsFromDb, user?.companyName, user?.customerId, user?.username]
+    [paymentByShipmentMap, serverLists, financeCustomer, syncContractsFromDb, syncPaymentsFromDb, user?.companyName, user?.customerId, user?.username]
   );
 
   const handleConfirmExistingPayment = useCallback(
@@ -1418,7 +1488,7 @@ export default function CustomerPortalPage() {
 
   const contractSummary = useMemo(() => {
     const activeContracts = customerContracts.filter((c) => !isContractSoftDeleted(c));
-    const msaLimitVnd = Number(masterMsaContract?.creditLimitVnd || 500000000);
+    const msaLimitVnd = Number(masterMsaContract?.creditLimitVnd || (serverLists ? 0 : 500000000));
     const msaUsedVnd = Number(masterMsaContract?.usedCreditVnd || 0);
     const msaRemainVnd = Math.max(0, msaLimitVnd - msaUsedVnd);
     const msaUsedPct = msaLimitVnd > 0 ? Math.min(100, Math.round((msaUsedVnd / msaLimitVnd) * 100)) : 0;
@@ -1442,18 +1512,18 @@ export default function CustomerPortalPage() {
     });
 
     return {
-      totalCount: activeContracts.length,
-      activeCount,
-      draftCount,
-      settledCount,
-      totalPenaltyVnd,
-      totalSpotSettlementVnd,
+      totalCount: serverLists && contractTotals.data ? Number(contractTotals.data.total_count) : activeContracts.length,
+      activeCount: serverLists && contractTotals.data ? Number(contractTotals.data.active_count) : activeCount,
+      draftCount: serverLists && contractTotals.data ? Number(contractTotals.data.draft_count) : draftCount,
+      settledCount: serverLists && contractTotals.data ? Number(contractTotals.data.settled_count) : settledCount,
+      totalPenaltyVnd: serverLists && contractTotals.data ? Number(contractTotals.data.penalty_vnd) : totalPenaltyVnd,
+      totalSpotSettlementVnd: serverLists && contractTotals.data ? Number(contractTotals.data.settlement_vnd) : totalSpotSettlementVnd,
       msaLimitVnd,
       msaUsedVnd,
       msaRemainVnd,
       msaUsedPct
     };
-  }, [customerContracts, isContractSoftDeleted, masterMsaContract]);
+  }, [customerContracts, isContractSoftDeleted, masterMsaContract, serverLists, contractTotals.data]);
 
   const contractByShipmentMap = useMemo(() => {
     const map = {};
@@ -1465,8 +1535,8 @@ export default function CustomerPortalPage() {
   }, [customerContracts, isContractSoftDeleted]);
 
   const deletedContractsCount = useMemo(
-    () => customerContracts.filter((c) => isContractSoftDeleted(c)).length,
-    [customerContracts, isContractSoftDeleted]
+    () => serverLists ? Number(contractTotals.data?.deleted_count||0) : customerContracts.filter((c) => isContractSoftDeleted(c)).length,
+    [customerContracts, isContractSoftDeleted, serverLists,contractTotals.data]
   );
 
   const contractTypeFiltered = useMemo(() => {
@@ -1493,7 +1563,8 @@ export default function CustomerPortalPage() {
       ]),
     [contractTypeFiltered, contractSearch]
   );
-  const filteredContracts = elasticContractsResult.items;
+  const contractPage = useListPage(contractRemote.enabled ? contractRemote.items : elasticContractsResult.items, contractRemote, [contractSearch,contractFilter,showDeletedContracts]);
+  const filteredContracts = contractPage.items;
 
   const handleSoftDeleteContract = useCallback(
     async (ctr) => {
@@ -1702,7 +1773,8 @@ export default function CustomerPortalPage() {
       ]),
     [orderStatusScopedShipments, searchQuery]
   );
-  const filteredShipments = elasticShipmentsResult.items;
+  const orderPage = useListPage(orderRemote.enabled ? allShipments : elasticShipmentsResult.items, orderRemote, [searchQuery,statusFilter,showDeletedOrders]);
+  const filteredShipments = orderPage.items;
 
   // Container fleet KPI metrics
   const containerKpi = useMemo(() => {
@@ -1716,6 +1788,7 @@ export default function CustomerPortalPage() {
 
   // Enriched Drivers Directory synchronized real-time with active containers/shipments
   const enrichedDrivers = useMemo(() => {
+    if(serverLists)return driverRemote.items;
     const baseList = driverDirectory.map((drv) => {
       const drvPhoneClean = (drv.phone || '').replace(/\s+/g, '');
       const matchingShipments = userOwnShipments.filter((s) => {
@@ -1807,7 +1880,7 @@ export default function CustomerPortalPage() {
     });
 
     return baseList;
-  }, [driverDirectory, userOwnShipments]);
+  }, [driverDirectory, userOwnShipments, serverLists,driverRemote.items]);
 
   const driverKpi = useMemo(() => {
     const total = enrichedDrivers.length;
@@ -1843,7 +1916,8 @@ export default function CustomerPortalPage() {
       ]),
     [driverScopedList, driverSearch]
   );
-  const filteredDrivers = elasticDriversResult.items;
+  const driverPage = useListPage(serverLists ? enrichedDrivers : elasticDriversResult.items,driverRemote,[driverSearch,driverStatusFilter,driverLicenseFilter]);
+  const filteredDrivers = driverPage.items;
 
   const openDriverProfileFromContainer = useCallback(
     (cont) => {
@@ -2151,7 +2225,8 @@ export default function CustomerPortalPage() {
       ]),
     [containerScopedList, containerSearch]
   );
-  const filteredContainers = elasticContainersResult.items;
+  const containerPage = useListPage(containerRemote.enabled ? userOwnShipments : elasticContainersResult.items,containerRemote,[containerSearch,containerStatusFilter,containerTypeFilter]);
+  const filteredContainers = containerPage.items;
 
   // User-decided live route tracking state (allows user to freely decide Origin & Destination anytime)
   const [liveOriginId, setLiveOriginId] = useState('catlai');
@@ -2479,9 +2554,9 @@ export default function CustomerPortalPage() {
 
   // Real-time KPI aggregations from userOwnShipments
   const kpiStats = useMemo(() => {
-    const totalOrders = userOwnShipments.length;
-    const inTransitCount = userOwnShipments.filter((s) => s.status === 'IN_TRANSIT').length;
-    const completedCount = userOwnShipments.filter((s) => s.status === 'COMPLETED').length;
+    const totalOrders = serverLists ? Number(orderTotals.data?.active||0) : userOwnShipments.length;
+    const inTransitCount = serverLists ? Number(orderTotals.data?.in_transit||0) : userOwnShipments.filter((s) => s.status === 'IN_TRANSIT').length;
+    const completedCount = serverLists ? Number(orderTotals.data?.completed||0) : userOwnShipments.filter((s) => s.status === 'COMPLETED').length;
     const totalSavedCo2 =
       Math.round(userOwnShipments.reduce((acc, s) => acc + (Number(s.co2SavedKg) || 0), 0) * 10) /
       10;
@@ -2511,16 +2586,16 @@ export default function CustomerPortalPage() {
       totalOrders,
       inTransitCount,
       completedCount,
-      totalSavedCo2,
-      totalBaselineCo2,
-      totalActualCo2,
+      totalSavedCo2:serverLists ? Number(orderTotals.data?.saved_co2||0):totalSavedCo2,
+      totalBaselineCo2:serverLists ? Number(orderTotals.data?.baseline_co2||0):totalBaselineCo2,
+      totalActualCo2:serverLists ? Number(orderTotals.data?.actual_co2||0):totalActualCo2,
       totalTonneKm,
       totalCostVnd,
       evCount,
       euro5Count,
       dieselCount
     };
-  }, [userOwnShipments]);
+  }, [userOwnShipments,serverLists,orderTotals.data]);
 
   const handleCreateShipment = async (e) => {
     e.preventDefault();
@@ -5698,6 +5773,7 @@ export default function CustomerPortalPage() {
               </div>
 
               {/* Container Cards List */}
+              <Pagination {...containerPage} label="container doanh nghiệp"/>
               {filteredContainers.length === 0 ? (
                 <div
                   style={{
@@ -6619,6 +6695,7 @@ export default function CustomerPortalPage() {
               </div>
 
               {/* Grab-Style 2-Column Driver Directory Cards */}
+              <Pagination {...driverPage} label="tài xế doanh nghiệp"/>
               {filteredDrivers.length === 0 ? (
                 <div
                   style={{
@@ -8177,6 +8254,7 @@ export default function CustomerPortalPage() {
                       ))}
                     </tbody>
                   </table>
+                    <Pagination {...orderPage} label="vận đơn khách hàng"/>
                 </div>
               )}
             </div>
@@ -9321,6 +9399,7 @@ export default function CustomerPortalPage() {
                       )}
                     </tbody>
                   </table>
+                    <Pagination {...contractPage} label="hợp đồng"/>
                 </div>
               </div>
             </div>
@@ -9701,6 +9780,7 @@ export default function CustomerPortalPage() {
                         })}
                       </tbody>
                     </table>
+                    <Pagination {...paymentPage} label="thanh toán"/>
                   </div>
                 )}
               </div>

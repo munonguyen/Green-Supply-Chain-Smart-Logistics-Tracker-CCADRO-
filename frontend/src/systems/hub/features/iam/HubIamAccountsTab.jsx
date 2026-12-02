@@ -1,3 +1,5 @@
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, hasBackendListSession } from '../../../../hooks/usePagedList';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
@@ -64,6 +66,9 @@ export default function HubIamAccountsTab({
   const [remoteLogs, setRemoteLogs] = useState(null);
   const [accountSearch, setAccountSearch] = useState('');
   const [showDeletedAccounts, setShowDeletedAccounts] = useState(false);
+  const live = hasBackendListSession();
+  const accountRemote = useRemoteList('hubAccounts',{hubCode:isAdmin?undefined:lockedHub,q:accountSearch,deletedOnly:showDeletedAccounts},{enabled:live});
+  const auditRemote = useRemoteList('hubAudit',{hubCode:isAdmin?undefined:lockedHub},{enabled:live});
 
   useEffect(() => {
     setTargetHubCode(lockedHub || 'HUB-DINHBANG-BN');
@@ -72,6 +77,7 @@ export default function HubIamAccountsTab({
   useEffect(() => {
     let active = true;
     const syncRemoteIam = async () => {
+      if(live)return;
       try {
         const [accRes, logRes] = await Promise.all([
           api.getHubIamAccounts(isAdmin ? '' : lockedHub, { includeDeleted: showDeletedAccounts }),
@@ -92,7 +98,7 @@ export default function HubIamAccountsTab({
     return () => {
       active = false;
     };
-  }, [isAdmin, lockedHub, revision, showDeletedAccounts]);
+  }, [isAdmin, lockedHub, revision, showDeletedAccounts, live]);
 
   const cardBg = isDark ? 'rgba(15, 23, 42, 0.85)' : '#ffffff';
   const subtleBg = isDark ? 'rgba(30, 41, 59, 0.55)' : '#f8fafc';
@@ -110,7 +116,7 @@ export default function HubIamAccountsTab({
   };
 
   const scopedHubAccounts = useMemo(() => {
-    const source = remoteAccounts || accounts || [];
+    const source = accountRemote.enabled ? accountRemote.items : remoteAccounts || accounts || [];
     const hubRoles = ['OPERATOR', 'DRIVER', 'HUB_MANAGER', 'HUB_SHIPPER', 'HUB_AUDITOR', 'SHIPPER', 'ADMIN'];
     return source
       .map((acc) => ({
@@ -122,7 +128,7 @@ export default function HubIamAccountsTab({
         if (isAdmin) return true;
         return acc.assignedHubCode === lockedHub;
       });
-  }, [remoteAccounts, accounts, isAdmin, lockedHub]);
+  }, [remoteAccounts, accounts, isAdmin, lockedHub,accountRemote.enabled,accountRemote.items]);
 
   const deletedHubAccountsCount = useMemo(
     () => scopedHubAccounts.filter((acc) => Boolean(acc.isDeleted)).length,
@@ -149,15 +155,18 @@ export default function HubIamAccountsTab({
       ]),
     [activeOrDeletedHubAccounts, accountSearch]
   );
-  const displayedAccounts = elasticHubAccounts.items;
+  const accountPage = useListPage(accountRemote.enabled ? scopedHubAccounts : elasticHubAccounts.items,accountRemote,[accountSearch,showDeletedAccounts,lockedHub]);
+  const displayedAccounts = accountPage.items;
 
   const displayedAuditLogs = useMemo(() => {
-    const logs = remoteLogs || hubAuthAuditLogs || [];
-    if (isAdmin) return logs.slice(0, 20);
+    const logs = auditRemote.enabled ? auditRemote.items : remoteLogs || hubAuthAuditLogs || [];
+    if (isAdmin) return logs;
     return logs
       .filter((l) => !l.assignedHubCode || l.assignedHubCode === lockedHub || l.assignedHubCode === 'GLOBAL')
-      .slice(0, 20);
-  }, [remoteLogs, hubAuthAuditLogs, isAdmin, lockedHub]);
+      ;
+  }, [remoteLogs, hubAuthAuditLogs, isAdmin, lockedHub,auditRemote.enabled,auditRemote.items]);
+
+  const auditPage = useListPage(displayedAuditLogs,auditRemote,lockedHub);
 
   const handleProvision = async (e) => {
     e.preventDefault();
@@ -679,6 +688,7 @@ export default function HubIamAccountsTab({
             </div>
           </section>
 
+          <Pagination {...accountPage} label="tài khoản Trụ sở"/>
           {/* Security Audit Trail */}
           <section
             style={{
@@ -695,7 +705,7 @@ export default function HubIamAccountsTab({
               </h4>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 240, overflowY: 'auto' }}>
-              {displayedAuditLogs.map((log) => (
+              {auditPage.items.map((log) => (
                 <div
                   key={log.id}
                   style={{
@@ -729,6 +739,7 @@ export default function HubIamAccountsTab({
                 </div>
               ))}
             </div>
+            <Pagination {...auditPage} label="nhật ký Trụ sở"/>
           </section>
         </div>
       </div>

@@ -133,7 +133,7 @@ for item in "${SERVICES[@]}"; do
   else
     if [ ! -f "$JAR" ]; then
       echo "  • Building $SVC jar..."
-      mvn -f backend/$SVC/pom.xml package -DskipTests -q
+      mvn -f backend/pom.xml -pl "$SVC" -am package -DskipTests -q
     fi
     echo "  • Launching $SVC on port $PORT..."
     start_detached "$SVC" "$PROJECT_ROOT" java "${JAVA_OPTIONS[@]}" -jar "$JAR"

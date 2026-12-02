@@ -1,3 +1,5 @@
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import HttpStatusNotice from '@/shared/components/feedback/HttpStatusNotice';
 import { api } from '../../../../services/api';
@@ -72,13 +74,13 @@ const FALLBACK_INTERNAL_SHIPMENTS = [
 ];
 
 export default function ShipmentsPage() {
-  const { user } = useAuth();
-  const [shipments, setShipments] = useState([]);
+  const { user, token, demoIdentity } = useAuth();
+  const [localShipments, setShipments] = useState([]);
   const [tripByShipmentId, setTripByShipmentId] = useState({});
   const [firstActiveTripId, setFirstActiveTripId] = useState('f0000000-0000-0000-0000-000000000001');
-  const [loadError, setLoadError] = useState(null);
+  const [localLoadError, setLoadError] = useState(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [localLoading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [showDeleted, setShowDeleted] = useState(false);
@@ -92,25 +94,28 @@ export default function ShipmentsPage() {
     }
   });
 
+  const remote = useRemoteList('shipments', { q: searchQuery, status: statusFilter, deletedOnly: showDeleted }, { enabled: Boolean(token) && !demoIdentity });
+  const summary = useListSummary('shipments', remote.enabled);
+  const shipments = remote.enabled ? remote.items : localShipments;
+  const loading = remote.enabled ? remote.loading : localLoading;
+  const loadError = remote.enabled ? (remote.error ? new Error(remote.error) : null) : localLoadError;
+  const visibleIds = remote.enabled ? remote.items.map((item) => item.id).join(',') : '';
   useEffect(() => {
-    api
-      .getTrips()
-      .then((tData) => {
-        const tList = Array.isArray(tData?.result) ? tData.result : Array.isArray(tData) ? tData : [];
-        if (tList.length > 0) {
-          const map = {};
-          tList.forEach((t) => {
-            if (t?.shipmentId && t?.id) map[t.shipmentId] = t.id;
-          });
-          setTripByShipmentId(map);
-          const enRoute = tList.find((t) => t.status === 'EN_ROUTE') || tList[0];
-          if (enRoute?.id) setFirstActiveTripId(enRoute.id);
-        }
-      })
-      .catch(() => {});
-  }, []);
+    if (remote.enabled && !visibleIds) { setTripByShipmentId({}); return undefined; }
+    let current = true;
+    const request = remote.enabled ? api.getListPage('trips', { shipmentIds: visibleIds, size: 100 }) : api.getTrips();
+    request.then((response) => {
+      if (!current) return;
+      const list = response.result || []; const map = {};
+      list.forEach((trip) => { if (trip.shipmentId) map[trip.shipmentId] = trip.id; });
+      setTripByShipmentId(map);
+      setFirstActiveTripId((list.find((trip) => trip.status === 'EN_ROUTE') || list[0])?.id || null);
+    }).catch(() => { if (current) setTripByShipmentId({}); });
+    return () => { current = false; };
+  }, [remote.enabled, visibleIds]);
 
   useEffect(() => {
+    if (remote.enabled) return undefined;
     let active = true;
     const demo = import.meta.env.VITE_DEMO_MODE === 'true';
     api
@@ -149,20 +154,20 @@ export default function ShipmentsPage() {
         setLoading(false);
       });
     return () => { active = false; };
-  }, [loadAttempt]);
+  }, [loadAttempt, remote.enabled]);
 
   const isItemSoftDeleted = useCallback(
     (s) => Boolean(s?.isDeleted) || softDeletedCodes.includes(s?.shipmentCode),
     [softDeletedCodes]
   );
 
-  const deletedCount = useMemo(
+  const localDeletedCount = useMemo(
     () => shipments.filter((s) => isItemSoftDeleted(s)).length,
     [shipments, isItemSoftDeleted]
   );
 
   // Tab filter counts based on current soft-delete view mode
-  const filterCounts = useMemo(() => {
+  const localFilterCounts = useMemo(() => {
     const pool = shipments.filter((s) => (showDeleted ? isItemSoftDeleted(s) : !isItemSoftDeleted(s)));
     return {
       ALL: pool.length,
@@ -172,6 +177,10 @@ export default function ShipmentsPage() {
     };
   }, [shipments, isItemSoftDeleted, showDeleted]);
 
+  const filterCounts = remote.enabled && summary.data ? {
+    ALL: (summary.data.statuses || []).filter((s) => Boolean(s.is_deleted) === showDeleted).reduce((n,s) => n+Number(s.count),0),
+    ...Object.fromEntries((summary.data.statuses || []).filter((s) => Boolean(s.is_deleted) === showDeleted).map((s) => [s.status,Number(s.count)]))
+  } : localFilterCounts;
   const scopedShipments = useMemo(() => {
     return shipments.filter((s) => {
       const deleted = isItemSoftDeleted(s);
@@ -193,7 +202,8 @@ export default function ShipmentsPage() {
       ]),
     [scopedShipments, searchQuery]
   );
-  const filteredShipments = elasticResult.items;
+  const shipmentPage = useListPage(remote.enabled ? shipments : elasticResult.items, remote, [searchQuery,statusFilter,showDeleted]);
+  const filteredShipments = shipmentPage.items;
 
   const handleSoftDeleteShipment = useCallback(
     (shipment) => {
@@ -240,6 +250,7 @@ export default function ShipmentsPage() {
     });
   }, []);
 
+  const deletedCount = remote.enabled ? Number(summary.data?.deleted || 0) : localDeletedCount;
   const renderStatusBadge = (status) => {
     if (status === 'DEVIATION_ALERT') {
       return (
@@ -273,21 +284,25 @@ export default function ShipmentsPage() {
     );
   };
 
-  const activeShipmentsCount = useMemo(
+  const localActiveShipmentsCount = useMemo(
     () => shipments.filter((s) => !isItemSoftDeleted(s)).length,
     [shipments, isItemSoftDeleted]
   );
-  const inTransitCount = useMemo(
+  const localInTransitCount = useMemo(
     () => shipments.filter((s) => !isItemSoftDeleted(s) && (s.status === 'IN_TRANSIT' || s.status === 'DEVIATION_ALERT')).length,
     [shipments, isItemSoftDeleted]
   );
-  const deviationCount = useMemo(
+  const localDeviationCount = useMemo(
     () => shipments.filter((s) => !isItemSoftDeleted(s) && s.status === 'DEVIATION_ALERT').length,
     [shipments, isItemSoftDeleted]
   );
 
+    const activeShipmentsCount = remote.enabled ? Number(summary.data?.active || 0) : localActiveShipmentsCount;
+  const inTransitCount = remote.enabled ? Number(summary.data?.in_transit || 0) : localInTransitCount;
+  const deviationCount = remote.enabled ? Number(summary.data?.deviation || 0) : localDeviationCount;
+
   if (loadError) {
-    return (
+  return (
       <main className="page-body shipments-workspace">
         <h2 className="shipments-main-title">Danh sách vận đơn</h2>
         <HttpStatusNotice error={loadError} guidance="Chưa tải được danh sách vận đơn. Kiểm tra hướng dẫn theo mã phản hồi trước khi tải lại." />
@@ -295,6 +310,7 @@ export default function ShipmentsPage() {
           setLoadError(null);
           setLoading(true);
           setLoadAttempt(attempt => attempt + 1);
+          remote.reload();
         }}><RotateCcw size={16} /> Tải lại danh sách</button>
       </main>
     );
@@ -318,7 +334,7 @@ export default function ShipmentsPage() {
         </div>
 
         <div className="shipments-header-actions">
-          <Link to={`/trips/${firstActiveTripId}`} className="shipment-btn-radar">
+          <Link to={firstActiveTripId ? `/trips/${firstActiveTripId}` : "/operations/tracking"} className="shipment-btn-radar">
             <Radar size={16} />
             <span>Mở Radar 3D Live</span>
           </Link>
@@ -334,7 +350,7 @@ export default function ShipmentsPage() {
         <div className="shipment-kpi-card kpi-total">
           <div className="shipment-kpi-info">
             <span className="shipment-kpi-label">Tổng Vận Đơn</span>
-            <span className="shipment-kpi-value">{shipments.length}</span>
+            <span className="shipment-kpi-value">{remote.enabled ? (Number(summary.data?.active||0)+Number(summary.data?.deleted||0)).toLocaleString('vi-VN') : shipments.length}</span>
             <span className="shipment-kpi-subtext">{activeShipmentsCount} đơn đang hoạt động</span>
           </div>
           <div className="shipment-kpi-icon-box">
@@ -357,7 +373,7 @@ export default function ShipmentsPage() {
           <div className="shipment-kpi-info">
             <span className="shipment-kpi-label">Cảnh Báo Lệch Tuyến</span>
             <span className="shipment-kpi-value">{deviationCount}</span>
-            <span className="shipment-kpi-subtext">{deviationCount > 0 ? 'Cần điều phối viên can thiệp' : 'Lộ trình an toàn 100%'}</span>
+            <span className="shipment-kpi-subtext">{deviationCount > 0 ? 'Cần điều phối viên can thiệp' : 'Chưa ghi nhận cảnh báo'}</span>
           </div>
           <div className="shipment-kpi-icon-box">
             <AlertTriangle size={24} />
@@ -367,7 +383,7 @@ export default function ShipmentsPage() {
         <div className="shipment-kpi-card kpi-carbon">
           <div className="shipment-kpi-info">
             <span className="shipment-kpi-label">CO2e Đã Tiết Kiệm</span>
-            <span className="shipment-kpi-value">-89.4 kg</span>
+            <span className="shipment-kpi-value">{remote.enabled ? (Number(summary.data?.co2_samples)>0 ? `${Number(summary.data.saved_co2).toLocaleString('vi-VN')} kg` : 'Chưa có số liệu') : `${shipments.reduce((n,row)=>n+Number(row.co2SavedKg||0),0).toFixed(1)} kg`}</span>
             <span className="shipment-kpi-subtext">Định mức GLEC v3 &amp; ESG</span>
           </div>
           <div className="shipment-kpi-icon-box">
@@ -385,7 +401,7 @@ export default function ShipmentsPage() {
             label="Tìm vận đơn"
             loading={loading}
             placeholder="Mã vận đơn, công ty hoặc điểm đi / đến…"
-            totalCount={scopedShipments.length}
+            totalCount={remote.enabled ? remote.pagination?.totalElements ?? 0 : scopedShipments.length}
             matchedCount={filteredShipments.length}
             showDeleted={showDeleted}
             onToggleDeleted={() => setShowDeleted((prev) => !prev)}
@@ -447,6 +463,7 @@ export default function ShipmentsPage() {
 
       {/* Shipments Fleet Table */}
       <div className="shipments-table-card">
+       <div className="shipments-table-scroll">
         <table className="shipments-table">
           <thead>
             <tr>
@@ -529,7 +546,7 @@ export default function ShipmentsPage() {
                         <span>Điều Phối</span>
                       </Link>
                       <Link
-                        to={`/trips/${tripByShipmentId[s.id] || s.tripId || firstActiveTripId}`}
+                        to={tripByShipmentId[s.id] || s.tripId ? `/trips/${tripByShipmentId[s.id] || s.tripId}` : "/operations/tracking"}
                         className="action-btn-gps"
                         title="Theo dõi hành trình GPS & cảm biến"
                       >
@@ -564,6 +581,8 @@ export default function ShipmentsPage() {
             )}
           </tbody>
         </table>
+       </div>
+        <Pagination {...shipmentPage} label="vận đơn"/>
       </div>
     </div>
   );

@@ -124,3 +124,6 @@ ccadro.payment.payos-return-url: ${CCADRO_PAYOS_RETURN_URL:}
 ccadro.payment.payos-cancel-url: ${CCADRO_PAYOS_CANCEL_URL:}
 
 ccadro.contract.mail-topic: ${CCADRO_CONTRACT_MAIL_TOPIC:ccadro.contract.mail.v1}
+
+# Paged lists load association batches instead of issuing one query per row.
+spring.jpa.properties.hibernate.default_batch_fetch_size: 50

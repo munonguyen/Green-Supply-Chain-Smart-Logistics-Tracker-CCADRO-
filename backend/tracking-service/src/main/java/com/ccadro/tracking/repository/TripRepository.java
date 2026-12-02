@@ -17,6 +17,7 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
     Optional<Trip> findByTripCode(String tripCode);
     Optional<Trip> findByShipmentId(UUID shipmentId);
     List<Trip> findByDriverId(UUID driverId);
+    List<Trip> findByStatusInAndIsDeletedFalse(List<String> statuses);
 
     @Query(value = """
             SELECT

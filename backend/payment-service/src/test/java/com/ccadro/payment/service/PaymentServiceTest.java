@@ -52,6 +52,19 @@ class PaymentServiceTest {
     }
 
     @Test
+    void summaryUsesScopedDatabaseAggregateWithoutLoadingTransactions() {
+        var totals=mock(PaymentTransactionRepository.SummaryTotals.class);
+        when(transactionRepository.summarize("COMPANY-A")).thenReturn(totals);
+        when(totals.getTotalTransactions()).thenReturn(42000L);
+        when(totals.getTotalPaidVnd()).thenReturn(900000000L);
+        var result=paymentService.getSummary(" COMPANY-A ");
+        assertEquals(42000L,result.getTotalTransactions());
+        assertEquals(900000000L,result.getTotalPaidVnd());
+        verify(transactionRepository).summarize("COMPANY-A");
+        verifyNoMoreInteractions(transactionRepository);
+    }
+
+    @Test
     void createPayment_appliesEvDiscountAndVatCorrectly() {
         when(transactionRepository.save(any(PaymentTransaction.class))).thenAnswer(inv -> {
             PaymentTransaction tx = inv.getArgument(0);

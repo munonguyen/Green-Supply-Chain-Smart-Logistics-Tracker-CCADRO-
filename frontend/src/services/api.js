@@ -1,3 +1,4 @@
+import { LIST_PATHS } from '../config/listResources';
 import { getHttpStatus, retryAfterTime } from '../config/httpStatus';
 
 const gateway = new URL(import.meta.env.VITE_API_URL || '/', window.location.origin);
@@ -211,6 +212,9 @@ async function fetchJson(endpoint, options = {}) {
     throw error;
   }
 
+  if (!['GET', 'HEAD'].includes(String(options.method || 'GET').toUpperCase()) && !isAuthSessionEndpoint) {
+    window.dispatchEvent(new CustomEvent('verdant:list-changed', { detail: { endpoint } }));
+  }
   if (res.status === 204) {
     return null;
   }
@@ -260,6 +264,37 @@ export const chatApi = {
 };
 
 export const api = {
+  getDashboardSummary: (operationsOnly=false) => fetchJson(operationsOnly?'/api/v1/operations/dashboard':'/api/v1/admin/system/dashboard'),
+  getFinancialLinks: async (customerId, codes = []) => {
+    const params = new URLSearchParams(); if (customerId) params.set('customerId',customerId);
+    const tasks = [fetchJson('/api/v1/contracts/partnership?' + params)];
+    if (codes.length) { params.set('codes',codes.join(',')); tasks.push(fetchJson('/api/v1/payments/for-shipments?' + params),fetchJson('/api/v1/contracts/for-shipments?' + params)); }
+    const [msa,payments,contracts] = await Promise.all(tasks);
+    return { payments: payments?.result || [], contracts: [...(contracts?.result || []), ...(msa?.result ? [msa.result] : [])] };
+  },
+  getOwnShipmentContainers: (ids) => ids.length ? fetchJson('/api/v1/assets/customer/containers?' + new URLSearchParams({ shipmentIds: ids.join(',') })) : Promise.resolve({ result: [] }),
+
+  getListPage: async (resource, params = {}, options = {}) => {
+    let path = LIST_PATHS[resource];
+    if (!path) throw new Error('Danh sách không được hỗ trợ.');
+    if (resource === 'shipments' && params.ownCustomerId) path += '/customer/' + encodeURIComponent(params.ownCustomerId);
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (key === 'ownCustomerId' || value == null || value === '' || value === 'ALL') continue;
+      query.set(key, String(value));
+    }
+    const response = await fetchJson(`${path}/page?${query}`, options);
+    const page = response.result;
+    if (!page || !Array.isArray(page.content)) throw new Error('Phản hồi phân trang không hợp lệ.');
+    return { ...response, result: page.content, pagination: page };
+  },
+  getListSummary: (resource, filters = {}) => {
+    let path = LIST_PATHS[resource];
+    if (resource === 'shipments' && filters.ownCustomerId) path += '/customer/' + encodeURIComponent(filters.ownCustomerId);
+    if (!path) throw new Error('Danh sách không được hỗ trợ.');
+    const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value != null && value !== '' && value !== 'ALL'));
+    return fetchJson(path + '/summary' + (params.size ? '?' + params : ''));
+  },
   createPaymentCheckoutSession: (code, provider) =>
     fetchJson(
       `/api/v1/payments/${encodeURIComponent(code)}/checkout-session?provider=${encodeURIComponent(provider)}`,
@@ -304,6 +339,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword })
     }),
+  getUserByUsername: (username) => fetchJson(`/api/v1/users/username/${encodeURIComponent(username)}`),
   getOwnProfile: (token) =>
     fetchJson('/api/v1/users/me', {
       signal: identityTimeout(),
@@ -865,7 +901,7 @@ export const api = {
     fetchJson(`/api/v1/contracts/${encodeURIComponent(contractNumber)}/restore`, {
       method: 'POST'
     }),
-  getWorkflowMonitor: () => fetchJson('/api/v1/notifications/workflow-monitor'),
+  getWorkflowMonitor: (summaryOnly=false) => fetchJson('/api/v1/notifications/workflow-monitor'+(summaryOnly?'?summaryOnly=true':'')),
   getPaymentGatewayStatus: () => fetchJson('/api/v1/payments/gateway/status'),
   getBusinessEmailJobs: () => fetchJson('/api/v1/notifications/email-jobs'),
   retryBusinessEmail: (id,payload) => fetchJson(`/api/v1/notifications/email-jobs/${id}/retry`, {method:'POST',body:JSON.stringify(payload)}),

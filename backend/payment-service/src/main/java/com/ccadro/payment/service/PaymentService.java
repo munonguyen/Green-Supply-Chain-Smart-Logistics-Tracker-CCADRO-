@@ -174,52 +174,13 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public PaymentSummaryResponse getSummary(String customerId) {
-        List<PaymentTransaction> rawList = (customerId != null && !customerId.isBlank())
-                ? transactionRepository.findByCustomerIdOrderByCreatedAtDesc(customerId.trim())
-                : transactionRepository.findAllByOrderByCreatedAtDesc();
-        List<PaymentTransaction> list = rawList.stream()
-                .filter(t -> !Boolean.TRUE.equals(t.getIsDeleted()))
-                .toList();
-
-        long paidCount = list.stream().filter(t -> "PAID".equals(t.getPaymentStatus())).count();
-        long pendingCount = list.stream().filter(t -> "PENDING".equals(t.getPaymentStatus())).count();
-        long net30Count = list.stream().filter(t -> "NET30_CREDIT".equals(t.getPaymentStatus())).count();
-        long refundedCount = list.stream().filter(t -> "REFUNDED".equals(t.getPaymentStatus())).count();
-
-        long totalPaidVnd = list.stream()
-                .filter(t -> "PAID".equals(t.getPaymentStatus()))
-                .mapToLong(PaymentTransaction::getTotalAmountVnd)
-                .sum();
-        long totalPendingVnd = list.stream()
-                .filter(t -> "PENDING".equals(t.getPaymentStatus()))
-                .mapToLong(PaymentTransaction::getTotalAmountVnd)
-                .sum();
-        long totalNet30Vnd = list.stream()
-                .filter(t -> "NET30_CREDIT".equals(t.getPaymentStatus()))
-                .mapToLong(PaymentTransaction::getTotalAmountVnd)
-                .sum();
-        long totalGreenDiscountVnd = list.stream()
-                .filter(t -> !"REFUNDED".equals(t.getPaymentStatus()))
-                .mapToLong(PaymentTransaction::getGreenEsgDiscountVnd)
-                .sum();
-        double totalCo2SavedKg = list.stream()
-                .filter(t -> !"REFUNDED".equals(t.getPaymentStatus()))
-                .mapToDouble(t -> t.getCo2SavedKg() != null ? t.getCo2SavedKg() : 0.0)
-                .sum();
-
-        return PaymentSummaryResponse.builder()
-                .customerId(customerId != null && !customerId.isBlank() ? customerId : "ALL")
-                .totalTransactions(list.size())
-                .paidCount(paidCount)
-                .pendingCount(pendingCount)
-                .net30Count(net30Count)
-                .refundedCount(refundedCount)
-                .totalPaidVnd(totalPaidVnd)
-                .totalPendingVnd(totalPendingVnd)
-                .totalNet30Vnd(totalNet30Vnd)
-                .totalGreenDiscountVnd(totalGreenDiscountVnd)
-                .totalCo2SavedKg(Math.round(totalCo2SavedKg * 10.0) / 10.0)
-                .build();
+        customerId=customerId==null||customerId.isBlank()?null:customerId.trim();
+        var totals=transactionRepository.summarize(customerId);
+        return PaymentSummaryResponse.builder().customerId(customerId)
+            .totalTransactions(totals.getTotalTransactions()).deletedCount(totals.getDeletedCount()).paidCount(totals.getPaidCount()).pendingCount(totals.getPendingCount())
+            .net30Count(totals.getNet30Count()).refundedCount(totals.getRefundedCount())
+            .totalPaidVnd(totals.getTotalPaidVnd()).totalPendingVnd(totals.getTotalPendingVnd()).totalNet30Vnd(totals.getTotalNet30Vnd())
+            .totalGreenDiscountVnd(totals.getTotalGreenDiscountVnd()).totalCo2SavedKg(totals.getTotalCo2SavedKg()).build();
     }
 
     @Transactional

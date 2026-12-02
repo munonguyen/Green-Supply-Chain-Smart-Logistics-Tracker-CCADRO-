@@ -66,9 +66,9 @@ class FleetTelemetryServiceTest {
         event.setDistanceFromRouteMeters(new BigDecimal("215.0"));
         event.setQualityPassed(true);
 
-        when(tripRepository.findLiveFleetTelemetryRows()).thenReturn(List.of());
+        when(tripRepository.findLiveFleetTelemetryRows()).thenThrow(new IllegalStateException("Native query unavailable"));
         when(tripRepository.findActiveContainerTelemetryRows()).thenReturn(List.of());
-        when(tripRepository.findAll()).thenReturn(List.of(trip));
+        when(tripRepository.findByStatusInAndIsDeletedFalse(any())).thenReturn(List.of(trip));
         when(tripRepository.findActiveRouteDistanceMeters(tripId)).thenReturn(Optional.of(28000.0));
         when(tripRepository.findRemainingRouteDistanceMeters(tripId,10.835,106.752)).thenReturn(Optional.of(14000.0));
         when(telemetryEventRepository.findFirstByTripIdAndQualityPassedTrueOrderByTimestampDesc(tripId))
@@ -88,6 +88,18 @@ class FleetTelemetryServiceTest {
         assertEquals("RED_DEVIATION", snap.getDeviationStatus());
         assertEquals("LIVE_TELEMETRY_DB", snap.getDataSource());
         assertTrue(snap.getCo2SavedKg() > 0.0);
+    }
+
+    @Test
+    void emptyNativeFleetDoesNotLoadHistoricalTrips() {
+        var service = new FleetTelemetryService(tripRepository, telemetryEventRepository, new CcadroProperties(),
+                new JacksonRouteWaypointDecoder(new ObjectMapper()));
+        when(tripRepository.findLiveFleetTelemetryRows()).thenReturn(List.of());
+        when(tripRepository.findActiveContainerTelemetryRows()).thenReturn(List.of());
+        assertTrue(service.getLiveFleetTelemetry(null, null).isEmpty());
+        verify(tripRepository, never()).findAll();
+        verify(tripRepository, never()).findByStatusInAndIsDeletedFalse(any());
+        verifyNoInteractions(telemetryEventRepository);
     }
 
     private Object[] nativeRow() {
