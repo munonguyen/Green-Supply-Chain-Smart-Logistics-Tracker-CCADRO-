@@ -31,6 +31,7 @@ public class PayosService {
   private final TransactionTemplate transaction;
   private final TransactionTemplate independent;
   private final RestClient client;
+  @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.payment.observability.FinancialWorkflow workflow;
 
   @org.springframework.beans.factory.annotation.Autowired
   public PayosService(
@@ -86,6 +87,7 @@ public class PayosService {
         .build();
   }
 
+  @com.ccadro.payment.observability.FinancialOperation("PAYOS_CHECKOUT")
   public Map<String, Object> checkout(String code, String actor, String scope) {
     configured();
     // The invoice lock covers validation and durable order reservation together. Settlement
@@ -105,8 +107,7 @@ public class PayosService {
               reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
               requireContractPrice(tx);
               jdbc.update(
-                  "INSERT INTO payos_orders(transaction_code,amount_vnd,shipment_code,customer_id)"
-                      + " VALUES (?,?,?,?) ON CONFLICT DO NOTHING",
+                  "INSERT INTO payos_orders (transaction_code, amount_vnd, shipment_code, customer_id) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE transaction_code=payos_orders.transaction_code",
                   code,
                   tx.getTotalAmountVnd(),
                   tx.getShipmentCode(),
@@ -181,6 +182,7 @@ public class PayosService {
         url);
   }
 
+  @com.ccadro.payment.observability.FinancialOperation("PAYOS_WEBHOOK")
   public void webhook(JsonNode payload) {
     configured();
     JsonNode data = payload.path("data");
@@ -212,13 +214,15 @@ public class PayosService {
               payments
                   .findByTransactionCode(order.get("transaction_code").toString())
                   .orElseThrow();
-          if ("PAID".equals(tx.getPaymentStatus())) return;
+          if(workflow!=null)workflow.reference(tx.getTransactionCode());
+          if ("PAID".equals(tx.getPaymentStatus())) {if(workflow!=null)workflow.duplicate();return;}
           if (Boolean.TRUE.equals(tx.getIsDeleted())
               || !"PENDING".equals(tx.getPaymentStatus())
               || tx.getTotalAmountVnd() != amount)
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT, "Trạng thái hóa đơn cần đối soát");
           reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
+          if(workflow!=null)workflow.transition(tx.getTransactionCode(),tx.getPaymentStatus(),"PAID");
           tx.setPaymentStatus("PAID");
           tx.setGatewayProvider("PAYOS");
           tx.setGatewayReference(data.path("reference").asText());
@@ -249,9 +253,16 @@ public class PayosService {
   private void requireContractPrice(PaymentTransaction tx) {
     Integer count =
         jdbc.queryForObject(
-            "SELECT count(*) FROM b2b_contracts c JOIN contract_review r ON"
-                + " r.contract_number=c.contract_number WHERE c.shipment_code=? AND c.customer_id=?"
-                + " AND c.is_deleted=false AND r.status='APPROVED' AND c.contract_value_vnd=?",
+            """
+            SELECT count(*)
+            FROM b2b_contracts c
+            JOIN contract_review r ON r.contract_number=c.contract_number
+            WHERE c.shipment_code=?
+              AND c.customer_id=?
+              AND c.is_deleted=FALSE
+              AND r.status='APPROVED'
+              AND c.contract_value_vnd=?
+            """,
             Integer.class,
             tx.getShipmentCode(),
             tx.getCustomerId(),

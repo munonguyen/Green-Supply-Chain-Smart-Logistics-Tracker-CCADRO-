@@ -1,0 +1,1 @@
+<configuration><springProperty name="appName" source="spring.application.name"/><include resource="com/ccadro/observability/logback.xml"/></configuration>

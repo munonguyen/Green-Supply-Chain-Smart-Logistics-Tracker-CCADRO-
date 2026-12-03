@@ -24,7 +24,7 @@ import java.util.UUID;
 
 /**
  * Quản lý đơn hàng vận tải (Shipment Domain Service - UC04):
- * - Tạo đơn hàng với tọa độ GPS PostGIS (Point 4326).
+ * - Tạo đơn hàng với tọa độ GPS MySQL Spatial (Point 4326).
  * - Chuẩn hóa cự ly Haversine (DistanceUtils).
  * - Cô lập dữ liệu theo khách hàng (BRULE-16).
  */

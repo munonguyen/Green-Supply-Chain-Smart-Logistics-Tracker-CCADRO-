@@ -56,7 +56,7 @@ public class ContainerListFilter {
                     "unaccent_immutable",
                     String.class,
                     cb.lower(cb.coalesce(root.get(property).as(String.class), "")));
-            options.add(cb.like(text, "%" + JpaPages.escape(token) + "%", '\\'));
+            options.add(cb.like(text, "%" + JpaPages.escape(token) + "%", '!'));
             String compact = token.replaceAll("[^a-z0-9]", "");
             if (!compact.isEmpty())
               options.add(

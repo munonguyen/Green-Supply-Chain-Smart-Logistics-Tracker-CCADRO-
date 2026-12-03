@@ -269,7 +269,7 @@ public class TelemetryIngestionService {
                     return BigDecimal.valueOf(spatialMeters.get()).setScale(2, RoundingMode.HALF_UP);
                 }
             } catch (Exception ex) {
-                log.debug("PostGIS deviation query unavailable for trip {}: {}", req.getTripId(), ex.getMessage());
+                log.debug("MySQL Spatial deviation query unavailable for trip {}: {}", req.getTripId(), ex.getMessage());
             }
         }
         return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);

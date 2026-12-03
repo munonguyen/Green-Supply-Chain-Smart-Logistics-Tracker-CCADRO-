@@ -41,10 +41,9 @@ public class StaffDriverLink {
         int result = jdbc.update("""
                 INSERT INTO driver (driver_code, full_name, account_username, status)
                 VALUES (?, ?, ?, 'AVAILABLE')
-                ON CONFLICT (driver_code) DO UPDATE SET account_username = EXCLUDED.account_username
-                   WHERE driver.account_username IS NULL AND NOT driver.is_deleted
+                ON DUPLICATE KEY UPDATE account_username=IF(account_username IS NULL AND NOT is_deleted,VALUES(account_username),account_username)
                 """, staff.getEmployeeCode(), staff.getFullName(), username);
-        if (result != 1) throw invalid("Mã tài xế đang thuộc hồ sơ khác hoặc đã bị khóa");
+        if (result != 1 && result != 2) throw invalid("Mã tài xế đang thuộc hồ sơ khác hoặc đã bị khóa");
         synchronize(staff, username);
     }
 

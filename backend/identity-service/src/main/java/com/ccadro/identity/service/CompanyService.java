@@ -46,7 +46,7 @@ public class CompanyService {
 
         Map<UUID, Long> activeUserCountByCompany = new HashMap<>();
         for (Object[] row : userRepository.countActiveByCompany()) {
-            activeUserCountByCompany.put((UUID)row[0],((Number)row[1]).longValue());
+            activeUserCountByCompany.put(com.ccadro.database.SqlValues.uuid(row[0]),((Number)row[1]).longValue());
         }
 
         return ranked.stream()

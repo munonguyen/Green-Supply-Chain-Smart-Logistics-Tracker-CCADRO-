@@ -21,6 +21,8 @@ import java.util.*;
 
 @Service
 public class PaymentEvidenceService {
+ @org.springframework.beans.factory.annotation.Autowired(required=false) private org.springframework.web.client.RestClient.Builder traceRestClient;
+ private org.springframework.web.client.RestClient.Builder observedClient(){return traceRestClient==null?org.springframework.web.client.RestClient.builder():traceRestClient.clone();}
  private final JdbcTemplate jdbc;
  private final ObjectMapper json;
  private final B2bContractRepository contracts;
@@ -129,10 +131,15 @@ public class PaymentEvidenceService {
 
    String state = effectiveRecipient==null || effectiveRecipient.isBlank() ? "BLOCKED_NO_RECIPIENT" : "PENDING";
    int inserted = jdbc.update(
-     "INSERT INTO payment_evidence(id,transaction_code,owner_username,recipient_email,snapshot_json,snapshot_sha256,html_content,html_sha256,delivery_status,"
-     + "contract_number,contract_pdf_base64,contract_pdf_sha256,receipt_pdf_base64,receipt_pdf_sha256,"
-     + "buyer_legal_name,buyer_tax_code,buyer_business_license,buyer_representative,buyer_address,kafka_topic) "
-     + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(transaction_code) DO NOTHING",
+     """
+            INSERT INTO payment_evidence (id,
+                           transaction_code, owner_username, recipient_email, snapshot_json, snapshot_sha256, html_content,
+                           html_sha256, delivery_status, contract_number, contract_pdf_base64, contract_pdf_sha256, receipt_pdf_base64,
+                           receipt_pdf_sha256, buyer_legal_name, buyer_tax_code, buyer_business_license, buyer_representative, buyer_address,
+                           kafka_topic)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY
+            UPDATE id=payment_evidence.id
+            """,
      id, tx.getTransactionCode(), tx.getCreatedByUsername(), effectiveRecipient, data, hash, html, htmlHash, state,
      contractNumber, contractPdfBase64, contractPdfSha256, receiptPdfBase64, receiptPdfSha256,
      buyer.legalName(), buyer.taxCode(), buyer.businessLicense(), buyer.representativeName(), buyer.address(), properties.getKafkaTopic());
@@ -157,7 +164,7 @@ public class PaymentEvidenceService {
      && !properties.getInternalToken().isBlank()) {
    try {
     var factory=new org.springframework.http.client.SimpleClientHttpRequestFactory();factory.setConnectTimeout(2000);factory.setReadTimeout(3000);
-    var state=org.springframework.web.client.RestClient.builder().baseUrl(properties.getNotificationUrl()).requestFactory(factory).build()
+    var state=observedClient().baseUrl(properties.getNotificationUrl()).requestFactory(factory).build()
       .get().uri("/internal/payment-evidence/{id}",row.get("id")).header("X-Internal-Token",properties.getInternalToken())
       .retrieve().body(Map.class);
     result.put("emailDelivery",state);
@@ -180,7 +187,7 @@ public class PaymentEvidenceService {
    }
   } else if("QUEUED".equals(row.get("delivery_status")) || "KAFKA_PUBLISHED".equals(row.get("delivery_status"))) {
    var factory=new org.springframework.http.client.SimpleClientHttpRequestFactory();factory.setConnectTimeout(2000);factory.setReadTimeout(3000);
-   org.springframework.web.client.RestClient.builder().baseUrl(properties.getNotificationUrl()).requestFactory(factory).build().post()
+   observedClient().baseUrl(properties.getNotificationUrl()).requestFactory(factory).build().post()
     .uri("/internal/payment-evidence/{id}/retry",row.get("id")).header("X-Internal-Token",properties.getInternalToken()).retrieve().toBodilessEntity();
   } else throw new ResponseStatusException(HttpStatus.CONFLICT,"Hồ sơ chưa ở trạng thái gửi lỗi");
  }

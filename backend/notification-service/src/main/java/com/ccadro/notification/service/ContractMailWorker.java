@@ -19,6 +19,7 @@ public class ContractMailWorker {
   private final ObjectMapper json;
   private final TransactionalEmailService email;
   private final EmailDeliveryClaims claims;
+  @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
 
   @Value("${ccadro.contract.portal-url:}")
   private String portal;
@@ -29,9 +30,9 @@ public class ContractMailWorker {
   @Value("${ccadro.contract.mail-retry-seconds:60}")
   private int retrySeconds;
 
-  @KafkaListener(
+  @KafkaListener(containerFactory="financialKafkaListenerContainerFactory",
       topics = "${ccadro.contract.mail-topic:ccadro.contract.mail.v1}",
-      groupId = "contract-mail",
+      groupId = "${ccadro.contract.mail-group:contract-mail}",
       properties = {"auto.offset.reset=earliest", "enable.auto.commit=false"})
   @Transactional
   public void accept(String payload) throws Exception {
@@ -40,10 +41,10 @@ public class ContractMailWorker {
     if (node.path("recipientEmail").asText().isBlank() || node.path("pdf").asText().isBlank())
       throw new IllegalArgumentException("Invalid contract mail event");
     jdbc.update(
-        "INSERT INTO contract_mail_inbox(id,payload_json) VALUES (?,CAST(? AS jsonb)) ON"
-            + " CONFLICT(id) DO NOTHING",
+        "INSERT INTO contract_mail_inbox (id, payload_json) VALUES (?, CAST(? AS JSON)) ON DUPLICATE KEY UPDATE id=contract_mail_inbox.id",
         id,
         payload);
+    if(traces!=null)jdbc.update("UPDATE contract_mail_inbox SET traceparent=coalesce(traceparent,?) WHERE id=?",traces.parent(),id);
   }
 
   @Scheduled(fixedDelayString = "${ccadro.contract.mail-poll-ms:5000}")
@@ -53,6 +54,7 @@ public class ContractMailWorker {
     if (!email.isLiveProviderConfigured() || portal.isBlank()) return;
     var rows = claims.claim(EmailDeliveryClaims.Inbox.CONTRACT, null);
     for (var row : rows) {
+      try(var trace=traces==null?null:traces.resume((String)row.get("traceparent"),"email.contract.deliver")){
       com.ccadro.notification.dto.response.EmailDispatchResponse response;
       try {
         var node = json.readTree(row.get("payload_json").toString());
@@ -82,8 +84,7 @@ public class ContractMailWorker {
       } catch (Exception e) {
         int attempts = ((Number) row.get("attempts")).intValue() + 1;
         jdbc.update(
-            "UPDATE contract_mail_inbox SET attempts=?,status=?,next_attempt_at=now()+(? * interval"
-                + " '1 second') WHERE id=? AND status='PROCESSING'",
+            "UPDATE contract_mail_inbox SET attempts = ?, status = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND WHERE id = ? AND status = 'PROCESSING'",
             attempts,
             attempts >= maxAttempts ? "FAILED" : "PENDING",
             retrySeconds,
@@ -99,6 +100,7 @@ public class ContractMailWorker {
           response.getMessageId(),
           accepted,
           row.get("id"));
+      }
     }
   }
 }

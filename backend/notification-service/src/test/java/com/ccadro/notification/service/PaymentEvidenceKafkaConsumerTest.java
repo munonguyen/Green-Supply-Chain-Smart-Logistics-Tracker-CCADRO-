@@ -86,6 +86,8 @@ class PaymentEvidenceKafkaConsumerTest {
         ));
 
         consumer.onPaymentEvidenceMessage(kafkaPayload);
+        verify(email,never()).sendEmail(any());
+        worker.deliverSingle(evidenceId);
 
         ArgumentCaptor<SendEmailRequest> emailCaptor = ArgumentCaptor.forClass(SendEmailRequest.class);
         verify(email).sendEmail(emailCaptor.capture());
@@ -120,7 +122,7 @@ class PaymentEvidenceKafkaConsumerTest {
         doAnswer(i->{((Runnable)i.getArgument(0)).run();return null;}).when(claims).complete(any());
         PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(jdbc, email, kafkaTemplate, mapper,claims);
         PaymentEvidenceKafkaConsumer consumer = new PaymentEvidenceKafkaConsumer(inbox, worker, mapper);
-        ReflectionTestUtils.setField(consumer, "kafkaTemplate", kafkaTemplate);
+
 
         String tamperedPayload = mapper.writeValueAsString(Map.of(
                 "evidenceId", evidenceId.toString(),
@@ -134,10 +136,10 @@ class PaymentEvidenceKafkaConsumerTest {
                 "contractPdfSha256", "0".repeat(64)
         ));
 
-        consumer.onPaymentEvidenceMessage(tamperedPayload);
+        assertThrows(com.ccadro.observability.PermanentMessageException.class,()->consumer.onPaymentEvidenceMessage(tamperedPayload));
 
         verifyNoInteractions(email);
-        verify(kafkaTemplate).send(eq("ccadro.payment.evidence.dlq"), eq(tamperedPayload));
+        verifyNoInteractions(kafkaTemplate); // Only the container recoverer may commit after DLT acknowledgement.
     }
 }
 

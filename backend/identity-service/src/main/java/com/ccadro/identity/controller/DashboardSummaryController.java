@@ -45,25 +45,31 @@ SELECT
     var finance =
         jdbc.queryForMap(
             """
-SELECT count(*) AS transactions,
- coalesce(sum(total_amount_vnd) FILTER(WHERE payment_status='PAID'),0) AS paid_vnd,
- coalesce(sum(total_amount_vnd) FILTER(WHERE payment_status='PENDING'),0) AS pending_vnd,
- coalesce(sum(total_amount_vnd) FILTER(WHERE payment_status='NET30_CREDIT'),0) AS net30_vnd,
- coalesce(sum(green_esg_discount_vnd) FILTER(WHERE payment_status<>'REFUNDED'),0) AS discount_vnd
-FROM payment_transactions WHERE NOT is_deleted
-""");
+            SELECT COUNT(*) AS transactions, COALESCE(SUM(CASE WHEN payment_status = 'PAID' THEN total_amount_vnd
+                                                          END), 0) AS paid_vnd,
+                   COALESCE(SUM(CASE WHEN payment_status = 'PENDING' THEN total_amount_vnd
+                                END), 0) AS pending_vnd, COALESCE(SUM(CASE
+                                                                          WHEN payment_status = 'NET30_CREDIT' THEN total_amount_vnd
+                                                                      END), 0) AS net30_vnd,
+                   COALESCE(SUM(CASE WHEN payment_status <> 'REFUNDED' THEN green_esg_discount_vnd
+                                END), 0) AS discount_vnd
+            FROM payment_transactions
+            WHERE NOT is_deleted
+            """);
     var statuses =
         jdbc.queryForList(
             "SELECT status,count(*) AS count FROM vehicle WHERE NOT is_deleted GROUP BY status");
     var monthly =
         jdbc.queryForList(
             """
-SELECT to_char(date_trunc('month',coalesce(paid_at,created_at) AT TIME ZONE 'Asia/Ho_Chi_Minh'),'YYYY-MM') AS month,
- sum(total_amount_vnd) AS paid_vnd
-FROM payment_transactions WHERE NOT is_deleted AND payment_status='PAID'
- AND coalesce(paid_at,created_at)>now()-interval '6 months'
-GROUP BY 1 ORDER BY 1
-""");
+            SELECT DATE_FORMAT(COALESCE(paid_at, created_at)+INTERVAL 7 HOUR, '%Y-%m') AS MONTH, SUM(total_amount_vnd) AS paid_vnd
+            FROM payment_transactions
+            WHERE NOT is_deleted
+              AND payment_status = 'PAID'
+              AND COALESCE(paid_at, created_at) > CURRENT_TIMESTAMP() - INTERVAL '6' MONTH
+            GROUP BY 1
+            ORDER BY 1
+            """);
     return PageEnvelope.of(
         Map.of(
             "counts",

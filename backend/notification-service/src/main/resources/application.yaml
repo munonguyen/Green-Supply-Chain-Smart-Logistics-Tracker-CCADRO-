@@ -6,10 +6,12 @@ spring:
   application:
     name: notification-service
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:ccadro}
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:ccadro}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true&treatMysqlDatetimeAsTimestamp=true&useAffectedRows=true
     username: ${DB_USER:ccadro}
-    password: ${DB_PASSWORD:ccadro_dev_secret}
-    driver-class-name: org.postgresql.Driver
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      transaction-isolation: TRANSACTION_READ_COMMITTED
   jpa:
     open-in-view: false
     hibernate:
@@ -17,7 +19,10 @@ spring:
     properties:
       hibernate:
         format_sql: false
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        dialect: org.hibernate.dialect.MySQLDialect
+        jdbc.time_zone: UTC
+        type.preferred_uuid_jdbc_type: CHAR
+        type.preferred_instant_jdbc_type: TIMESTAMP
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     listener:
@@ -25,7 +30,7 @@ spring:
       missing-topics-fatal: false
     consumer:
       group-id: notification-service-group
-      auto-offset-reset: latest
+      auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
     producer:
@@ -108,7 +113,6 @@ ccadro.business-email.retry-seconds: ${CCADRO_BUSINESS_EMAIL_RETRY_SECONDS:60}
 ccadro.business-email.processing-timeout-seconds: ${CCADRO_BUSINESS_EMAIL_PROCESSING_TIMEOUT_SECONDS:120}
 
 # Keep provider/network waits bounded and allow queued deliveries alongside Kafka publication.
-spring.kafka.producer.properties.max.block.ms: 5000
 spring.task.scheduling.pool.size: ${CCADRO_EMAIL_SCHEDULER_THREADS:3}
 
 # Alert thresholds only. They do not change approval or payment permissions.
@@ -119,3 +123,34 @@ ccadro.email.processing-timeout-seconds: ${CCADRO_DOCUMENT_EMAIL_PROCESSING_TIME
 
 # Paged lists load association batches instead of issuing one query per row.
 spring.jpa.properties.hibernate.default_batch_fetch_size: 50
+
+# Process health is independent of downstream outages. Readiness checks the synchronous store.
+management.endpoint.health.probes.enabled: true
+management.endpoint.health.group.liveness.include: livenessState
+management.endpoint.health.group.readiness.include: readinessState,db
+management.endpoints.web.exposure.include: health,info,metrics,prometheus
+management.tracing.propagation.type: w3c
+management.tracing.sampling.probability: ${CCADRO_TRACE_SAMPLE_PROBABILITY:1.0}
+management.otlp.tracing.endpoint: ${CCADRO_OTLP_TRACES_ENDPOINT:http://127.0.0.1:14318/v1/traces}
+management.metrics.tags.application: ${spring.application.name}
+management.metrics.distribution.percentiles-histogram.http.server.requests: true
+management.metrics.distribution.slo.http.server.requests: 100ms,300ms,1s,3s,10s
+spring.reactor.context-propagation: auto
+
+# Financial consumers commit only after durable handling; async commits are intentionally not used.
+spring.kafka.consumer.enable-auto-commit: false
+spring.kafka.consumer.max-poll-records: 10
+spring.kafka.consumer.properties.isolation.level: read_committed
+spring.kafka.listener.ack-mode: record
+spring.kafka.producer.properties.enable.idempotence: true
+spring.kafka.template.observation-enabled: true
+spring.kafka.listener.observation-enabled: true
+
+management.endpoint.health.probes.add-additional-paths: true
+
+ccadro.observability.financial-kafka-enabled: true
+
+# Bound broker waits so an outage cannot hold a DB/outbox lock indefinitely.
+spring.kafka.producer.properties.max.block.ms: 3000
+spring.kafka.producer.properties.request.timeout.ms: 5000
+spring.kafka.producer.properties.delivery.timeout.ms: 15000

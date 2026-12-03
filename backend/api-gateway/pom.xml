@@ -21,6 +21,10 @@
 		<projectlombok-lombok.version>1.18.30</projectlombok-lombok.version>
 	</properties>
 	<dependencies>
+        <dependency>
+            <groupId>com.ccadro</groupId><artifactId>observability-core</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <!-- JSON APIs used directly; versions are managed by Spring Boot. -->
         <dependency>

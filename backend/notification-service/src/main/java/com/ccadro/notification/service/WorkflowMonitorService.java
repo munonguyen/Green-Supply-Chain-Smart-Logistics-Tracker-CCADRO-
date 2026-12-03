@@ -26,10 +26,10 @@ public class WorkflowMonitorService {
   // Preserve counts for the whole dataset even when only the first 100 findings are displayed.
   private static final String FINDINGS =
       """
-WITH thresholds AS (SELECT now()-(? * interval '1 hour') AS review_before,
-                            now()-(? * interval '1 second') AS delivery_before),
+WITH thresholds AS (SELECT now()-INTERVAL ? HOUR AS review_before,
+                            now()-INTERVAL ? SECOND AS delivery_before),
 findings AS (
-  SELECT 'COMPANY_REVIEW' AS category, id::text AS reference, status,
+  SELECT 'COMPANY_REVIEW' AS category, CAST(id AS CHAR) AS reference, status,
     CASE WHEN status='PENDING_REVIEW' AND submitted_at<t.review_before THEN 'WARNING' ELSE 'WAITING' END AS severity,
     CASE WHEN status='REJECTED' THEN 'Khách hàng bổ sung hồ sơ đăng ký doanh nghiệp'
       ELSE 'Quản trị viên đối chiếu đăng ký, thẩm quyền và liên hệ doanh nghiệp' END AS next_action,
@@ -146,8 +146,8 @@ UNION ALL SELECT 'RECEIPT',delivery_status,count(*) FROM payment_evidence GROUP 
   @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
   public com.ccadro.pagination.PageResult<Map<String,Object>> findings(String scope,com.ccadro.pagination.PageInput input,String severity){
     if(scope==null||Arrays.stream(scope.split("\\s+")).noneMatch("ROLE_ADMIN"::equals))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-    String sql=FINDINGS.replace("(? * interval '1 hour')","(:review * interval '1 hour')").replace("(? * interval '1 second')","(:delivery * interval '1 second')")+" SELECT * FROM findings WHERE (:severity='' OR severity=:severity)";
-    return com.ccadro.pagination.JdbcPages.query(jdbc,sql,"CASE severity WHEN 'CRITICAL' THEN 0 WHEN 'WARNING' THEN 1 ELSE 2 END,observed_at NULLS LAST,category,reference",Map.of("review",reviewHours,"delivery",deliverySeconds,"severity",Objects.toString(severity,"")),input);
+    String sql=FINDINGS.replace("INTERVAL ? HOUR","INTERVAL :review HOUR").replace("INTERVAL ? SECOND","INTERVAL :delivery SECOND")+" SELECT * FROM findings WHERE (:severity='' OR severity=:severity)";
+    return com.ccadro.pagination.JdbcPages.query(jdbc,sql,"CASE severity WHEN 'CRITICAL' THEN 0 WHEN 'WARNING' THEN 1 ELSE 2 END,(observed_at IS NULL),observed_at,category,reference",Map.of("review",reviewHours,"delivery",deliverySeconds,"severity",Objects.toString(severity,"")),input);
   }
 
 }

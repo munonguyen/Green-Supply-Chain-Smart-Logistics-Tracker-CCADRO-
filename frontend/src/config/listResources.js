@@ -1,4 +1,5 @@
 export const LIST_PATHS = Object.freeze({
+  financialAttempts: '/api/v1/payments/observability/attempts',
   findings: '/api/v1/notifications/workflow-monitor/findings',
   ownDrivers: '/api/v1/assets/customer/drivers',
   applications: '/api/v1/applications',

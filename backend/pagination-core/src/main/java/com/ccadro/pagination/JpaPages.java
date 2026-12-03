@@ -87,7 +87,7 @@ public final class JpaPages {
     else if (softDelete && !input.isIncludeDeleted()) terms.add(cb.isFalse(root.get("isDeleted")));
     if (input.getQ() != null && !input.getQ().isBlank()) {
       for (String token : normalize(input.getQ()).strip().split("\\s+"))
-        terms.add(cb.like(root.get("searchDocument"), "%" + escape(token) + "%", '\\'));
+        terms.add(cb.like(root.get("searchDocument"), "%" + escape(token) + "%", '!'));
     }
     for (var filter : filters.entrySet()) {
       Object value = filter.getValue();
@@ -132,7 +132,7 @@ public final class JpaPages {
   }
 
   public static String escape(String value) {
-    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    return value.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
 
   public static Map<String, Object> filters(Object... pairs) {

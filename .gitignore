@@ -59,3 +59,7 @@ redis-data/
 .pids/
 extracted_*.txt
 
+
+# Python database utilities
+__pycache__/
+*.py[cod]

@@ -17,8 +17,8 @@ import java.util.Arrays;
 public class WebClientConfiguration {
 
     @Bean
-    WebClient webClient(@org.springframework.beans.factory.annotation.Value("${IDENTITY_SERVICE_URL:http://localhost:8080}") String identityUrl) {
-        return WebClient.builder()
+    WebClient webClient(@org.springframework.beans.factory.annotation.Value("${IDENTITY_SERVICE_URL:http://localhost:8080}") String identityUrl, WebClient.Builder builder) {
+        return builder.clone()
                 .baseUrl(identityUrl + "/api/v1")
                 .build();
     }
@@ -30,6 +30,7 @@ public class WebClientConfiguration {
         corsConfiguration.setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim).filter(origin -> !origin.isEmpty()).toList());
         corsConfiguration.setAllowCredentials(true);
+        corsConfiguration.setExposedHeaders(List.of("X-Trace-Id"));
         corsConfiguration.setAllowedHeaders(List.of("*"));
         corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         corsConfiguration.setMaxAge(3600L);

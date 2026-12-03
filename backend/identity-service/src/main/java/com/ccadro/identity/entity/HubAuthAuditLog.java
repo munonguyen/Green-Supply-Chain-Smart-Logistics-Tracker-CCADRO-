@@ -14,7 +14,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Entity
-@Table(name = "hub_auth_audit_logs", schema = "hub_iam")
+@Table(name = "hub_auth_audit_logs")
 public class HubAuthAuditLog {
  @com.fasterxml.jackson.annotation.JsonIgnore
  @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)

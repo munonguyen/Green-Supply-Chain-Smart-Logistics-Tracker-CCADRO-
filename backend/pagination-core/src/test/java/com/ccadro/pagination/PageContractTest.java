@@ -44,6 +44,7 @@ class PageContractTest {
   @Test
   void vietnameseSearchAndWildcardEscapingAreLiteral() {
     assertEquals("dang thi ha noi", JpaPages.normalize("Đặng Thị HÀ NỘI"));
-    assertEquals("100\\%\\_\\\\", JpaPages.escape("100%_\\"));
+    assertEquals("100!%!_\\", JpaPages.escape("100%_\\"));
+    assertEquals("a!!b",JpaPages.escape("a!b"));
   }
 }

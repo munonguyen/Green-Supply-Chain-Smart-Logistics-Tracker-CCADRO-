@@ -13,7 +13,7 @@ STORES = [
  dict(name='IDENTITY',port='8080',icon='key',schema='identity',spatial=False,
       data=['User • Role • Permission','Company • Hub IAM','Auth audit • Revoked token'],
       layout=['UNIQUE username / email','B-tree user / company ID','FK trong domain Identity'],
-      extra=['Redis: denylist cache (*)','PostgreSQL giữ thu hồi thật','(*) tùy tải; TTL theo token'],
+      extra=['Redis: denylist cache (*)','MySQL giữ thu hồi thật','(*) tùy tải; TTL theo token'],
       why=['RBAC có nhiều quan hệ.','Cần ràng buộc duy nhất,','giao dịch và audit bền.']),
  dict(name='ASSET',port='8081',icon='truck',schema='asset',spatial=False,
       data=['Vehicle • Driver • Container','Inspection • Maintenance','Reservation • Shift'],
@@ -24,7 +24,7 @@ STORES = [
       data=['Shipment • Dispatch','Saga state • Outbox','Origin / destination Point'],
       layout=['GiST geometry / geography','B-tree code / customer','Outbox cùng transaction'],
       extra=['Kafka: dispatch events','Outbox relay có ACK','Redis không là kho đơn'],
-      why=['ACID cho đơn / Saga.','PostGIS cho điểm đi/đến','và truy vấn không gian.']),
+      why=['ACID cho đơn / Saga.','MySQL Spatial cho điểm đi/đến','và truy vấn không gian.']),
  dict(name='ROUTING',port='8083',icon='route',schema='routing',spatial=True,
       data=['Route candidate / decision','RouteVersion • LineString','Score • Geometry snapshot'],
       layout=['GiST route geometry','UNIQUE version theo đơn','Index active route'],
@@ -34,7 +34,7 @@ STORES = [
       data=['Trip • GPS telemetry','Deviation • Reroute','Route snapshot / read model'],
       layout=['Index (trip_id, timestamp)','GiST cho truy vấn vùng','Partition thời gian (*)'],
       extra=['Redis: latest GPS + TTL','Cooldown • SSE fan-out','S3: archive GPS (*)'],
-      why=['Chuỗi thời gian + GIS.','PostGIS giữ lịch sử;','Redis phục vụ vị trí mới.']),
+      why=['Chuỗi thời gian + GIS.','MySQL Spatial giữ lịch sử;','Redis phục vụ vị trí mới.']),
  dict(name='CARBON',port='8085',icon='leaf',schema='carbon',spatial=False,
       data=['Emission factor / version','Calculation • Benchmark','Fuel • ePOD metadata'],
       layout=['NUMERIC cho hệ số / CO₂e','Version bản tính / hệ số','Index trip / period'],
@@ -59,13 +59,13 @@ STORES = [
       data=['Hub • Shipper • Manifest','Range / task assignment','Delivery Point • Zone (*)'],
       layout=['GiST + ST_DWithin (*)','Index hub / shipper / state','Manifest chỉ có 1 owner'],
       extra=['S3: ảnh Photo POD','Redis: vị trí tạm (*)','(*) GIS mới cần migration'],
-      why=['Gần điểm giao / vùng','phục vụ dùng PostGIS.','Phân quyền theo Hub.']),
+      why=['Gần điểm giao / vùng','phục vụ dùng MySQL Spatial.','Phân quyền theo Hub.']),
 ]
 
 def draw():
  p=Plate(True)
  p.text(1600,65,'CCADRO  |  LỰA CHỌN LƯU TRỮ CHO TỪNG BACKEND SERVICE',43,INK,True,'middle')
- p.text(1600,109,'PostgreSQL cho nghiệp vụ • PostGIS cho không gian • Redis cho dữ liệu tạm • S3 cho file • Kafka cho event',25,MUTED,anchor='middle')
+ p.text(1600,109,'MySQL cho nghiệp vụ • MySQL Spatial cho không gian • Redis cho dữ liệu tạm • S3 cho file • Kafka cho event',25,MUTED,anchor='middle')
  p.pill(1310,133,580,'THIẾT KẾ ĐỀ XUẤT • KHÔNG PHẢI HIỆN TRẠNG',GREEN)
  p.rect(60,200,690,180,BLUE,'#f6fbff')
  p.icon(88,239,'web',BLUE,.9)
@@ -79,7 +79,7 @@ def draw():
  p.text(1495,338,'Không cần database nghiệp vụ • Redis chỉ khi bổ sung rate limit',23,MUTED,anchor='middle')
  p.rect(2240,200,900,180,GREEN,'#f6fcf8')
  p.text(2270,245,'NGUYÊN TẮC CHỌN STORE',28,GREEN,True)
- p.lines(2270,291,['Mỗi service sở hữu dữ liệu và quyền DB của mình.','Cùng PostgreSQL engine vẫn là lựa chọn hợp lý.','Ký hiệu (*) = tùy chọn / nâng cấp cần triển khai thêm.'],23,gap=34)
+ p.lines(2270,291,['Mỗi service sở hữu dữ liệu và quyền DB của mình.','Cùng MySQL engine vẫn là lựa chọn hợp lý.','Ký hiệu (*) = tùy chọn / nâng cấp cần triển khai thêm.'],23,gap=34)
  p.section(440,'01','DATABASE / SCHEMA PER SERVICE','Một owner • một role DB • transaction cục bộ trong domain')
  p.rect(60,461,3080,991,'#aab7c5','white',dash='9 7')
  p.line(1495,380,1495,465,PURPLE,arrow=False)
@@ -94,7 +94,7 @@ def draw():
   p.line(x+15,665,x+271,665,c,sw=1)
   p.text(x+18,700,'DỮ LIỆU NGHIỆP VỤ',20,c,True)
   p.lines(x+18,739,s['data'],20,gap=32)
-  p.db(x+12,833,262,105,['PostgreSQL','+ PostGIS' if s['spatial'] else 'ACID / relational'],BLUE)
+  p.db(x+12,833,262,105,['MySQL','+ MySQL Spatial' if s['spatial'] else 'ACID / relational'],BLUE)
   p.text(cx,972,s['schema'],21,c,True,'middle')
   p.lines(x+18,1013,s['layout'],20,gap=32)
   p.line(x+15,1100,x+271,1100,c,sw=1)
@@ -123,16 +123,16 @@ def draw():
  p.lines(90,1972,['10 schema/role riêng; migrate theo service; credentials riêng, không cấp quyền chéo.','Bỏ JOIN xuyên domain; chuyển hub/manifest về Hub Shipper; Asset giữ container gốc.','Tracking giữ route snapshot/read model; tham chiếu service khác qua ID/API/event.','S3 cho file; Redis cho Tracking trước; tránh đưa dữ liệu nghiệp vụ chỉ vào cache.'],23,gap=34)
  p.rect(1610,1886,1530,215,ORANGE,'#fffcf7')
  p.text(1640,1928,'KHI TẢI TĂNG: TÁCH THEO NHU CẦU THỰC',27,ORANGE,True)
- p.lines(1640,1972,['Tracking: partition telemetry theo thời gian; cân nhắc TimescaleDB sau benchmark.','Archive GPS cũ sang S3/Parquet nếu cần; xác minh trước khi xóa dữ liệu nóng.','OLAP / search engine riêng khi query đo được cần; PostgreSQL vẫn giữ bản gốc.','WAL/PITR + thử restore; S3 versioning/retention; Object Lock khi có yêu cầu.'],23,gap=34)
+ p.lines(1640,1972,['Tracking: partition telemetry theo thời gian; cân nhắc TimescaleDB sau benchmark.','Archive GPS cũ sang S3/Parquet nếu cần; xác minh trước khi xóa dữ liệu nóng.','OLAP / search engine riêng khi query đo được cần; MySQL vẫn giữ bản gốc.','WAL/PITR + thử restore; S3 versioning/retention; Object Lock khi có yêu cầu.'],23,gap=34)
  p.rect(60,2140,3080,90,'#bdc8d4','#fbfcfe',r=10,sw=1)
  p.line(90,2172,155,2172,INK,arrow=True)
  p.text(175,2179,'REST/API',21)
- p.text(440,2179,'PostgreSQL = kho chính',21,BLUE,True)
+ p.text(440,2179,'MySQL = kho chính',21,BLUE,True)
  p.text(900,2179,'Redis = dữ liệu tạm',21,RED,True)
  p.text(1330,2179,'S3 = file',21,BLUE,True)
  p.text(1650,2179,'Kafka = event log',21,PURPLE,True)
- p.text(3100,2179,'PostGIS mới cho Hub Shipper • TimescaleDB là tùy chọn',21,MUTED,anchor='end')
- p.text(90,2212,'Căn cứ: entity / repository / Flyway hiện có • tham khảo PostgreSQL, PostGIS, Redis, Amazon S3 docs • chi tiết: docs/STORAGE_ARCHITECTURE_PROPOSAL.md',19,MUTED)
+ p.text(3100,2179,'MySQL Spatial mới cho Hub Shipper • TimescaleDB là tùy chọn',21,MUTED,anchor='end')
+ p.text(90,2212,'Căn cứ: entity / repository / Flyway hiện có • tham khảo MySQL, MySQL Spatial, Redis, Amazon S3 docs • chi tiết: docs/STORAGE_ARCHITECTURE_PROPOSAL.md',19,MUTED)
  p.text(3140,2260,'CCADRO  /  PROPOSED STORAGE ARCHITECTURE',18,MUTED,True,'end')
  p.write('ccadro-storage-per-service.svg')
  print(mod.OUT/'ccadro-storage-per-service.svg')

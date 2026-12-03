@@ -16,6 +16,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class PaymentEvidenceInbox {
     private final JdbcTemplate jdbc;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
 
     @Transactional
     public Map<String, Object> accept(UUID id, PaymentEvidenceRequest r) {
@@ -27,13 +28,12 @@ public class PaymentEvidenceInbox {
 
         jdbc.update(
                 """
-                INSERT INTO payment_email_inbox(
-                    event_id, recipient_email, subject, snapshot_json, snapshot_sha256, html_content, html_sha256,
-                    contract_number, transaction_code, contract_pdf_base64, contract_pdf_sha256,
-                    receipt_pdf_base64, receipt_pdf_sha256
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(event_id) DO NOTHING
-                """,
+            INSERT INTO payment_email_inbox (event_id,
+                           recipient_email, subject, snapshot_json, snapshot_sha256, html_content, html_sha256, contract_number,
+                           transaction_code, contract_pdf_base64, contract_pdf_sha256, receipt_pdf_base64, receipt_pdf_sha256)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY
+            UPDATE event_id=payment_email_inbox.event_id
+            """,
                 id,
                 r.recipientEmail(),
                 r.subject(),
@@ -48,6 +48,7 @@ public class PaymentEvidenceInbox {
                 r.receiptPdfBase64(),
                 r.receiptPdfSha256()
         );
+        if(traces!=null)jdbc.update("UPDATE payment_email_inbox SET traceparent=coalesce(traceparent,?) WHERE event_id=?",traces.parent(),id);
         var row = jdbc.queryForMap("SELECT * FROM payment_email_inbox WHERE event_id=?", id);
         if (!Objects.equals(row.get("snapshot_sha256"), r.snapshotSha256())
                 || !Objects.equals(row.get("html_sha256"), r.htmlSha256())

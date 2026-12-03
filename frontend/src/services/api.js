@@ -97,6 +97,7 @@ async function performTokenRefresh(refreshToken) {
   if (!res.ok) {
     const error = new Error(payload.message || `API request failed with status ${res.status}`);
     error.status = res.status;
+    error.traceId = res.headers?.get?.('X-Trace-Id') || null;
     throw error;
   }
   const result = payload?.result || payload;
@@ -208,6 +209,7 @@ async function fetchJson(endpoint, options = {}) {
     const errorBody = await res.json().catch(() => ({}));
     const error = new Error(errorBody?.message || getHttpStatus(res.status)?.title || `Yêu cầu thất bại (HTTP ${res.status})`);
     error.status = res.status;
+    error.traceId = res.headers?.get?.('X-Trace-Id') || null;
     error.retryAt = retryAfterTime(res.headers?.get?.('Retry-After'));
     throw error;
   }
@@ -264,6 +266,13 @@ export const chatApi = {
 };
 
 export const api = {
+  getPaymentJourney: (code) => fetchJson('/api/v1/payments/'+encodeURIComponent(code)+'/journey'),
+  getFinancialObservability: (section, params={}) => {
+    if(!['overview','health','latency','kafka'].includes(section))throw new Error('Nguồn quan sát không hợp lệ.');
+    return fetchJson('/api/v1/payments/observability/'+section+'?'+new URLSearchParams(params));
+  },
+  getFinancialTrace: (traceId,options={}) => fetchJson('/api/v1/payments/observability/traces/'+encodeURIComponent(traceId),options),
+
   getDashboardSummary: (operationsOnly=false) => fetchJson(operationsOnly?'/api/v1/operations/dashboard':'/api/v1/admin/system/dashboard'),
   getFinancialLinks: async (customerId, codes = []) => {
     const params = new URLSearchParams(); if (customerId) params.set('customerId',customerId);

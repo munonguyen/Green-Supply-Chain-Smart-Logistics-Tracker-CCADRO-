@@ -28,24 +28,14 @@ check_step() {
   fi
 }
 
-# 1. PostgreSQL & PostGIS
-echo -n "==> [1/8] Verifying PostgreSQL container health... "
-PG_STATUS=$(docker inspect --format='{{json .State.Health.Status}}' ccadro-postgres 2>/dev/null || echo "offline")
-if [ "$PG_STATUS" = "\"healthy\"" ]; then
-  echo "✓ [PASS] (Container is healthy)"
-else
-  echo "✗ [FAIL] ($PG_STATUS)"
-  FAILED=1
-fi
-
-echo -n "==> [2/8] Verifying PostGIS spatial engine... "
-POSTGIS_VER=$(docker compose exec -T postgres psql -U ${POSTGRES_USER:-ccadro} -d ${POSTGRES_DB:-ccadro} -t -c "SELECT PostGIS_Version();" 2>/dev/null | tr -d '[:space:]')
-if [[ "$POSTGIS_VER" == *"3."* ]]; then
-  echo "✓ [PASS] ($POSTGIS_VER)"
-else
-  echo "✗ [FAIL] ($POSTGIS_VER)"
-  FAILED=1
-fi
+# 1. MySQL connection and SRID 4326 spatial engine
+mysql_query() {
+  docker compose exec -T mysql sh -c 'export MYSQL_PWD="$MYSQL_PASSWORD"; exec mysql -u"$MYSQL_USER" -Nse "$1" "$MYSQL_DATABASE"' sh "$1"
+}
+echo -n "==> [1/8] Verifying MySQL connection... "
+if [[ "$(mysql_query 'SELECT 1' 2>/dev/null)" == 1 ]]; then echo '✓ [PASS]'; else echo '✗ [FAIL]'; FAILED=1; fi
+echo -n "==> [2/8] Verifying WGS84 spatial engine... "
+if mysql_query "SELECT ST_Length(ST_GeomFromText('LINESTRING(106.7 10.8,106.71 10.81)',4326,'axis-order=long-lat'))" >/dev/null 2>&1; then echo '✓ [PASS]'; else echo '✗ [FAIL]'; FAILED=1; fi
 
 # 2. Redis
 echo -n "==> [3/8] Verifying Redis cache container... "
@@ -59,7 +49,7 @@ fi
 
 # 3. Seed data verification
 echo -n "==> [4/8] Verifying Database Seed Entities (SH001, V001, EF001)... "
-SEED_COUNT=$(docker compose exec -T postgres psql -U ${POSTGRES_USER:-ccadro} -d ${POSTGRES_DB:-ccadro} -t -c "SELECT count(*) FROM shipment WHERE shipment_code='SH001';" 2>/dev/null | tr -d '[:space:]')
+SEED_COUNT=$(mysql_query "SELECT count(*) FROM shipment WHERE shipment_code='SH001'" 2>/dev/null | tr -d '[:space:]')
 SEED_COUNT=${SEED_COUNT:-0}
 if [[ "$SEED_COUNT" =~ ^[0-9]+$ ]] && [ "$SEED_COUNT" -ge 1 ]; then
   echo "✓ [PASS] (Seed entities verified)"

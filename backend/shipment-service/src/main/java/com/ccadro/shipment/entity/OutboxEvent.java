@@ -39,7 +39,7 @@ public class OutboxEvent {
     String kafkaTopic;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "payload_json", nullable = false, columnDefinition = "jsonb")
+    @Column(name = "payload_json", nullable = false, columnDefinition = "json")
     String payloadJson;
 
     @Column(name = "status", nullable = false, length = 20)

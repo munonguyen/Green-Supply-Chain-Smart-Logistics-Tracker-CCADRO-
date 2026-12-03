@@ -3,7 +3,7 @@
 
 Preview: python3 scripts/seed-container-ui-demo.py
 Apply:   python3 scripts/seed-container-ui-demo.py --apply
-Uses only the local ccadro-postgres Docker container / ccadro database. Existing
+Uses only the local configured local MySQL database. Existing
 records are never overwritten. All people, plates, identifiers and PODs below
 are synthetic; these are UI scenarios, not operational evidence.
 """
@@ -11,6 +11,8 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import json
 import subprocess
+import os
+import pymysql
 from uuid import UUID, uuid5
 
 NAMESPACE = UUID('8e1fc035-3bf7-4849-b516-8f8388e53275')
@@ -48,7 +50,7 @@ def insert(table, values):
     # Table/column names are fixed fixture definitions, never user input.
     return ('INSERT INTO ' + table + ' (' + ','.join(values) + ') VALUES ('
             + ','.join(literal(value) for value in values.values())
-            + ') ON CONFLICT DO NOTHING;')
+            + ') ON DUPLICATE KEY UPDATE id=id;')
 
 
 def fixtures():
@@ -116,11 +118,11 @@ def fixtures():
         if assigned:
             statements.append("INSERT INTO shipment (id,shipment_code,customer_id,origin_name,origin_geom,destination_name,destination_geom,cargo_weight_tons,cargo_volume_m3,status,assigned_vehicle_id,assigned_driver_id,container_id,container_type_required,required_delivery_time) VALUES ("
                 + ','.join([literal(shipment_id), literal(shipment_code), literal(company[1]), literal(container['origin_name']),
-                    'ST_SetSRID(ST_MakePoint(106.795677,10.762622),4326)', literal(destination),
-                    'ST_SetSRID(ST_MakePoint(' + str(destination_lng) + ',' + str(destination_lat) + '),4326)', literal(item_count * 1.2), '12',
+                    'ST_SRID(POINT(106.795677,10.762622),4326)', literal(destination),
+                    'ST_SRID(POINT(' + str(destination_lng) + ',' + str(destination_lat) + '),4326)', literal(item_count * 1.2), '12',
                     literal({'ASSIGNED': 'PLANNED', 'IN_TRANSIT': 'IN_TRANSIT', 'DELIVERED': 'COMPLETED'}[status]),
                     literal(vehicle_id), literal(driver_id), literal(container['id']), literal(container['container_type']),
-                    literal((NOW + timedelta(hours=4)).isoformat())]) + ') ON CONFLICT DO NOTHING;')
+                    literal((NOW + timedelta(hours=4)).isoformat())]) + ') ON DUPLICATE KEY UPDATE id=id;')
             statements.append(insert('trip', dict(id=identifier('trip', index), trip_code='DEMO-TRIP-' + str(index),
                 shipment_id=shipment_id, vehicle_id=vehicle_id, driver_id=driver_id,
                 status={'ASSIGNED': 'SCHEDULED', 'IN_TRANSIT': 'EN_ROUTE', 'DELIVERED': 'COMPLETED'}[status],
@@ -158,14 +160,24 @@ def main():
     if not args.apply:
         print('Preview only. Use --apply to insert local UI fixtures.')
         return
-    precondition = """DO $$ BEGIN
-      IF (SELECT count(*) FROM companies WHERE company_code IN ('VINAMILK','SAMSUNG_VN') AND NOT is_deleted) <> 2
-         OR (SELECT count(*) FROM local_distribution_hub WHERE hub_code IN ('HUB-SHTP-Q9','HUB-VSIP1-BD')) <> 2
-      THEN RAISE EXCEPTION 'Baseline demo companies/hubs are missing; no fixtures inserted.'; END IF;
-    END $$;"""
-    sql = '\n'.join(['BEGIN;', "SELECT pg_advisory_xact_lock(hashtext('ccadro-container-ui-demo'));", precondition, *statements, 'COMMIT;'])
-    subprocess.run(['docker', 'exec', '-i', 'ccadro-postgres', 'psql', '-X', '-v', 'ON_ERROR_STOP=1',
-                    '-U', 'ccadro', '-d', 'ccadro'], input=sql, text=True, check=True, stdout=subprocess.DEVNULL)
+    if os.getenv('CCADRO_ENV') not in ('development','test'):
+        raise SystemExit('CCADRO_ENV=development/test is required for synthetic fixtures')
+    connection=pymysql.connect(host=os.getenv('MYSQL_HOST','localhost'),port=int(os.getenv('MYSQL_PORT','3306')),
+        user=os.getenv('MYSQL_USER','ccadro'),password=os.environ['MYSQL_PASSWORD'],database=os.getenv('MYSQL_DATABASE','ccadro'))
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT COUNT(*) FROM companies WHERE company_code IN ('VINAMILK','SAMSUNG_VN') AND NOT is_deleted")
+            companies=cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) FROM local_distribution_hub WHERE hub_code IN ('HUB-SHTP-Q9','HUB-VSIP1-BD')")
+            if companies!=2 or cursor.fetchone()[0]!=2:
+                raise SystemExit('Baseline demo companies/hubs are missing; no fixtures inserted')
+            cursor.execute("SELECT GET_LOCK('verdant-container-ui-demo',5)")
+            if cursor.fetchone()[0]!=1:raise SystemExit('Another fixture import is active')
+            for statement in statements:cursor.execute(statement)
+        connection.commit()
+    finally:
+        with connection.cursor() as cursor:cursor.execute("SELECT RELEASE_LOCK('verdant-container-ui-demo')")
+        connection.close()
     print('Applied local fixtures (existing rows preserved).')
 
 

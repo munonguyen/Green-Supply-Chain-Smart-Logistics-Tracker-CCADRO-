@@ -38,8 +38,7 @@ public class EmailDeliveryClaims {
             + " SET status='REVIEW_REQUIRED',last_error='Interrupted delivery; check provider"
             + " before retry'"
             + (inbox == Inbox.PAYMENT ? ",status_callback_pending=true" : "")
-            + " WHERE status='PROCESSING' AND processing_started_at<now()-(? * interval '1"
-            + " second')",
+            + " WHERE status='PROCESSING' AND processing_started_at<now()-INTERVAL ? SECOND",
         timeout);
   }
 

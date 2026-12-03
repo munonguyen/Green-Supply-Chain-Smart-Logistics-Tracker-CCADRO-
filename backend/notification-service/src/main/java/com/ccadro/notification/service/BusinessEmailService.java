@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class BusinessEmailService {
+  @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
   private final KafkaTemplate<String, String> kafka;
@@ -67,8 +68,9 @@ SELECT * FROM (
             "SELECT * FROM business_email_outbox WHERE status='PENDING' AND next_attempt_at<=now()"
                 + " ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED");
     for (var row : rows) {
-      try {
+      try (var trace=traces==null?null:traces.resume((String)row.get("traceparent"),"outbox.business_email.publish")) {
         var event = new LinkedHashMap<String, Object>();
+        event.put("traceparent",row.get("traceparent"));
         event.put("id", row.get("id").toString());
         event.put("eventType", row.get("event_type"));
         event.put("reference", row.get("aggregate_reference"));
@@ -84,9 +86,7 @@ SELECT * FROM (
       } catch (Exception e) {
         int attempts = ((Number) row.get("attempts")).intValue() + 1;
         jdbc.update(
-            "UPDATE business_email_outbox SET"
-                + " attempts=?,status=?,last_error=?,next_attempt_at=now()+(? * interval '1"
-                + " second') WHERE id=?",
+            "UPDATE business_email_outbox SET attempts = ?, status = ?, last_error = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND WHERE id = ?",
             attempts,
             "PENDING",
             "Kafka publication unavailable",
@@ -96,9 +96,9 @@ SELECT * FROM (
     }
   }
 
-  @KafkaListener(
+  @KafkaListener(containerFactory="financialKafkaListenerContainerFactory",
       topics = "${ccadro.business-email.topic:ccadro.business.email.v1}",
-      groupId = "business-email",
+      groupId = "${ccadro.business-email.group:business-email}",
       properties = {"auto.offset.reset=earliest", "enable.auto.commit=false"})
   @Transactional
   public void accept(String payload) throws Exception {
@@ -110,9 +110,12 @@ SELECT * FROM (
         || !event.path("data").isObject())
       throw new IllegalArgumentException("Invalid business email event");
     jdbc.update(
-        "INSERT INTO"
-            + " business_email_inbox(id,event_type,aggregate_reference,recipient_email,payload_json)"
-            + " VALUES (?,?,?,?,CAST(? AS jsonb)) ON CONFLICT(id) DO NOTHING",
+        """
+            INSERT INTO business_email_inbox (id,
+                           event_type, aggregate_reference, recipient_email, payload_json)
+            VALUES (?, ?, ?, ?, CAST(? AS JSON)) ON DUPLICATE KEY
+            UPDATE id=business_email_inbox.id
+            """,
         id,
         event.path("eventType").asText(),
         event.path("reference").asText(),
@@ -123,9 +126,12 @@ SELECT * FROM (
   @Scheduled(fixedDelayString = "${ccadro.business-email.poll-ms:5000}")
   public void deliver() {
     jdbc.update(
-        "UPDATE business_email_inbox SET status='REVIEW_REQUIRED',last_error='Interrupted delivery;"
-            + " check provider before retry' WHERE status='PROCESSING' AND processing_started_at <"
-            + " now()-(? * interval '1 second')",
+        """
+            UPDATE business_email_inbox
+            SET status = 'REVIEW_REQUIRED', last_error = 'Interrupted delivery; check provider before retry'
+            WHERE status = 'PROCESSING'
+              AND processing_started_at < CURRENT_TIMESTAMP() - INTERVAL ? SECOND
+            """,
         processingTimeout);
     if (!enabled || !email.isLiveProviderConfigured() || !portalConfigured()) return;
     // Commit the claim before calling the provider. A crashed delivery remains reviewable.
@@ -148,6 +154,7 @@ SELECT * FROM (
                 });
     if (rows == null) return;
     for (var row : rows) {
+     try(var trace=traces==null?null:traces.resume(parent(row.get("payload_json")),"email.business.deliver")) {
       com.ccadro.notification.dto.response.EmailDispatchResponse response;
       try {
         var request =
@@ -157,9 +164,7 @@ SELECT * FROM (
       } catch (Exception e) {
         int attempts = ((Number) row.get("attempts")).intValue() + 1;
         jdbc.update(
-            "UPDATE business_email_inbox SET status=?,last_error='Email delivery"
-                + " failed',next_attempt_at=now()+(? * interval '1 second') WHERE id=? AND"
-                + " status='PROCESSING'",
+            "UPDATE business_email_inbox SET status = ?, last_error = 'Email delivery failed', next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND WHERE id = ? AND status = 'PROCESSING'",
             attempts >= maxAttempts ? "FAILED" : "PENDING",
             retrySeconds,
             row.get("id"));
@@ -178,7 +183,13 @@ SELECT * FROM (
             "UPDATE business_email_inbox SET status='REVIEW_REQUIRED',last_error='Provider"
                 + " acknowledgement requires review' WHERE id=? AND status='PROCESSING'",
             row.get("id"));
+     }
     }
+  }
+
+  private String parent(Object payload) {
+    try { return json.readTree(payload.toString()).path("traceparent").asText(null); }
+    catch(Exception error) { return null; } // The existing render validation handles a corrupt inbox payload.
   }
 
   public boolean deliveryConfigured() {
@@ -208,7 +219,7 @@ SELECT * FROM (
     admin(scope);String sql=JOBS+" WHERE 1=1";Map<String,Object> values=new HashMap<>();
     if(status!=null && !status.isBlank()){sql+=" AND status=:status";values.put("status",status);}
     if(kind!=null && !kind.isBlank()){sql+=" AND kind=:kind";values.put("kind",kind);}
-    if(input.getQ()!=null && !input.getQ().isBlank()){sql+=" AND public.unaccent_immutable(lower(coalesce(aggregate_reference,'')||' '||recipient_email)) LIKE :search ESCAPE '\\'";values.put("search","%"+com.ccadro.pagination.JpaPages.escape(com.ccadro.pagination.JpaPages.normalize(input.getQ().strip()))+"%");}
+    if(input.getQ()!=null && !input.getQ().isBlank()){sql+=" AND UNACCENT_IMMUTABLE(LOWER(CONCAT(COALESCE(aggregate_reference, ''), ' ', recipient_email))) LIKE :search ESCAPE '!'";values.put("search","%"+com.ccadro.pagination.JpaPages.escape(com.ccadro.pagination.JpaPages.normalize(input.getQ().strip()))+"%");}
     return com.ccadro.pagination.JdbcPages.query(jdbc,sql,"created_at DESC,id DESC",values,input);
   }
   public Map<String,Object> configuration(String scope) {

@@ -57,14 +57,14 @@ public class PagedListController {
         sql.append(
             " AND s.id IN (SELECT id FROM shipment WHERE search_document LIKE :"
                 + key
-                + " ESCAPE '\\' UNION SELECT assigned_shipment_id FROM container WHERE NOT"
+                + " ESCAPE '!' UNION SELECT assigned_shipment_id FROM container WHERE NOT"
                 + " is_deleted AND search_document LIKE :"
                 + key
-                + " ESCAPE '\\' UNION SELECT linked.id FROM shipment linked JOIN container c ON"
+                + " ESCAPE '!' UNION SELECT linked.id FROM shipment linked JOIN container c ON"
                 + " c.assigned_shipment_code=linked.shipment_code WHERE c.assigned_shipment_id IS"
                 + " NULL AND NOT c.is_deleted AND c.search_document LIKE :"
                 + key
-                + " ESCAPE '\\')");
+                + " ESCAPE '!')");
         params.put(key, "%" + JpaPages.escape(token) + "%");
       }
     }
@@ -93,7 +93,18 @@ public class PagedListController {
   }
 
   private Map<String,Object> carbonSummary(String owner) {
-    String sql="SELECT count(*) AS co2_samples,sum(baseline_co2e_kg) AS baseline_co2,sum(ccadro_co2e_kg) AS actual_co2,sum(baseline_co2e_kg-ccadro_co2e_kg) AS saved_co2 FROM (SELECT DISTINCT ON(r.shipment_id) r.shipment_id,r.baseline_co2e_kg,r.ccadro_co2e_kg FROM carbon_benchmark_result r JOIN shipment s ON s.id=r.shipment_id WHERE NOT s.is_deleted AND r.comparability_status='COMPARABLE'"+(owner==null?"":" AND s.customer_id=?")+" ORDER BY r.shipment_id,r.evaluated_at DESC,r.id DESC) latest";
+    String sql="""
+            SELECT count(*) AS co2_samples,sum(baseline_co2e_kg) AS baseline_co2,sum(ccadro_co2e_kg) AS actual_co2,
+                   sum(baseline_co2e_kg-ccadro_co2e_kg) AS saved_co2
+            FROM (
+            SELECT r.shipment_id,r.baseline_co2e_kg,r.ccadro_co2e_kg,
+                   ROW_NUMBER() OVER(PARTITION BY r.shipment_id
+                                     ORDER BY r.evaluated_at DESC, r.id DESC) AS rn
+            FROM carbon_benchmark_result r
+            JOIN shipment s ON s.id=r.shipment_id
+            WHERE NOT s.is_deleted
+              AND r.comparability_status='COMPARABLE'
+            """+(owner==null?"":" AND s.customer_id=?")+") latest WHERE rn=1";
     return owner==null?jdbc.queryForMap(sql):jdbc.queryForMap(sql,owner);
   }
 
@@ -101,11 +112,20 @@ public class PagedListController {
   public PageEnvelope<Map<String, Object>> summary() {
     var data =
         jdbc.queryForMap(
-            "SELECT count(*) FILTER(WHERE NOT is_deleted) AS active,count(*) FILTER(WHERE"
-                + " is_deleted) AS deleted,count(*) FILTER(WHERE NOT is_deleted AND status IN"
-                + " ('IN_TRANSIT','EN_ROUTE')) AS in_transit,count(*) FILTER(WHERE NOT is_deleted"
-                + " AND status='DEVIATION_ALERT') AS deviation,count(*) FILTER(WHERE NOT is_deleted"
-                + " AND status='PLANNED') AS planned FROM shipment");
+            """
+            SELECT COUNT(CASE WHEN NOT is_deleted THEN 1
+                         END) AS active, COUNT(CASE WHEN is_deleted THEN 1
+                                               END) AS deleted,
+                   COUNT(CASE WHEN NOT is_deleted
+                                  AND status IN ('IN_TRANSIT', 'EN_ROUTE') THEN 1
+                         END) AS in_transit, COUNT(CASE WHEN NOT is_deleted
+                                                            AND status = 'DEVIATION_ALERT' THEN 1
+                                                   END) AS deviation,
+                   COUNT(CASE WHEN NOT is_deleted
+                                  AND status = 'PLANNED' THEN 1
+                         END) AS planned
+            FROM shipment
+            """);
     data.putAll(carbonSummary(null));
     data.put(
         "statuses",
@@ -120,11 +140,21 @@ public class PagedListController {
     if (!Objects.equals(owner, customerId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     var data =
         jdbc.queryForMap(
-            "SELECT count(*) FILTER(WHERE NOT is_deleted) AS active,count(*) FILTER(WHERE"
-                + " is_deleted) AS deleted,count(*) FILTER(WHERE NOT is_deleted AND status IN"
-                + " ('IN_TRANSIT','EN_ROUTE')) AS in_transit,count(*) FILTER(WHERE NOT is_deleted"
-                + " AND status='COMPLETED') AS completed,count(*) FILTER(WHERE NOT is_deleted AND"
-                + " status='PLANNED') AS planned FROM shipment WHERE customer_id=?",
+            """
+            SELECT COUNT(CASE WHEN NOT is_deleted THEN 1
+                         END) AS active, COUNT(CASE WHEN is_deleted THEN 1
+                                               END) AS deleted,
+                   COUNT(CASE WHEN NOT is_deleted
+                                  AND status IN ('IN_TRANSIT', 'EN_ROUTE') THEN 1
+                         END) AS in_transit, COUNT(CASE WHEN NOT is_deleted
+                                                            AND status = 'COMPLETED' THEN 1
+                                                   END) AS completed,
+                   COUNT(CASE WHEN NOT is_deleted
+                                  AND status = 'PLANNED' THEN 1
+                         END) AS planned
+            FROM shipment
+            WHERE customer_id = ?
+            """,
             owner);
     data.putAll(carbonSummary(owner));
     data.put(

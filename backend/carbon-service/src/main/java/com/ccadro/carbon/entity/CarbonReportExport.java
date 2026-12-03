@@ -32,7 +32,7 @@ public class CarbonReportExport {
     String exportFormat = "CSV";
 
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
-    @Column(name = "filter_params_json", columnDefinition = "jsonb")
+    @Column(name = "filter_params_json", columnDefinition = "json")
     String filterParamsJson;
 
     @Column(name = "total_shipments_count", nullable = false)

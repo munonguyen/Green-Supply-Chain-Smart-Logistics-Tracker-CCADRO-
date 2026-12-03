@@ -23,9 +23,9 @@ public class DispatchReservation {
                 SELECT assigned_vehicle_id, assigned_driver_id, assigned_shipment_id, id FROM container
                  WHERE NOT is_deleted AND status = 'ASSIGNED'
                    AND (assigned_shipment_id = ? OR id = ?)
-                   FOR NO KEY UPDATE
-                """, (row, index) -> new PinnedContainer(row.getObject(4, UUID.class), vehicleId.equals(row.getObject(1, UUID.class))
-                        && driverId.equals(row.getObject(2, UUID.class)) && shipmentId.equals(row.getObject(3, UUID.class))), shipmentId, containerId);
+                   FOR UPDATE
+                """, (row, index) -> new PinnedContainer(com.ccadro.database.SqlValues.uuid(row,4), vehicleId.equals(com.ccadro.database.SqlValues.uuid(row,1))
+                        && driverId.equals(com.ccadro.database.SqlValues.uuid(row,2)) && shipmentId.equals(com.ccadro.database.SqlValues.uuid(row,3))), shipmentId, containerId);
         if (pinned.size() > 1 || pinned.stream().anyMatch(entry -> !entry.matches())
                 || (containerId != null && pinned.stream().anyMatch(entry -> !containerId.equals(entry.id())))) {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Xe và tài xế phải khớp phân công trên container");
@@ -35,7 +35,7 @@ public class DispatchReservation {
         }
 
         var vehicles = jdbc.query("""
-                SELECT status, max_payload_tons FROM vehicle WHERE id = ? AND NOT is_deleted FOR NO KEY UPDATE
+                SELECT status, max_payload_tons FROM vehicle WHERE id = ? AND NOT is_deleted FOR UPDATE
                 """, (row, index) -> new VehicleCapacity(row.getString(1), row.getBigDecimal(2)), vehicleId);
         if (vehicles.isEmpty()) throw new AppException(ErrorCode.VEHICLE_NOT_FOUND);
         var vehicle = vehicles.get(0);
@@ -47,7 +47,7 @@ public class DispatchReservation {
         }
 
         var drivers = jdbc.query("""
-                SELECT status FROM driver WHERE id = ? AND NOT is_deleted FOR NO KEY UPDATE
+                SELECT status FROM driver WHERE id = ? AND NOT is_deleted FOR UPDATE
                 """, (row, index) -> row.getString(1), driverId);
         if (drivers.isEmpty()) throw new AppException(ErrorCode.DRIVER_NOT_FOUND);
         if (!expected.equals(drivers.get(0))) throw new AppException(ErrorCode.DRIVER_NOT_AVAILABLE);

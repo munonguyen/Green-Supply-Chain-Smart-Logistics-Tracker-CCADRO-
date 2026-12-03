@@ -48,7 +48,7 @@ public class DriverDispatchEligibility {
                     if (!"AVAILABLE".equals(status)) reasons.add("Tài xế đang bận hoặc chưa sẵn sàng");
                     String issue = row.getString("qualification_issue");
                     if (issue != null) reasons.add(issue);
-                    return new Assessment(row.getObject("driver_id", UUID.class), row.getString("driver_code"),
+                    return new Assessment(com.ccadro.database.SqlValues.uuid(row,"driver_id"), row.getString("driver_code"),
                             row.getString("full_name"), status, row.getString("employee_code"),
                             row.getString("verification_status"), row.getString("license_class"),
                             row.getString("masked_license"), row.getObject("license_issue_date", LocalDate.class),

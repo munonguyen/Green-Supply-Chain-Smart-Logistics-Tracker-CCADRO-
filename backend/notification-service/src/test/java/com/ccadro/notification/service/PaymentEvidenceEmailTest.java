@@ -25,7 +25,7 @@ class PaymentEvidenceEmailTest {
   when(claims.claim(EmailDeliveryClaims.Inbox.PAYMENT,null)).thenReturn(List.of(row));
   when(email.sendEmail(any())).thenThrow(new IllegalStateException("provider unavailable"));
   worker.deliver();
-  assertTrue(mockingDetails(jdbc).getInvocations().stream().anyMatch(i->Arrays.toString(i.getRawArguments()).contains("UPDATE payment_email_inbox SET status=?")));
+  assertTrue(mockingDetails(jdbc).getInvocations().stream().anyMatch(i->Arrays.toString(i.getRawArguments()).replaceAll("\\s+", "").contains("UPDATEpayment_email_inboxSETstatus=?")));
  }
  @Test void successfulProviderAcceptanceIncludesStoredAttachmentsAndAudit() {
   var jdbc=mock(JdbcTemplate.class);var email=mock(TransactionalEmailService.class);var claims=mock(EmailDeliveryClaims.class);doAnswer(i->{((Runnable)i.getArgument(0)).run();return null;}).when(claims).complete(any());var worker=new PaymentEvidenceEmailWorker(jdbc,email,null,new ObjectMapper(),claims);

@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class CompanyApplicationService {
+  @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
   private final UserRepository users;
@@ -41,9 +42,7 @@ public class CompanyApplicationService {
     }
     var rows =
         jdbc.queryForList(
-            "SELECT id,status,profile_json::text AS"
-                + " profile_json,submitted_at,reviewed_at,rejection_reason FROM"
-                + " company_applications WHERE applicant_username=?",
+            "SELECT id, status, CAST(profile_json AS CHAR) AS profile_json, submitted_at, reviewed_at, rejection_reason FROM company_applications WHERE applicant_username = ?",
             actor);
     return rows.isEmpty() ? Map.of("status", "NOT_REGISTERED") : rows.get(0);
   }
@@ -91,13 +90,20 @@ public class CompanyApplicationService {
     } catch (Exception e) {
       throw new IllegalStateException(e);
     }
-    UUID id = existing.isEmpty() ? UUID.randomUUID() : (UUID) existing.get(0).get("id");
+    UUID id = existing.isEmpty() ? UUID.randomUUID() : com.ccadro.database.SqlValues.uuid(existing.get(0).get("id"));
     jdbc.update(
-        "INSERT INTO"
-            + " company_applications(id,applicant_username,profile_json,registration_pdf,authority_pdf)"
-            + " VALUES (?,?,CAST(? AS jsonb),?,?) ON CONFLICT(applicant_username) DO UPDATE SET"
-            + " status='PENDING_REVIEW',profile_json=EXCLUDED.profile_json,registration_pdf=EXCLUDED.registration_pdf,"
-            + "authority_pdf=EXCLUDED.authority_pdf,submitted_at=now(),reviewed_by=NULL,reviewed_at=NULL,review_reference=NULL,rejection_reason=NULL",
+        """
+            INSERT INTO company_applications (id,
+                           applicant_username, profile_json, registration_pdf, authority_pdf)
+            VALUES (?, ?, CAST(? AS JSON), ?, ?) ON DUPLICATE KEY UPDATE status='PENDING_REVIEW',profile_json=VALUES(profile_json),
+
+                                                                                                                    registration_pdf=VALUES(registration_pdf),
+                                                                                                                                           authority_pdf=VALUES(authority_pdf),submitted_at=now(),
+                                                                                                                                                                               reviewed_by=NULL,
+                                                                                                                                                                               reviewed_at=NULL,
+                                                                                                                                                                               review_reference=NULL,
+                                                                                                                                                                               rejection_reason=NULL
+            """,
         id,
         actor,
         profile,
@@ -111,8 +117,13 @@ public class CompanyApplicationService {
   public List<Map<String, Object>> pending(String scope) {
     admin(scope);
     return jdbc.queryForList(
-        "SELECT id,applicant_username,status,profile_json::text AS profile_json,submitted_at FROM"
-            + " company_applications WHERE status='PENDING_REVIEW' ORDER BY submitted_at");
+        """
+            SELECT id, applicant_username, status, CAST(profile_json AS CHAR) AS profile_json, submitted_at
+            FROM company_applications
+            WHERE status = 'PENDING_REVIEW'
+            ORDER BY CASE WHEN submitted_at IS NULL THEN 1 ELSE 0
+                     END, submitted_at
+            """);
   }
 
   @Transactional
@@ -187,11 +198,14 @@ public class CompanyApplicationService {
   private void audit(UUID id, String actor, String event) {
     UUID eventId = UUID.randomUUID();
     jdbc.update(
-        "INSERT INTO"
-            + " company_application_history(id,application_id,actor,event_type,review_reference,rejection_reason,profile_json,registration_pdf,authority_pdf)"
-            + " SELECT"
-            + " ?,id,?,?,review_reference,rejection_reason,profile_json,registration_pdf,authority_pdf"
-            + " FROM company_applications WHERE id=?",
+        """
+            INSERT INTO company_application_history(id,
+                          application_id, actor, event_type, review_reference, rejection_reason, profile_json, registration_pdf,
+                          authority_pdf)
+            SELECT ?,id,?,?,review_reference,rejection_reason,profile_json,registration_pdf,authority_pdf
+            FROM company_applications
+            WHERE id=?
+            """,
         eventId,
         actor,
         event,
@@ -200,16 +214,22 @@ public class CompanyApplicationService {
     String type =
         "SUBMITTED".equals(event) ? "COMPANY_APPLICATION_RECEIVED" : "COMPANY_APPLICATION_" + event;
     jdbc.update(
-        "INSERT INTO"
-            + " business_email_outbox(id,event_type,aggregate_reference,recipient_email,payload_json)"
-            + " SELECT"
-            + " ?,?,a.id::text,u.email,jsonb_build_object('companyName',a.profile_json->>'companyName','reason',a.rejection_reason)"
-            + " FROM company_applications a JOIN users u ON u.username=a.applicant_username WHERE"
-            + " a.id=? AND u.email IS NOT NULL AND length(trim(u.email))>0 ON CONFLICT(id) DO"
-            + " NOTHING",
+        """
+            INSERT INTO business_email_outbox (id,
+                           event_type, aggregate_reference, recipient_email, payload_json)
+            SELECT ?, ?, CAST(a.id AS CHAR), u.email,
+                   JSON_OBJECT('companyName', a.profile_json ->> '$.companyName', 'reason', a.rejection_reason)
+            FROM company_applications AS a
+            JOIN users AS u ON u.username = a.applicant_username
+            WHERE a.id = ?
+              AND u.email IS NOT NULL
+              AND CHAR_LENGTH(TRIM(u.email)) > 0 ON DUPLICATE KEY
+              UPDATE id=business_email_outbox.id
+            """,
         eventId,
         type,
         id);
+    if(traces!=null)jdbc.update("UPDATE business_email_outbox SET traceparent=? WHERE id=?",traces.parent(),eventId);
   }
 
   private static byte[] pdf(String value) {

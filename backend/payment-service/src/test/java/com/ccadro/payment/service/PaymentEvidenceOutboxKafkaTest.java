@@ -38,7 +38,7 @@ class PaymentEvidenceOutboxKafkaTest {
         EvidenceProperties props = new EvidenceProperties();
         ObjectMapper json = mapper();
 
-        when(jdbc.queryForList(contains("FROM public.companies"), anyString())).thenReturn(List.of(Map.of(
+        when(jdbc.queryForList(contains("FROM companies"), anyString())).thenReturn(List.of(Map.of(
                 "company_name", "Công ty TNHH Thủy Sản Minh Phú",
                 "tax_code", "2000393273",
                 "business_license_number", "GPKD-2000393273",
@@ -159,9 +159,10 @@ class PaymentEvidenceOutboxKafkaTest {
         verify(jdbc).update(contains("UPDATE outbox_event SET status = 'PUBLISHED'"), eq(outboxId));
         verify(jdbc).update(contains("KAFKA_PUBLISHED"), eq("ccadro.payment.evidence.v1"), eq(evidenceId));
 
+        when(jdbc.update(contains("UPDATE payment_evidence"),eq("PROVIDER_ACCEPTED"),eq("SENT"),eq("msg-123"),isNull(),isNull(),eq(0L),eq(evidenceId),eq(0L),eq(0L),eq("PROVIDER_ACCEPTED"),eq("PROVIDER_ACCEPTED"))).thenReturn(1);
         PaymentEmailStatusConsumer statusConsumer = new PaymentEmailStatusConsumer(jdbc, json);
         statusConsumer.onEmailStatus("{\"evidenceId\":\"" + evidenceId + "\",\"status\":\"SENT\",\"providerMessageId\":\"msg-123\",\"sentAt\":\"2026-11-16T08:05:00Z\"}");
-        verify(jdbc).update(contains("UPDATE payment_evidence"), eq("PROVIDER_ACCEPTED"), eq("SENT"), eq("msg-123"), isNull(), isNull(), eq(evidenceId));
+        verify(jdbc).update(contains("UPDATE payment_evidence"), eq("PROVIDER_ACCEPTED"), eq("SENT"), eq("msg-123"), isNull(), isNull(),eq(0L),eq(evidenceId),eq(0L),eq(0L),eq("PROVIDER_ACCEPTED"),eq("PROVIDER_ACCEPTED"));
     }
 }
 

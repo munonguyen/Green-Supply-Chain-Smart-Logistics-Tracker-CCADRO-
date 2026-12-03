@@ -40,7 +40,7 @@ public class FieldIncident {
     @Column(name = "severity", nullable = false, length = 20)
     String severity = "MODERATE";
 
-    @Column(name = "incident_location", columnDefinition = "geometry(Point, 4326)")
+    @Column(name = "incident_location", columnDefinition = "GEOMETRY")
     Point incidentLocation;
 
     public Double getLatitude() { return incidentLocation != null ? incidentLocation.getY() : null; }
@@ -50,7 +50,7 @@ public class FieldIncident {
     String description;
 
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
-    @Column(name = "evidence_urls", columnDefinition = "jsonb")
+    @Column(name = "evidence_urls", columnDefinition = "json")
     String evidenceUrls = "[]";
 
     @Column(name = "status", nullable = false, length = 30)

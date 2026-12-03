@@ -30,7 +30,7 @@ public class RouteVersion {
     @Column(name = "version_number", nullable = false)
     private int versionNumber = 1;
 
-    @Column(name = "route_geometry", columnDefinition = "geometry(LineString, 4326)")
+    @Column(name = "route_geometry", columnDefinition = "GEOMETRY")
     private LineString routeGeometry;
 
     @Column(name = "total_distance_meters", nullable = false, precision = 12, scale = 2)

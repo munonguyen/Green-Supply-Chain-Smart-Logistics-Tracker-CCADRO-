@@ -48,18 +48,18 @@ public class RouteCandidate {
     @Column(name = "composite_score", precision = 6, scale = 4)
     private BigDecimal compositeScore;
 
-    @Column(name = "route_geometry", columnDefinition = "geometry(LineString, 4326)")
+    @Column(name = "route_geometry", columnDefinition = "GEOMETRY")
     private LineString routeGeometry;
 
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
-    @Column(name = "waypoints_json", columnDefinition = "jsonb")
+    @Column(name = "waypoints_json", columnDefinition = "json")
     private String waypointsJson;
 
     @Column(name = "risk_score", precision = 5, scale = 4)
     private BigDecimal riskScore = new BigDecimal("0.0500");
 
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
-    @Column(name = "metrics_breakdown_json", columnDefinition = "jsonb")
+    @Column(name = "metrics_breakdown_json", columnDefinition = "json")
     private String metricsBreakdownJson = "{}";
 
     @Column(name = "is_selected", nullable = false)

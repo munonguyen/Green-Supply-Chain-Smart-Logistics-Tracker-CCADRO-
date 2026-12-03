@@ -1,3 +1,4 @@
+import ObservabilityPage from '../systems/admin/features/observability/ObservabilityPage';
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import '../shared/effects/halvi-effects.css';
@@ -222,6 +223,7 @@ export default function App() {
                 </RequireRole>
               }
             />
+            <Route path="/admin/observability" element={<RequireRole allowedRoles={['ADMIN']}><ConsoleLayout><ObservabilityPage/></ConsoleLayout></RequireRole>} />
             <Route
               path="/admin/data"
               element={

@@ -27,7 +27,8 @@ public class PaymentEmailStatusConsumer {
 
     @KafkaListener(
             topics = "${ccadro.evidence.email-status-topic:ccadro.payment.email.status.v1}",
-            groupId = "${spring.application.name:payment-service}-email-status"
+            groupId = "${spring.application.name:payment-service}-email-status",
+            containerFactory="financialKafkaListenerContainerFactory"
     )
     @Transactional
     public void onEmailStatus(String payload) {
@@ -35,10 +36,14 @@ public class PaymentEmailStatusConsumer {
             JsonNode node = json.readTree(payload);
             String evidenceIdRaw = node.path("evidenceId").asText("");
             if (evidenceIdRaw.isBlank()) {
-                return;
+                throw new IllegalArgumentException("Missing evidence identifier");
             }
             UUID evidenceId = UUID.fromString(evidenceIdRaw);
             String providerStatus = node.path("status").asText("UNKNOWN");
+            if(!java.util.Set.of("DELIVERED","SENT","REVIEW_REQUIRED","FAILED","QUEUED").contains(providerStatus))throw new IllegalArgumentException("Unsupported delivery status");
+            if(node.has("statusVersion")&&(!node.path("statusVersion").canConvertToLong()||node.path("statusVersion").asLong()<0))throw new IllegalArgumentException("Invalid status version");
+            long version=node.path("statusVersion").asLong(0);
+
             String messageId = node.path("providerMessageId").asText(null);
             String sentAtRaw = node.path("sentAt").asText(null);
             String errorMessage = node.path("errorMessage").asText(null);
@@ -67,25 +72,32 @@ public class PaymentEmailStatusConsumer {
                 deliveredAt = Timestamp.from(Instant.now());
             }
 
-            jdbc.update(
+            int changed=jdbc.update(
                     """
                     UPDATE payment_evidence
                     SET delivery_status = ?,
                         email_provider_status = ?,
                         email_provider_message_id = ?,
                         email_delivered_at = COALESCE(?, email_delivered_at),
-                        last_error = ?
+                        last_error = ?,email_status_version = ?
                     WHERE id = ?
+                      AND ((?=0 AND email_status_version=0) OR email_status_version<?)
+                      AND NOT (delivery_status='DELIVERED' AND ?<>'DELIVERED')
+                      AND NOT (delivery_status='PROVIDER_ACCEPTED' AND ?='QUEUED')
                     """,
                     evidenceState,
                     providerStatus,
                     messageId,
                     deliveredAt,
                     "FAILED".equals(evidenceState) ? errorMessage : null,
-                    evidenceId
+                    version,evidenceId,version,version,evidenceState,evidenceState
             );
+            if(changed==0 && jdbc.queryForObject("SELECT count(*) FROM payment_evidence WHERE id=?",Integer.class,evidenceId)==0)throw new IllegalStateException("Evidence not yet available for email status");
+            log.info("event=payment.email_status.processed applied={} status={} version={}",changed>0,evidenceState,version);
         } catch (Exception ex) {
-            log.warn("Cannot process payment email status event: {}", ex.getMessage());
+            log.warn("event=payment.email_status.failed error_type={}",ex.getClass().getSimpleName());
+            if(ex instanceof IllegalArgumentException || ex instanceof com.fasterxml.jackson.core.JsonProcessingException)throw new com.ccadro.observability.PermanentMessageException("Invalid email status event",ex);
+            throw new IllegalStateException("Email status persistence failed; offset must remain uncommitted",ex);
         }
     }
 }

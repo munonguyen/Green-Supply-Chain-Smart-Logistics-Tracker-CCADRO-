@@ -168,7 +168,7 @@ class BusinessEmailServiceTest {
     service.publish();
     verify(jdbc)
         .update(
-            contains("attempts=?,status=?"),
+            argThat((String sql) -> sql.replaceAll("\\s+", "").contains("attempts=?,status=?")),
             eq(1),
             eq("PENDING"),
             eq("Kafka publication unavailable"),

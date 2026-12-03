@@ -12,6 +12,8 @@ import java.util.Map;
 
 @Component @RequiredArgsConstructor
 public class PaymentEvidenceRelay {
+ @org.springframework.beans.factory.annotation.Autowired(required=false) private org.springframework.web.client.RestClient.Builder traceRestClient;
+ private org.springframework.web.client.RestClient.Builder observedClient(){return traceRestClient==null?org.springframework.web.client.RestClient.builder():traceRestClient.clone();}
  private final JdbcTemplate jdbc;
  private final EvidenceProperties properties;
  @Scheduled(fixedDelayString="${ccadro.evidence.poll-ms:15000}")
@@ -23,7 +25,7 @@ public class PaymentEvidenceRelay {
     : "";
   var rows=jdbc.queryForList("SELECT * FROM payment_evidence WHERE delivery_status='PENDING' AND next_attempt_at <= NOW() " + outboxFilter + " ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED");
   var factory=new SimpleClientHttpRequestFactory();factory.setConnectTimeout(3000);factory.setReadTimeout(10000);
-  var client=RestClient.builder().baseUrl(properties.getNotificationUrl()).requestFactory(factory).build();
+  var client=observedClient().baseUrl(properties.getNotificationUrl()).requestFactory(factory).build();
   for(var row:rows){
    try {
     var body = new LinkedHashMap<String, Object>();
@@ -46,7 +48,7 @@ public class PaymentEvidenceRelay {
     jdbc.update("UPDATE payment_evidence SET delivery_status='QUEUED',last_error=NULL WHERE id=?",row.get("id"));
    } catch(Exception e){
     int attempts=((Number)row.get("attempts")).intValue()+1;
-    jdbc.update("UPDATE payment_evidence SET attempts=?,delivery_status=?,next_attempt_at=NOW() + (? * interval '1 second'),last_error=? WHERE id=?",
+    jdbc.update("UPDATE payment_evidence SET attempts = ?, delivery_status = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND, last_error = ? WHERE id = ?",
       attempts,attempts>=properties.getMaxAttempts()?"FAILED":"PENDING",properties.getRetrySeconds(),"Notification service unavailable; retry required",row.get("id"));
    }
   }

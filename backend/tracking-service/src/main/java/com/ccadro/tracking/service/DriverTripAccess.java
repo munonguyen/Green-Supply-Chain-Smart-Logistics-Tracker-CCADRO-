@@ -26,7 +26,7 @@ public class DriverTripAccess {
         if (username == null || username.isBlank()) throw new AppException(ErrorCode.UNAUTHENTICATED);
         List<UUID> drivers = jdbc.query("""
                 SELECT id FROM driver WHERE lower(account_username) = lower(?) AND NOT is_deleted
-                """, (row, index) -> row.getObject(1, UUID.class), username);
+                """, (row, index) -> com.ccadro.database.SqlValues.uuid(row,1), username);
         if (drivers.size() != 1) throw new AppException(ErrorCode.DRIVER_NOT_FOUND, "Tài khoản chưa liên kết duy nhất với hồ sơ tài xế");
         return drivers.get(0);
     }
@@ -43,7 +43,7 @@ public class DriverTripAccess {
         if (!isDriver(scope)) throw new AppException(ErrorCode.UNAUTHORIZED);
         UUID driverId = resolve(username);
         var states = jdbc.query("""
-                SELECT status FROM trip WHERE id = ? AND driver_id = ? AND NOT is_deleted FOR NO KEY UPDATE
+                SELECT status FROM trip WHERE id = ? AND driver_id = ? AND NOT is_deleted FOR UPDATE
                 """, (row, index) -> row.getString(1), tripId, driverId);
         if (states.isEmpty()) throw new AppException(ErrorCode.UNAUTHORIZED);
         Trip trip = tracking.getTripById(tripId);
@@ -63,15 +63,25 @@ public class DriverTripAccess {
             throw new AppException(ErrorCode.DRIVER_LICENSE_INVALID, "Hồ sơ tài xế không còn đủ điều kiện xuất bến");
         }
         if (!exists("""
-                SELECT coalesce((SELECT status = 'PASSED' AND inspection_time >= now() - interval '24 hours'
-                  FROM pre_trip_inspection WHERE shipment_id = ? AND vehicle_id = ? AND driver_id = ?
-                  ORDER BY inspection_time DESC, created_at DESC, id DESC LIMIT 1), false)
-                """, trip.getShipmentId(), trip.getVehicleId(), driverId)) {
+            SELECT COALESCE(
+                              (SELECT status = 'PASSED'
+                               AND inspection_time >= CURRENT_TIMESTAMP() - INTERVAL '24' HOUR
+                               FROM pre_trip_inspection
+                               WHERE shipment_id = ?
+                                 AND vehicle_id = ?
+                                 AND driver_id = ?
+                               ORDER BY CASE WHEN inspection_time IS NULL THEN 1 ELSE 0
+                                        END DESC, inspection_time DESC, CASE WHEN created_at IS NULL THEN 1 ELSE 0
+                                                                        END DESC, created_at DESC, CASE
+                                                                                                       WHEN id IS NULL THEN 1 ELSE 0
+                                                                                                   END DESC, id DESC
+                               LIMIT 1), FALSE)
+            """, trip.getShipmentId(), trip.getVehicleId(), driverId)) {
             throw new AppException(ErrorCode.PRE_TRIP_INSPECTION_FAILED, "Cần biên bản Pre-trip đạt trong 24 giờ của đúng vận đơn, xe và tài xế");
         }
         if (exists("""
                 SELECT EXISTS (SELECT 1 FROM container c WHERE c.assigned_shipment_id = ? AND NOT c.is_deleted
-                  AND (c.assigned_vehicle_id IS DISTINCT FROM ? OR c.assigned_driver_id IS DISTINCT FROM ?
+                  AND (NOT (c.assigned_vehicle_id <=> ?) OR NOT (c.assigned_driver_id <=> ?)
                     OR NOT EXISTS (SELECT 1 FROM container_control_round r JOIN container_control_stage s ON s.round_id = r.id
                       WHERE r.container_code = c.container_code AND r.completed_at IS NULL AND s.stage = 'DEPARTURE')))
                 """, trip.getShipmentId(), trip.getVehicleId(), driverId)) {
@@ -79,17 +89,29 @@ public class DriverTripAccess {
         }
         // Serialize departure with container inspection writes (same container row lock).
         jdbc.query("SELECT id FROM container WHERE assigned_shipment_id = ? AND NOT is_deleted ORDER BY id FOR UPDATE",
-            (row, index) -> row.getObject(1, UUID.class), trip.getShipmentId());
+            (row, index) -> com.ccadro.database.SqlValues.uuid(row,1), trip.getShipmentId());
         if (exists("""
-                SELECT EXISTS (SELECT 1 FROM container c WHERE c.assigned_shipment_id = ? AND NOT c.is_deleted
-                  AND NOT EXISTS (SELECT 1 FROM container_control_round r
-                    WHERE r.container_code = c.container_code AND r.completed_at IS NULL
-                      AND COALESCE((SELECT i.status = 'PASSED' AND i.container_type = c.container_type
-                            AND i.template_version = '1.0'
-                            AND i.inspected_at >= now() - interval '24 hours'
-                        FROM container_safety_inspection i WHERE i.container_id = c.id
-                        ORDER BY i.inspection_number DESC LIMIT 1), false)))
-                """, trip.getShipmentId())) {
+            SELECT EXISTS
+              (SELECT 1
+               FROM container AS c
+               WHERE c.assigned_shipment_id = ?
+                 AND NOT c.is_deleted
+                 AND NOT EXISTS
+                   (SELECT 1
+                    FROM container_control_round AS r
+                    WHERE r.container_code = c.container_code
+                      AND r.completed_at IS NULL
+                      AND COALESCE(
+                                     (SELECT i.status = 'PASSED'
+                                      AND i.container_type = c.container_type
+                                      AND i.template_version = '1.0'
+                                      AND i.inspected_at >= CURRENT_TIMESTAMP() - INTERVAL '24' HOUR
+                                      FROM container_safety_inspection AS i
+                                      WHERE i.container_id = c.id
+                                      ORDER BY CASE WHEN i.inspection_number IS NULL THEN 1 ELSE 0
+                                               END DESC, i.inspection_number DESC
+                                      LIMIT 1), FALSE)))
+            """, trip.getShipmentId())) {
             throw new AppException(ErrorCode.PRE_TRIP_INSPECTION_FAILED,
                 "Container chưa có hồ sơ kiểm tra an toàn đạt trong 24 giờ của đúng loại; cần điều phối rà soát lại");
         }

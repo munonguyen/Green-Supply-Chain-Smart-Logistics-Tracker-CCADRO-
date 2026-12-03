@@ -1395,7 +1395,10 @@ export default function CustomerPortalPage() {
   const handleCreateAndConfirmPayment = useCallback(
     async (order, modalPayload) => {
       let existingPayment = import.meta.env.VITE_DEMO_MODE !== 'true' && paymentByShipmentMap[order.shipmentCode];
-      if (serverLists) existingPayment = (await api.getFinancialLinks(financeCustomer,[order.shipmentCode])).payments[0];
+      const financialLinks=serverLists?await api.getFinancialLinks(financeCustomer,[order.shipmentCode]):null;
+      if (serverLists) existingPayment=financialLinks.payments[0];
+      const spotContract=financialLinks?.contracts.find(c=>c.shipmentCode===order.shipmentCode&&c.contractType==='SPOT_TRIP');
+      if(serverLists&&!existingPayment&&!(Number(spotContract?.contractValueVnd)>0))throw new Error('Chưa có giá trị hợp đồng chuyến. Hoàn tất hồ sơ hợp đồng trước khi phát hành hóa đơn.');
       const { payment } = existingPayment ? { payment: existingPayment } : await createCustomerPayment({
         shipmentCode: order.shipmentCode,
         customerId: user?.customerId || order.customerId || 'DOANH_NGHIEP_B2B',
@@ -1405,9 +1408,9 @@ export default function CustomerPortalPage() {
         destinationName: order.destinationName,
         containerCode: order.containerCode,
         vehicleType: order.vehicleType,
-        powertrainType: (order.powertrainId || 'ev').toUpperCase(),
+        powertrainType: (order.powertrainId || (serverLists?'UNSPECIFIED':'ev')).toUpperCase(),
         paymentMethod: modalPayload.paymentMethod,
-        baseFreightVnd: order.estimatedCostVnd || 1850000,
+        baseFreightVnd: serverLists ? Number(spotContract.contractValueVnd) : order.estimatedCostVnd || 1850000,
         co2SavedKg: order.co2SavedKg || 0,
         payerName: modalPayload.payerName,
         cardLast4: modalPayload.cardLast4,
@@ -1415,6 +1418,7 @@ export default function CustomerPortalPage() {
         instantConfirm: modalPayload.instantConfirm
       });
       await Promise.all([syncPaymentsFromDb(), syncContractsFromDb()]);
+      if(serverLists&&payment?.paymentStatus==='PENDING'){setPaymentModalState({isOpen:true,targetOrder:order,targetPayment:payment});return payment;}
       if (import.meta.env.VITE_DEMO_MODE !== 'true' && payment?.paymentStatus === 'PENDING') {
         const session = await api.createPaymentCheckoutSession(payment.transactionCode, 'PAYOS');
         if (!session?.result?.checkoutUrl) throw new Error('Chưa tạo được phiên PayOS.');

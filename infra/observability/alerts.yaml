@@ -1,0 +1,17 @@
+groups:
+  - name: payment-observability
+    rules:
+      - alert: PaymentRequestLatencyHigh
+        expr: histogram_quantile(0.95, sum by(le,application) (rate(http_server_requests_seconds_bucket{application="payment-service",uri!~"/actuator.*|/livez|/readyz"}[5m]))) > 2
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Payment p95 exceeds 2 seconds"}
+      - alert: FinancialJournalCoverageLost
+        expr: increase(verdant_observability_journal_failures_total[5m]) > 0
+        labels: {severity: critical}
+        annotations: {summary: "Financial attempt journal could not persist telemetry"}
+      - alert: PaymentErrorsIncreasing
+        expr: sum(rate(http_server_requests_seconds_count{application="payment-service",status=~"5.."}[5m])) > 0.05
+        for: 2m
+        labels: {severity: critical}
+        annotations: {summary: "Payment server errors require investigation"}

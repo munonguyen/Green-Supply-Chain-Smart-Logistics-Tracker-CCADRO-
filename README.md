@@ -1,5 +1,8 @@
 > **Current source baseline:** use `develop` and the domain portals under `frontend/src/systems/*`. `main` is the older monolith snapshot. Branch `codex/integrate-all-branches` reconciles all 53 captured remote branch tips. See [branch integration and verification](docs/integration/BRANCH_INTEGRATION.md) and run `python3 scripts/verify-branch-integration.py` on the integration checkout.
 
+
+Cơ sở dữ liệu quan hệ hiện dùng **MySQL 8.4 LTS**. Xem [cách cài mới, chuyển dữ liệu và quay lui có đối soát](docs/MYSQL_MIGRATION.md) và [luồng thanh toán, Kafka, health/metrics/traces](docs/PAYMENT_OBSERVABILITY.md). PostgreSQL migrations được giữ làm lịch sử; startup dùng `backend/db/mysql`.
+
 # Verdant
 
 Verdant is the product name for the Verdant Freight logistics platform.
@@ -19,13 +22,13 @@ CCADRO is an academic MVP implementing an end-to-end **Modular Monolith** for gr
 
 ## MongoDB Chat Service
 
-Chat mới dùng MongoDB qua Gateway, hỗ trợ DM/nhóm, lịch sử, read receipts, reactions và pin/mute. GPS và nghiệp vụ khác vẫn dùng PostgreSQL/PostGIS. Xem [hướng dẫn chạy, API và cutover chat cũ](docs/CHAT_SERVICE_MONGODB.md). Tài liệu monolith bên dưới là mô tả cũ; cấu hình khởi động hiện có trong `scripts/dev-start.sh`.
+Chat mới dùng MongoDB qua Gateway, hỗ trợ DM/nhóm, lịch sử, read receipts, reactions và pin/mute. GPS và nghiệp vụ khác vẫn dùng MySQL 8.4 Spatial. Xem [hướng dẫn chạy, API và cutover chat cũ](docs/CHAT_SERVICE_MONGODB.md). Tài liệu monolith bên dưới là mô tả cũ; cấu hình khởi động hiện có trong `scripts/dev-start.sh`.
 
 ---
 
 ## ⚡ 5-Minute Quick Start
 
-No local PostgreSQL or Redis installation is required. Everything runs seamlessly in Docker.
+No local MySQL or Redis installation is required. Everything runs seamlessly in Docker.
 
 ### 1. Clone & Bootstrap
 
@@ -62,7 +65,7 @@ make smoke
 | **Backend REST API** | [http://localhost:8080](http://localhost:8080) | Spring Boot 3 modular monolith root |
 | **Swagger / OpenAPI** | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | Interactive API documentation |
 | **Spring Actuator** | [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health) | System health & liveness status |
-| **CCADRO Diagnostics** | [http://localhost:8080/api/v1/health](http://localhost:8080/api/v1/health) | PostGIS version & active modules health |
+| **CCADRO Diagnostics** | [http://localhost:8080/api/v1/health](http://localhost:8080/api/v1/health) | MySQL version & active modules health |
 
 ---
 
@@ -91,7 +94,7 @@ CCADRO/
 │   └── package.json
 │
 ├── infrastructure/
-│   ├── docker/               # docker-compose.yml (PostgreSQL/PostGIS + Redis)
+│   ├── docker/               # docker-compose.yml (MySQL 8.4 Spatial + Redis)
 │   └── postgres/init/        # 01-init-postgis.sh
 │
 ├── tools/
