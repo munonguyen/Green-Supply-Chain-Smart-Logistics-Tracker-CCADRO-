@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import SearchField from '../components/search/SearchField';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -649,7 +650,7 @@ export default function MessengerWorkspaceModal({
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: '0.96rem', fontWeight: 800, letterSpacing: '-0.01em' }}>
-                    Verdant Messenger
+                    {BRAND_NAME} Messenger
                   </div>
                   <div
                     style={{
@@ -2172,7 +2173,7 @@ export default function MessengerWorkspaceModal({
                     </button>
                   )}
                   <span style={{ fontSize: '0.84rem', fontWeight: 700, color: textMuted }}>
-                    {formattedChatError ? 'Trạng thái Kết nối Chat Service' : 'Không gian Hội thoại Verdant'}
+                    {formattedChatError ? 'Trạng thái Kết nối Chat Service' : `Không gian Hội thoại ${BRAND_NAME}`}
                   </span>
                 </div>
                 {!inline && onClose && (
@@ -2342,7 +2343,7 @@ export default function MessengerWorkspaceModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Verdant Messenger Đa Kênh Trực Tuyến"
+      aria-label={`${BRAND_NAME} Messenger Đa Kênh Trực Tuyến`}
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) onClose();
       }}

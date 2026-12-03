@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -35,7 +36,7 @@ function getGradeMeta(score) {
   return { grade: 'C • CẢNH BÁO RỦI RO', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.14)' };
 }
 
-function SvgScoreRing({ score, size = 128, label = 'Verdant Index' }) {
+function SvgScoreRing({ score, size = 128, label = `${BRAND_NAME} Index` }) {
   const stroke = 11;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
@@ -478,7 +479,7 @@ export default function SystemEvaluationDashboard({
 
   return (
     <motion.section
-      aria-label="Bảng Đánh Giá Toàn Diện Hệ Thống Verdant"
+      aria-label={`Bảng Đánh Giá Toàn Diện Hệ Thống ${BRAND_NAME}`}
       className="card glass-card-interactive"
       initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -518,7 +519,7 @@ export default function SystemEvaluationDashboard({
             <BarChart3 size={14} /> HỆ THỐNG CHẤM ĐIỂM &amp; ĐÁNH GIÁ NGHIỆP VỤ REAL-TIME
           </div>
           <h3 style={{ fontSize: '1.22rem', fontWeight: 800, margin: '4px 0 2px' }}>
-            Dashboard Đánh Giá Hiệu Suất Chuỗi Cung Ứng Xanh Verdant
+            Dashboard Đánh Giá Hiệu Suất Chuỗi Cung Ứng Xanh {BRAND_NAME}
           </h3>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
             Tổng hợp trực tiếp từ Vận đơn, Đội xe, Telemetry GPS, Carbon GLEC v3, Công nợ B2B Net-30

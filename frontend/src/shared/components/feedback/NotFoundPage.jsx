@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -116,7 +117,7 @@ export default function NotFoundPage() {
           <CcadroLogo size={38} />
           <div>
             <div style={{ fontWeight: 800, fontSize: '1.08rem', letterSpacing: '-0.02em', lineHeight: 1.1 }}>
-              Verdant
+              {BRAND_NAME}
             </div>
             <div style={{ fontSize: '0.62rem', color: '#10b981', letterSpacing: '0.1em', fontWeight: 800 }}>
               GREEN SUPPLY CHAIN PLATFORM
@@ -331,7 +332,7 @@ export default function NotFoundPage() {
             margin: '0 0 24px'
           }}
         >
-          Đường dẫn <code>{currentPath}</code> không tồn tại trên hải đồ điều vận Verdant hoặc đã được cấu hình sang phân
+          Đường dẫn <code>{currentPath}</code> không tồn tại trên hải đồ điều vận {BRAND_NAME} hoặc đã được cấu hình sang phân
           hệ bảo mật khác. Vui lòng kiểm tra lại địa chỉ hoặc chọn phân hệ bên dưới để tiếp tục hành trình.
         </p>
 
@@ -601,7 +602,7 @@ export default function NotFoundPage() {
           zIndex: 1
         }}
       >
-        <div>© {new Date().getFullYear()} Verdant. Tất cả các quyền được bảo lưu.</div>
+        <div>© {new Date().getFullYear()} {BRAND_NAME}. Tất cả các quyền được bảo lưu.</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981' }} />

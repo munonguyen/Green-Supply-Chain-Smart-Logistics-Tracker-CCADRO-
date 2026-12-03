@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, FileCheck2, Scale } from 'lucide-react';
@@ -91,7 +92,7 @@ export default function CarbonStatsPage() {
                   </strong>
                 </div>
                 <div className="lp-live__row">
-                  <span>Phát thải thực tế Verdant</span>
+                  <span>Phát thải thực tế {BRAND_NAME}</span>
                   <strong>
                     <CountingNumber value={965.6} decimals={1} suffix=" tấn" />
                   </strong>
@@ -123,7 +124,7 @@ export default function CarbonStatsPage() {
               <div>
                 <span className="lp-eyebrow">Phương Pháp Luận Kiểm Toán</span>
                 <h2 className="lp-h2">
-                  Chuẩn Mực Hạch Toán <em>GLEC Framework v3</em> Tại Verdant
+                  Chuẩn Mực Hạch Toán <em>GLEC Framework v3</em> Tại {BRAND_NAME}
                 </h2>
                 <p className="lp-lead" style={{ textAlign: 'center', margin: '0 auto' }}>
                   Đảm bảo tính chính xác, minh bạch và khả năng truy xuất nguồn gốc đến từng vận đơn

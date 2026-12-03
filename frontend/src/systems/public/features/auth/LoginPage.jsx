@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -124,7 +125,7 @@ export default function LoginPage() {
                 lineHeight: 1.1
               }}
             >
-              Verdant
+              {BRAND_NAME}
             </div>
             <div
               style={{
@@ -454,7 +455,7 @@ export default function LoginPage() {
           color: 'rgba(226, 232, 240, 0.7)'
         }}
       >
-        © {new Date().getFullYear()} Verdant Green Supply Chain Platform. All rights reserved.
+        © {new Date().getFullYear()} {BRAND_NAME} Green Supply Chain Platform. All rights reserved.
       </footer>
     </div>
   );

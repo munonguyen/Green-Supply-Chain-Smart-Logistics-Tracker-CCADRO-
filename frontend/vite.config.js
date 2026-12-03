@@ -1,12 +1,17 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { BRAND_ICON, BRAND_NAME } from './src/config/brand.js';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    'import.meta.env.VITE_BRAND_NAME': JSON.stringify(BRAND_NAME),
+    'import.meta.env.VITE_BRAND_ICON': JSON.stringify(BRAND_ICON)
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src')

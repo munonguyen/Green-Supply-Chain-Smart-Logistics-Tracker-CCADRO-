@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, Calendar, CheckCircle2, Plus, Send, X } from 'lucide-react';
@@ -224,7 +225,7 @@ export default function NewsPage() {
                   <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>Đăng Ký Tư Vấn &amp; Demo</h3>
                 </div>
                 <p className="lp-panel__desc" style={{ marginBottom: 20 }}>
-                  Đội ngũ chuyên gia ESG và kỹ sư Logistics của Verdant sẽ hỗ trợ khảo sát và tính
+                  Đội ngũ chuyên gia ESG và kỹ sư Logistics của {BRAND_NAME} sẽ hỗ trợ khảo sát và tính
                   toán tiềm năng cắt giảm phát thải cho đội xe của bạn trong 24 giờ.
                 </p>
 
@@ -239,7 +240,7 @@ export default function NewsPage() {
                       Gửi Yêu Cầu Thành Công!
                     </strong>
                     <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                      Chuyên viên Verdant sẽ liên hệ qua email <strong>{contactEmail}</strong> sớm
+                      Chuyên viên {BRAND_NAME} sẽ liên hệ qua email <strong>{contactEmail}</strong> sớm
                       nhất.
                     </span>
                   </div>
@@ -377,7 +378,7 @@ export default function NewsPage() {
                   }}
                 >
                   <strong>Điểm nhấn kiểm toán ESG &amp; GLEC v3:</strong> Hệ thống định tuyến đa mục
-                  tiêu Pareto của Verdant kết hợp dữ liệu độ dốc địa hình SRTM 3D, tắc nghẽn giao thông
+                  tiêu Pareto của {BRAND_NAME} kết hợp dữ liệu độ dốc địa hình SRTM 3D, tắc nghẽn giao thông
                   thời gian thực và vùng đệm an toàn không gian địa lý để kiểm chứng từng gram CO2e Well-to-Wheel theo
                   chuẩn ISO 14083:2023 cho doanh nghiệp xuất nhập khẩu tại Đông Nam Bộ.
                 </div>

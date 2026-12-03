@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -469,7 +470,7 @@ export default function UserAccountMenu({
                   }}
                 >
                   <Globe size={14} />
-                  <span>Trang Chủ Giới Thiệu &amp; Tra Cứu Verdant</span>
+                  <span>Trang Chủ Giới Thiệu &amp; Tra Cứu {BRAND_NAME}</span>
                 </button>
               )}
             </div>

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import SearchField from '../../../shared/components/search/SearchField';
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
@@ -35,7 +36,7 @@ function loadUserShipmentsForWidget() {
         destination: s.destinationName || 'KCN VSIP 1',
         destinationArea: 'Bình Dương / Đồng Nai',
         vehicle: s.vehicleType || 'Xe đầu kéo Điện / Euro 5',
-        customer: s.customerName || 'Khách hàng B2B Verdant',
+        customer: s.customerName || `Khách hàng B2B ${BRAND_NAME}`,
         plate: s.licensePlate || '51C-888.99',
         location: s.currentLocation || `Hành lang ${s.originName || 'Cát Lái'} → ${s.destinationName || 'VSIP 1'}`,
         co2SavedKg: Number(s.co2SavedKg || 18.4),

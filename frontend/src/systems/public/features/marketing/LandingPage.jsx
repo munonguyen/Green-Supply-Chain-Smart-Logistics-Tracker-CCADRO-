@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -62,7 +63,7 @@ export default function LandingPage() {
 
             <Reveal delay={0.2}>
               <p className="lp-hero__lead">
-                Verdant hợp nhất điều độ vận tải đa phương thức, lập lộ trình xanh đa tiêu chí
+                {BRAND_NAME} hợp nhất điều độ vận tải đa phương thức, lập lộ trình xanh đa tiêu chí
                 Pareto, giám sát lệch tuyến GPS thời gian thực và hạch toán khí nhà kính tự động
                 theo chuẩn <strong>ISO 14083</strong> &amp; <strong>GLEC Framework v3</strong>.
               </p>
@@ -642,7 +643,7 @@ export default function LandingPage() {
               <div>
                 <h2>Sẵn sàng cắt giảm phát thải cho đội xe của bạn?</h2>
                 <p>
-                  Trải nghiệm ngay nền tảng Verdant — lập lộ trình xanh, giám sát GPS thời gian thực
+                  Trải nghiệm ngay nền tảng {BRAND_NAME} — lập lộ trình xanh, giám sát GPS thời gian thực
                   và tự động kiểm toán carbon theo chuẩn quốc tế.
                 </p>
               </div>

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import { readJsonObject, writeJsonStore } from './storage';
 
 const PREFS_STORAGE_PREFIX = 'ccadro_user_prefs_v1::';
@@ -171,7 +172,7 @@ export function getDefaultLandingOptionsForRole(role) {
     return [
       { value: 'navigation', label: 'Bản đồ Dẫn đường & Telemetry' },
       { value: 'pretrip', label: 'Kiểm định Pre-Trip & Pin EV' },
-      { value: 'chat', label: 'Verdant Messenger Cabin' }
+      { value: 'chat', label: `${BRAND_NAME} Messenger Cabin` }
     ];
   }
   if (r === 'ESG_AUDITOR') {

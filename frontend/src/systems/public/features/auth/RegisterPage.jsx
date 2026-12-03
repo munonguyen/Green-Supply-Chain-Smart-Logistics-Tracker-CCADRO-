@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -184,7 +185,7 @@ export default function RegisterPage() {
                 lineHeight: 1.1
               }}
             >
-              Verdant
+              {BRAND_NAME}
             </div>
             <div
               style={{
@@ -290,7 +291,7 @@ export default function RegisterPage() {
                 lineHeight: 1.55
               }}
             >
-              Điền thông tin bên dưới để tạo tài khoản mới trên hệ thống Verdant
+              Điền thông tin bên dưới để tạo tài khoản mới trên hệ thống {BRAND_NAME}
             </p>
           </div>
 
@@ -584,7 +585,7 @@ export default function RegisterPage() {
           color: 'rgba(226, 232, 240, 0.7)'
         }}
       >
-        © {new Date().getFullYear()} Verdant Green Supply Chain Platform. All rights reserved.
+        © {new Date().getFullYear()} {BRAND_NAME} Green Supply Chain Platform. All rights reserved.
       </footer>
     </div>
   );

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, LogOut, ShieldAlert } from 'lucide-react';
@@ -73,7 +74,7 @@ export default function RoleIsolation404Page({ allowedRoles = [] }) {
             <CcadroLogo size={36} />
             <div>
               <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#ef4444', letterSpacing: '0.07em' }}>
-                Verdant IAM • SECURITY GATEWAY
+                {BRAND_NAME} IAM • SECURITY GATEWAY
               </div>
               <div style={{ fontSize: '0.86rem', fontWeight: 700, opacity: 0.85 }}>
                 Kiểm Soát Truy Cập Phân Hệ Theo Vai Trò

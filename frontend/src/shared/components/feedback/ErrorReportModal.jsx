@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import {
   CheckCircle2,
@@ -201,7 +202,7 @@ export default function ErrorReportModal({
                   textTransform: 'uppercase'
                 }}
               >
-                Verdant SOC • INCIDENT DISPATCH
+                {BRAND_NAME} SOC • INCIDENT DISPATCH
               </div>
               <h2 style={{ fontSize: '1.15rem', fontWeight: 800, margin: 0 }}>
                 {submittedTicket ? 'Phiếu Báo Cáo Sự Cố Đã Gửi' : 'Báo Cáo Sự Cố & Trục Trặc Hệ Thống'}

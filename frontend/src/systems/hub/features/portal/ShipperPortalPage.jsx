@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -2755,12 +2756,12 @@ export default function ShipperPortalPage() {
                                 display: 'inline-flex',
                                 alignItems: 'center'
                             }}
-                            title="Về trang chủ Verdant"
+                            title={`Về trang chủ ${BRAND_NAME}`}
                         >
                             <CcadroLogo
                                 size={36}
                                 showText={!isSidebarCollapsed}
-                                title="Verdant"
+                                title={BRAND_NAME}
                                 subtitle="Giao nhận tại bưu cục"
                             />
                         </button>

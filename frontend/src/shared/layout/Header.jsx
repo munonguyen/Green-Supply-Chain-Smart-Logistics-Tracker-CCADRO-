@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@/config/brand';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -72,7 +73,7 @@ const INITIAL_DEMO_NOTIFICATIONS = [
 ];
 
 export default function Header({
-  title = 'Hệ Thống Điều Hành Logistics Xanh Verdant',
+  title = `Hệ Thống Điều Hành Logistics Xanh ${BRAND_NAME}`,
   sidebarCollapsed = false,
   onToggleSidebar
 }) {
@@ -320,7 +321,7 @@ export default function Header({
           type="button"
           className="topbar-btn topbar-btn-messenger"
           onClick={() => setOpenMessenger(true)}
-          title="Mở Verdant Messenger (Chat đa người & nhóm)"
+          title={`Mở ${BRAND_NAME} Messenger (Chat đa người & nhóm)`}
         >
           <MessageCircle size={15} />
           <span className="topbar-label">Messenger</span>
