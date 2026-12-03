@@ -1271,7 +1271,7 @@ export default function DriverTerminalPage() {
             <button
               type="button"
               onClick={() => navigate('/')}
-              title="Về trang chủ Lục Vận"
+              title="Về trang chủ Verdant"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -1287,7 +1287,7 @@ export default function DriverTerminalPage() {
               <CcadroLogo size={38} />
               {!isSidebarCollapsed && (
                 <div className="logo-text">
-                  <h1>Lục Vận</h1>
+                  <h1>Verdant</h1>
                   <span>CABIN OS • TÀI XẾ</span>
                 </div>
               )}

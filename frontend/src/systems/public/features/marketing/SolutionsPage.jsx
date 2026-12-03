@@ -135,7 +135,7 @@ export default function SolutionsPage() {
               <div>
                 <span className="lp-eyebrow">Các Phân Hệ Lõi</span>
                 <h2 className="lp-h2">
-                  Năm Năng Lực Cốt Lõi Của <em>Nền Tảng Lục Vận</em>
+                  Năm Năng Lực Cốt Lõi Của <em>Nền Tảng Verdant</em>
                 </h2>
                 <p className="lp-lead" style={{ textAlign: 'center', margin: '0 auto' }}>
                   Được thiết kế chuyên biệt cho các đội xe container cảng biển, chuỗi cung ứng lạnh

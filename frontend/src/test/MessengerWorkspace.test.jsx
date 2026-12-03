@@ -47,7 +47,7 @@ describe('Facebook Messenger Style Multi-Person & Group Chat Workspace', () => {
     );
 
     // 1. Multi-role directory & group threads appear in Messenger sidebar
-    expect(screen.getByText('Lục Vận Messenger')).toBeInTheDocument();
+    expect(screen.getByText('Verdant Messenger')).toBeInTheDocument();
     expect(screen.getByText('ĐANG HOẠT ĐỘNG')).toBeInTheDocument();
     expect(screen.getAllByText(/Nhóm Chuyến Cont TCKU-781920-4/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Phạm Thảo Vy/i).length).toBeGreaterThan(0);
@@ -82,7 +82,7 @@ describe('Facebook Messenger Style Multi-Person & Group Chat Workspace', () => {
     fireEvent.click(screen.getByLabelText('Thu nhỏ thành bong bóng chat'));
     expect(screen.getByLabelText('Thanh bong bóng chat Messenger thu nhỏ')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Mở Messenger/i }));
-    expect(screen.getByText(/Lục Vận Messenger/i)).toBeInTheDocument();
+    expect(screen.getByText(/Verdant Messenger/i)).toBeInTheDocument();
   });
 
   it('mounts modal into document.body portal and provides actionable reconnect & offline sandbox controls when chat-service is unreachable', async () => {
@@ -109,7 +109,7 @@ describe('Facebook Messenger Style Multi-Person & Group Chat Workspace', () => {
       </MemoryRouter>
     );
 
-    const dialog = await screen.findByRole('dialog', { name: /Lục Vận Messenger/i });
+    const dialog = await screen.findByRole('dialog', { name: /Verdant Messenger/i });
     expect(dialog.parentElement).toBe(document.body);
     expect(container.querySelector('[role="dialog"]')).toBeNull();
     expect(screen.getByRole('button', { name: /Đóng khung chat/i })).toBeInTheDocument();

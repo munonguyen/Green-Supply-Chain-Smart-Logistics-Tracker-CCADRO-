@@ -124,7 +124,7 @@ export default function LoginPage() {
                 lineHeight: 1.1
               }}
             >
-              Lục Vận
+              Verdant
             </div>
             <div
               style={{
@@ -454,7 +454,7 @@ export default function LoginPage() {
           color: 'rgba(226, 232, 240, 0.7)'
         }}
       >
-        © {new Date().getFullYear()} Lục Vận Green Supply Chain Platform. All rights reserved.
+        © {new Date().getFullYear()} Verdant Green Supply Chain Platform. All rights reserved.
       </footer>
     </div>
   );

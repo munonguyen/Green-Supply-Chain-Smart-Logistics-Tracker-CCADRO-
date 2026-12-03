@@ -91,7 +91,7 @@ export default function CarbonStatsPage() {
                   </strong>
                 </div>
                 <div className="lp-live__row">
-                  <span>Phát thải thực tế Lục Vận</span>
+                  <span>Phát thải thực tế Verdant</span>
                   <strong>
                     <CountingNumber value={965.6} decimals={1} suffix=" tấn" />
                   </strong>
@@ -123,7 +123,7 @@ export default function CarbonStatsPage() {
               <div>
                 <span className="lp-eyebrow">Phương Pháp Luận Kiểm Toán</span>
                 <h2 className="lp-h2">
-                  Chuẩn Mực Hạch Toán <em>GLEC Framework v3</em> Tại Lục Vận
+                  Chuẩn Mực Hạch Toán <em>GLEC Framework v3</em> Tại Verdant
                 </h2>
                 <p className="lp-lead" style={{ textAlign: 'center', margin: '0 auto' }}>
                   Đảm bảo tính chính xác, minh bạch và khả năng truy xuất nguồn gốc đến từng vận đơn

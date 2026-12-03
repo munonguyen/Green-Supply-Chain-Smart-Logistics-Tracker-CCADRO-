@@ -298,7 +298,7 @@ export default function CustomerPaymentModal({
       }}
       role="dialog"
       aria-modal="true"
-      aria-label="Cổng Thanh Toán & Hóa Đơn Điện Tử Lục Vận"
+      aria-label="Cổng Thanh Toán & Hóa Đơn Điện Tử Verdant"
     >
       <div
         style={{
@@ -341,7 +341,7 @@ export default function CustomerPaymentModal({
                 letterSpacing: '0.06em'
               }}
             >
-              <ShieldCheck size={14} /> Lục Vận · Thanh toán B2B
+              <ShieldCheck size={14} /> Verdant · Thanh toán B2B
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 900, margin: 0, letterSpacing: '-0.02em' }}>

@@ -1337,7 +1337,7 @@ export default function AccountSettingsModal({
                 icon={Volume2}
                 iconColor="#10b981"
                 title="Âm báo cảnh báo & tin nhắn mới"
-                description="Phát tín hiệu nhẹ khi có sự cố khẩn cấp hoặc tin nhắn Lục Vận Messenger"
+                description="Phát tín hiệu nhẹ khi có sự cố khẩn cấp hoặc tin nhắn Verdant Messenger"
                 checked={prefs.soundAlerts}
                 onChange={(v) => updatePref('soundAlerts', v)}
                 bgSubtle={bgSubtle}
@@ -1386,7 +1386,7 @@ export default function AccountSettingsModal({
               <SettingToggleRow
                 icon={Bell}
                 iconColor="#8b5cf6"
-                title="Tin nhắn mới từ Lục Vận Messenger"
+                title="Tin nhắn mới từ Verdant Messenger"
                 description="Cập nhật huy hiệu tin nhắn chưa đọc từ điều phối, tài xế và khách hàng"
                 checked={prefs.notifyMessenger}
                 onChange={(v) => updatePref('notifyMessenger', v)}
