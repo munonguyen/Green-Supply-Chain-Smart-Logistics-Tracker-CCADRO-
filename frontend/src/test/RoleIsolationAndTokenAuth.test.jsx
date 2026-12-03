@@ -80,6 +80,27 @@ describe('Role Isolation 404 Auth, Logout Token Blacklist & Unified Driver Conso
     expect(logoutCalls).toHaveLength(0);
   });
 
+  it('allows the consolidated OPERATOR role to open the shipment workspace linked in its sidebar', async () => {
+    installMockStorage({
+      ccadro_user: JSON.stringify({ username: 'operator-qa', role: 'OPERATOR', fullName: 'Operator QA', portalType: 'INTERNAL' }),
+      ccadro_token: 'test-token-OPERATOR'
+    });
+    window.history.pushState({}, '', '/shipments');
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Danh Sách Vận Đơn Toàn Hệ Thống' })).toBeInTheDocument();
+    expect(screen.queryByTestId('role-isolation-404')).not.toBeInTheDocument();
+  });
+
+  it('keeps administrator account management isolated from OPERATOR', async () => {
+    installMockStorage({
+      ccadro_user: JSON.stringify({ username: 'operator-qa', role: 'OPERATOR', fullName: 'Operator QA', portalType: 'INTERNAL' }),
+      ccadro_token: 'test-token-OPERATOR'
+    });
+    window.history.pushState({}, '', '/admin/users');
+    render(<App />);
+    expect(await screen.findByTestId('role-isolation-404')).toBeInTheDocument();
+  });
+
   it('shows an unlinked driver state without sample containers when the profile cannot be loaded', async () => {
     installMockStorage({
       ccadro_user: JSON.stringify({
