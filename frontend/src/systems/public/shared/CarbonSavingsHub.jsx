@@ -736,7 +736,7 @@ export default function CarbonSavingsHub() {
                   </strong>
                 </div>
                 <div className="lp-compare__row">
-                  <span>Thực tế CCADRO</span>
+                  <span>Thực tế Lục Vận</span>
                   <div className="lp-compare__bar">
                     <motion.span
                       initial={{ width: 0 }}
@@ -1027,7 +1027,7 @@ export default function CarbonSavingsHub() {
                               marginTop: 3
                             }}
                           >
-                            <span>CCADRO: {c.actual}</span>
+                            <span>Lục Vận: {c.actual}</span>
                             <span>Mốc: {c.baseline}</span>
                           </div>
                         </div>
@@ -1111,7 +1111,7 @@ export default function CarbonSavingsHub() {
                 <div className="lp-cert__head">
                   <Leaf size={32} color="#10b981" />
                   <h4 style={{ fontWeight: 800, fontSize: '1.1rem', marginTop: 8 }}>
-                    CCADRO Green Certificate
+                    Lục Vận Green Certificate
                   </h4>
                   <p
                     style={{

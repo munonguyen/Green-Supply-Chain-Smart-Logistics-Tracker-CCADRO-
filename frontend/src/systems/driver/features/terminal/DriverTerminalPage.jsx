@@ -1217,19 +1217,24 @@ export default function DriverTerminalPage() {
   const hosDailyPct = Math.min(100, Math.round((hosDailyMin / hosDailyLimitMin) * 100));
 
   if (!myDriverProfile || (!activeContainer && !activeTrip)) {
-    return <main className="page-body">
-      <h1>Khoang lái tài xế</h1>
-      <p>{dbStatus === 'CONNECTING' ? 'Đang tải hồ sơ…' : myDriverProfile
-        ? 'Chưa có container hoặc chuyến được phân công.'
-        : 'Chưa đọc được hồ sơ tài xế liên kết với tài khoản. Hãy kiểm tra kết nối hoặc liên hệ quản trị nhân sự.'}</p>
-      <button type="button" onClick={loadFromBackend}>Tải lại</button>
-      <button type="button" onClick={logout}>Đăng xuất</button>
+    return <main className="lv-driver-wait">
+      <section className="lv-driver-wait-card">
+        <CcadroLogo size={44} showText subtitle="Khoang lái" />
+        <h1>Khoang lái tài xế</h1>
+        <p role="status">{dbStatus === 'CONNECTING' ? 'Đang tải hồ sơ…' : myDriverProfile
+          ? 'Chưa có container hoặc chuyến được phân công.'
+          : 'Chưa đọc được hồ sơ tài xế liên kết với tài khoản. Hãy kiểm tra kết nối hoặc liên hệ quản trị nhân sự.'}</p>
+        <div className="lv-actions">
+          <button type="button" className="lv-primary" onClick={loadFromBackend}><RefreshCw size={16}/> Tải lại</button>
+          <button type="button" className="lv-secondary" onClick={logout}>Đăng xuất</button>
+        </div>
+      </section>
     </main>;
   }
 
   return (
     <div
-      className="app-container"
+      className="app-container lv-driver"
       style={{
         background: bgPage,
         color: textMain
@@ -1266,7 +1271,7 @@ export default function DriverTerminalPage() {
             <button
               type="button"
               onClick={() => navigate('/')}
-              title="Về trang chủ CCADRO"
+              title="Về trang chủ Lục Vận"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -1282,7 +1287,7 @@ export default function DriverTerminalPage() {
               <CcadroLogo size={38} />
               {!isSidebarCollapsed && (
                 <div className="logo-text">
-                  <h1>CCADRO</h1>
+                  <h1>Lục Vận</h1>
                   <span>CABIN OS • TÀI XẾ</span>
                 </div>
               )}
@@ -1859,15 +1864,10 @@ export default function DriverTerminalPage() {
               TAB 0: ADMIN-STYLE EXECUTIVE CABIN OVERVIEW DASHBOARD
           ────────────────────────────────────────────────────────────────────── */}
           {activeTab === 'overview' && activeContainer && (
-            <div style={{ display: 'grid', gap: 18 }}>
+            <div className="lv-pane-in" style={{ display: 'grid', gap: 18 }}>
               {/* 1. Executive Driver Hero Banner */}
               <div
-                className="card glass-card-interactive"
-                style={{
-                  background:
-                    'linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, var(--bg-card) 60%, rgba(56, 189, 248, 0.08) 100%)',
-                  border: '1px solid rgba(16, 185, 129, 0.35)'
-                }}
+                className="card lv-cabin-hero"
               >
                 <div
                   style={{
@@ -1910,11 +1910,11 @@ export default function DriverTerminalPage() {
                     </div>
 
                     <h2 style={{ fontSize: '1.38rem', fontWeight: 800, margin: '0 0 6px' }}>
-                      Trung Tâm Khoang Lái &amp; Vận Hành Tài Xế •{' '}
+                      Khoang lái ·{' '}
                       {myDriverProfile?.fullName || user?.fullName || activeContainer.driverName}
                     </h2>
                     <p style={{ fontSize: '0.84rem', color: textMuted, margin: 0, maxWidth: 820, lineHeight: 1.5 }}>
-                      Quản lý container được phân công ({activeContainer.containerCode}), kiểm định an toàn kỹ thuật trước chuyến, định vị vệ tinh dẫn đường, ký nhận chứng từ điện tử ePOD và xử lý sự cố hiện trường.
+                      Container {activeContainer.containerCode} · Kiểm tra trước chuyến, dẫn đường và ký nhận ePOD.
                     </p>
                   </div>
 

@@ -1,0 +1,175 @@
+/* Lục Vận product identity */
+.lv-brand { display: inline-flex; align-items: center; gap: 11px; vertical-align: middle; }
+.lv-brand img { display: block; flex: none; }
+.lv-brand-copy { display: grid; gap: 3px; text-align: left; line-height: 1.15; }
+.lv-brand-copy strong { font-size: 1.32rem; letter-spacing: -.045em; }
+.lv-brand-copy small { color: var(--text-muted); font-size: .65rem; font-weight: 550; letter-spacing: .045em; }
+
+.lv-console {
+  --bg-primary: #111918;
+  --bg-secondary: #17211f;
+  --bg-card: #1b2724;
+  --bg-card-hover: #26342f;
+  --text-main: #f3f5ed;
+  --text-muted: #bcc8c1;
+  --text-dim: #9cafa2;
+  --lv-line: #33413a;
+  --lv-active: #ccf38d;
+  --lv-active-ink: #23371c;
+  background: var(--bg-primary);
+}
+[data-theme='light'] .lv-console {
+  --bg-primary: #f3f5ef;
+  --bg-secondary: #fafbf7;
+  --bg-card: #fff;
+  --bg-card-hover: #e9eee6;
+  --text-main: #1a3026;
+  --text-muted: #465b50;
+  --text-dim: #526a5b;
+  --lv-line: #d5dfd4;
+  --lv-active: #d7efb4;
+}
+.lv-console .sidebar { background: var(--bg-secondary); border-color: var(--lv-line); color: var(--text-main); }
+.lv-console .sidebar-header { padding: 19px 20px; }
+.lv-console .sidebar-nav { padding: 8px 14px; gap: 3px; }
+.lv-console .sidebar-section-title { font-size: .62rem; letter-spacing: .11em; padding-top: 20px; }
+.lv-console .sidebar .nav-link { font-size: .82rem; line-height: 1.38; border: 1px solid transparent; transition: background .16s, color .16s; }
+.lv-console .sidebar .nav-link.active { background: var(--lv-active); color: var(--lv-active-ink); }
+.lv-console .sidebar .nav-link:hover { transform: none; }
+.lv-console .topbar { background: var(--bg-secondary); color: var(--text-main); border-color: var(--lv-line); }
+.lv-console .topbar-status-sub { display: none; }
+.lv-console .topbar-btn { background: transparent; color: var(--text-muted); border-color: var(--lv-line); }
+.lv-console .topbar-btn:hover { background: var(--bg-card-hover); color: var(--text-main); }
+.lv-console .topbar-btn-alert { color: var(--accent-red); }
+.lv-console :focus-visible, .lv-driver :focus-visible, .lv-hub :focus-visible { outline: 2px solid var(--accent-green-light); outline-offset: 3px; }
+.lv-console .card { box-shadow: none; border-color: var(--lv-line); }
+.lv-console .page-body { width: 100%; max-width: 1580px; margin-inline: auto; }
+/* Keep the shell fully visible while individual panels enter. */
+.lv-console .halvi-route-stage { animation: none; }
+.lv-dashboard { color: var(--text-main); }
+.lv-hero, .lv-cabin-hero, .lv-driver-wait-card, .lv-hub-banner {
+  color: #f7faf4;
+  border-radius: 18px;
+  background-color: #173128;
+  background-size: cover;
+  background-position: center;
+}
+.lv-hero {
+  display: flex;
+  align-items: end;
+  min-height: clamp(220px, 20vw, 290px);
+  padding: clamp(22px, 2.7vw, 46px);
+  background-image: linear-gradient(90deg, #0b201cf2 0%, #0b201ce8 26%, #0b201c94 54%, transparent 84%), url('/images/landing/hero-port.jpg');
+  background-position: center, center 53%;
+  overflow: hidden;
+}
+.lv-hero-date { font-size: .77rem; font-weight: 600; color: #d6e9c8; }
+.lv-dashboard .lv-hero h2 { color: #f7faf4; font-size: clamp(2rem, 3.7vw, 3.6rem); line-height: 1.2; letter-spacing: -.055em; margin: 9px 0; }
+.lv-hero p, .lv-driver-wait p { font-size: .93rem; line-height: 1.6; color: #e4ebe3; }
+.lv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 20px; }
+.lv-primary, .lv-secondary, .lv-refresh, .lv-org-links button {
+  appearance: none; display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+  min-height: 38px; border-radius: 8px; padding: 0 14px; font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer;
+  transition: background .15s, transform .15s;
+}
+.lv-primary { color: #1d311a; background: #c7f382; border: 1px solid #c7f382; }
+.lv-primary:hover { background: #dcffad; }
+.lv-secondary { color: #f2f6ee; background: #15302acf; border: 1px solid #9cac9b; }
+.lv-secondary:hover { background: #2a493d; }
+.lv-refresh, .lv-org-links button { color: var(--text-main); background: var(--bg-card); border: 1px solid var(--lv-line); }
+.lv-refresh:hover, .lv-org-links button:hover { background: var(--bg-card-hover); }
+.lv-refresh:disabled { opacity: .65; }
+.lv-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 24px 0 5px; }
+.lv-section-heading h2 { font-size: 1.42rem; font-weight: 680; letter-spacing: -.04em; }
+.lv-sync { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 18px; font-size: .74rem; color: var(--text-muted); margin: 0 0 15px; }
+.lv-sync span, .lv-org-links, .lv-finance summary span { display: flex; align-items: center; gap: 7px; }
+.lv-warning { background: var(--accent-amber-dim); border-inline-start: 3px solid var(--accent-amber); font-size: .8rem; margin-bottom: 14px; padding: 10px 14px; }
+.lv-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.lv-metric {
+  position: relative; min-width: 0; padding: 17px 18px; background: var(--bg-card);
+  border: 1px solid var(--lv-line); border-radius: 14px;
+}
+.lv-metric-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #203228; }
+.lv-green .lv-metric-icon { background: #c5e4a4; }
+.lv-blue .lv-metric-icon { background: #badadc; }
+.lv-sand .lv-metric-icon { background: #e4cda7; }
+.lv-rose .lv-metric-icon { background: #e6c6bb; }
+.lv-metric h3 { margin: 13px 0 2px; font-size: .83rem; font-weight: 550; color: var(--text-muted); }
+.lv-metric strong { display: block; font-size: 2.15rem; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.055em; }
+.lv-metric p { font-size: .72rem; color: var(--text-muted); line-height: 1.5; margin-top: 5px; }
+.lv-finance { border: 1px solid var(--lv-line); border-radius: 12px; background: var(--bg-secondary); margin: 14px 0 20px; }
+.lv-finance summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 15px 17px; font-weight: 600; font-size: .87rem; cursor: pointer; }
+.lv-finance summary::-webkit-details-marker { display: none; }
+.lv-finance[open] summary > svg { transform: rotate(90deg); }
+.lv-finance .grid-4 { margin: 0 12px 12px; }
+.lv-org-links { flex-wrap: wrap; padding: 0 14px; }
+.lv-dashboard .business-metrics-grid { margin-top: 15px; }
+.lv-cabin-hero, .lv-driver-wait-card { background-image: linear-gradient(90deg,#0d201cf7 10%,#0d201ce8 46%,#0d201c9c 76%,#0d201c55), url('/images/landing/ev-truck-charging.jpg'); background-position: center, center 58%; }
+.lv-driver .lv-cabin-hero { padding: clamp(20px,2.5vw,38px); border: 0; }
+.lv-driver .lv-cabin-hero h2 { font-size: clamp(1.5rem,2.3vw,2.55rem) !important; color: #fff; letter-spacing: -.04em; }
+.lv-driver .lv-cabin-hero p, .lv-driver .lv-cabin-hero strong { color: #f0f4e9 !important; }
+.lv-driver-wait { display: grid; place-items: center; min-height: 100svh; padding: 16px; background: var(--bg-primary); }
+.lv-driver-wait-card { width: min(100%,760px); padding: clamp(24px,5vw,65px); }
+.lv-driver-wait-card h1 { margin: 28px 0 8px; }
+.lv-driver-wait-card .lv-brand-copy small { color: #d1dfca; }
+.lv-hub-banner {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 18px;
+  padding: clamp(20px,2.3vw,36px);
+  background-image: linear-gradient(90deg,#0b211df5 0%,#0b211de8 48%,#0b211db0 84%),url('/images/landing/hero-port.jpg');
+}
+.lv-hub-banner h2 { font-size: clamp(1.2rem,1.65vw,1.75rem); letter-spacing: -.035em; }
+.lv-hub-banner > div:first-child > div:last-child > div:last-child { color: #d3dfd3 !important; }
+.lv-hub-banner > div:first-child span { color: #caf38e !important; }
+.lv-hub-banner > div:first-child svg { color: #caf38e; }
+
+@keyframes lv-enter { from { opacity: .2; translate: 0 8px; } to { opacity: 1; translate: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lv-hero-copy, .lv-pane-in, .lv-cabin-hero, .lv-driver-wait-card { animation: lv-enter .32s ease-out backwards; }
+  .lv-metric { animation: lv-enter .28s ease-out backwards; }
+  .lv-metric:nth-child(2) { animation-delay: 45ms; }
+  .lv-metric:nth-child(3) { animation-delay: 90ms; }
+  .lv-metric:nth-child(4) { animation-delay: 135ms; }
+  .lv-finance[open] .grid-4 { animation: lv-enter .22s ease-out; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv-console .halvi-route-stage, .lv-console .halvi-route-stage .page-body > * { animation: none; }
+}
+@media (max-width: 1250px) {
+  .lv-console .topbar-label { display: none; }
+}
+@media (max-width: 1000px) {
+  .lv-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 768px) {
+  .lv-console .topbar { flex-wrap: wrap; height: auto; padding: 10px 14px; }
+  .lv-console .topbar-actions { gap: 4px; max-width: 100%; flex-wrap: wrap; }
+  .lv-console .topbar-actions .halvi-kbd { display: none; }
+  .lv-console .topbar-actions .topbar-btn { padding: 0 8px; }
+  .lv-console .sidebar.collapsed { visibility: hidden; }
+  .lv-dashboard .lv-hero h2 { font-size: 2.15rem !important; }
+  .lv-hero { min-height: 225px; background-image: linear-gradient(90deg,#0b201cf2,#0b201c99),url('/images/landing/hero-port.jpg'); background-position: center, 60% center; }
+  .lv-metric { padding: 14px; }
+  .lv-metrics { gap: 9px; }
+  .lv-sync { gap: 5px 10px; }
+  .lv-console .mobile-sidebar-backdrop { touch-action: none; }
+}
+.lv-console .container-page-header {
+  padding: clamp(18px,2vw,32px);
+  border-radius: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--lv-line);
+  border-inline-start: 4px solid var(--accent-green);
+}
+.lv-console .container-page-header h1 { letter-spacing: -.045em; }
+.lv-console .container-page-header .eyebrow { color: var(--text-dim); }
+.lv-console .container-statistic.is-active {
+  background: var(--lv-active); color: var(--lv-active-ink); border-color: var(--lv-active);
+}
+.lv-console .container-statistic.is-active :is(span,strong) { color: inherit; }
+@media (min-width: 769px) {
+  .lv-console .container-statistics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lv-console .container-page-header, .lv-console .container-list-card { animation: lv-enter .32s ease-out backwards; }
+  .lv-console .container-list-card { animation-delay: 70ms; }
+}

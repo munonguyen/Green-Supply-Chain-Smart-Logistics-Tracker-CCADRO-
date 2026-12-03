@@ -100,7 +100,7 @@ describe('CCADRO Error Pages and Diagnostics UI (Security & Privacy Compliant)',
       </ThemeProvider>
     );
 
-    expect(screen.getByText(/CCADRO SOC • INCIDENT DISPATCH/i)).toBeInTheDocument();
+    expect(screen.getByText(/Lục Vận SOC • INCIDENT DISPATCH/i)).toBeInTheDocument();
     expect(screen.getByText(/Báo Cáo Sự Cố & Trục Trặc Hệ Thống/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Gửi Tới Trung Tâm SOC/i })).toBeInTheDocument();
   });

@@ -1097,7 +1097,7 @@ export default function ShipperPortalPage() {
     const [toast, setToast] = useState(null);
     const [syncingAction, setSyncingAction] = useState(null);
 
-    // Two-way chat with container driver & CCADRO Messenger
+    // Two-way chat with container driver & Lục Vận Messenger
     const [messengerOpen, setMessengerOpen] = useState(false);
     const [openSettings, setOpenSettings] = useState(false);
     const [chatThreadsMap, setChatThreadsMap] = useState(() => loadChatThreadsMap());
@@ -2704,7 +2704,7 @@ export default function ShipperPortalPage() {
 
     return (
         <div
-            className="lp-root app-container"
+            className="lp-root app-container lv-hub"
             style={{
                 background: isDark ? '#040f0c' : '#f1f7f4',
                 color: textPrimary,
@@ -2755,13 +2755,13 @@ export default function ShipperPortalPage() {
                                 display: 'inline-flex',
                                 alignItems: 'center'
                             }}
-                            title="Về trang chủ CCADRO"
+                            title="Về trang chủ Lục Vận"
                         >
                             <CcadroLogo
                                 size={36}
                                 showText={!isSidebarCollapsed}
-                                title="CCADRO 3PL"
-                                subtitle="HỆ THỐNG TRỤ SỞ & SHIPPER"
+                                title="Lục Vận"
+                                subtitle="Giao nhận tại bưu cục"
                             />
                         </button>
 
@@ -3550,23 +3550,7 @@ export default function ShipperPortalPage() {
                 <main className="page-body" style={{ maxWidth: 1480, width: '100%', margin: '0 auto', position: 'relative' }}>
                     {/* Active Hub Context Banner + Bento 4 KPI Cards (Same clean rhythm as CustomerPortalPage) */}
                     {activeHub && (
-                        <div
-                            style={{
-                                background: cardBg,
-                                border: cardBorder,
-                                borderRadius: 16,
-                                padding: '16px 20px',
-                                marginBottom: 18,
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                flexWrap: 'wrap',
-                                gap: 14,
-                                boxShadow: isDark
-                                    ? '0 8px 24px rgba(0,0,0,0.25)'
-                                    : '0 2px 10px rgba(15, 23, 42, 0.04)'
-                            }}
-                        >
+                        <div className="lv-hub-banner lv-pane-in">
                             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                                 <div
                                     style={{
@@ -3585,7 +3569,7 @@ export default function ShipperPortalPage() {
                                 </div>
                                 <div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                                        <span style={{ fontSize: '1rem', fontWeight: 800 }}>{activeHub.hubName}</span>
+                                        <h2>{activeHub.hubName}</h2>
                                         <span
                                             style={{
                                                 fontSize: '0.7rem',

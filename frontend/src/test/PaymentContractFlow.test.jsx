@@ -492,7 +492,7 @@ describe('B2B Contract, SLA Settlement, Net-30 Credit & Payment Webhook E2E Flow
     // 4. Jump straight from Contract Modal into Payment Modal -> Confirm via Webhook 24/7
     fireEvent.click(within(spotDialog).getByRole('button', { name: /Mở Thanh Toán Hóa Đơn/i }));
     const payDialog = await screen.findByRole('dialog', {
-      name: /Cổng Thanh Toán & Hóa Đơn Điện Tử CCADRO/i
+      name: /Cổng Thanh Toán & Hóa Đơn Điện Tử Lục Vận/i
     });
     expect(within(payDialog).getAllByText(/4\.082\.400 ₫/).length).toBeGreaterThan(0);
     fireEvent.click(within(payDialog).getByRole('button', { name: /Webhook Đối Soát 24\/7/i }));

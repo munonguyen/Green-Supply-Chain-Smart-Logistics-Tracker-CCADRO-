@@ -122,7 +122,7 @@ export default function ContainerInspectionPage() {
     <div className="inspection-page">
       <header className="inspection-page-header">
         <div>
-          <p className="container-overline">TRUNG TÂM KIỂM TRA KỸ THUẬT &amp; AN TOÀN · CCADRO</p>
+          <p className="container-overline">TRUNG TÂM KIỂM TRA KỸ THUẬT &amp; AN TOÀN · Lục Vận</p>
           <h1>Kiểm tra xe container</h1>
           <p>
             Theo dõi tình trạng tổ hợp xe, đánh giá từng vị trí theo chuẩn checklist và quản lý hồ

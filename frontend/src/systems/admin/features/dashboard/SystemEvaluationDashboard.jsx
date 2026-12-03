@@ -35,7 +35,7 @@ function getGradeMeta(score) {
   return { grade: 'C • CẢNH BÁO RỦI RO', color: '#ef4444', bg: 'rgba(239, 68, 68, 0.14)' };
 }
 
-function SvgScoreRing({ score, size = 128, label = 'CCADRO Index' }) {
+function SvgScoreRing({ score, size = 128, label = 'Lục Vận Index' }) {
   const stroke = 11;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
@@ -206,6 +206,8 @@ const VIEW_TABS = [
 ];
 
 export default function SystemEvaluationDashboard({
+  role,
+  snapshotErrors = [],
   shipments = [],
   vehicles = [],
   containers = [],
@@ -455,26 +457,28 @@ export default function SystemEvaluationDashboard({
   if (!demo) {
     const paid = payments.filter((p) => ['PAID', 'CONFIRMED'].includes(p.status)).reduce((sum, p) => sum + Number(p.amountVnd || 0), 0);
     const facts = [
-      ['Vận đơn đang vận chuyển', shipments.filter((s) => !s.isDeleted && s.status === 'IN_TRANSIT').length, '/shipments'],
-      ['Phương tiện sẵn sàng', vehicles.filter((v) => v.status === 'AVAILABLE').length, '/operations/dispatch'],
-      ['Sự cố chờ thẩm định', incidents.filter((i) => i.status === 'PENDING_REVIEW').length, '/governance'],
-      ['Doanh nghiệp chờ xác minh', companies.filter((c) => !c.isDeleted && c.kycStatus === 'PENDING').length, '/admin/companies'],
-      ['Thanh toán đã xác nhận', `${paid.toLocaleString('vi-VN')} ₫`, null]
+      ['Vận đơn đang vận chuyển', 'Vận đơn', shipments.filter(s => !s.isDeleted && s.status === 'IN_TRANSIT').length, '/shipments', ['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR']],
+      ['Phương tiện sẵn sàng', 'Phương tiện', vehicles.filter(v => v.status === 'AVAILABLE').length, '/operations/dispatch', ['ADMIN', 'OPERATOR', 'DISPATCHER']],
+      ['Sự cố chờ thẩm định', 'Sự cố', incidents.filter(i => i.status === 'PENDING_REVIEW').length, '/governance', ['ADMIN', 'OPERATOR', 'SAFETY_MANAGER']],
+      ['Doanh nghiệp chờ xác minh', 'Doanh nghiệp', companies.filter(c => !c.isDeleted && c.kycStatus === 'PENDING').length, '/admin/companies', ['ADMIN']],
+      ['Thanh toán đã xác nhận', 'Thanh toán', `${paid.toLocaleString('vi-VN')} ₫`]
     ];
     return <section className="card" aria-label="Tổng hợp nghiệp vụ">
       <h3>Tổng hợp nghiệp vụ</h3>
-      <p>Số liệu từ các nguồn đã tải. Không quy đổi thành điểm xếp hạng khi chưa có phương pháp đánh giá được phê duyệt.</p>
-      <div className="business-metrics-grid">{facts.map(([label, value, path]) => <div className="business-metric" key={label}>
-        <span>{label}</span><strong>{value}</strong>
-        {path && <button className="btn btn-secondary" onClick={() => navigate(path)}>Xem danh sách</button>}
-      </div>)}</div>
+      <div className="business-metrics-grid">{facts.map(([label, source, value, path, roles]) => (
+        <div className="business-metric" key={label}>
+          <span>{label}</span>
+          <strong>{snapshotErrors !== null && !snapshotErrors.includes(source) ? value : '—'}</strong>
+          {path && roles.includes(role) && <button className="btn btn-secondary" onClick={() => navigate(path)}>Xem danh sách</button>}
+        </div>
+      ))}</div>
     </section>;
   }
   const gradeMeta = getGradeMeta(analytics.overallScore);
 
   return (
     <motion.section
-      aria-label="Bảng Đánh Giá Toàn Diện Hệ Thống CCADRO"
+      aria-label="Bảng Đánh Giá Toàn Diện Hệ Thống Lục Vận"
       className="card glass-card-interactive"
       initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -514,7 +518,7 @@ export default function SystemEvaluationDashboard({
             <BarChart3 size={14} /> HỆ THỐNG CHẤM ĐIỂM &amp; ĐÁNH GIÁ NGHIỆP VỤ REAL-TIME
           </div>
           <h3 style={{ fontSize: '1.22rem', fontWeight: 800, margin: '4px 0 2px' }}>
-            Dashboard Đánh Giá Hiệu Suất Chuỗi Cung Ứng Xanh CCADRO
+            Dashboard Đánh Giá Hiệu Suất Chuỗi Cung Ứng Xanh Lục Vận
           </h3>
           <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
             Tổng hợp trực tiếp từ Vận đơn, Đội xe, Telemetry GPS, Carbon GLEC v3, Công nợ B2B Net-30

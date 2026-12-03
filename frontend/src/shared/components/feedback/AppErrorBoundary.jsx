@@ -106,7 +106,7 @@ export default class AppErrorBoundary extends Component {
             <CcadroLogo size={36} />
             <div>
               <div style={{ fontWeight: 800, fontSize: '1.05rem', letterSpacing: '-0.02em', color: '#fff' }}>
-                CCADRO
+                Lục Vận
               </div>
               <div style={{ fontSize: '0.62rem', color: '#10b981', letterSpacing: '0.12em', textTransform: 'uppercase', fontWeight: 700 }}>
                 Green Supply Chain
@@ -327,7 +327,7 @@ export default class AppErrorBoundary extends Component {
             zIndex: 1
           }}
         >
-          <div>CCADRO Green Supply Chain Platform • Hệ Thống Quản Trị Chuỗi Cung Ứng Xanh</div>
+          <div>Lục Vận Green Supply Chain Platform • Hệ Thống Quản Trị Chuỗi Cung Ứng Xanh</div>
           <div>Mã hỗ trợ kỹ thuật: #REC-SEC-SAFE</div>
         </footer>
 

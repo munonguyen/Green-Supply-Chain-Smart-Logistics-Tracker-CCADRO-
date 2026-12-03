@@ -73,7 +73,7 @@ export default function RoleIsolation404Page({ allowedRoles = [] }) {
             <CcadroLogo size={36} />
             <div>
               <div style={{ fontSize: '0.72rem', fontWeight: 800, color: '#ef4444', letterSpacing: '0.07em' }}>
-                CCADRO IAM • SECURITY GATEWAY
+                Lục Vận IAM • SECURITY GATEWAY
               </div>
               <div style={{ fontSize: '0.86rem', fontWeight: 700, opacity: 0.85 }}>
                 Kiểm Soát Truy Cập Phân Hệ Theo Vai Trò

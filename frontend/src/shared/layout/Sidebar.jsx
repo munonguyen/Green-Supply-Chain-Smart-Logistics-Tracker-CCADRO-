@@ -1,6 +1,5 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
 import {
   Building2,
   Database,
@@ -43,20 +42,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
         className="sidebar-header"
         style={{ justifyContent: collapsed ? 'center' : 'space-between' }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <motion.div
-            whileHover={{ rotate: 6, scale: 1.04 }}
-            transition={{ type: 'spring', stiffness: 400 }}
-          >
-            <CcadroLogo size={38} />
-          </motion.div>
-          {!collapsed && (
-            <div className="logo-text">
-              <h1>CCADRO</h1>
-              <span>Giám Sát Nội Bộ</span>
-            </div>
-          )}
-        </div>
+        <CcadroLogo size={40} showText={!collapsed} subtitle="Điều hành nội bộ" />
         {onToggleCollapse && !collapsed && (
           <button
             type="button"
@@ -120,7 +106,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
         }}
       >
         {/* SECTION 1: OPERATIONS */}
-        <div className="sidebar-section-title">Vận Hành & Hạm Đội</div>
+        <div className="sidebar-section-title">Vận hành đội xe</div>
 
         <NavLink
           to="/"
@@ -207,7 +193,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
         )}
 
         {/* SECTION 2: GREEN INTELLIGENCE */}
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(user?.role) && <div className="sidebar-section-title">Lộ Trình & Xanh Hóa (ESG)</div>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(user?.role) && <div className="sidebar-section-title">Lộ trình & phát thải</div>}
 
         {['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role) && <NavLink
           to="/operations/planning"
