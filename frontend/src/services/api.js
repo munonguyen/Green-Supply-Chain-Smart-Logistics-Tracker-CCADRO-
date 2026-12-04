@@ -584,7 +584,7 @@ export const api = {
       method: 'POST', body: JSON.stringify(data)
     }),
   getContainerDeviceConnection: (code) =>
-    fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection`),
+    fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection`, { signal: AbortSignal.timeout?.(8000) }),
   configureContainerDevice: (code, data) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection`, {
       method: 'PUT', body: JSON.stringify(data)

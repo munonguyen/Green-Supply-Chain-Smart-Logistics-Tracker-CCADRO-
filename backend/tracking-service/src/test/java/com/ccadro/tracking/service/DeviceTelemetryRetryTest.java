@@ -46,4 +46,27 @@ class DeviceTelemetryRetryTest {
         assertThrows(AppException.class,()->service.ingestTelemetry(request));
         verify(events,never()).save(any());
     }
+
+    @Test
+    void queuedPacketCannotBeAppliedToAReplacementRouteOnTheSameTrip() {
+        var trips = mock(TripRepository.class);
+        var events = mock(TelemetryEventRepository.class);
+        var mapper = mock(TrackingMapper.class);
+        var service = new TelemetryIngestionService(events, trips, mapper, mock(CcadroProperties.class),
+            mock(DeviationDetectionService.class), mock(RerouteProposalService.class));
+        var trip = new Trip();
+        trip.setStatus("EN_ROUTE");
+        trip.setVehicleId(UUID.randomUUID());
+        trip.setActiveRouteVersionId(UUID.randomUUID());
+        var request = new IngestTelemetryRequest();
+        request.setTripId(UUID.randomUUID());
+        request.setVehicleId(trip.getVehicleId());
+        request.setExternalEventId(UUID.randomUUID());
+        request.setRouteVersionId(UUID.randomUUID());
+        when(trips.findForDeviceTelemetry(request.getTripId())).thenReturn(Optional.of(trip));
+
+        assertThrows(AppException.class, () -> service.ingestTelemetry(request));
+        verifyNoInteractions(mapper);
+        verify(events, never()).save(any());
+    }
 }

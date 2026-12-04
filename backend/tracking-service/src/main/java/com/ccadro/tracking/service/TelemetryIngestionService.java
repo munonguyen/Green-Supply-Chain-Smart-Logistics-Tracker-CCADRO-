@@ -20,6 +20,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Thu nhận và chuẩn hóa dữ liệu viễn thông GPS Telemetry (UC07, UC08 / SOP-10):
@@ -99,7 +101,8 @@ public class TelemetryIngestionService {
                 return previous.get();
             }
             if(Boolean.TRUE.equals(trip.getIsDeleted()) || !java.util.List.of("EN_ROUTE","DELAYED").contains(trip.getStatus())
-                || !trip.getVehicleId().equals(req.getVehicleId())) {
+                || !trip.getVehicleId().equals(req.getVehicleId())
+                || (req.getRouteVersionId() != null && !req.getRouteVersionId().equals(trip.getActiveRouteVersionId()))) {
                 throw new com.ccadro.tracking.exception.AppException(com.ccadro.tracking.exception.ErrorCode.INVALID_REQUEST_ARGUMENT,
                     "Chuyến không còn nhận gói tin thiết bị");
             }
@@ -146,8 +149,17 @@ public class TelemetryIngestionService {
         }
 
         if (fleetTelemetryService != null && fleetTelemetryStreamService != null && req.getTripId() != null) {
-            fleetTelemetryService.getLiveSnapshotForTrip(req.getTripId())
-                    .ifPresent(fleetTelemetryStreamService::broadcastUpdate);
+            fleetTelemetryService.getLiveSnapshotForTrip(req.getTripId()).ifPresent(snapshot -> {
+                if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                    TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                        @Override public void afterCommit() {
+                            fleetTelemetryStreamService.broadcastUpdate(snapshot);
+                        }
+                    });
+                } else {
+                    fleetTelemetryStreamService.broadcastUpdate(snapshot);
+                }
+            });
         }
 
         return savedEvent;

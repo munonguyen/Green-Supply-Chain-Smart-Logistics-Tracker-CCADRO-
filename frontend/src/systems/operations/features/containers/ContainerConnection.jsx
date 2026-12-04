@@ -174,7 +174,7 @@ export default function ContainerConnection({
           <p>Kiểm tra riêng mốc nhận thiết bị và vị trí GPS trước khi xử lý.</p>
         </div>
       </div>
-      {canManage && <ContainerDeviceConnection {...{ container, now, onRefresh, onSelectTab, actionRequest }} />}
+      {canManage && <ContainerDeviceConnection key={container.containerCode} {...{ container, onRefresh, onSelectTab, actionRequest }} />}
       <ContainerWirelessGuide />
       {actionRequest?.target === 'cold' && (
         <p className="container-notice" data-container-focus="cold" tabIndex={-1}>

@@ -49,3 +49,18 @@ it('retains configuration fields if the server refuses the device binding', asyn
   expect(screen.getByLabelText('Mã thiết bị / IMEI / serial *')).toHaveValue('IMEI001');
   expect(screen.queryByRole('region', { name: 'Khóa kết nối vừa cấp' })).not.toBeInTheDocument();
 });
+
+it.each([
+  ['r2', 2, 'GPS mới · đã khớp chuyến và tuyến'],
+  ['r1', 2, 'Chưa xác nhận GPS trên tuyến hiện tại'],
+  ['r2', 45, 'GPS đã cũ']
+])('checks route %s and GPS age %s seconds before confirming delivery', async (routeVersionId, seconds, expected) => {
+  const observedAt = new Date(Date.now() - seconds * 1000).toISOString();
+  vi.spyOn(api, 'getContainerDeviceConnection').mockResolvedValue({ result: {
+    connection: { enabled: true, deviceId: 'IMEI001' },
+    route: { tripId: 't1', routeVersionId: 'r2' },
+    latestPacket: { status: 'SENT', tripId: 't1', routeVersionId, observedAt, receivedAt: observedAt, forwardedAt: observedAt }
+  } });
+  render(<ContainerDeviceConnection container={{ containerCode: 'TEST01' }} />);
+  expect(await screen.findByText(expected)).toBeInTheDocument();
+});

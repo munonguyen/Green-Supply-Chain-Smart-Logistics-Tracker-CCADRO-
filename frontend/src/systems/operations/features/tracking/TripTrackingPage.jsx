@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   Activity,
@@ -30,9 +30,34 @@ import {
 import { api, gatewayUrl } from '../../../../services/api';
 
 
+import { gpsPosition, telemetryTime } from '@/shared/map/fleetTelemetry';
+import { gpsAgeMs, MAX_FIX_AGE_MS } from '@/shared/map/gpsFreshness';
+
 export default function TripTrackingPage() {
   const { tripId } = useParams();
+  return <TripTrackingView key={tripId} tripId={tripId} />;
+}
+
+function TripTrackingView({ tripId }) {
   const [searchParams] = useSearchParams();
+  const [now, setNow] = useState(Date.now);
+  const streamRevision = useRef(0);
+  const refreshSequence = useRef(0);
+  const streaming = useRef(false);
+  useEffect(() => {
+    const clock = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(clock);
+  }, []);
+  const acceptSnapshot = useCallback(snapshot => {
+    if (snapshot?.tripId !== tripId) return;
+    setLiveTelemetry(previous => {
+      const before = telemetryTime(previous?.lastTelemetryAt);
+      const after = telemetryTime(snapshot.lastTelemetryAt);
+      if (before !== null && (after === null || before > after)) return previous;
+      return snapshot;
+    });
+    setNow(Date.now());
+  }, [tripId]);
 
   const [liveTelemetry, setLiveTelemetry] = useState(null);
   const [liveTrip, setLiveTrip] = useState(null);
@@ -53,16 +78,27 @@ export default function TripTrackingPage() {
 
   const fetchRealTripData = useCallback(async () => {
     if (!tripId) return;
+    const sequence = ++refreshSequence.current;
+    const revision = streamRevision.current;
     setSyncing(true);
     try {
       const [liveRes, tripRes, histRes, propRes, contRes] = await Promise.allSettled([
-        api.getLiveTripTelemetry(tripId),
+        api.getLiveTripTelemetry(tripId).then(response => {
+          const snapshot = response?.result ?? response;
+          if (sequence === refreshSequence.current && revision === streamRevision.current && snapshot?.tripId === tripId) {
+            acceptSnapshot(snapshot);
+            setDataSourceState(streaming.current ? 'LIVE_SSE' : 'LIVE_DB');
+            setSyncError(null);
+          }
+          return response;
+        }),
         api.getTrip(tripId),
         api.getTripTelemetry(tripId),
         api.getTripProposals(tripId),
         api.getContainers()
       ]);
 
+      if (sequence !== refreshSequence.current) return;
       const liveSnap =
         liveRes.status === 'fulfilled' ? liveRes.value?.result ?? liveRes.value : null;
       const tripData =
@@ -75,18 +111,9 @@ export default function TripTrackingPage() {
         contRes.status === 'fulfilled' ? contRes.value?.result ?? contRes.value : null;
 
       if (tripData && tripData.id) setLiveTrip(tripData);
-      if (liveSnap && liveSnap.tripId) {
-        setLiveTelemetry(liveSnap);
-        setDataSourceState((prev) => (prev === 'LIVE_SSE' ? 'LIVE_SSE' : 'LIVE_DB'));
-        setSyncError(null);
-      } else if (tripData && tripData.id) {
-        setDataSourceState('LIVE_DB');
-        setSyncError(null);
-      } else {
+      if (liveSnap?.tripId !== tripId && revision === streamRevision.current && !streaming.current) {
         setDataSourceState('OFFLINE_NO_DATA');
-        setSyncError(
-          'Chưa kết nối được Hệ thống Giám sát Hành trình. Dữ liệu GPS hiển thị dựa trên tín hiệu thực tế.'
-        );
+        setSyncError('Chưa nhận được bản cập nhật GPS của chuyến. Đang thử kết nối lại.');
       }
 
       if (Array.isArray(histList)) {
@@ -108,9 +135,9 @@ export default function TripTrackingPage() {
       setDataSourceState('OFFLINE_NO_DATA');
       setSyncError('Không thể truy vấn Tracking Service — chưa có telemetry thực.');
     } finally {
-      setSyncing(false);
+      if (sequence === refreshSequence.current) setSyncing(false);
     }
-  }, [tripId]);
+  }, [tripId, acceptSnapshot]);
 
   useEffect(() => {
     fetchRealTripData();
@@ -132,13 +159,19 @@ export default function TripTrackingPage() {
         const url = token ? `${base}?token=${encodeURIComponent(token)}` : base;
         eventSource = new window.EventSource(url);
 
+        eventSource.onerror = () => {
+          streaming.current = false;
+          setDataSourceState(previous => previous === 'LIVE_SSE' ? 'RECONNECTING' : previous);
+        };
         eventSource.addEventListener('fleet-snapshot', (evt) => {
           try {
             const list = JSON.parse(evt.data);
             if (Array.isArray(list)) {
               const matched = list.find((item) => item.tripId === tripId);
               if (matched) {
-                setLiveTelemetry(matched);
+                streaming.current = true;
+                streamRevision.current++;
+                acceptSnapshot(matched);
                 setDataSourceState('LIVE_SSE');
                 setSyncError(null);
               }
@@ -152,7 +185,9 @@ export default function TripTrackingPage() {
           try {
             const updated = JSON.parse(evt.data);
             if (updated?.tripId === tripId) {
-              setLiveTelemetry(updated);
+              streaming.current = true;
+              streamRevision.current++;
+              acceptSnapshot(updated);
               setDataSourceState('LIVE_SSE');
               setSyncError(null);
             }
@@ -170,7 +205,7 @@ export default function TripTrackingPage() {
       clearInterval(pollTimer);
       if (eventSource) eventSource.close();
     };
-  }, [tripId, fetchRealTripData]);
+  }, [tripId, fetchRealTripData, acceptSnapshot]);
 
   useEffect(() => {
     if (hasEmergencyFocus) {
@@ -219,25 +254,27 @@ export default function TripTrackingPage() {
   // Authentic recorded GPS coordinates from Backend TelemetryEvent / Container IoT (chronological ascending)
   const recordedTrail = useMemo(() => {
     return telemetryHistory
-      .filter((t) => t.latitude != null && t.longitude != null)
-      .map((t) => [Number(t.latitude), Number(t.longitude)]);
+      .filter(event => event.qualityPassed !== false)
+      .map(event => gpsPosition(event.latitude, event.longitude))
+      .filter(Boolean);
   }, [telemetryHistory]);
 
   const latestRecordedEvent =
-    telemetryHistory.length > 0 ? telemetryHistory[telemetryHistory.length - 1] : null;
+    telemetryHistory.findLast(event => event.qualityPassed !== false && gpsPosition(event.latitude, event.longitude));
 
-  const currentVehiclePos = useMemo(() => {
-    if (liveTelemetry?.latitude != null && liveTelemetry?.longitude != null) {
-      return [Number(liveTelemetry.latitude), Number(liveTelemetry.longitude)];
-    }
-    if (latestRecordedEvent?.latitude != null && latestRecordedEvent?.longitude != null) {
-      return [Number(latestRecordedEvent.latitude), Number(latestRecordedEvent.longitude)];
-    }
-    if (hasEmergencyFocus) {
-      return [focusLat, focusLon];
-    }
-    return null;
-  }, [liveTelemetry, latestRecordedEvent, hasEmergencyFocus, focusLat, focusLon]);
+  const livePosition = useMemo(() => gpsPosition(liveTelemetry?.latitude, liveTelemetry?.longitude),
+    [liveTelemetry?.latitude, liveTelemetry?.longitude]);
+  const historyPosition = useMemo(() => gpsPosition(latestRecordedEvent?.latitude, latestRecordedEvent?.longitude),
+    [latestRecordedEvent?.latitude, latestRecordedEvent?.longitude]);
+  const useHistory = historyPosition && (!livePosition || (telemetryTime(latestRecordedEvent?.timestamp) ?? 0) > (telemetryTime(liveTelemetry?.lastTelemetryAt) ?? 0));
+  const currentVehiclePos = useHistory ? historyPosition : livePosition;
+  const positionTime = useHistory ? latestRecordedEvent.timestamp : liveTelemetry?.lastTelemetryAt;
+  const ageMs = gpsAgeMs(positionTime, now);
+  const currentSignal = currentVehiclePos && ageMs !== null && ageMs <= MAX_FIX_AGE_MS
+    && ['LIVE_SSE', 'LIVE_DB'].includes(dataSourceState);
+  const signalLabel = !currentVehiclePos ? 'Chưa có tọa độ GPS' : dataSourceState === 'OFFLINE_NO_DATA' ? 'Mất kết nối · vị trí cuối'
+    : ageMs === null ? 'Chưa xác minh thời điểm GPS' : ageMs > MAX_FIX_AGE_MS ? 'GPS đã cũ · vị trí cuối'
+    : currentSignal ? 'GPS mới' : 'Đang xác minh kết nối';
 
   const pendingProposal = useMemo(
     () =>
@@ -368,12 +405,8 @@ export default function TripTrackingPage() {
     finally { setCalculatingReroute(false); }
   };
 
-  const liveSpeed =
-    liveTelemetry?.speedKmh != null
-      ? Number(liveTelemetry.speedKmh)
-      : latestRecordedEvent?.speedKmh != null
-        ? Number(latestRecordedEvent.speedKmh)
-        : null;
+  const positionSample = useHistory ? latestRecordedEvent : liveTelemetry;
+  const liveSpeed = positionSample?.speedKmh != null ? Number(positionSample.speedKmh) : null;
   const bearingDeg =
     liveTelemetry?.bearingDegrees != null
       ? Number(liveTelemetry.bearingDegrees)
@@ -416,7 +449,7 @@ export default function TripTrackingPage() {
               fontSize: '0.75rem',
               fontWeight: 700,
               color:
-                dataSourceState === 'OFFLINE_NO_DATA'
+                !currentSignal
                   ? 'var(--accent-amber)'
                   : 'var(--accent-green)',
               textTransform: 'uppercase',
@@ -425,11 +458,7 @@ export default function TripTrackingPage() {
             }}
           >
             <Radio size={14} />
-            {dataSourceState === 'LIVE_SSE'
-              ? 'LUỒNG DỮ LIỆU ĐỘI XE THỜI GIAN THỰC'
-              : dataSourceState === 'LIVE_DB'
-                ? 'DỮ LIỆU GIÁM SÁT TRỰC TUYẾN TỪ MÁY CHỦ'
-                : 'CHẾ ĐỘ CHỜ KẾT NỐI — KHÔNG TỰ SINH GPS ẢO'}
+            {signalLabel}{dataSourceState === 'LIVE_SSE' ? ' · Luồng SSE' : dataSourceState === 'LIVE_DB' ? ' · Đọc định kỳ' : ''}
           </div>
           <h2 style={{ fontSize: '1.45rem', fontWeight: 800 }}>
             Giám Sát GPS Thời Gian Thực &amp; Cảnh Báo Lệch Tuyến
@@ -669,12 +698,15 @@ export default function TripTrackingPage() {
             focusPosition={focusCoords}
             focusZoom={14}
             defaultLayer="google_hybrid"
-            default3D={false}
+            default3D
+            navigationMode
+            showHud
+            signalActive={Boolean(currentSignal)}
             height={560}
-            hudTitle={`${vehicleTitle} • Định vị vệ tinh trực tiếp (Real-time)`}
+            hudTitle={`${vehicleTitle} · ${signalLabel}`}
             hudSubtitle={
               currentVehiclePos
-                ? `${liveTelemetry?.dataSource || 'LIVE_DB'} • Tốc độ ${liveSpeed ?? 0} km/h`
+                ? [ageMs !== null && `Đo cách đây ${Math.floor(ageMs / 1000)} giây`, liveSpeed != null && `${liveSpeed} km/h`].filter(Boolean).join(' · ')
                 : 'Chưa có tọa độ GPS thực từ TelemetryEvent — hiển thị điểm đầu/cuối hành lang'
             }
           >
@@ -718,8 +750,8 @@ export default function TripTrackingPage() {
                 position={currentVehiclePos}
                 title={vehicleTitle}
                 heading={bearingDeg ?? 0}
-                speedKmh={liveSpeed ?? 0}
-                status={isCriticalDeviation ? 'DEVIATION' : 'ON_ROUTE'}
+                speedKmh={liveSpeed}
+                status={!currentSignal ? 'WARNING' : isCriticalDeviation ? 'DEVIATION' : 'ON_ROUTE'}
                 tempC={supplyTempC}
               />
             )}
@@ -905,7 +937,7 @@ export default function TripTrackingPage() {
             </div>
             <div style={{ marginTop: 10, fontSize: '0.73rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <ShieldCheck size={14} color="#10b981" />
-              <span>Cập nhật lần cuối: {liveTelemetry?.lastTelemetryAt ? new Date(liveTelemetry.lastTelemetryAt).toLocaleTimeString('vi-VN') : 'Chưa có'}</span>
+              <span>GPS ghi nhận: {positionTime ? new Date(positionTime).toLocaleString('vi-VN') : 'Chưa có'}</span>
             </div>
           </div>
         </div>
