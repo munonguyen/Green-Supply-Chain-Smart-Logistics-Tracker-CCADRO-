@@ -130,6 +130,9 @@ describe('ShipperPortalPage - Real MapView & Strict Last-Mile Operational Rules'
     // 3. Strict Hub Pickup Guard: selecting PKG-DB-0003 (ASSIGNED_TO_SHIPPER) locks POD & NDR until picked up
     fireEvent.click(screen.getByRole('button', { name: /#3 PKG-DB-0003/i }));
     expect(screen.getByTestId('hub-pickup-required-guard')).toBeInTheDocument();
+    const hubDirections = new URL(screen.getByRole('link', {name: /Chỉ đường đến bưu cục/}).href);
+    expect(hubDirections.hostname).toBe('www.google.com');
+    expect(hubDirections.searchParams.get('dir_action')).toBe('navigate');
     expect(screen.queryByTestId('cockpit-open-pod')).not.toBeInTheDocument();
     expect(screen.queryByTestId('btn-toggle-ndr')).not.toBeInTheDocument();
     expect(screen.queryByTestId('btn-open-pod-PKG-DB-0003')).not.toBeInTheDocument();
@@ -137,6 +140,8 @@ describe('ShipperPortalPage - Real MapView & Strict Last-Mile Operational Rules'
     // 4. Switch back to active stop #2 (PKG-DB-0002): Check COD banner & Check-in GPS arrival
     fireEvent.click(screen.getByRole('button', { name: /#2 PKG-DB-0002/i }));
     expect(screen.getByTestId('stop-cod-banner')).toHaveTextContent(/Thu hộ COD/i);
+    const deliveryDirections = new URL(screen.getByRole('link', {name: /Chỉ đường đến điểm giao/}).href);
+    expect(deliveryDirections.searchParams.get('destination')).not.toBe(hubDirections.searchParams.get('destination'));
 
     fireEvent.click(screen.getByTestId('btn-checkin-arrival'));
     await waitFor(() => {

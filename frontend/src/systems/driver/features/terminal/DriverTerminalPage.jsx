@@ -59,8 +59,9 @@ import RoutePolyline from '../../../../shared/map/RoutePolyline';
 import VehicleMarker from '../../../../shared/map/VehicleMarker';
 import OriginMarker from '../../../../shared/map/OriginMarker';
 import DestinationMarker from '../../../../shared/map/DestinationMarker';
-import DeviationMarker from '../../../../shared/map/DeviationMarker';
-import RouteEvidence from '../../../../shared/map/RouteEvidence';
+import { gpsPosition } from '@/shared/map/fleetTelemetry';
+import DriverNavigation from './DriverNavigation';
+import { previewInstructions } from './navigation';
 import {
   HUB_NODES,
   calculateTelemetry,
@@ -200,8 +201,6 @@ export default function DriverTerminalPage() {
   // Driver shift & live telemetry stream
   const [shiftStatus, setShiftStatus] = useState('IN_SHIFT'); // 'IN_SHIFT' | 'REST'
   const [autoStream, setAutoStream] = useState(false);
-  const [rerouteOfferActive, setRerouteOfferActive] = useState(false);
-  const [rerouteAccepted, setRerouteAccepted] = useState(false);
   const [deviationSim, setDeviationSim] = useState(false);
 
   // Toast / Feedback Banner
@@ -298,21 +297,16 @@ export default function DriverTerminalPage() {
 
   const activeLiveSnapshot = useMemo(() => {
     if (!activeContainer || !Array.isArray(liveFleetSnapshots)) return null;
-    return (
-      liveFleetSnapshots.find(
-        (s) =>
-          (s.containerCode && s.containerCode === activeContainer.containerCode) ||
-          (activeContainer.assignedShipmentId &&
-            s.shipmentId === activeContainer.assignedShipmentId) ||
-          (activeContainer.assignedShipmentCode &&
-            s.shipmentCode === activeContainer.assignedShipmentCode)
-      ) ||
-      (myDriverProfile?.id
-        ? liveFleetSnapshots.find((s) => s.driverId === myDriverProfile.id)
-        : null) ||
-      null
-    );
-  }, [activeContainer, liveFleetSnapshots, myDriverProfile?.id]);
+    return liveFleetSnapshots.find(snapshot => {
+      if (activeContainer.assignedShipmentId && snapshot.shipmentId) {
+        return activeContainer.assignedShipmentId === snapshot.shipmentId;
+      }
+      if (activeContainer.assignedShipmentCode && snapshot.shipmentCode) {
+        return activeContainer.assignedShipmentCode === snapshot.shipmentCode;
+      }
+      return snapshot.containerCode === activeContainer.containerCode;
+    }) || null;
+  }, [activeContainer, liveFleetSnapshots]);
 
   const activeTrip = useMemo(() => {
     if (!Array.isArray(backendTrips)) return null;
@@ -326,13 +320,8 @@ export default function DriverTerminalPage() {
       );
       if (byShipment) return byShipment;
     }
-    if (myDriverProfile?.id) {
-      return backendTrips.find(
-        (t) => t.driverId === myDriverProfile.id && t.status !== 'COMPLETED'
-      ) || null;
-    }
     return null;
-  }, [backendTrips, activeLiveSnapshot, activeContainer?.assignedShipmentId, myDriverProfile?.id]);
+  }, [backendTrips, activeLiveSnapshot, activeContainer?.assignedShipmentId]);
 
   const activeTripId =
     activeTrip?.id ||
@@ -354,35 +343,33 @@ export default function DriverTerminalPage() {
     activeContainer?.assignedDriverId ||
     null;
 
-  // Subscribe to real-time SSE tracking stream + fetch recorded GPS telemetry trail for activeTripId
+  // The driver endpoint is scoped to the assigned trip. Discard late results after switching trips.
   useEffect(() => {
-    if (!activeTripId) {
-      setRecordedTrail([]);
-      return undefined;
-    }
-    api
-      .getTripTelemetry(activeTripId)
-      .then((res) => {
-        const list = res?.result || res?.data || res;
-        if (Array.isArray(list)) {
-          setRecordedTrail(
-            list
-              .filter((t) => t.latitude != null && t.longitude != null)
-              .map((t) => [Number(t.latitude), Number(t.longitude)])
-          );
+    let active = true;
+    let pending = false;
+    setRecordedTrail([]);
+    if (!activeTripId) return;
+    api.getTripTelemetry(activeTripId).then(response => {
+      const list = response?.result ?? response?.data ?? response;
+      if (active && Array.isArray(list)) {
+        setRecordedTrail(list.map(t => gpsPosition(t.latitude, t.longitude)).filter(Boolean));
+      }
+    }).catch(() => {});
+    const refresh = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const response = await api.getLiveTripTelemetry(activeTripId);
+        const snapshot = response?.result ?? response?.data ?? response;
+        if (active && snapshot?.tripId === activeTripId) {
+          setLiveFleetSnapshots(previous => [snapshot, ...previous.filter(item => item.tripId !== activeTripId)]);
         }
-      })
-      .catch(() => {});
-
-    const timer = window.setInterval(() => {
-      api.getLiveTripTelemetry(activeTripId).then((response) => {
-        const snapshot = response?.result ?? response?.data;
-        if (snapshot?.tripId === activeTripId) {
-          setLiveFleetSnapshots((previous) => [snapshot, ...previous.filter((item) => item.tripId !== activeTripId)]);
-        }
-      }).catch(() => {});
-    }, 15000);
-    return () => window.clearInterval(timer);
+      } catch { /* The navigation view ages the last GPS fix while disconnected. */ }
+      finally { pending = false; }
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    return () => { active = false; window.clearInterval(timer); };
   }, [activeTripId]);
 
   // Synchronize active chat thread with logged-in driver or container driver
@@ -429,7 +416,7 @@ export default function DriverTerminalPage() {
     setBackendRouteMetadataJson(null);
     setRouteSourceLabel('Chưa có tuyến chính thức');
     const snapPoints = extractGeoJsonLineStringPoints(activeLiveSnapshot?.routeWaypoints);
-    if (snapPoints.length >= 2) {
+    if (snapPoints.length >= 2 && activeLiveSnapshot?.routeSource === 'POSTGIS_ROUTE_VERSION') {
       setBackendRoutePoints(snapPoints);
       setBackendRouteMetadataJson(activeLiveSnapshot?.routingMetadataJson || null);
       setRouteSourceLabel('POSTGIS_ROUTE_VERSION');
@@ -474,12 +461,7 @@ export default function DriverTerminalPage() {
                 trafficSource: osrmRes.trafficSource || 'NOT_AVAILABLE',
                 routeType: 'OSRM_PREVIEW',
                 guidance: {
-                  instructions: osrmRes.guidance.map((step) => ({
-                    message: [step.maneuver?.type, step.maneuver?.modifier, step.name]
-                      .filter(Boolean)
-                      .join(' · '),
-                    routeOffsetInMeters: step.distance ?? null
-                  }))
+                  instructions: previewInstructions(osrmRes.guidance)
                 }
               })
             : null
@@ -500,6 +482,7 @@ export default function DriverTerminalPage() {
     activeShipmentId,
     activeTripId,
     activeLiveSnapshot?.routeWaypoints,
+    activeLiveSnapshot?.routeSource,
     activeLiveSnapshot?.routingMetadataJson,
     activeLiveSnapshot?.originLat,
     activeLiveSnapshot?.originLon,
@@ -703,7 +686,7 @@ export default function DriverTerminalPage() {
           c.containerCode === activeContainer.containerCode ? { ...c, ...telemetryPayload } : c
         )
       );
-      setRecordedTrail((prev) => [...prev.slice(-199), pos]);
+      if (customGps) setRecordedTrail((prev) => [...prev.slice(-199), pos]);
 
       try {
         const requests = [
@@ -2141,7 +2124,7 @@ export default function DriverTerminalPage() {
                       <RoutePolyline
                         positions={routeData.points}
                         routingMetadataJson={routeData.routingMetadataJson}
-                        color={rerouteAccepted ? '#0ea5e9' : '#10b981'}
+                        color="#10b981"
                         weight={5}
                         showCorridorBuffer={true}
                       />
@@ -2639,6 +2622,14 @@ export default function DriverTerminalPage() {
                   </div>
                 </div>
 
+                <button type="button" className="btn btn-secondary" aria-pressed={hardwareGpsActive}
+                  onClick={() => setHardwareGpsActive(value => !value)}>
+                  {hardwareGpsActive ? 'Dừng chia sẻ GPS với điều hành' : 'Chia sẻ GPS thiết bị với điều hành'}
+                </button>
+                {import.meta.env.VITE_DEMO_MODE === 'true' && (
+                  <button type="button" className="btn btn-secondary" aria-pressed={deviationSim}
+                    onClick={() => setDeviationSim(value => !value)}>Mô phỏng lệch tuyến</button>
+                )}
                 {/* Telemetry Sync Controls */}
                 <div style={{ display: 'grid', gap: 10 }}>
                   <button
@@ -2930,311 +2921,14 @@ export default function DriverTerminalPage() {
             TAB 3: 3D CABIN NAVIGATION & ECO-DRIVING HUD (UC09 / UC10)
         ────────────────────────────────────────────────────────────────────── */}
         {activeTab === 'navigation' && activeContainer && (
-          <div style={{ display: 'grid', gap: 18 }}>
-            {/* Top Cabin Speed & Eco-Driving Telemetry Strip */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: 12
-              }}
-            >
-              <div style={{ background: cardBg, border: cardBorder, borderRadius: 12, padding: 14 }}>
-                <div style={{ fontSize: '0.7rem', color: textMuted, fontWeight: 700 }}>
-                  TỐC ĐỘ HIỆN TẠI (OBD-II)
-                </div>
-                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#10b981', marginTop: 2 }}>
-                  {Math.round(Number(activeContainer.speedKmh) || 52)} <span style={{ fontSize: '0.8rem' }}>km/h</span>
-                </div>
-                <div style={{ fontSize: '0.72rem', color: textMuted }}>
-                  Khuyến nghị Eco-Speed: 55 km/h
-                </div>
-              </div>
-
-              <div style={{ background: cardBg, border: cardBorder, borderRadius: 12, padding: 14 }}>
-                <div style={{ fontSize: '0.7rem', color: textMuted, fontWeight: 700 }}>
-                  PHANH TÁI SINH NĂNG LƯỢNG
-                </div>
-                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#38bdf8', marginTop: 2 }}>
-                  +14.2 <span style={{ fontSize: '0.8rem' }}>kW</span>
-                </div>
-                <div style={{ fontSize: '0.72rem', color: textMuted }}>
-                  Tiết kiệm 0.14 kg CO2e/km
-                </div>
-              </div>
-
-              <div style={{ background: cardBg, border: cardBorder, borderRadius: 12, padding: 14 }}>
-                <div style={{ fontSize: '0.7rem', color: textMuted, fontWeight: 700 }}>
-                  TRACKING TỚI ĐỊA ĐIỂM GIAO HÀNG
-                </div>
-                <div
-                  style={{
-                    fontSize: '1.12rem',
-                    fontWeight: 900,
-                    color: arrivalStatusInfo.arrived
-                      ? '#10b981'
-                      : arrivalStatusInfo.status === 'APPROACHING_DESTINATION'
-                        ? '#f59e0b'
-                        : '#38bdf8',
-                    marginTop: 4
-                  }}
-                >
-                  {arrivalStatusInfo.arrived
-                    ? `ĐÃ TỚI ĐÍCH (${arrivalStatusInfo.distanceMeters ?? 0}m)`
-                    : arrivalStatusInfo.distanceMeters != null
-                      ? `CHƯA TỚI • Còn ${
-                          arrivalStatusInfo.distanceMeters >= 1000
-                            ? `${arrivalStatusInfo.distanceKm} km`
-                            : `${arrivalStatusInfo.distanceMeters} m`
-                        }`
-                      : 'ĐANG ĐỊNH VỊ'}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: textMuted }}>
-                  Geofence: {arrivalStatusInfo.arrivalRadiusMeters}m • Tuyến: {routeData.source}
-                </div>
-              </div>
-
-              <div style={{ background: cardBg, border: cardBorder, borderRadius: 12, padding: 14 }}>
-                <div style={{ fontSize: '0.7rem', color: textMuted, fontWeight: 700 }}>
-                  HÀNH LANG AN TOÀN ĐỘI XE
-                </div>
-                <div
-                  style={{
-                    fontSize: '1.18rem',
-                    fontWeight: 900,
-                    color: deviationSim ? '#ef4444' : '#10b981',
-                    marginTop: 4
-                  }}
-                >
-                  {deviationSim ? 'LỆCH TUYẾN 260m (ĐỎ)' : 'AN TOÀN TRONG VÙNG ĐỆM'}
-                </div>
-                <div style={{ fontSize: '0.72rem', color: textMuted }}>
-                  Ngưỡng: 50m Vàng • 200m Đỏ • Heading {currentHeading}°
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: cardBg,
-                  border: cardBorder,
-                  borderRadius: 12,
-                  padding: 14,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'center',
-                  gap: 6
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => pushTelemetryToDb()}
-                  style={{
-                    padding: '7px 12px',
-                    borderRadius: 8,
-                    border: 'none',
-                    background: '#10b981',
-                    color: '#042f2e',
-                    fontSize: '0.76rem',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Cập nhật vị trí & Lưu DB
-                </button>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                  <button
-                    type="button"
-                    onClick={() => pushTelemetryToDb(100)}
-                    style={{
-                      padding: '6px 8px',
-                      borderRadius: 8,
-                      border: '1px solid rgba(56, 189, 248, 0.45)',
-                      background: 'rgba(56, 189, 248, 0.14)',
-                      color: '#38bdf8',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Chạy tới đích (100%)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHardwareGpsActive((v) => !v)}
-                    style={{
-                      padding: '6px 8px',
-                      borderRadius: 8,
-                      border: '1px solid rgba(16, 185, 129, 0.45)',
-                      background: hardwareGpsActive ? '#10b981' : 'rgba(16, 185, 129, 0.12)',
-                      color: hardwareGpsActive ? '#042f2e' : '#10b981',
-                      fontSize: '0.72rem',
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {hardwareGpsActive ? 'Tắt GPS Thật' : 'GPS Thiết bị thật'}
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDeviationSim((d) => !d)}
-                  style={{
-                    padding: '6px 12px',
-                    borderRadius: 8,
-                    border: '1px solid rgba(239, 68, 68, 0.45)',
-                    background: deviationSim ? '#ef4444' : 'rgba(239, 68, 68, 0.12)',
-                    color: deviationSim ? '#ffffff' : '#f87171',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
-                >
-                  {deviationSim ? 'Khôi phục về tuyến chuẩn' : 'Mô phỏng lệch tuyến 260m'}
-                </button>
-              </div>
-            </div>
-
-            {/* Dynamic Reroute Proposal Banner (UC10 Human-in-the-loop) */}
-            {rerouteOfferActive && !activeTripId && (
-              <div
-                style={{
-                  padding: '14px 18px',
-                  borderRadius: 14,
-                  background: rerouteAccepted
-                    ? 'rgba(16, 185, 129, 0.14)'
-                    : 'rgba(245, 158, 11, 0.14)',
-                  border: rerouteAccepted
-                    ? '1px solid #10b981'
-                    : '1px solid #f59e0b',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  flexWrap: 'wrap',
-                  gap: 12
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <AlertTriangle size={22} color={rerouteAccepted ? '#10b981' : '#f59e0b'} />
-                  <div>
-                    <div style={{ fontSize: '0.88rem', fontWeight: 800 }}>
-                      {rerouteAccepted
-                        ? '[MÔ PHỎNG] Đã chọn phương án minh họa'
-                        : '[MÔ PHỎNG] Đề xuất tránh ùn tắc minh họa'}
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: textMuted }}>
-                      {rerouteAccepted
-                        ? 'Chưa tạo phiên bản đường vận hành. Dispatcher cần tính và chốt tuyến thực.'
-                        : 'Dữ liệu minh họa, chưa có đo lường giao thông hoặc CO₂ cho tuyến này.'}
-                    </div>
-                  </div>
-                </div>
-
-                {!rerouteAccepted ? (
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRerouteAccepted(true);
-                        showToast('info', 'Đã xem phương án minh họa; chưa thay đổi tuyến chính thức.');
-                      }}
-                      style={{
-                        padding: '8px 14px',
-                        borderRadius: 8,
-                        border: 'none',
-                        background: '#10b981',
-                        color: '#042f2e',
-                        fontSize: '0.78rem',
-                        fontWeight: 800,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Chấp Nhận Đổi Tuyến
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setRerouteOfferActive(false)}
-                      style={{
-                        padding: '8px 14px',
-                        borderRadius: 8,
-                        border: cardBorder,
-                        background: subtleBg,
-                        color: textMain,
-                        fontSize: '0.78rem',
-                        fontWeight: 700,
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Giữ Tuyến Cũ
-                    </button>
-                  </div>
-                ) : (
-                  <span style={{ color: '#10b981', fontWeight: 800, fontSize: '0.8rem' }}>
-                    Đang xem phương án minh họa
-                  </span>
-                )}
-              </div>
-            )}
-
-            {/* Real 3D MapView */}
-            <div style={{ borderRadius: 16, overflow: 'hidden', border: cardBorder }}>
-              <MapView
-                center={currentCoords}
-                zoom={12}
-                focusPosition={currentCoords}
-                focusZoom={14}
-                defaultLayer="google_hybrid"
-                default3D={true}
-                height={520}
-                hudTitle={`CABIN 3D HUD • ${activeContainer.containerCode} (${activeContainer.vehicleLicensePlate || '51C-888.99'})`}
-                hudSubtitle={`${activeContainer.originName} → ${activeContainer.destinationName} • ${Math.round(Number(activeContainer.progressPct) || 0)}% • ${routeData.source} • ${arrivalStatusInfo.arrived ? 'ĐÃ TỚI ĐÍCH' : 'Còn ' + (arrivalStatusInfo.distanceMeters ?? '--') + 'm'}`}
-              >
-                <OriginMarker
-                  position={routeData.points[0] || (activeTripId ? null : originHub.coords)}
-                  title={activeContainer.originName || originHub.label}
-                  label={originHub.label}
-                />
-                <DestinationMarker
-                  position={destinationCoords}
-                  title={activeContainer.destinationName || destHub.label}
-                  label={destHub.label}
-                  showGeofence={true}
-                  geofenceRadiusMeters={arrivalStatusInfo.arrivalRadiusMeters || 250}
-                  arrived={arrivalStatusInfo.arrived}
-                />
-                <RoutePolyline
-                  positions={routeData.points}
-                  routingMetadataJson={routeData.routingMetadataJson}
-                  color={rerouteAccepted ? '#0ea5e9' : '#10b981'}
-                  weight={6}
-                  showCorridorBuffer={true}
-                />
-                {recordedTrail.length >= 2 && (
-                  <RoutePolyline
-                    positions={recordedTrail}
-                    color="#f59e0b"
-                    weight={4}
-                    dashArray="5, 6"
-                    showCorridorBuffer={false}
-                    autoFit={false}
-                  />
-                )}
-                <VehicleMarker
-                  position={currentCoords}
-                  title={activeContainer.vehicleLicensePlate || '51C-888.99'}
-                  heading={currentHeading}
-                  speedKmh={Math.round(Number(activeContainer.speedKmh) || 0)}
-                  status={deviationSim ? 'DEVIATION' : 'ON_ROUTE'}
-                  tempC={activeContainer.supplyAirTempC}
-                />
-                {deviationSim && (
-                  <DeviationMarker position={currentCoords} distanceMeters={260} severity="RED" />
-                )}
-              </MapView>
-            </div>
-            {routeData.routingMetadataJson && (
-              <RouteEvidence candidate={{ routingMetadataJson: routeData.routingMetadataJson }} />
-            )}
-          </div>
+          <DriverNavigation key={activeContainer.containerCode + (activeTripId || '')}
+            routeData={routeData}
+            trail={recordedTrail}
+            approved={routeData.source === 'POSTGIS_ROUTE_VERSION'}
+            snapshot={activeLiveSnapshot}
+            container={activeContainer}
+            destinationName={activeLiveSnapshot?.destinationName || activeContainer.destinationName}
+          />
         )}
 
         {/* ──────────────────────────────────────────────────────────────────────
