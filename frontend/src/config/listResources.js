@@ -1,4 +1,7 @@
 export const LIST_PATHS = Object.freeze({
+  carbonBenchmarks: "/api/v1/carbon/benchmarks",
+  energyProfiles: '/api/v1/carbon/energy/profiles',
+  energyObservations: '/api/v1/carbon/energy/observations',
   financialAttempts: '/api/v1/payments/observability/attempts',
   findings: '/api/v1/notifications/workflow-monitor/findings',
   ownDrivers: '/api/v1/assets/customer/drivers',

@@ -1,154 +1,127 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import CarbonAuditHub from '../systems/operations/features/carbon/CarbonAuditHub';
 import { api } from '../services/api';
-
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ user: { username: 'admin', role: 'ADMIN' } })
+}));
 vi.mock('../services/api', () => ({
   api: {
-    getTrips: vi.fn(),
-    getShipments: vi.fn(),
-    getEmissionFactors: vi.fn()
+    getEnergyOverview: vi.fn(),
+    getListPage: vi.fn(),
+    validateEnergyProfile: vi.fn(),
+    getEnergyObservation: vi.fn(),
+    reviewEnergyObservation: vi.fn()
   }
 }));
-
-const MOCK_TRIPS = [
-  {
-    id: 'f0000000-0000-0000-0000-000000000001',
-    tripCode: 'TRIP-SH001',
-    shipmentId: 'c0000000-0000-0000-0000-000000000001',
-    vehicleId: 'a0000000-0000-0000-0000-000000000001',
-    driverId: 'b0000000-0000-0000-0000-000000000001',
-    status: 'EN_ROUTE',
-    actualDistanceMeters: 28500
-  },
-  {
-    id: 'ec6491ff-c266-5c02-9b8f-5b86c8510a80',
-    tripCode: 'DEMO-TRIP-4',
-    shipmentId: '4fc7dabe-4d5f-56c1-91b9-3695c86b2ea5',
-    vehicleId: '96034c42-686f-59ac-8ff1-010788761ee4',
-    driverId: '8adebe9e-a927-5135-81d7-ffb893bb524b',
-    status: 'COMPLETED',
-    actualDistanceMeters: 27200
+const page = (rows) => ({
+  result: rows,
+  pagination: {
+    page: 0,
+    size: 20,
+    totalElements: rows.length,
+    totalPages: rows.length ? 1 : 0,
+    hasNext: false
   }
-];
-
-const MOCK_SHIPMENTS = [
-  {
-    id: 'c0000000-0000-0000-0000-000000000001',
-    shipmentCode: 'SHP-2026-8219',
-    customerId: 'P&G / VINAMILK',
-    originName: 'Cụm Cảng Cát Lái, TP. Thủ Đức',
-    destinationName: 'KCN VSIP 1, Bình Dương',
-    cargoWeightTons: 14.5
-  },
-  {
-    id: '4fc7dabe-4d5f-56c1-91b9-3695c86b2ea5',
-    shipmentCode: 'DEMO-SH-004',
-    customerId: 'VINAMILK BÌNH DƯƠNG',
-    originName: 'Kho Cát Lái, TP. Thủ Đức',
-    destinationName: 'Trung tâm phân phối VSIP 1',
-    cargoWeightTons: 2.4
-  }
-];
-
-describe('CarbonAuditHub UC12 Enterprise Audit Console', () => {
+});
+const renderHub = () =>
+  render(
+    <MemoryRouter>
+      <CarbonAuditHub />
+    </MemoryRouter>
+  );
+describe('Carbon evidence and measured validation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.getTrips.mockResolvedValue({ result: MOCK_TRIPS });
-    api.getShipments.mockResolvedValue({ result: MOCK_SHIPMENTS });
-    api.getEmissionFactors.mockResolvedValue({ result: [] });
+    localStorage.setItem('ccadro_token', 'qa.jwt.token');
+    api.getEnergyOverview.mockResolvedValue({
+      result: {
+        profileCount: 0,
+        minimumValidationTrips: 30,
+        observations: { approved: 0, awaiting_review: 0 },
+        factorVersion: 'EPA_2025_TABLE_2_TTW_CO2',
+        factorSource: 'https://www.epa.gov/'
+      }
+    });
+    api.getListPage.mockImplementation(() => Promise.resolve(page([])));
   });
-
-  it('renders executive KPI cards and GLEC v3 standard badges', async () => {
-    render(
-      <MemoryRouter>
-        <CarbonAuditHub />
-      </MemoryRouter>
-    );
-
-    // Badges & Header
-    expect(await screen.findByText(/Chuẩn GLEC Framework v3.0/i)).toBeInTheDocument();
-    expect(screen.getByText(/ISO 14083:2023 Verified/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Sổ Cái Kiểm Toán Phát Thải Chuyến Xe Vận Tải/i)
-    ).toBeInTheDocument();
-
-    // 4 KPI Cards
-    expect(screen.getByText(/Tổng Phát Thải Thực Tế \(WTW\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Lượng CO₂e Đã Cắt Giảm/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Khối Lượng Luân Chuyển/i)[0]).toBeInTheDocument();
-    expect(screen.getByText(/Hợp Quy ISO 14083 & GLEC/i)).toBeInTheDocument();
-  });
-
-  it('renders detailed audit table with transport activity (Tonne-km) and GLEC emissions', async () => {
-    render(
-      <MemoryRouter>
-        <CarbonAuditHub />
-      </MemoryRouter>
-    );
-
-    // Wait for trips to be enriched
-    expect(await screen.findByText('TRIP-SH001')).toBeInTheDocument();
-    expect(screen.getByText('DEMO-TRIP-4')).toBeInTheDocument();
-
-    // Verify presence of transport activity and GLEC calculations
-    expect(screen.getByText('SHP-2026-8219')).toBeInTheDocument();
-    expect(screen.getByText('DEMO-SH-004')).toBeInTheDocument();
-
-    // Audit status badges
-    expect(screen.getByText(/Đo Kiểm Live \(IoT\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Đã Chốt Sổ \(Audited\)/i)).toBeInTheDocument();
-
-    // Specialized action buttons
-    const auditBtns = screen.getAllByRole('link', { name: /Kiểm Toán GLEC/i });
-    const gpsBtns = screen.getAllByRole('link', { name: /Bản Đồ 3D/i });
-    expect(auditBtns.length).toBe(2);
-    expect(gpsBtns.length).toBe(2);
-  });
-
-  it('filters trips by status tabs', async () => {
-    render(
-      <MemoryRouter>
-        <CarbonAuditHub />
-      </MemoryRouter>
-    );
-
-    expect(await screen.findByText('TRIP-SH001')).toBeInTheDocument();
-    expect(screen.getByText('DEMO-TRIP-4')).toBeInTheDocument();
-
-    // Filter by completed (audited)
-    const auditedPill = screen.getByRole('button', { name: /Đã kiểm toán & chốt sổ/i });
-    fireEvent.click(auditedPill);
-
-    expect(auditedPill).toHaveClass('active');
-    expect(screen.getByText('DEMO-TRIP-4')).toBeInTheDocument();
+  it('does not fabricate trips, savings or ISO verification when measurements are absent', async () => {
+    renderHub();
+    expect(await screen.findByText('Chưa có mô hình xe được kiểm chứng')).toBeInTheDocument();
     expect(screen.queryByText('TRIP-SH001')).not.toBeInTheDocument();
+    expect(screen.queryByText(/ISO 14083:2023 Verified/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Đo Kiểm Live/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Mục tiêu sai số 1–10% cần dữ liệu thật/)).toBeInTheDocument();
   });
-
-  it('opens and closes GLEC formula methodology modal', async () => {
-    render(
-      <MemoryRouter>
-        <CarbonAuditHub />
-      </MemoryRouter>
+  it('shows source failure rather than a made-up emissions total', async () => {
+    api.getEnergyOverview.mockRejectedValue(new Error('Carbon source unavailable'));
+    renderHub();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Carbon source unavailable');
+    expect(screen.queryByText(/kgCO₂e.*giảm/)).not.toBeInTheDocument();
+  });
+  it('requires independent field samples before reporting target error', async () => {
+    api.getListPage.mockImplementation((resource) =>
+      Promise.resolve(
+        page(
+          resource === 'energyProfiles'
+            ? [
+                {
+                  id: 'p1',
+                  vehicle_id: 'v1',
+                  vehicle_code: 'V1',
+                  plate_number: 'QA',
+                  revision: 0,
+                  parameters: {},
+                  validation: { status: 'NOT_VALIDATED' }
+                }
+              ]
+            : []
+        )
+      )
     );
-
-    const formulaBtn = await screen.findByRole('button', { name: /Công Thức GLEC v3/i });
-    fireEvent.click(formulaBtn);
-
-    expect(
-      screen.getByText(/Phương Pháp Tính Toán Phát Thải Chuẩn GLEC v3 \/ ISO 14083/i)
-    ).toBeInTheDocument();
-    expect(screen.getByText(/1. Hoạt Động Vận Tải \(Transport Activity\):/i)).toBeInTheDocument();
-    expect(screen.getByText(/2. Phát Thải Thực Tế Well-to-Wheel \(WTW\):/i)).toBeInTheDocument();
-
-    // Close modal
-    const closeBtn = screen.getByRole('button', { name: /Đã Hiểu & Đóng/i });
-    fireEvent.click(closeBtn);
-
-    expect(
-      screen.queryByText(/Phương Pháp Tính Toán Phát Thải Chuẩn GLEC v3 \/ ISO 14083/i)
-    ).not.toBeInTheDocument();
+    api.validateEnergyProfile.mockResolvedValue({
+      result: { report: { status: 'INSUFFICIENT_DATA', trainingTrips: 0, validationTrips: 0 } }
+    });
+    renderHub();
+    fireEvent.click(await screen.findByRole('button', { name: 'Kiểm chứng hồ sơ đang chọn' }));
+    await waitFor(() => expect(api.validateEnergyProfile).toHaveBeenCalledWith('p1'));
+    expect(await screen.findByText('Chưa đủ mẫu độc lập')).toBeInTheDocument();
+    expect(screen.queryByText('99% chính xác')).not.toBeInTheDocument();
+  });
+  it('keeps unreviewed reported fuel separate from approved CO2', async () => {
+    api.getListPage.mockImplementation((resource) =>
+      Promise.resolve(
+        page(
+          resource === 'energyObservations'
+            ? [
+                {
+                  id: 'o1',
+                  trip_code: 'QA-TRIP',
+                  method: 'CAN_CONSUMED_COUNTER',
+                  actual_main_liters: 25,
+                  ttwMainCo2Kg: null,
+                  status: 'SUBMITTED',
+                  submitted_by: 'admin',
+                  profile_frozen_before_trip: true,
+                  feature_quality: 'READY_FOR_RETROSPECTIVE_VALIDATION'
+                }
+              ]
+            : []
+        )
+      )
+    );
+    renderHub();
+    fireEvent.click(screen.getByRole('button', { name: 'Phép đo theo chuyến' }));
+    expect(await screen.findByText('QA-TRIP')).toBeInTheDocument();
+    expect(screen.getByText('25 lít')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xem bằng chứng' })).not.toBeInTheDocument();
+  });
+  it('keeps fuel-purchase and consumed-fuel meanings visible', async () => {
+    renderHub();
+    expect(await screen.findByText(/Hóa đơn đổ dầu cho biết lượng mua/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
+    expect(screen.getByText(/Kịch bản tính toán không ghi thành dữ liệu đo/)).toBeInTheDocument();
   });
 });

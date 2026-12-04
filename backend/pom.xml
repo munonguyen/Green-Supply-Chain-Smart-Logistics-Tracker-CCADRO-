@@ -21,6 +21,7 @@
 
     <modules>
         <module>observability-core</module>
+        <module>energy-core</module>
         <module>database-core</module>
         <module>pagination-core</module>
         <module>eureka-server</module>
