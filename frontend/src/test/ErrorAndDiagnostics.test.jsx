@@ -1,11 +1,12 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import NotFoundPage from '../shared/components/feedback/NotFoundPage';
 import SystemErrorPage from '../shared/components/feedback/SystemErrorPage';
+import { httpStatuses, retryAfterTime } from '../config/httpStatus';
 import AppErrorBoundary from '../shared/components/feedback/AppErrorBoundary';
 import ErrorReportModal from '../shared/components/feedback/ErrorReportModal';
 
@@ -46,12 +47,10 @@ describe('CCADRO Error Pages and Diagnostics UI (Security & Privacy Compliant)',
       </ThemeProvider>
     );
 
-    // Assert friendly user status
-    expect(screen.getByText(/HỆ THỐNG ĐANG BẢO TRÌ TẠM THỜI/i)).toBeInTheDocument();
-    expect(screen.getByText(/Dịch Vụ Tạm Thời Gián Đoạn Kết Nối/i)).toBeInTheDocument();
-    expect(screen.getByText(/Bảo Mật Dữ Liệu/i)).toBeInTheDocument();
-    expect(screen.getByText(/Tự Động Phục Hồi/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Kiểm tra lại kết nối/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Máy chủ gặp sự cố' })).toBeInTheDocument();
+    expect(screen.getByText(/kiểm tra bản ghi trước khi gửi lại/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Tra cứu mã HTTP' })).toHaveAttribute('href', '/system-status');
+    expect(screen.getByRole('button', { name: /Báo cáo sự cố/i })).toBeInTheDocument();
 
     // STRICT CHECK: Ensure internal code, architecture, and ports are NEVER exposed to users
     expect(screen.queryByText(/TRẠNG THÁI CỤM MICROSERVICES NỘI BỘ/i)).not.toBeInTheDocument();
@@ -62,6 +61,26 @@ describe('CCADRO Error Pages and Diagnostics UI (Security & Privacy Compliant)',
     expect(screen.queryByText(/8085/)).not.toBeInTheDocument();
     expect(screen.queryByText(/8089/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Pareto UC05/i)).not.toBeInTheDocument();
+  });
+
+  it.each(Object.entries(httpStatuses))('resolves HTTP %s from its route', (code, status) => {
+    render(
+      <AuthProvider><MemoryRouter initialEntries={[`/error/${code}`]}>
+        <Routes><Route path="/error/:status" element={<SystemErrorPage />} /></Routes>
+      </MemoryRouter></AuthProvider>
+    );
+    expect(screen.getByRole('heading', { name: status.title })).toBeInTheDocument();
+    if (code === '401') expect(screen.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
+  });
+
+  it('reads both Retry-After formats and ignores expired or invalid values', () => {
+    const now = Date.UTC(2026, 0, 1);
+    const later = now + 5000;
+    expect(retryAfterTime('5', now)).toBe(later);
+    expect(retryAfterTime(new Date(later).toUTCString(), now)).toBe(later);
+    for (const value of [undefined, '', 'broken', '-1', new Date(now).toUTCString()]) {
+      expect(retryAfterTime(value, now)).toBeNull();
+    }
   });
 
   it('catches uncaught exceptions via AppErrorBoundary without exposing stack traces or code to user', () => {

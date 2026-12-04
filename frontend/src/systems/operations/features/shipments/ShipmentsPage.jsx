@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import HttpStatusNotice from '@/shared/components/feedback/HttpStatusNotice';
 import { api } from '../../../../services/api';
 import { Link } from 'react-router-dom';
 import {
@@ -75,6 +76,8 @@ export default function ShipmentsPage() {
   const [shipments, setShipments] = useState([]);
   const [tripByShipmentId, setTripByShipmentId] = useState({});
   const [firstActiveTripId, setFirstActiveTripId] = useState('f0000000-0000-0000-0000-000000000001');
+  const [loadError, setLoadError] = useState(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -90,7 +93,6 @@ export default function ShipmentsPage() {
   });
 
   useEffect(() => {
-    const storedCustomerOrders = loadStoredUserShipments();
     api
       .getTrips()
       .then((tData) => {
@@ -106,21 +108,28 @@ export default function ShipmentsPage() {
         }
       })
       .catch(() => {});
+  }, []);
 
+  useEffect(() => {
+    let active = true;
+    const demo = import.meta.env.VITE_DEMO_MODE === 'true';
     api
       .getShipments({ includeDeleted: true })
       .then((data) => {
+        if (!active) return;
         const list = Array.isArray(data?.result) ? data.result : Array.isArray(data) ? data : [];
-        if (list.length > 0) {
-          setShipments(list);
-        } else {
-          setShipments(FALLBACK_INTERNAL_SHIPMENTS);
-        }
+        setShipments(demo && !list.length ? FALLBACK_INTERNAL_SHIPMENTS : list);
         setLoading(false);
       })
-      .catch(() => {
+      .catch((err) => {
+        if (!active) return;
+        if (!demo) {
+          setLoadError(err);
+          setLoading(false);
+          return;
+        }
         const merged = [...FALLBACK_INTERNAL_SHIPMENTS];
-        storedCustomerOrders.forEach((order) => {
+        loadStoredUserShipments().forEach((order) => {
           if (!merged.some((m) => m.shipmentCode === order.shipmentCode)) {
             merged.unshift({
               id: order.id || `cust-${order.shipmentCode}`,
@@ -139,7 +148,8 @@ export default function ShipmentsPage() {
         setShipments(merged);
         setLoading(false);
       });
-  }, []);
+    return () => { active = false; };
+  }, [loadAttempt]);
 
   const isItemSoftDeleted = useCallback(
     (s) => Boolean(s?.isDeleted) || softDeletedCodes.includes(s?.shipmentCode),
@@ -275,6 +285,20 @@ export default function ShipmentsPage() {
     () => shipments.filter((s) => !isItemSoftDeleted(s) && s.status === 'DEVIATION_ALERT').length,
     [shipments, isItemSoftDeleted]
   );
+
+  if (loadError) {
+    return (
+      <main className="page-body shipments-workspace">
+        <h2 className="shipments-main-title">Danh sách vận đơn</h2>
+        <HttpStatusNotice error={loadError} guidance="Chưa tải được danh sách vận đơn. Kiểm tra hướng dẫn theo mã phản hồi trước khi tải lại." />
+        <button type="button" className="btn btn-secondary" onClick={() => {
+          setLoadError(null);
+          setLoading(true);
+          setLoadAttempt(attempt => attempt + 1);
+        }}><RotateCcw size={16} /> Tải lại danh sách</button>
+      </main>
+    );
+  }
 
   return (
     <div className="page-body shipments-workspace">

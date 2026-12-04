@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import HttpStatusNotice from '@/shared/components/feedback/HttpStatusNotice';
 import { api } from '../../../../services/api';
 import { HUB_CORRIDOR_DIRECTORY } from '../../../../services/logisticsReferenceData';
 import { Save, ArrowLeft, MapPin, Package } from 'lucide-react';
@@ -65,7 +66,7 @@ export default function NewShipmentPage() {
       const targetId = created?.id || formData.shipmentCode;
       navigate(`/planning/${targetId}`);
     } catch (err) {
-      setError(err?.message || 'Không thể kết nối máy chủ để lưu vận đơn.');
+      setError(err);
       setSubmitting(false);
     }
   };
@@ -94,15 +95,6 @@ export default function NewShipmentPage() {
               </p>
             </div>
           </div>
-
-          {error && (
-            <div
-              className="badge badge-red"
-              style={{ marginBottom: '16px', padding: '10px 14px', width: '100%' }}
-            >
-              {error}
-            </div>
-          )}
 
           <form
             onSubmit={handleSubmit}
@@ -334,6 +326,8 @@ export default function NewShipmentPage() {
                 />
               </div>
             </div>
+
+            {error && <HttpStatusNotice error={error} />}
 
             <button
               type="submit"

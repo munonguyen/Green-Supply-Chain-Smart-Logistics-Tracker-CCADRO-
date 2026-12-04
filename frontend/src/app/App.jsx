@@ -294,9 +294,7 @@ export default function App() {
 
             {/* System Status & Error Recovery Pages */}
             <Route path="/system-status" element={<SystemErrorPage />} />
-            <Route path="/error/500" element={<SystemErrorPage errorCode="500" errorTitle="Lỗi Máy Chủ Nội Bộ (Internal Server Error)" />} />
-            <Route path="/error/502" element={<SystemErrorPage errorCode="502" errorTitle="Lỗi Cổng Kết Nối (Bad Gateway)" />} />
-            <Route path="/error/503" element={<SystemErrorPage errorCode="503" errorTitle="Dịch Vụ Đang Bảo Trì (Service Unavailable)" />} />
+            <Route path="/error/:status" element={<SystemErrorPage />} />
 
             {/* Fallback */}
             <Route path="*" element={<NotFoundPage />} />
