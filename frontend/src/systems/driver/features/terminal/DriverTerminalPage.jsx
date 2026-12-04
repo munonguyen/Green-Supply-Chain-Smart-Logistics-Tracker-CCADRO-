@@ -1,3 +1,4 @@
+import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -158,30 +159,18 @@ export default function DriverTerminalPage() {
   const { isDark, toggleTheme } = useTheme();
 
   // Unified Admin-style collapsible sidebar + mobile drawer state
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth <= 768
-  );
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useResponsiveSidebar();
   // Active workspace tab
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'mission' | 'inspection' | 'navigation' | 'epod' | 'dossier' | 'chat'
   const [openSettings, setOpenSettings] = useState(false);
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const onResize = () => {
-      if (window.innerWidth <= 768) {
-        setIsSidebarCollapsed(true);
-      }
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   const selectDriverTab = useCallback((tabId) => {
     setActiveTab(tabId);
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+    if (isDrawerViewport()) {
       setIsSidebarCollapsed(true);
     }
-  }, []);
+  }, [setIsSidebarCollapsed]);
 
   // Two-way Grab / Xanh SM Customer Chat state
   const [chatThreads, setChatThreads] = useState(() => loadChatThreadsMap());
@@ -1470,7 +1459,7 @@ export default function DriverTerminalPage() {
                       type="button"
                       onClick={() => {
                         setSelectedCode(c.containerCode);
-                        if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+                        if (isDrawerViewport()) {
                           setIsSidebarCollapsed(true);
                         }
                       }}

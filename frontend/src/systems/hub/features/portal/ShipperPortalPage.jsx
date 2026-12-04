@@ -1,3 +1,4 @@
+import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -1037,28 +1038,16 @@ export default function ShipperPortalPage() {
 
     const strictHubIsolationEnforced = !isAdminRole;
 
-    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
-        () => typeof window !== 'undefined' && window.innerWidth <= 768
-    );
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useResponsiveSidebar();
     const [activeTab, setActiveTab] = useState('dispatch');
 
-    useEffect(() => {
-        if (typeof window === 'undefined') return undefined;
-        const onResize = () => {
-            if (window.innerWidth <= 768) {
-                setIsSidebarCollapsed(true);
-            }
-        };
-        window.addEventListener('resize', onResize);
-        return () => window.removeEventListener('resize', onResize);
-    }, []);
 
     const selectShipperTab = useCallback((tabId) => {
         setActiveTab(tabId);
-        if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+        if (isDrawerViewport()) {
             setIsSidebarCollapsed(true);
         }
-    }, []);
+    }, [setIsSidebarCollapsed]);
     const [hubs, setHubs] = useState(INITIAL_DISTRIBUTION_HUBS);
     const [selectedHubCode, setSelectedHubCode] = useState(boundShipperDefault.hubCode);
 
@@ -3427,7 +3416,7 @@ export default function ShipperPortalPage() {
                         }}
                     >
                         {/* Navigation Tab Pills */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <div className="hub-tab-list">
                             {SHIPPER_SIDEBAR_SECTIONS.flatMap((s) => s.items)
                                 .filter((item) => !item.allowedRoles || item.allowedRoles.includes(userRole))
                                 .map((item) => {
@@ -3463,7 +3452,7 @@ export default function ShipperPortalPage() {
 
                         {/* 2-Step Pipeline CTA Buttons restricted to HUB_MANAGER / ADMIN */}
                         {activeContainer && canIngestAndDispatch && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <div className="hub-dispatch-actions">
                                 <button
                                     type="button"
                                     data-testid="btn-ingest-manifest"

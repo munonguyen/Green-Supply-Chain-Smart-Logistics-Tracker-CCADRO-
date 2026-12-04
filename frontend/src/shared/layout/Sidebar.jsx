@@ -1,3 +1,4 @@
+import { isDrawerViewport } from '@/hooks/useResponsiveSidebar';
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
@@ -95,8 +96,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
         className="sidebar-nav"
         onClick={(e) => {
           if (
-            typeof window !== 'undefined' &&
-            window.innerWidth <= 768 &&
+            isDrawerViewport() &&
             e.target?.closest?.('a.nav-link') &&
             onToggleCollapse &&
             !collapsed

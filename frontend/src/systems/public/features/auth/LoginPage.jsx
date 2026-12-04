@@ -1,17 +1,15 @@
 import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
+import AuthPageHeader from './AuthPageHeader';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
-  ArrowLeft,
   ArrowRight,
-  Briefcase,
   Eye,
   EyeOff,
   KeyRound,
   Lock,
-  User,
-  UserPlus
+  User
 } from 'lucide-react';
 import { useAuth, getDefaultPortalPath } from '../../../../context/AuthContext';
 import CcadroLogo from '../../../../shared/components/ui/CcadroLogo';
@@ -94,110 +92,7 @@ export default function LoginPage() {
       />
 
       {/* Minimal Top Navigation Bar */}
-      <header
-        style={{
-          width: '100%',
-          maxWidth: 1240,
-          margin: '0 auto',
-          padding: '22px 28px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
-        }}
-      >
-        <Link
-          to="/"
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 12,
-            textDecoration: 'none',
-            color: '#fff'
-          }}
-        >
-          <CcadroLogo size={40} />
-          <div>
-            <div
-              style={{
-                fontWeight: 800,
-                fontSize: '1.15rem',
-                letterSpacing: '-0.02em',
-                lineHeight: 1.1
-              }}
-            >
-              {BRAND_NAME}
-            </div>
-            <div
-              style={{
-                fontSize: '0.64rem',
-                color: '#6ee7b7',
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                fontWeight: 700
-              }}
-            >
-              Green Supply Chain
-            </div>
-          </div>
-        </Link>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <Link
-            to="/"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '9px 16px',
-              borderRadius: 999,
-              background: 'rgba(15, 23, 42, 0.65)',
-              border: '1px solid rgba(255, 255, 255, 0.25)',
-              backdropFilter: 'blur(10px)',
-              color: '#f8fafc',
-              fontSize: '0.84rem',
-              fontWeight: 600
-            }}
-          >
-            <ArrowLeft size={15} /> Trang chủ
-          </Link>
-
-          <Link
-            to="/careers"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '9px 16px',
-              borderRadius: 999,
-              background: 'rgba(255,255,255,0.1)',
-              border: '1px solid rgba(255,255,255,0.2)',
-              color: '#f8fafc',
-              fontSize: '0.84rem',
-              fontWeight: 600
-            }}
-          >
-            <Briefcase size={15} /> Tuyển dụng
-          </Link>
-
-          <Link
-            to="/register"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 7,
-              padding: '9px 18px',
-              borderRadius: 999,
-              background: 'linear-gradient(135deg, #10b981, #059669)',
-              boxShadow: '0 8px 20px -4px rgba(16, 185, 129, 0.5)',
-              color: '#ffffff',
-              fontSize: '0.84rem',
-              fontWeight: 700
-            }}
-          >
-            <UserPlus size={15} /> Đăng ký
-          </Link>
-        </div>
-      </header>
+      <AuthPageHeader />
 
       {/* Centered Login Card */}
       <main

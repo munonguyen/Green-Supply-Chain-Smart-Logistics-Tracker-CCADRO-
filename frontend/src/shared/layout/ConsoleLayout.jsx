@@ -1,5 +1,6 @@
 import { BRAND_NAME } from '@/config/brand';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { useLocation } from 'react-router-dom';
 import Header from './Header';
 import Sidebar from './Sidebar';
@@ -42,17 +43,9 @@ export function getConsolePageTitle(pathname) {
 }
 
 export default function ConsoleLayout({ children }) {
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth <= 768);
+  const [sidebarCollapsed, setSidebarCollapsed] = useResponsiveSidebar();
   const { pathname } = useLocation();
   const headerTitle = getConsolePageTitle(pathname);
-
-  useEffect(() => {
-    const resize = () => {
-      if (window.innerWidth <= 768) setSidebarCollapsed(true);
-    };
-    window.addEventListener('resize', resize);
-    return () => window.removeEventListener('resize', resize);
-  }, []);
 
   return (
     <div className="app-container lv-console">

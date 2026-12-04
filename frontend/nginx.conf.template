@@ -1,0 +1,31 @@
+map $http_upgrade $verdant_connection {
+    default upgrade;
+    ''      '';
+}
+
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    location /api/ {
+        # Docker's embedded DNS resolves the gateway in the container network.
+        resolver 127.0.0.11 valid=30s;
+        set $gateway "${API_GATEWAY_URL}";
+        proxy_pass $gateway$request_uri;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $verdant_connection;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

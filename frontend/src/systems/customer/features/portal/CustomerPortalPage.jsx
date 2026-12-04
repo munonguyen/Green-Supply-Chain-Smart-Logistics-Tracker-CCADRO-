@@ -1,3 +1,4 @@
+import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import L from 'leaflet';
@@ -888,24 +889,12 @@ export default function CustomerPortalPage() {
   const mapInstanceRef = useRef(null);
 
   const [activeTab, setActiveTab] = useState('overview');
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth <= 768
-  );
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useResponsiveSidebar();
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const onResize = () => {
-      if (window.innerWidth <= 768) {
-        setIsSidebarCollapsed(true);
-      }
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   const selectCustomerTab = (tabId) => {
     setActiveTab(tabId);
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+    if (isDrawerViewport()) {
       setIsSidebarCollapsed(true);
     }
   };
@@ -3588,7 +3577,7 @@ export default function CustomerPortalPage() {
 
           {/* Tier 2: Slim Contextual Navigation Strip */}
           <div
-            className="portal-subnav"
+            className="portal-subnav customer-context-nav"
             style={{
               height: 41,
               borderTop: isDark
