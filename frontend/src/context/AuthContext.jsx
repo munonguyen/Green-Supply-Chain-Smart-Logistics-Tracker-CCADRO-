@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { businessRoleLabels, scopedProfile } from '../config/businessRoles';
 import { api } from '../services/api';
 import { useLiveIdentity } from '../hooks/useLiveIdentity';
 
@@ -9,12 +10,7 @@ import { useLiveIdentity } from '../hooks/useLiveIdentity';
  * 3. DRIVER    - Đội ngũ tài xế & giao vận (Tài xế container đường dài + Shipper bưu cục chặng cuối)
  * 4. CUSTOMER  - Doanh nghiệp B2B / Chủ hàng
  */
-export const CORE_SYSTEM_ROLES = Object.freeze([
-  'ADMIN',
-  'OPERATOR',
-  'DRIVER',
-  'CUSTOMER'
-]);
+export const CORE_SYSTEM_ROLES = Object.freeze(Object.keys(businessRoleLabels));
 
 export const SYSTEM_FIXED_ROLES = Object.freeze([
   'ADMIN',
@@ -2232,7 +2228,7 @@ export function AuthProvider({ children }) {
    * - Bắt buộc mật khẩu >= 8 ký tự có cả chữ cái và chữ số; không bao giờ lưu plaintext.
    */
   const provisionHubAccount = async (payload) => {
-    const actorRole = user?.role;
+    const actorRole = scopedProfile(user?.role, user?.assignedHubCode, user?.assignedShipperCode);
     if (actorRole !== 'ADMIN' && actorRole !== 'HUB_MANAGER') {
       throw new Error('Không có quyền cấp phát tài khoản Trụ sở (yêu cầu ADMIN hoặc HUB_MANAGER).');
     }
@@ -2263,6 +2259,13 @@ export function AuthProvider({ children }) {
       throw new Error('Tài khoản HUB_SHIPPER bắt buộc phải gắn Mã Shipper cô lập (vd: SHP-BN-004).');
     }
 
+    if (!demoIdentity) {
+      const response = await api.createHubIamAccount({ username: cleanUsername, fullName, email: payload.email,
+        password, phone: payload.phone, functionalRole: roleKey, assignedHubCode: targetHub,
+        assignedShipperCode: roleKey === 'HUB_SHIPPER' ? targetShipperCode : null });
+      if (!response?.result?.username) throw new Error('Máy chủ chưa xác nhận tài khoản bưu cục.');
+      return { ...response.result, role: response.result.functionalRole };
+    }
     const currentAccounts = loadSystemAccounts();
     if (currentAccounts.some((a) => a.username.toLowerCase() === cleanUsername)) {
       throw new Error(`Tài khoản "${cleanUsername}" đã tồn tại trong sổ cái IAM.`);
@@ -2327,11 +2330,16 @@ export function AuthProvider({ children }) {
    * Khóa / Mở khóa tài khoản Shipper hoặc Kiểm tra viên (theo phạm vi Trụ sở)
    */
   const toggleHubAccountStatus = async (targetUsername, nextStatus) => {
-    const actorRole = user?.role;
+    const actorRole = scopedProfile(user?.role, user?.assignedHubCode, user?.assignedShipperCode);
     if (actorRole !== 'ADMIN' && actorRole !== 'HUB_MANAGER') {
       throw new Error('Không có quyền thay đổi trạng thái tài khoản.');
     }
     const normalized = (targetUsername || '').toLowerCase();
+    if (!demoIdentity) {
+      const response = await api.updateHubIamAccountStatus(normalized, nextStatus);
+      if (response?.result?.status !== nextStatus) throw new Error('Máy chủ chưa xác nhận trạng thái tài khoản.');
+      return response.result;
+    }
     const currentAccounts = loadSystemAccounts();
     const targetAcc = currentAccounts.find((a) => a.username.toLowerCase() === normalized);
     if (!targetAcc) {

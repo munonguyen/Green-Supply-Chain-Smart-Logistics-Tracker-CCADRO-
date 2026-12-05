@@ -48,12 +48,7 @@ public class HubIsolationValidator {
                     "Tài khoản @" + authContext.username()
                             + " không có quyền Giao nhiệm vụ theo dải mã (yêu cầu Điều hành Trụ sở hoặc Quản trị viên).");
         }
-        if (!authContext.isAdmin() && authContext.assignedHubCode() != null && !authContext.assignedHubCode().isBlank()
-                && !targetHubCode.equalsIgnoreCase(authContext.assignedHubCode().trim())) {
-            throw new SecurityException(
-                    "Vi phạm cô lập Trụ sở: Trưởng Trụ sở " + authContext.assignedHubCode()
-                            + " không được giao nhiệm vụ cho Trụ sở " + targetHubCode);
-        }
+        validateHubReadIsolation(authContext, targetHubCode);
     }
 
     public void validateShipperBelongsToHub(String targetHubCode, HubLocalShipper shipper) {
@@ -123,8 +118,8 @@ public class HubIsolationValidator {
         if (!authContext.isAdmin() && !authContext.isManager()) {
             throw new SecurityException("Chỉ ADMIN hoặc Trưởng Trụ sở (HUB_MANAGER) mới được " + action + " kiện hàng.");
         }
-        if (!authContext.isAdmin() && authContext.assignedHubCode() != null
-                && !authContext.assignedHubCode().equalsIgnoreCase(item.getHubCode())) {
+        if (!authContext.isAdmin() && (authContext.assignedHubCode() == null
+                || !authContext.assignedHubCode().equalsIgnoreCase(item.getHubCode()))) {
             throw new SecurityException("Vi phạm cô lập Trụ sở: Không thể " + action + " kiện hàng của Trụ sở khác.");
         }
     }

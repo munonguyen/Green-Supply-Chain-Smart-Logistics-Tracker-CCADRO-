@@ -7,7 +7,7 @@ import com.ccadro.identity.exception.ErrorCode;
 import com.ccadro.identity.mapper.MapperTextUtils;
 import com.ccadro.identity.repository.BranchRepository;
 import com.ccadro.identity.repository.StaffProfileRepository;
-import com.ccadro.identity.service.RoleService;
+import com.ccadro.identity.entity.BusinessRole;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -30,7 +30,7 @@ public class StaffOrganizationValidator {
 
     public String validateSystemRole(String roleCode) {
         String normalized = MapperTextUtils.normalizeUpper(roleCode);
-        if (normalized == null || !RoleService.SYSTEM_FIXED_ROLES.contains(normalized)) {
+        if (normalized == null || BusinessRole.forProfile(normalized) == null) {
             throw new AppException(ErrorCode.ROLE_NOT_FOUND, "Vai trò nhân viên không hợp lệ: " + roleCode);
         }
         return normalized;

@@ -14,6 +14,7 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -90,6 +91,7 @@ public class HubShipperWorkspaceService {
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public SseEmitter subscribeWorkspaceStream(String requestedHubCode, HubAuthContext authContext) {
         hubIsolationValidator.validateHubReadIsolation(authContext, requestedHubCode);
         if (realtimeBroadcaster == null) {

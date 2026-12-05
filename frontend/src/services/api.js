@@ -358,7 +358,10 @@ export const api = {
     fetchJson(`/api/v1/companies/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   restoreCompany: (id) =>
     fetchJson(`/api/v1/companies/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
-  getRoles: () => fetchJson('/api/v1/roles'),
+  getRoles: async () => {
+    const response = await fetchJson('/api/v1/roles/business');
+    return { ...response, result: Object.values(response.result).flat() };
+  },
   getPermissions: () => fetchJson('/api/v1/permissions'),
 
   // Branches Directory (Identity Service :8080 via Gateway :8888)

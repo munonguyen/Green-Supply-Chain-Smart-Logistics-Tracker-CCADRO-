@@ -70,7 +70,7 @@ export default function App() {
             <Route
               path="/shipper"
               element={
-                <RequireRole external allowedRoles={['HUB_MANAGER', 'HUB_SHIPPER', 'HUB_AUDITOR', 'SHIPPER', 'OPERATOR', 'DRIVER', 'ADMIN']}>
+                <RequireRole external allowedRoles={['HUB_MANAGER', 'HUB_SHIPPER', 'HUB_AUDITOR', 'SHIPPER', 'ADMIN']}>
                   <ShipperPortalPage />
                 </RequireRole>
               }

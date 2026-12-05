@@ -7,7 +7,7 @@ import { hasCurrentSafetyPass } from './containerSafety';
 import { api } from '../../../../services/api';
 import { asList, formatDate } from './containerPresentation';
 
-const roleLabels = { ADMIN: 'Quản trị', DISPATCHER: 'Điều phối', SAFETY_MANAGER: 'An toàn' };
+const roleLabels = { ADMIN: 'Quản trị', OPERATOR: 'Điều hành', DISPATCHER: 'Điều phối', SAFETY_MANAGER: 'An toàn' };
 
 function StageForm({ stage, busy, onConfirm }) {
   const [checked, setChecked] = useState([]);

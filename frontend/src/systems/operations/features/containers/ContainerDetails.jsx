@@ -1236,7 +1236,7 @@ export default function ContainerDetails({
         <div className="container-record-badges">
           <ContainerStatus status={container.status} />
           <ContainerConnectionBadge container={container} now={now} />
-          {['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER'].includes(role) && <a
+          {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'].includes(role) && <a
             className="btn btn-primary dispatch-safety-action"
             href={'/container-inspections?container=' + encodeURIComponent(container.containerCode)}
           ><ShieldCheck size={16} /> Kiểm tra an toàn container</a>}
@@ -1422,7 +1422,7 @@ export default function ContainerDetails({
                   items={items}
                   manifestState={manifestState}
                   now={now}
-                  canEditCsc={['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER'].includes(role)}
+                  canEditCsc={['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'].includes(role)}
                   actionRequest={actionRequest}
                   onRefresh={onRefresh}
                 />
@@ -1454,7 +1454,7 @@ export default function ContainerDetails({
                 container={container}
                 shipment={shipment}
                 shipmentState={shipmentState}
-                canManage={['ADMIN', 'DISPATCHER'].includes(role)}
+                canManage={['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(role)}
                 actorName={user?.username || user?.fullName}
               />
             )}

@@ -157,6 +157,30 @@ class AuthenticationAndHubIamServiceTest {
     }
 
     @Test
+    void boundOperatorReceivesOnlyTheHubProfileOnLoginAndIntrospection() throws Exception {
+        var central = Role.builder().name("OPERATOR").build();
+        var manager = Role.builder().name("HUB_MANAGER").build();
+        var user = User.builder().id(UUID.randomUUID()).username("hub_ops").password(passwordEncoder.encode("qa-pass"))
+                .assignedHubCode("LOCAL-HUB").roles(Set.of(central)).status("ACTIVE").build();
+        when(userRepository.findByUsername("hub_ops")).thenReturn(Optional.of(user));
+        when(roleRepository.findById("HUB_MANAGER")).thenReturn(Optional.of(manager));
+        var login = authService.authenticate(AuthenticationRequest.builder().username("hub_ops").password("qa-pass").build());
+        assertEquals("HUB_MANAGER", login.getRole());
+        var check = authService.introspect(IntrospectRequest.builder().token(login.getToken()).build());
+        assertTrue(check.isValid());
+        assertEquals("ROLE_HUB_MANAGER", check.getScope());
+    }
+
+    @Test
+    void hubManagerCannotCreateAnotherManagerOrAssignWithoutAHub() {
+        var request = ProvisionHubAccountRequest.builder().functionalRole("OPERATOR").assignedHubCode("H1").build();
+        assertThrows(AppException.class, () -> hubIamAccountService.provisionAccount(request, "manager", "ROLE_HUB_MANAGER", "H1"));
+        request.setFunctionalRole("HUB_AUDITOR");
+        assertThrows(AppException.class, () -> hubIamAccountService.provisionAccount(request, "manager", "ROLE_HUB_MANAGER", null));
+        verifyNoInteractions(roleRepository, userRepository);
+    }
+
+    @Test
     void provisionAccount_shouldBlockCrossHubCreationAndWeakPasswords() {
         // Cross-hub attempt by Dinh Bang Manager to create account in Amata must fail
         assertThrows(AppException.class, () ->

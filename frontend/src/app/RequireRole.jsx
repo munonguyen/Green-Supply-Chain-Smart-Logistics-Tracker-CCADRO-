@@ -1,5 +1,6 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import { scopedProfile } from '../config/businessRoles';
 import { useAuth } from '../context/AuthContext';
 import RoleIsolation404Page from '../shared/components/feedback/RoleIsolation404Page';
 import CcadroLogo from '../shared/components/ui/CcadroLogo';
@@ -46,7 +47,7 @@ export default function RequireRole({ allowedRoles = [], children }) {
   }
 
   // Role mismatch -> show explicit 404 Role Isolation Security warning
-  if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !allowedRoles.includes(user.role)) {
+  if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !allowedRoles.includes(scopedProfile(user.role, user.assignedHubCode, user.assignedShipperCode))) {
     return <RoleIsolation404Page allowedRoles={allowedRoles} />;
   }
 

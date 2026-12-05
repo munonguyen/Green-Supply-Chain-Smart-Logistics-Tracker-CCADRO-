@@ -1,5 +1,6 @@
 package com.ccadro.identity.dto.response;
 
+import com.ccadro.identity.entity.BusinessRole;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -19,6 +20,10 @@ public class AuthenticationResponse {
     String sessionId;
     String username;
     String role;
+    public BusinessRole getBusinessRole() {
+        return BusinessRole.forProfile(role);
+    }
+
     String assignedHubCode;
     String assignedShipperCode;
     List<String> permissions;

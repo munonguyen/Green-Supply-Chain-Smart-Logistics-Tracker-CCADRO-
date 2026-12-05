@@ -15,36 +15,29 @@ import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
+import com.ccadro.identity.entity.BusinessRole;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class RoleService {
-    public static final Set<String> CORE_ROLES = Set.of(
-            "ADMIN", "OPERATOR", "DRIVER", "CUSTOMER"
-    );
-
-    public static final Set<String> SYSTEM_FIXED_ROLES = Set.of(
-            "ADMIN", "OPERATOR", "DRIVER", "CUSTOMER",
-            "DISPATCHER", "SAFETY_MANAGER", "ESG_AUDITOR",
-            "SHIPPER", "HUB_MANAGER", "HUB_SHIPPER", "HUB_AUDITOR"
-    );
-
     RoleRepository roleRepository;
     PermissionRepository permissionRepository;
     RoleMapper roleMapper;
 
     public RoleResponse create(RoleRequest request) {
         String normalizedName = request.getName().trim().toUpperCase(Locale.ROOT);
-        if (!SYSTEM_FIXED_ROLES.contains(normalizedName)) {
+        if (BusinessRole.forProfile(normalizedName) == null) {
             throw new AppException(
                     ErrorCode.INVALID_REQUEST_ARGUMENT,
-                    "Hệ thống khóa cứng 7 vai trò chuẩn: " + SYSTEM_FIXED_ROLES
+                    "Không có hồ sơ phân quyền tương ứng với " + normalizedName
             );
         }
 
@@ -67,9 +60,18 @@ public class RoleService {
                 .toList();
     }
 
+    public Map<BusinessRole, List<RoleResponse>> businessCatalogue() {
+        var groups = new EnumMap<BusinessRole, List<RoleResponse>>(BusinessRole.class);
+        for (BusinessRole group : BusinessRole.values()) groups.put(group, new ArrayList<>());
+        for (RoleResponse profile : getAll()) {
+            if (profile.getBusinessRole() != null) groups.get(profile.getBusinessRole()).add(profile);
+        }
+        return groups;
+    }
+
     public void delete(String role) {
         String normalizedName = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
-        if (SYSTEM_FIXED_ROLES.contains(normalizedName)) {
+        if (BusinessRole.forProfile(normalizedName) != null) {
             throw new AppException(
                     ErrorCode.UNAUTHORIZED,
                     "Không thể xóa vai trò cố định của hệ thống: " + normalizedName

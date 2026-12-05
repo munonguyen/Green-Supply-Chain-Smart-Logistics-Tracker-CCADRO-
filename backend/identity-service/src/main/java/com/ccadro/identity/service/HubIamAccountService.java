@@ -142,7 +142,12 @@ public class HubIamAccountService {
         if (!hasValidScope(callerScope)) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Thiếu thông tin phân quyền xác thực (X-Auth-Scope).");
         }
-        String role = request.getFunctionalRole().trim().toUpperCase(Locale.ROOT);
+        String requested = request.getFunctionalRole().trim().toUpperCase(Locale.ROOT);
+        String role = switch (requested) {
+            case "OPERATOR" -> "HUB_MANAGER";
+            case "DRIVER" -> "HUB_SHIPPER";
+            default -> requested;
+        };
         if (!HUB_ROLES.contains(role)) {
             throw new AppException(
                     ErrorCode.INVALID_REQUEST_ARGUMENT,
@@ -157,7 +162,10 @@ public class HubIamAccountService {
         }
 
         String hubCode = request.getAssignedHubCode().trim().toUpperCase(Locale.ROOT);
-        if (!isAdmin && callerHubCode != null && !callerHubCode.isBlank() && !callerHubCode.equalsIgnoreCase(hubCode)) {
+        if (!isAdmin && "HUB_MANAGER".equals(role)) {
+            throw new AppException(ErrorCode.UNAUTHORIZED, "Chỉ quản trị viên được cấp quyền trưởng bưu cục.");
+        }
+        if (!isAdmin && (callerHubCode == null || callerHubCode.isBlank() || !callerHubCode.equalsIgnoreCase(hubCode))) {
             throw new AppException(
                     ErrorCode.UNAUTHORIZED,
                     "Vi phạm cô lập Trụ sở: Điều hành Trụ sở " + callerHubCode + " không được cấp tài khoản cho Trụ sở "

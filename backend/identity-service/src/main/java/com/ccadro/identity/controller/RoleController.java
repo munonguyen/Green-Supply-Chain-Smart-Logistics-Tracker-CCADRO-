@@ -13,6 +13,8 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
+import com.ccadro.identity.entity.BusinessRole;
 
 @RestController
 @RequestMapping("/api/v1/roles")
@@ -32,6 +34,12 @@ public class RoleController {
     @Operation(summary = "Lấy danh sách Roles", description = "Tra cứu toàn bộ vai trò và permissions đi kèm")
     public ApiResponse<List<RoleResponse>> getAll() {
         return ApiResponse.success(roleService.getAll());
+    }
+
+    @GetMapping("/business")
+    @Operation(summary = "Bốn vai trò nghiệp vụ và các hồ sơ phân quyền tương ứng")
+    public ApiResponse<Map<BusinessRole, List<RoleResponse>>> businessCatalogue() {
+        return ApiResponse.success(roleService.businessCatalogue());
     }
 
     @DeleteMapping("/{role}")

@@ -24,7 +24,7 @@ import './vehicle-fuels.css';
 
 export default function VehicleFuelPage() {
   const { user } = useAuth();
-  const canEdit = ['ADMIN', 'DISPATCHER', 'SAFETY_MANAGER'].includes(user?.role);
+  const canEdit = ['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'].includes(user?.role);
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState(null);
   const [stations, setStations] = useState([]);

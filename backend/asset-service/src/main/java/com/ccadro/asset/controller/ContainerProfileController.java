@@ -31,9 +31,8 @@ public class ContainerProfileController {
             @Valid @RequestBody ContainerProfileUpdateRequest request,
             @RequestHeader(value = "X-Auth-Scope", required = false) String scope,
             @RequestHeader(value = "X-Auth-Username", required = false) String username) {
-        Set<String> roles = scope == null ? Set.of() : new HashSet<>(Arrays.asList(scope.trim().split("\\s+")));
-        if (username == null || username.isBlank() || Collections.disjoint(roles,
-                Set.of("ROLE_ADMIN", "ROLE_DISPATCHER", "ROLE_SAFETY_MANAGER"))) {
+
+        if (username == null || username.isBlank() || !ContainerOperationsAccess.allows(scope)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
         var container = containers.findForControlUpdate(code)

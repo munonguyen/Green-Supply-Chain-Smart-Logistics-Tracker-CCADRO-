@@ -12,6 +12,7 @@ import com.ccadro.identity.dto.response.UserSessionResponse;
 import com.ccadro.identity.entity.HubAuthAuditLog;
 import com.ccadro.identity.entity.InvalidatedToken;
 import com.ccadro.identity.entity.Role;
+import com.ccadro.identity.entity.BusinessRole;
 import com.ccadro.identity.entity.User;
 import com.ccadro.identity.entity.UserSession;
 import com.ccadro.identity.exception.AppException;
@@ -143,7 +144,8 @@ public class AuthenticationService {
         String resolvedShipperCode = user.getAssignedShipperCode() != null
                 ? user.getAssignedShipperCode()
                 : iamAccountOpt.map(a -> a.getAssignedShipperCode()).orElse(null);
-        String primaryRole = resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null));
+        String primaryRole = BusinessRole.scopedProfile(resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
+                resolvedHubCode, resolvedShipperCode);
 
         ensureUserEligibleToLogin(user, primaryRole, resolvedHubCode);
 
@@ -263,7 +265,8 @@ public class AuthenticationService {
         String resolvedShipperCode = user.getAssignedShipperCode() != null
                 ? user.getAssignedShipperCode()
                 : iamAccountOpt.map(a -> a.getAssignedShipperCode()).orElse(null);
-        String primaryRole = resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null));
+        String primaryRole = BusinessRole.scopedProfile(resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
+                resolvedHubCode, resolvedShipperCode);
 
         ensureUserEligibleToLogin(user, primaryRole, resolvedHubCode);
 
@@ -313,7 +316,7 @@ public class AuthenticationService {
                 .role(primaryRole)
                 .assignedHubCode(resolvedHubCode)
                 .assignedShipperCode(resolvedShipperCode)
-                .permissions(extractPermissionList(user))
+                .permissions(extractPermissionList(effectiveRoles(user, resolvedHubCode, resolvedShipperCode)))
                 .mustChangePassword(Boolean.TRUE.equals(user.getMustChangePassword()))
                 .build();
     }
@@ -360,13 +363,20 @@ public class AuthenticationService {
                 }
             }
 
+            String hub = u.getAssignedHubCode();
+            String shipper = u.getAssignedShipperCode();
+            if ((hub == null || shipper == null) && claims.getStringClaim("assignedHubCode") != null) {
+                var binding = hubIamAccountRepository.findByUsernameIgnoreCase(username);
+                if (hub == null) hub = binding.map(a -> a.getAssignedHubCode()).orElse(null);
+                if (shipper == null) shipper = binding.map(a -> a.getAssignedShipperCode()).orElse(null);
+            }
             return IntrospectResponse.builder()
                     .valid(true)
                     .email(u.getEmail())
                     .username(username)
-                    .scope(buildScope(u))
-                    .assignedHubCode(u.getAssignedHubCode())
-                    .assignedShipperCode(u.getAssignedShipperCode())
+                    .scope(buildScope(effectiveRoles(u, hub, shipper)))
+                    .assignedHubCode(hub)
+                    .assignedShipperCode(shipper)
                     .customerId(u.getCustomerId())
                     .jti(jti)
                     .sessionId(sid)
@@ -671,7 +681,7 @@ public class AuthenticationService {
                 .role(primaryRole)
                 .assignedHubCode(resolvedHubCode)
                 .assignedShipperCode(resolvedShipperCode)
-                .permissions(extractPermissionList(user))
+                .permissions(extractPermissionList(effectiveRoles(user, resolvedHubCode, resolvedShipperCode)))
                 .mustChangePassword(Boolean.TRUE.equals(user.getMustChangePassword()))
                 .build();
     }
@@ -814,7 +824,8 @@ public class AuthenticationService {
                 .jwtID(UUID.randomUUID().toString())
                 .claim("userId", user.getId() != null ? user.getId().toString() : "")
                 .claim("primaryRole", primaryRole)
-                .claim("scope", buildScope(user));
+                .claim("businessRole", Optional.ofNullable(BusinessRole.forProfile(primaryRole)).map(Enum::name).orElse(null))
+                .claim("scope", buildScope(effectiveRoles(user, assignedHubCode, assignedShipperCode)));
 
         if (sessionId != null && !sessionId.isBlank()) {
             claimsBuilder.claim("sid", sessionId);
@@ -865,7 +876,8 @@ public class AuthenticationService {
     }
 
     private String resolvePrimaryRole(User user, String hubFunctionalRole) {
-        if (hubFunctionalRole != null && !hubFunctionalRole.isBlank()) {
+        if (hubFunctionalRole != null && user.getRoles() != null
+                && user.getRoles().stream().anyMatch(role -> hubFunctionalRole.equals(role.getName()))) {
             return hubFunctionalRole;
         }
         if (user.getRoles() == null || user.getRoles().isEmpty()) {
@@ -876,10 +888,22 @@ public class AuthenticationService {
         return priority.stream().filter(roleNames::contains).findFirst().orElseGet(() -> roleNames.iterator().next());
     }
 
-    private List<String> extractPermissionList(User user) {
+    private Set<Role> effectiveRoles(User user, String hub, String shipper) {
+        if (user.getRoles() == null) return Set.of();
+        if (hub == null || hub.isBlank()) return user.getRoles();
+        Set<Role> effective = new LinkedHashSet<>();
+        for (Role grant : user.getRoles()) {
+            String scoped = BusinessRole.scopedProfile(grant.getName(), hub, shipper);
+            if (scoped.equals(grant.getName())) effective.add(grant);
+            else roleRepository.findById(scoped).ifPresent(effective::add);
+        }
+        return effective;
+    }
+
+    private List<String> extractPermissionList(Set<Role> roles) {
         Set<String> perms = new LinkedHashSet<>();
-        if (user.getRoles() != null) {
-            user.getRoles().forEach(role -> {
+        if (roles != null) {
+            roles.forEach(role -> {
                 if (role.getPermissions() != null) {
                     role.getPermissions().forEach(p -> perms.add(p.getName()));
                 }
@@ -888,10 +912,10 @@ public class AuthenticationService {
         return new ArrayList<>(perms);
     }
 
-    private String buildScope(User user) {
+    private String buildScope(Set<Role> roles) {
         StringJoiner stringJoiner = new StringJoiner(" ");
-        if (user.getRoles() != null && !user.getRoles().isEmpty()) {
-            user.getRoles().forEach(role -> {
+        if (roles != null && !roles.isEmpty()) {
+            roles.forEach(role -> {
                 stringJoiner.add("ROLE_" + role.getName());
                 if (role.getPermissions() != null && !role.getPermissions().isEmpty()) {
                     role.getPermissions().forEach(permission -> stringJoiner.add(permission.getName()));

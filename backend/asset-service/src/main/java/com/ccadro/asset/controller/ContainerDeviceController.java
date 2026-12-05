@@ -55,8 +55,8 @@ public class ContainerDeviceController {
         return ApiResponse.success(devices.receive(deviceId,key,packet));
     }
     private void authorize(String scope) {
-        var roles=scope==null?List.of():Arrays.asList(scope.trim().split("\\s+"));
-        if(Collections.disjoint(roles,List.of("ROLE_ADMIN","ROLE_DISPATCHER","ROLE_SAFETY_MANAGER"))) {
+
+        if(!ContainerOperationsAccess.allows(scope)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
     }

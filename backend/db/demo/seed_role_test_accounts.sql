@@ -22,12 +22,12 @@ LEFT JOIN LATERAL (
            (candidate.customer_id IS NOT NULL) DESC, candidate.username
   LIMIT 1
 ) u ON true
-WHERE r.name IN ('ADMIN','DISPATCHER','DRIVER','SAFETY_MANAGER','ESG_AUDITOR',
+WHERE r.name IN ('ADMIN','OPERATOR','DISPATCHER','DRIVER','SAFETY_MANAGER','ESG_AUDITOR',
                  'CUSTOMER','SHIPPER','HUB_MANAGER','HUB_SHIPPER','HUB_AUDITOR');
 
 DO $$ BEGIN
-  IF (SELECT count(*) FROM role_test_accounts) <> 10 THEN
-    RAISE EXCEPTION 'Apply the role migrations first: expected all ten standard roles';
+  IF (SELECT count(*) FROM role_test_accounts) <> 11 THEN
+    RAISE EXCEPTION 'Apply the role migrations first: expected all eleven operational profiles';
   END IF;
 END $$;
 
