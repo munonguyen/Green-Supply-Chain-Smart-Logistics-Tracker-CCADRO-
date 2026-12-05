@@ -1199,9 +1199,20 @@ export default function DriverTerminalPage() {
           : 'Chưa đọc được hồ sơ tài xế liên kết với tài khoản. Hãy kiểm tra kết nối hoặc liên hệ quản trị nhân sự.'}</p>
         <div className="lv-actions">
           <button type="button" className="lv-primary" onClick={loadFromBackend}><RefreshCw size={16}/> Tải lại</button>
+          <button type="button" className="lv-secondary topbar-btn-messenger" onClick={() => selectDriverTab('chat')}><MessageCircle size={16}/> Messenger</button>
           <button type="button" className="lv-secondary" onClick={logout}>Đăng xuất</button>
         </div>
       </section>
+      <MessengerWorkspaceModal
+        isOpen={activeTab === 'chat'}
+        onClose={() => selectDriverTab('overview')}
+        isDark={isDark}
+        drivers={driverProfilesList}
+        shipments={containers}
+        chatThreads={chatThreads}
+        initialDriverCode={activeChatDriverCode}
+        viewerRoleOverride="DRIVER"
+      />
     </main>;
   }
 

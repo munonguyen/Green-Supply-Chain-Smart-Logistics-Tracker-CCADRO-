@@ -56,6 +56,8 @@ describe('BookShop-style Socket.IO chat events', () => {
       expect.objectContaining({
         path: '/api/v1/chat/socket.io/',
         query: { ticket: 'one' },
+        transports: ['websocket', 'polling'],
+        tryAllTransports: true,
         reconnection: false
       })
     );

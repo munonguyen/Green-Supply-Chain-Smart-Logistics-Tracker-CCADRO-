@@ -50,6 +50,9 @@ export function createChatSocket({ onReady, onChanged, onStatus, sessionToken })
       const current = io(chatSocketUrl(), {
         path: chatSocketPath(),
         query: { ticket: response.result.ticket },
+        // Browsers send Origin on WebSocket upgrades, including same-origin requests.
+        transports: ['websocket', 'polling'],
+        tryAllTransports: true,
         autoConnect: false,
         reconnection: false,
         timeout: 10000
