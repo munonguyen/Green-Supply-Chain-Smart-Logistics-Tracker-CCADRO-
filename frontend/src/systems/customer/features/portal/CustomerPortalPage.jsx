@@ -1,3 +1,4 @@
+import CompanyRegistrationPanel from '../../shared/CompanyRegistrationPanel';
 import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
@@ -3703,6 +3704,7 @@ export default function CustomerPortalPage() {
 
         {/* ── Main Content Body ── */}
         <main className="page-body" style={{ flex: 1, position: 'relative' }}>
+          {import.meta.env.VITE_DEMO_MODE !== 'true' && <CompanyRegistrationPanel/>}
           {bookingSuccess && (
             <div
               style={{

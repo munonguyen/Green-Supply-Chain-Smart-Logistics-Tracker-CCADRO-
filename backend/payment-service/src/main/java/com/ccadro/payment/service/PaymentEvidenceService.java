@@ -114,8 +114,12 @@ public class PaymentEvidenceService {
    String contractNumber = linkedContract != null && linkedContract.getContractNumber() != null && !linkedContract.getContractNumber().isBlank()
      ? linkedContract.getContractNumber()
      : "HD-SPOT-" + tx.getTransactionCode();
-   byte[] contractPdfBytes = LegalContractDocumentRenderer.renderPdfBytes(
-     LegalContractDocumentRenderer.renderFullLegalContractHtml(id, tx, linkedContract, slaEvents, properties, buyer, hash));
+   var approvedCopies = linkedContract == null ? List.<Map<String,Object>>of()
+     : jdbc.queryForList("SELECT signed_pdf FROM contract_review WHERE contract_number=? AND status='APPROVED'",linkedContract.getContractNumber());
+   byte[] contractPdfBytes = approvedCopies.isEmpty()
+     ? LegalContractDocumentRenderer.renderPdfBytes(
+       LegalContractDocumentRenderer.renderFullLegalContractHtml(id, tx, linkedContract, slaEvents, properties, buyer, hash))
+     : (byte[])approvedCopies.get(0).get("signed_pdf");
    byte[] receiptPdfBytes = LegalContractDocumentRenderer.renderPdfBytes(
      LegalContractDocumentRenderer.renderPaymentReceiptHtml(id, tx, properties, buyer, hash));
    String contractPdfBase64 = Base64.getEncoder().encodeToString(contractPdfBytes);

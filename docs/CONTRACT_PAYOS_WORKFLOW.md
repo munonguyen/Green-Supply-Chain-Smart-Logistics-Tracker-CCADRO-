@@ -1,92 +1,97 @@
-# Hợp đồng doanh nghiệp và thanh toán PayOS
+# Đăng ký doanh nghiệp, hợp đồng hợp tác và hợp đồng từng chuyến
 
-## Luồng áp dụng
+## Giai đoạn đăng ký hợp tác chính thức
 
-Doanh nghiệp khách hàng đăng ký dịch vụ vận tải. Nhân sự hệ thống kiểm tra hồ sơ doanh nghiệp và liên hệ đã đăng ký trước khi phát hành hợp đồng.
+Form hồ sơ thuộc bước đăng ký doanh nghiệp. Khách hàng cung cấp tên pháp lý, mã số thuế, thông tin đăng ký kinh doanh, liên hệ doanh nghiệp, người đại diện và tài liệu chứng minh thẩm quyền.
 
 ```mermaid
 flowchart TD
-  A[Doanh nghiệp đăng ký dịch vụ] --> B[Đối chiếu đăng ký doanh nghiệp, MST và liên hệ]
-  B --> C[Quản trị phát hành hợp đồng]
-  C --> D[Lưu bản PDF, nội dung và SHA-256 bất biến]
-  D --> E[Outbox bền vững]
-  E --> F[Kafka contract mail]
-  F --> G[Inbox chống trùng và email đính kèm PDF]
-  G --> H[Nhà cung cấp email xác nhận gửi]
-  H --> I[Khách hàng đăng nhập và nộp PDF đã ký cùng hồ sơ đại diện]
-  I --> J[Chờ thẩm định]
-  J --> K{Người duyệt độc lập đối chiếu hồ sơ}
-  K -->|Cần bổ sung| I
-  K -->|Đạt và có biên bản| L[Kích hoạt hợp đồng]
-  L --> M[Kiểm tra hóa đơn, doanh nghiệp và cước hợp đồng]
-  M --> N[Lưu mã đơn PayOS trước khi gọi mạng]
-  N --> O[Trang thanh toán PayOS]
-  O --> P[Webhook có chữ ký và truy vấn PayOS đối soát]
-  P --> Q{Đúng mã đơn, link, tiền và trạng thái PAID}
-  Q -->|Đúng| R[Khóa hóa đơn và ghi PAID một lần]
-  R --> S[Hồ sơ thanh toán và outbox cùng giao dịch DB]
-  S --> T[Kafka payment evidence]
-  T --> U[Inbox email, chứng từ và thông báo kết quả]
+ A[Khách hàng tạo tài khoản] --> B[Form đăng ký doanh nghiệp]
+ B --> C[Nộp đăng ký kinh doanh và hồ sơ đại diện]
+ C --> D{Quản trị xác minh độc lập}
+ D -->|Cần bổ sung| B
+ D -->|Đạt| E[Liên kết tài khoản với doanh nghiệp đã xác minh]
+ E --> F[Phát hành hợp đồng hợp tác chính thức MASTER_MSA]
+ F --> G[Doanh nghiệp ký và gửi lại hợp đồng hợp tác]
+ G --> H[Đối chiếu nội dung và kiểm tra chữ ký]
+ H --> I[Hợp đồng hợp tác có hiệu lực]
 ```
 
-## Xác minh người ký
+Duyệt hồ sơ doanh nghiệp tạo liên kết tài khoản và hồ sơ KYC. Hợp tác chính thức bắt đầu khi hợp đồng MASTER_MSA được xác nhận và còn hiệu lực. Việc duyệt đăng ký và xác nhận chữ ký hợp đồng có trạng thái riêng.
 
-Bản tải lên chuyển thành hồ sơ chờ thẩm định. Mã SHA-256 ghi nhận nội dung tài liệu. Chữ ký số cần được kiểm tra theo chứng thư, chuỗi tin cậy, trạng thái thu hồi, thời điểm ký và nội dung được ký. Nhân sự thẩm định cần đối chiếu mã số thuế, người đại diện pháp luật hoặc văn bản ủy quyền và xác nhận qua liên hệ doanh nghiệp đã được xác minh độc lập.
+Khách hàng đã liên kết doanh nghiệp sử dụng hồ sơ hiện có. Khi người đại diện hoặc thẩm quyền thay đổi, cần cập nhật và xác minh lại hồ sơ doanh nghiệp trước khi xác nhận hợp đồng mới.
 
-Phiên bản này lưu kết quả thẩm định thủ công cùng tham chiếu biên bản. Chưa tích hợp nhà cung cấp xác minh chứng thư hoặc định danh điện tử. Độ chính xác của quyết định phụ thuộc vào bằng chứng và công việc đối chiếu của người thẩm định. Cần lựa chọn nhà cung cấp trước khi triển khai xác minh tự động.
+## Giai đoạn làm việc từng chuyến
 
-Người phát hành, người nộp và người duyệt được phân tách bằng tài khoản. Hai tài khoản quản trị độc lập cần đảm nhiệm phát hành và duyệt. Mọi lần nộp, duyệt, trả hồ sơ lưu lịch sử kèm tài liệu. Sửa điều khoản sau phát hành làm bước duyệt bị chặn. Khóa phiên bản JPA phát hiện cập nhật đồng thời.
+```mermaid
+flowchart TD
+ A[Doanh nghiệp có hợp đồng hợp tác còn hiệu lực] --> B[Thỏa thuận chuyến và phát hành hợp đồng SPOT_TRIP]
+ B --> C[Email hợp đồng từng chuyến]
+ C --> D[Khách hàng ký và gửi lại bản hợp đồng có chữ ký]
+ D --> E[Đối chiếu phiên bản, nội dung và người ký đã được duyệt]
+ E --> F{Người kiểm tra xác nhận bản gửi lại}
+ F -->|Cần ký hoặc gửi lại| D
+ F -->|Hợp lệ| G[Mở thanh toán PayOS]
+ G --> H[Webhook có chữ ký và đối soát số tiền qua API PayOS]
+ H --> I[Ghi nhận PAID một lần và lưu chứng từ]
+ I --> J[Kafka chuyển email xác nhận thanh toán]
+```
 
-Tài liệu PDF giới hạn 2 MB mỗi tệp, được kiểm tra cấu trúc, trạng thái mã hóa và một số hành động/tệp nhúng. Đây là kiểm tra tiếp nhận tài liệu. Dịch vụ kiểm tra mã độc và xác minh PAdES chuyên dụng cần được bổ sung khi chọn nhà cung cấp lưu trữ/chữ ký.
+Mỗi lần vận tải khách hàng gửi lại bản PDF có chữ ký. Hồ sơ đăng ký kinh doanh và giấy tờ đại diện được lưu tại đăng ký doanh nghiệp. Người kiểm tra đối chiếu người ký với người đại diện đang được duyệt.
 
-## Quyền và tính nhất quán
+## Kiểm tra hợp đồng gửi lại
 
-- Email mời lấy từ hồ sơ doanh nghiệp có KYC VERIFIED. Khách hàng không chọn lại người nhận qua form.
-- Form chỉ nhận hồ sơ sau khi nhà cung cấp email trả SENT. SENT ghi nhận việc nhà cung cấp chấp nhận gửi. Việc thư vào Inbox cần webhook giao nhận của nhà cung cấp email.
-- Quyền khách hàng được đối chiếu với customer_id hoặc company_id trong cơ sở dữ liệu.
-- API hợp đồng và thanh toán lọc kết quả theo doanh nghiệp. Tài liệu đại diện chỉ được tải qua endpoint quản trị.
-- Kích hoạt hợp đồng qua quy trình thẩm định. API ký bằng tên người dùng và autoSign cũ bị chặn.
-- Hợp đồng cũ SIGNED_ACTIVE có thể được phát hành lại để thẩm định. PayOS và chọn hạn mức Net30 yêu cầu hồ sơ APPROVED.
-- PayOS chỉ mở hóa đơn PENDING, doanh nghiệp còn được xác minh và cước khớp hợp đồng đã duyệt.
-- Mã đơn PayOS được lưu trước khi gọi mạng, dùng lại khi thử lại sau timeout. Ràng buộc duy nhất giới hạn một ý định thanh toán cho mỗi vận đơn/doanh nghiệp.
-- Đơn đã có phiên PayOS và thay đổi cước cần được đối soát trước khi tạo phiên mới. Hoàn tiền thực tế qua ngân hàng/PayOS cần quy trình riêng. Endpoint hoàn tiền cũ quản trị chỉ ghi nhận sổ cái.
-- Redirect về frontend dùng để tiếp tục trải nghiệm. Trạng thái PAID đến từ webhook đã kiểm tra HMAC và truy vấn trạng thái PayOS.
-- Khi khách hàng chuyển nhiều lần, số tiền mỗi callback là khoản chuyển riêng. Chỉ xác nhận khi tổng tiền PayOS báo đã nhận khớp hóa đơn và trạng thái PAID. Chuyển thừa hoặc thiếu cần đối soát.
-- Callback gửi lặp chỉ lưu hồ sơ thành công một lần. Lỗi tạm thời trả lỗi để PayOS có thể gửi lại.
-- Webhook mẫu đã ký khi đăng ký kênh được tiếp nhận và bỏ qua khi chưa có đơn tương ứng.
-- Mọi email thành công tiếp tục dùng transactional outbox và inbox hiện có. Khi Kafka hoặc email tạm lỗi, dữ liệu còn trong hàng đợi. Trạng thái FAILED hoặc REVIEW_REQUIRED cần nhân sự đối soát.
-- Kafka có thể phát lại sau lỗi. Inbox dùng khóa sự kiện duy nhất. Yêu cầu gửi email dùng idempotency key của nhà cung cấp. Cần giám sát các tình huống tiến trình dừng giữa lúc nhà cung cấp nhận yêu cầu và lúc DB commit.
+- Lưu riêng bản phát hành, bản gửi lại, mã SHA-256 và phiên bản phát hành mà khách hàng xác nhận đang ký.
+- Chứng từ và email thanh toán sử dụng đúng tệp hợp đồng đã được xác nhận, giữ nguyên dữ liệu chữ ký trong tệp.
+- Đối chiếu văn bản PDF và số trang. TEXT_MATCH là tín hiệu văn bản khớp.
+- Bản scan, tệp thiếu lớp văn bản hoặc nội dung không trùng chuyển MANUAL_COMPARISON_REQUIRED để kiểm tra trực quan.
+- Ghi nhận tệp có trường chữ ký số hay không. Trạng thái này cần được đọc cùng kết quả kiểm tra chứng thư.
+- Người xác nhận cần đối chiếu nội dung, người ký với hồ sơ đại diện đã duyệt, chữ ký và lưu biên bản kiểm tra.
+- Người phát hành và người gửi không được tự xác nhận.
+- Sửa điều khoản sau phát hành làm bước xác nhận bị chặn.
+- Hợp đồng hợp tác phải còn hiệu lực trước khi phát hành, nhận hoặc xác nhận hợp đồng chuyến và trước khi mở thanh toán.
+- Hồ sơ chữ ký và các lần gửi lại được lưu lịch sử. Tiếp nhận tài liệu giữ trạng thái PENDING_REVIEW cho tới khi có quyết định.
 
-## Cấu hình chạy thật
+SHA-256 phục vụ kiểm tra tính toàn vẹn. Đối chiếu văn bản và phát hiện trường chữ ký hỗ trợ người kiểm tra. Xác thực chữ ký số cần kiểm tra mật mã, chứng thư, chuỗi tin cậy, thu hồi, thời điểm ký và thẩm quyền. Phiên bản này vẫn sử dụng xác minh độc lập có lưu bằng chứng. Chưa tích hợp nhà cung cấp xác minh chứng thư hoặc nhận dạng chữ ký viết tay tự động.
 
-Áp dụng migration V061 qua Flyway cùng chuỗi migration hiện có. Dịch vụ payment và notification cần truy cập các bảng mới. Repository hiện dùng chung PostgreSQL.
+## Giao diện và API
 
-Cấu hình qua secret manager và môi trường triển khai.
+Khách hàng dùng form Đăng ký doanh nghiệp hợp tác trong cổng khách hàng. Quản trị dùng Thẩm định đăng ký doanh nghiệp tại Quản lý dữ liệu. Sau khi được duyệt, khách hàng cập nhật phiên doanh nghiệp để nhận thông tin liên kết mới.
 
-- CCADRO_PAYOS_CLIENT_ID
-- CCADRO_PAYOS_API_KEY
-- CCADRO_PAYOS_CHECKSUM_KEY
-- CCADRO_PAYOS_RETURN_URL
-- CCADRO_PAYOS_CANCEL_URL
-- CCADRO_CONTRACT_PORTAL_URL, URL HTTPS của cổng khách hàng
-- CCADRO_BREVO_API_KEY và cấu hình sender/domain đã được nhà cung cấp email chấp thuận
-- CCADRO_EMAIL_MODE ở chế độ gửi thật
-- CCADRO_PAYMENT_KAFKA_ENABLED=true và bootstrap servers
-- CCADRO_CONTRACT_MAIL_TOPIC, mặc định ccadro.contract.mail.v1
-- Các topic payment evidence và email status hiện có
+Các hợp đồng MASTER_MSA và SPOT_TRIP có tên riêng trong phần xác nhận hợp đồng. Phần gửi lại hợp đồng nhận một PDF có chữ ký và sử dụng người đại diện đã được duyệt từ hồ sơ doanh nghiệp.
 
-Tạo topic hợp đồng với cấu hình replication và quyền producer/consumer phù hợp môi trường. Webhook PayOS công khai tại /api/v1/payments/webhook/payos qua HTTPS. Các endpoint nội bộ của payment/notification chỉ được truy cập từ mạng dịch vụ và gateway xác thực. Gateway phải loại header danh tính do client tự gửi, như cơ chế hiện có.
+API đăng ký thuộc identity-service.
 
-Cổng khách hàng có form trong chi tiết hợp đồng. Quản trị mở Quản lý dữ liệu, Hợp đồng doanh nghiệp để phát hành và duyệt. Quản trị có thể tải hợp đồng đã ký và hồ sơ đại diện trước khi nhập biên bản đối chiếu.
+- GET và POST /api/v1/companies/onboarding/me
+- GET /api/v1/companies/onboarding
+- POST /api/v1/companies/onboarding/{id}/review
+- GET /api/v1/companies/onboarding/{id}/attachment
 
-Cần pháp chế duyệt mẫu hợp đồng, thông tin pháp lý của đơn vị vận tải và quy tắc ủy quyền trước khi phát hành cho khách hàng thật. Cấu hình hồ sơ pháp lý demo của repository cần được thay bằng thông tin doanh nghiệp vận hành.
+API phát hành và xác nhận hợp đồng thuộc payment-service.
 
-## Căn cứ tích hợp
+- POST /api/v1/contracts/{number}/verification/invite
+- GET /api/v1/contracts/{number}/verification/document
+- POST /api/v1/contracts/{number}/verification/submission
+- POST /api/v1/contracts/{number}/verification/review
 
-Đối chiếu API PayOS tạo link, đọc trạng thái, cấu trúc webhook và HMAC-SHA256 theo tài liệu chính thức. https://payos.vn/docs/api/
+Các trường authorityReference và authorityPdfBase64 cũ được giữ tương thích khi đọc/gọi API trước đó. Luồng gửi lại mới sử dụng signedPdfBase64, documentSha256 và representativeName đã được duyệt. Tài liệu đại diện cũ tiếp tục được lưu trong lịch sử.
 
-## Phạm vi kiểm chứng
+## PayOS, Kafka và email
 
-Kiểm thử backend cho webhook hợp lệ, sai chữ ký, sai tiền, webhook lặp, người tự duyệt, sửa điều khoản và duyệt thiếu bằng chứng. Kiểm thử frontend cho email chưa gửi, nộp hai PDF và hiển thị trạng thái chờ thẩm định. Kiểm tra migration trên PostgreSQL trong giao dịch rollback.
+Mỗi hóa đơn có mã đơn PayOS bền vững trước khi gọi mạng. Khi timeout, thử lại dùng cùng mã đơn. Ràng buộc duy nhất giới hạn một ý định thanh toán mỗi doanh nghiệp/vận đơn.
 
-Chưa thực hiện giao dịch PayOS thật, gửi email thật, xác minh chứng thư nhà cung cấp hoặc đo tải Kafka trong hạ tầng triển khai. Các bước này cần tài khoản và cấu hình dịch vụ thực.
+Webhook được kiểm tra HMAC-SHA256 và đối chiếu trạng thái qua API PayOS. Khách chuyển nhiều lần chỉ được xác nhận khi tổng nhận khớp hóa đơn. Redirect frontend phục vụ quay lại giao diện. Quyết định PAID đến từ bước đối soát máy chủ.
+
+Callback lặp chỉ ghi nhận chứng từ một lần. Outbox và inbox Kafka giữ công việc và chống xử lý trùng. Email hợp đồng phải được nhà cung cấp xác nhận gửi trước khi nhận bản ký gửi lại. Email thanh toán đi sau PAID. SENT ghi nhận nhà cung cấp chấp nhận gửi. Việc thư vào Inbox cần webhook giao nhận email.
+
+## Cấu hình triển khai
+
+Áp dụng migration V061 và V062 bằng Flyway trước khi chạy các dịch vụ mới. Repository hiện dùng chung PostgreSQL cho các dịch vụ nghiệp vụ.
+
+Cần cấu hình khóa PayOS, URL trả về/hủy, Kafka bootstrap servers, topic hợp đồng và payment evidence, dịch vụ email gửi thật, tên miền gửi được xác nhận và URL cổng khách hàng.
+
+Khóa phải đặt trong secret manager. Endpoint nội bộ chỉ cho phép gateway và mạng dịch vụ truy cập. Webhook công khai qua HTTPS tại /api/v1/payments/webhook/payos.
+
+Mẫu hợp đồng, thông tin pháp lý đơn vị vận tải và quy tắc đại diện cần được xác nhận trước khi phát hành cho khách hàng thật.
+
+Tài liệu API PayOS chính thức được dùng để đối chiếu cấu trúc và chữ ký. https://payos.vn/docs/api/

@@ -27,6 +27,7 @@ class ContractReviewServiceTest {
     contract =
         B2bContract.builder()
             .contractNumber("HD-TEST")
+            .contractType("MASTER_MSA")
             .customerId("BUYER")
             .contractStatus("DRAFT")
             .build();
@@ -55,6 +56,17 @@ class ContractReviewServiceTest {
   }
 
   @Test
+  void tripContractCannotBeIssuedBeforeOfficialCooperation() {
+    contract.setContractType("SPOT_TRIP");
+    when(contracts.findTopByCustomerIdAndContractTypeAndContractStatusOrderByCreatedAtDesc(
+            "BUYER", "MASTER_MSA", "SIGNED_ACTIVE"))
+        .thenReturn(Optional.empty());
+    assertThrows(
+        ResponseStatusException.class, () -> service.invite("HD-TEST", "issuer", "ROLE_ADMIN"));
+    verify(contracts, never()).save(any());
+  }
+
+  @Test
   void issuerAndSubmitterCannotApproveTheirOwnContract() {
     assertThrows(
         ResponseStatusException.class,
@@ -67,6 +79,12 @@ class ContractReviewServiceTest {
 
   @Test
   void changedIssuedTermsBlockApproval() {
+    row.put("representative_name", "QA representative");
+    when(jdbc.queryForList(
+            "SELECT representative_name FROM companies WHERE company_code=? AND"
+                + " kyc_status='VERIFIED' AND is_deleted=false",
+            "BUYER"))
+        .thenReturn(List.of(Map.of("representative_name", "QA representative")));
     contract.setContractValueVnd(1L);
     assertThrows(
         ResponseStatusException.class,
@@ -86,6 +104,12 @@ class ContractReviewServiceTest {
 
   @Test
   void independentReviewerActivatesOnlyAfterAllChecks() {
+    row.put("representative_name", "QA representative");
+    when(jdbc.queryForList(
+            "SELECT representative_name FROM companies WHERE company_code=? AND"
+                + " kyc_status='VERIFIED' AND is_deleted=false",
+            "BUYER"))
+        .thenReturn(List.of(Map.of("representative_name", "QA representative")));
     service.review("HD-TEST", approve(), "reviewer", "ROLE_ADMIN");
     assertEquals("SIGNED_ACTIVE", contract.getContractStatus());
     assertEquals("buyer", contract.getSignedByCustomerUser());

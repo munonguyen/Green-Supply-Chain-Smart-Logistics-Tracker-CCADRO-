@@ -53,7 +53,9 @@ public class IdentityAuthenticationFilter extends OncePerRequestFilter {
             boolean catalog = path.equals("/api/v1/roles") || path.startsWith("/api/v1/roles/")
                     || path.equals("/api/v1/permissions") || path.startsWith("/api/v1/permissions/");
             boolean userMutation = path.startsWith("/api/v1/users") && !path.equals("/api/v1/users/me") && !"GET".equals(request.getMethod());
-            boolean company = path.equals("/api/v1/companies") || path.startsWith("/api/v1/companies/");
+            boolean onboardingSelf = path.equals("/api/v1/companies/onboarding/me")
+                    && scope.contains("ROLE_CUSTOMER") && Set.of("GET", "POST").contains(request.getMethod());
+            boolean company = !onboardingSelf && (path.equals("/api/v1/companies") || path.startsWith("/api/v1/companies/"));
             boolean directory = path.equals("/api/v1/users") || company;
             boolean staff = admin || scope.contains("ROLE_OPERATOR") || scope.contains("ROLE_DISPATCHER") || scope.contains("ROLE_SAFETY_MANAGER");
             if ((catalog && !admin) || (userMutation && !admin) || (company && !"GET".equals(request.getMethod()) && !admin)

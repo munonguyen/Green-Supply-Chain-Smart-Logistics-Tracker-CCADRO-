@@ -865,6 +865,11 @@ export const api = {
     fetchJson(`/api/v1/contracts/${encodeURIComponent(contractNumber)}/restore`, {
       method: 'POST'
     }),
+  getOwnCompanyApplication: () => fetchJson('/api/v1/companies/onboarding/me'),
+  submitCompanyApplication: (payload) => fetchJson('/api/v1/companies/onboarding/me', {method:'POST',body:JSON.stringify(payload)}),
+  getCompanyApplications: () => fetchJson('/api/v1/companies/onboarding'),
+  reviewCompanyApplication: (id,payload) => fetchJson(`/api/v1/companies/onboarding/${id}/review`, {method:'POST',body:JSON.stringify(payload)}),
+  getCompanyApplicationDocument: (id,authority) => fetchJson(`/api/v1/companies/onboarding/${id}/attachment?authority=${authority}`),
   getContractReviewAttachment: (number, authority) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/attachment?authority=${authority}`),
   getContractVerification: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification`),
   getIssuedContract: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/document`),

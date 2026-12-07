@@ -781,7 +781,7 @@ export default function CustomerContractModal({
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {contract && <ContractVerificationPanel number={contractNumber} user={user}/>}
+            {contract && <ContractVerificationPanel number={contractNumber} user={user} contractType={contract.contractType}/>}
 
             {(import.meta.env.VITE_DEMO_MODE === 'true' || user?.role === 'ADMIN') && !isMsa && statusKey === 'SIGNED_ACTIVE' && onSettleWithEpod && (
               <button

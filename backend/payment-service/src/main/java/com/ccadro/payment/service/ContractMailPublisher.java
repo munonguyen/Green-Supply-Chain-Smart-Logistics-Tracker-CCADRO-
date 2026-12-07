@@ -29,7 +29,8 @@ public class ContractMailPublisher {
     if (!properties.isKafkaEnabled()) return;
     var rows =
         jdbc.queryForList(
-            "SELECT m.*,r.issued_pdf FROM contract_mail_outbox m JOIN contract_review r ON"
+            "SELECT m.*,r.issued_pdf,c.contract_type FROM contract_mail_outbox m JOIN b2b_contracts"
+                + " c ON c.contract_number=m.contract_number JOIN contract_review r ON"
                 + " r.contract_number=m.contract_number WHERE m.status='PENDING' AND"
                 + " m.next_attempt_at<=now() ORDER BY m.created_at LIMIT 10 FOR UPDATE OF m SKIP"
                 + " LOCKED");
@@ -38,6 +39,7 @@ public class ContractMailPublisher {
         var payload = new LinkedHashMap<String, Object>();
         payload.put("id", row.get("id").toString());
         payload.put("contractNumber", row.get("contract_number"));
+        payload.put("contractType", row.get("contract_type"));
         payload.put("recipientEmail", row.get("recipient_email"));
         payload.put("pdf", Base64.getEncoder().encodeToString((byte[]) row.get("issued_pdf")));
         kafka

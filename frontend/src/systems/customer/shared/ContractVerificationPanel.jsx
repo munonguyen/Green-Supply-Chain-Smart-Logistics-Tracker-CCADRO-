@@ -5,19 +5,18 @@ import { api } from '../../../services/api';
 const STATUS = {
   NOT_ISSUED: 'Chờ phát hành hợp đồng',
   INVITED: 'Đã xếp hàng gửi hợp đồng',
-  PENDING_REVIEW: 'Đang thẩm định hồ sơ',
-  APPROVED: 'Đã thẩm định độc lập',
-  REJECTED: 'Cần bổ sung hồ sơ'
+  PENDING_REVIEW: 'Đang kiểm tra hợp đồng đã ký',
+  APPROVED: 'Đã xác nhận hợp đồng gửi lại',
+  REJECTED: 'Cần gửi lại hợp đồng'
 };
 const CHECKS = {
-  companyRegistryChecked: 'Đã đối chiếu đăng ký doanh nghiệp và mã số thuế',
-  signerAuthorityChecked: 'Đã xác minh độc lập người đại diện và giấy ủy quyền',
+  signerAuthorityChecked: 'Đã đối chiếu người ký với người đại diện / ủy quyền đã được duyệt',
   signatureValidated:
     'Đã kiểm tra tính hợp lệ của chữ ký với đơn vị cấp chứng thư / bộ phận pháp chế',
   documentMatched: 'Đã đối chiếu toàn bộ nội dung với hợp đồng phát hành'
 };
 
-async function pdf(file) {
+export async function readContractPdf(file) {
   if (!file || file.size > 2000000 || file.type !== 'application/pdf') {
     throw new Error('Chọn PDF tối đa 2 MB cho mỗi tài liệu.');
   }
@@ -29,14 +28,11 @@ async function pdf(file) {
   });
 }
 
-export default function ContractVerificationPanel({ number, user }) {
+export default function ContractVerificationPanel({ number, user, contractType = 'SPOT_TRIP' }) {
   const [review, setReview] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [name, setName] = useState('');
-  const [authority, setAuthority] = useState('');
   const [signed, setSigned] = useState(null);
-  const [proof, setProof] = useState(null);
   const [checks, setChecks] = useState({});
   const [evidence, setEvidence] = useState('');
   const [reason, setReason] = useState('');
@@ -89,20 +85,22 @@ export default function ContractVerificationPanel({ number, user }) {
     event.preventDefault();
     run(async () =>
       api.submitContractVerification(number, {
-        representativeName: name,
-        authorityReference: authority,
+        representativeName: review.approved_representative_name,
         documentSha256: review.document_sha256,
-        signedPdfBase64: await pdf(signed),
-        authorityPdfBase64: await pdf(proof)
+        signedPdfBase64: await readContractPdf(signed)
       })
     );
   };
   return (
-    <section className="contract-verification" aria-label="Xác minh hợp đồng">
+    <section className="contract-verification" aria-label="Xác nhận hợp đồng gửi lại">
       <header>
         <FileCheck2 size={22} />
         <div>
-          <h3>Xác minh hợp đồng doanh nghiệp</h3>
+          <h3>
+            {contractType === 'MASTER_MSA'
+              ? 'Xác nhận hợp đồng hợp tác chính thức'
+              : 'Xác nhận hợp đồng từng chuyến'}
+          </h3>
           <p role="status">
             {review
               ? review.status === 'INVITED' && review.email_status === 'SENT'
@@ -113,8 +111,8 @@ export default function ContractVerificationPanel({ number, user }) {
         </div>
       </header>
       <p>
-        Doanh nghiệp nộp hợp đồng do người có thẩm quyền ký và hồ sơ đại diện. Nhân sự độc lập thẩm
-        định trước khi mở thanh toán.
+        Gửi lại bản hợp đồng có chữ ký. Hệ thống đối chiếu bản phát hành và người đại diện đã duyệt
+        trước khi xác nhận hợp đồng.
       </p>
       {error && (
         <p role="alert" className="contract-verification-error">
@@ -143,24 +141,13 @@ export default function ContractVerificationPanel({ number, user }) {
       {(review?.status === 'REJECTED' ||
         (review?.status === 'INVITED' && review.email_status === 'SENT')) && (
         <form onSubmit={submit}>
-          <label>
-            Họ tên người ký đại diện
-            <input
-              required
-              maxLength={200}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label>
-            Căn cứ đại diện / số giấy ủy quyền
-            <input
-              required
-              maxLength={500}
-              value={authority}
-              onChange={(e) => setAuthority(e.target.value)}
-            />
-          </label>
+          <p>
+            Người đại diện đã được duyệt{' '}
+            <strong>
+              {review.approved_representative_name ||
+                'Chưa có thông tin, cần cập nhật hồ sơ doanh nghiệp'}
+            </strong>
+          </p>
           <label>
             Hợp đồng đã ký · PDF tối đa 2 MB
             <input
@@ -170,20 +157,19 @@ export default function ContractVerificationPanel({ number, user }) {
               onChange={(e) => setSigned(e.target.files[0])}
             />
           </label>
-          <label>
-            Hồ sơ đại diện, ủy quyền · PDF tối đa 2 MB
-            <input
-              required
-              type="file"
-              accept="application/pdf"
-              onChange={(e) => setProof(e.target.files[0])}
-            />
-          </label>
-          <p>Tệp nộp sẽ được lưu để thẩm định. Mã SHA-256 dùng đối chiếu nội dung tài liệu.</p>
+          <p>Bản gửi lại được lưu riêng và kiểm tra với phiên bản đã phát hành.</p>
           <button type="submit" disabled={busy}>
-            {busy ? 'Đang gửi…' : 'Nộp hồ sơ thẩm định'}
+            {busy ? 'Đang gửi…' : 'Gửi lại hợp đồng có chữ ký'}
           </button>
         </form>
+      )}
+      {review?.document_text_check && (
+        <p role="status">
+          {review.document_text_check === 'TEXT_MATCH'
+            ? 'Đối chiếu tự động cho thấy văn bản trùng với bản phát hành.'
+            : 'Bản gửi lại cần được đối chiếu trực quan với bản phát hành.'}{' '}
+          Chữ ký được kiểm tra riêng trước khi xác nhận.
+        </p>
       )}
       {admin && review?.status === 'PENDING_REVIEW' && (
         <form
@@ -202,11 +188,11 @@ export default function ContractVerificationPanel({ number, user }) {
             <button type="button" disabled={busy} onClick={() => run(() => download(false))}>
               Tải hợp đồng đã ký
             </button>
-            <button type="button" disabled={busy} onClick={() => run(() => download(true))}>
-              Tải hồ sơ đại diện
-            </button>
           </div>
-          <p>Thẩm định độc lập. Người phát hành và người nộp không được tự duyệt.</p>
+          <p>
+            Kiểm tra độc lập bản hợp đồng gửi lại. Người phát hành và người gửi không được tự xác
+            nhận.
+          </p>
           {Object.entries(CHECKS).map(([key, label]) => (
             <label key={key} className="contract-verification-check">
               <input
@@ -228,10 +214,10 @@ export default function ContractVerificationPanel({ number, user }) {
             />
           </label>
           <button type="submit" disabled={busy}>
-            Duyệt sau thẩm định
+            Xác nhận hợp đồng hợp lệ
           </button>
           <label>
-            Lý do yêu cầu bổ sung
+            Nội dung cần ký hoặc gửi lại
             <textarea maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
           <button
@@ -241,7 +227,7 @@ export default function ContractVerificationPanel({ number, user }) {
               run(() => api.reviewContractVerification(number, { approve: false, reason }))
             }
           >
-            Trả hồ sơ bổ sung
+            Yêu cầu gửi lại hợp đồng
           </button>
         </form>
       )}

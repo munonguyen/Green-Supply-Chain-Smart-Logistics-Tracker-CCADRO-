@@ -27,11 +27,15 @@ class PaymentEvidenceServiceTest {
   var contract=B2bContract.builder().contractNumber("HD-1").customerId("C1").contractStatus("SIGNED_ACTIVE").build();
   when(contracts.findTopByShipmentCodeOrderByCreatedAtDesc("SH-1")).thenReturn(Optional.of(contract));
   when(sla.findByContractNumberOrderByCreatedAtDesc("HD-1")).thenReturn(List.of());
+  byte[] signedCopy=ContractIssueDocument.render(contract,Map.of("company_name","QA signed return"));
+  when(jdbc.queryForList("SELECT signed_pdf FROM contract_review WHERE contract_number=? AND status='APPROVED'","HD-1"))
+    .thenReturn(List.of(Map.of("signed_pdf",signedCopy)));
   service.capture(tx);service.capture(tx);
   var all=mockingDetails(jdbc).getInvocations().stream().filter(i->i.getMethod().getName().equals("update")).toList();
   assertEquals(2,all.size());
   Object[] args=all.get(0).getRawArguments();Object[] values=(Object[])args[1];
   assertEquals(((Object[])all.get(1).getRawArguments()[1])[0],values[0]);
+  assertArrayEquals(signedCopy,Base64.getDecoder().decode((String)values[10]));
   String snapshot=(String)values[4],html=(String)values[6];
   assertEquals(PaymentEvidenceService.sha256(snapshot),values[5]);
   assertEquals(PaymentEvidenceService.sha256(html),values[7]);

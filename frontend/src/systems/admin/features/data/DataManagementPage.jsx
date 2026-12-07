@@ -1,3 +1,4 @@
+import CompanyRegistrationPanel from '../../../customer/shared/CompanyRegistrationPanel';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -190,14 +191,15 @@ export default function DataManagementPage() {
         <p>Chưa kiểm kê route candidates, lịch sử giao sự kiện, Redis session/cache, độ trễ Kafka, MongoDB chat, việc gửi thông báo, kho chứng từ và khả năng phục hồi bản sao lưu.</p>
         <p>Kiến trúc repo hiện dùng chung PostgreSQL database cho nhiều business service; sơ đồ tham khảo thể hiện database-per-service. Registry/Actuator coverage chỉ quan sát runtime của service đăng ký, không thay thế đối soát đầy đủ dữ liệu, migration, backup/restore, log/audit hoặc quyền đọc từng bảng.</p>
       </section>
-    <section className="contract-verification" aria-label="Thẩm định hợp đồng">
+    <CompanyRegistrationPanel admin/>
+      <section className="contract-verification" aria-label="Thẩm định hợp đồng">
         <h2>Hợp đồng doanh nghiệp</h2>
-        <p>Phát hành hợp đồng qua email doanh nghiệp và thẩm định hồ sơ trước khi mở thanh toán.</p>
+        <p>Phát hành hợp đồng hợp tác hoặc hợp đồng chuyến và kiểm tra bản có chữ ký gửi lại.</p>
         <button onClick={loadContractReviews}>Tải danh sách hợp đồng</button>
         {contractError && <p role="alert">{contractError}</p>}
         {contractRows.filter(c => !c.isDeleted).map(c => <details key={c.contractNumber}>
           <summary style={{ padding: 12, cursor: 'pointer' }}>{c.contractNumber} · {c.customerName}</summary>
-          <ContractVerificationPanel number={c.contractNumber} user={user}/>
+          <ContractVerificationPanel number={c.contractNumber} user={user} contractType={c.contractType}/>
         </details>)}
       </section>
       </div>

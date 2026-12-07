@@ -20,23 +20,22 @@ it('waits for the invitation email to be sent before showing submission fields',
 });
 
 describe('company contract submission', () => {
-  it('uploads both documents with the issued digest and keeps the contract pending review', async () => {
+  it('returns only the signed contract with the issued digest and keeps it pending confirmation', async () => {
     api.getContractVerification
-      .mockResolvedValueOnce({ result: { status: 'INVITED', email_status: 'SENT', document_sha256: 'a'.repeat(64) } })
+      .mockResolvedValueOnce({ result: { status: 'INVITED', email_status: 'SENT', document_sha256: 'a'.repeat(64), approved_representative_name: 'Nguyễn Đại Diện' } })
       .mockResolvedValue({ result: { status: 'PENDING_REVIEW' } });
     api.submitContractVerification.mockResolvedValue({ result: { status: 'PENDING_REVIEW' } });
     render(<ContractVerificationPanel number="HD-TEST" user={{ role: 'CUSTOMER' }}/>);
-    fireEvent.change(await screen.findByLabelText(/Họ tên người ký/), { target: { value: 'Nguyễn Đại Diện' } });
-    fireEvent.change(screen.getByLabelText(/Căn cứ đại diện/), { target: { value: 'Ủy quyền 123' } });
+    expect(await screen.findByText('Nguyễn Đại Diện')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Hồ sơ đại diện/)).not.toBeInTheDocument();
     const file = new File(['%PDF-1.7 test'], 'contract.pdf', { type: 'application/pdf' });
     fireEvent.change(screen.getByLabelText(/Hợp đồng đã ký/), { target: { files: [file] } });
-    fireEvent.change(screen.getByLabelText(/Hồ sơ đại diện, ủy quyền/), { target: { files: [file] } });
-    fireEvent.submit(screen.getByRole('button', { name: 'Nộp hồ sơ thẩm định' }).closest('form'));
+    fireEvent.submit(screen.getByRole('button', { name: 'Gửi lại hợp đồng có chữ ký' }).closest('form'));
     await waitFor(() => expect(api.submitContractVerification).toHaveBeenCalledWith('HD-TEST', expect.objectContaining({
       documentSha256: 'a'.repeat(64), representativeName: 'Nguyễn Đại Diện',
-      signedPdfBase64: expect.any(String), authorityPdfBase64: expect.any(String)
+      signedPdfBase64: expect.any(String)
     })));
-    expect(await screen.findByText('Đang thẩm định hồ sơ')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Duyệt sau thẩm định' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Đang kiểm tra hợp đồng đã ký')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Xác nhận hợp đồng hợp lệ' })).not.toBeInTheDocument();
   });
 });
