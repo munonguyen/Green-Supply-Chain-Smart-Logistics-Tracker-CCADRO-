@@ -118,3 +118,9 @@ eureka:
     lease-expiration-duration-in-seconds: 90
     status-page-url-path: /actuator/info
     health-check-url-path: /actuator/health
+
+ccadro.payment.payos-base-url: ${CCADRO_PAYOS_BASE_URL:https://api-merchant.payos.vn}
+ccadro.payment.payos-return-url: ${CCADRO_PAYOS_RETURN_URL:}
+ccadro.payment.payos-cancel-url: ${CCADRO_PAYOS_CANCEL_URL:}
+
+ccadro.contract.mail-topic: ${CCADRO_CONTRACT_MAIL_TOPIC:ccadro.contract.mail.v1}

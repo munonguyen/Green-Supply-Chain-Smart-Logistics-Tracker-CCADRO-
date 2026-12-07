@@ -15,6 +15,9 @@ public interface B2bContractRepository extends JpaRepository<B2bContract, UUID> 
 
     Optional<B2bContract> findTopByShipmentCodeOrderByCreatedAtDesc(String shipmentCode);
 
+    @org.springframework.data.jpa.repository.Query(value = "SELECT c.* FROM b2b_contracts c JOIN contract_review r ON r.contract_number=c.contract_number " +
+        "WHERE c.customer_id=:customerId AND c.contract_type=:contractType AND c.contract_status=:contractStatus " +
+        "AND c.is_deleted=false AND r.status='APPROVED' ORDER BY c.created_at DESC LIMIT 1", nativeQuery = true)
     Optional<B2bContract> findTopByCustomerIdAndContractTypeAndContractStatusOrderByCreatedAtDesc(
             String customerId, String contractType, String contractStatus);
 

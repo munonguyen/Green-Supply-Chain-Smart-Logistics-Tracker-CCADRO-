@@ -19,6 +19,9 @@ public class B2bContract extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Version
+    private Long version;
+
     @Column(name = "contract_number", nullable = false, unique = true, length = 48)
     private String contractNumber;
 

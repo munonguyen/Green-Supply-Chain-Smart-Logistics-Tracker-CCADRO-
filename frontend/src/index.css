@@ -974,3 +974,18 @@ tr:hover td {
 }
 .route-evidence summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
 .route-evidence details li { margin: 8px 0; }
+
+.contract-verification { width:100%; padding:22px; border:1px solid #64748b55; border-radius:18px; background:linear-gradient(135deg,#10b98110,transparent); animation:contract-enter .25s ease-out; }
+.contract-verification header { display:flex; gap:12px; align-items:center; }
+.contract-verification h3 { margin:0; font-size:1rem; }
+.contract-verification p { font-size:.82rem; line-height:1.6; opacity:.85; }
+.contract-verification form { display:grid; gap:14px; margin-top:18px; }
+.contract-verification label { display:grid; gap:7px; font-size:.8rem; font-weight:600; }
+.contract-verification input:not([type=checkbox]),.contract-verification textarea { width:100%; box-sizing:border-box; padding:11px; border:1px solid #64748b70; border-radius:9px; background:transparent; color:inherit; }
+.contract-verification button { display:inline-flex; gap:8px; align-items:center; padding:11px 16px; border-radius:10px; border:1px solid #10b98180; color:inherit; background:#10b98120; cursor:pointer; }
+.contract-verification button:disabled { opacity:.5; cursor:wait; }
+.contract-verification-check { grid-template-columns:20px 1fr; align-items:start; }
+.contract-verification-hash code { display:block; overflow-wrap:anywhere; font-size:.72rem; }
+.contract-verification-error { color:#ef4444; opacity:1!important; }
+@keyframes contract-enter { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@media(prefers-reduced-motion:reduce) { .contract-verification { animation:none; } }

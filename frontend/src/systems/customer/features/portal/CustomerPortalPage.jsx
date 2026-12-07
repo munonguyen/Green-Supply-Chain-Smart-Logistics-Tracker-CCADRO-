@@ -1324,7 +1324,8 @@ export default function CustomerPortalPage() {
 
   const handleCreateAndConfirmPayment = useCallback(
     async (order, modalPayload) => {
-      const { payment } = await createCustomerPayment({
+      const existingPayment = import.meta.env.VITE_DEMO_MODE !== 'true' && paymentByShipmentMap[order.shipmentCode];
+      const { payment } = existingPayment ? { payment: existingPayment } : await createCustomerPayment({
         shipmentCode: order.shipmentCode,
         customerId: user?.customerId || order.customerId || 'DOANH_NGHIEP_B2B',
         customerName: user?.companyName || order.customerName,
@@ -1343,13 +1344,19 @@ export default function CustomerPortalPage() {
         instantConfirm: modalPayload.instantConfirm
       });
       await Promise.all([syncPaymentsFromDb(), syncContractsFromDb()]);
+      if (import.meta.env.VITE_DEMO_MODE !== 'true' && payment?.paymentStatus === 'PENDING') {
+        const session = await api.createPaymentCheckoutSession(payment.transactionCode, 'PAYOS');
+        if (!session?.result?.checkoutUrl) throw new Error('Chưa tạo được phiên PayOS.');
+        window.location.assign(session.result.checkoutUrl);
+        return;
+      }
       setPaymentModalState({ isOpen: false, targetOrder: null, targetPayment: null });
       setPaymentNotice(
         `Đã xử lý hóa đơn ${payment?.invoiceNumber || ''} (${payment?.paymentStatus === 'PAID' ? 'Đã thanh toán' : payment?.paymentStatus === 'NET30_CREDIT' ? 'Công nợ Net-30' : 'Chờ đối soát thanh toán'}) cho vận đơn ${order.shipmentCode}.`
       );
       setTimeout(() => setPaymentNotice(null), 5000);
     },
-    [syncContractsFromDb, syncPaymentsFromDb, user?.companyName, user?.customerId, user?.username]
+    [paymentByShipmentMap, syncContractsFromDb, syncPaymentsFromDb, user?.companyName, user?.customerId, user?.username]
   );
 
   const handleConfirmExistingPayment = useCallback(
@@ -1551,7 +1558,7 @@ export default function CustomerPortalPage() {
   );
 
   const handleCreateMsaContract = useCallback(
-    async (autoSign = true) => {
+    async (autoSign = false) => {
       const { contract } = await createCustomerContract({
         contractType: 'MASTER_MSA',
         customerId: user?.customerId || 'DOANH_NGHIEP_B2B',
@@ -1568,7 +1575,7 @@ export default function CustomerPortalPage() {
         autoSign,
         notes: autoSign
           ? 'Hợp đồng khung nguyên tắc B2B ký số điện tử trực tuyến từ Customer Portal'
-          : 'Dự thảo hợp đồng khung nguyên tắc B2B chờ ký số SHA-256'
+          : 'Dự thảo hợp đồng khung nguyên tắc B2B chờ nộp hồ sơ thẩm định'
       });
       await syncContractsFromDb();
       if (contract) {
@@ -1577,7 +1584,7 @@ export default function CustomerPortalPage() {
       setContractNotice(
         autoSign
           ? `Đã khởi tạo & ký số Hợp đồng khung MSA ${contract?.contractNumber} (Hạn mức Net-30 500 triệu VNĐ).`
-          : `Đã khởi tạo dự thảo MSA ${contract?.contractNumber} — vui lòng ký số SHA-256 để kích hoạt.`
+          : `Đã khởi tạo dự thảo MSA ${contract?.contractNumber} — vui lòng nộp hồ sơ thẩm định để kích hoạt.`
       );
       setTimeout(() => setContractNotice(null), 5000);
     },
@@ -1591,7 +1598,7 @@ export default function CustomerPortalPage() {
       if (contract) {
         setActiveContractModal((prev) => (prev ? { ...prev, contract } : null));
       }
-      setContractNotice(`Đã ký số SHA-256 kích hoạt hợp đồng ${contractNumber}.`);
+      setContractNotice(`Đã nộp hồ sơ thẩm định kích hoạt hợp đồng ${contractNumber}.`);
       setTimeout(() => setContractNotice(null), 5000);
     },
     [syncContractsFromDb]
@@ -2713,7 +2720,7 @@ export default function CustomerPortalPage() {
       contractValueVnd: newOrder.estimatedCostVnd || 1850000,
       paymentTerms: isNet30Order ? 'NET30' : 'PREPAID',
       signedByCustomerUser: user?.username || 'customer',
-      autoSign: true,
+      autoSign: false,
       notes: `Hợp đồng chuyến điện tử tự động cho vận đơn ${newCode}`
     });
     await Promise.all([syncPaymentsFromDb(), syncContractsFromDb()]);
@@ -8831,19 +8838,19 @@ export default function CustomerPortalPage() {
                         <FileText size={14} /> Xem Hồ Sơ &amp; Timeline
                       </button>
                     )}
-                    <button
+                    {import.meta.env.VITE_DEMO_MODE === 'true' && <button
                       type="button"
                       onClick={() => handleCreateMsaContract(true)}
                       className="lp-btn lp-btn--primary lp-btn--sm"
                     >
                       <PlusCircle size={14} />{' '}
                       {masterMsaContract ? 'Cấp Hợp Đồng Khung Mới' : 'Khởi Tạo & Ký Số MSA'}
-                    </button>
+                    </button>}
                     <button
                       type="button"
                       onClick={() => handleCreateMsaContract(false)}
                       className="lp-btn lp-btn--ghost lp-btn--sm"
-                      title="Tạo bản dự thảo để kiểm thử luồng ký số SHA-256"
+                      title="Tạo bản dự thảo để kiểm thử luồng nộp hồ sơ thẩm định"
                     >
                       <FileSignature size={14} /> Tạo Dự Thảo Chờ Ký
                     </button>
@@ -8943,7 +8950,7 @@ export default function CustomerPortalPage() {
                           opacity: 0.8
                         }}
                       >
-                        <span>Dấu ký số SHA-256:</span>
+                        <span>Dấu nộp hồ sơ thẩm định:</span>
                         <code style={{ fontWeight: 700, color: masterMsaContract.customerSignatureHash ? '#10b981' : '#f59e0b' }}>
                           {masterMsaContract.customerSignatureHash
                             ? `${masterMsaContract.customerSignatureHash.slice(0, 22)}...`
@@ -9222,7 +9229,7 @@ export default function CustomerPortalPage() {
                                     <code>{ctr.customerSignatureHash.slice(0, 18)}...</code>
                                   ) : (
                                     <span style={{ color: '#f59e0b', fontWeight: 700 }}>
-                                      Chờ ký số SHA-256
+                                      Chờ nộp hồ sơ thẩm định
                                     </span>
                                   )}
                                 </div>
@@ -9256,7 +9263,7 @@ export default function CustomerPortalPage() {
                                       onClick={() =>
                                         handleSignContract(ctr.contractNumber, {
                                           signedByUsername: user?.username || 'customer',
-                                          notes: 'Chủ hàng ký số SHA-256 kích hoạt hợp đồng'
+                                          notes: 'Chủ hàng nộp hồ sơ thẩm định kích hoạt hợp đồng'
                                         })
                                       }
                                       className="lp-btn lp-btn--primary lp-btn--sm"

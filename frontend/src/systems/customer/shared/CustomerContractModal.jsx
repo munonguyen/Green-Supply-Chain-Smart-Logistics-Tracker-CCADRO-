@@ -1,3 +1,4 @@
+import ContractVerificationPanel from './ContractVerificationPanel';
 import React, { useEffect, useState } from 'react';
 import {
   Activity,
@@ -19,7 +20,7 @@ import { CONTRACT_STATUS_META, loadContractSlaEvents } from '../../../utils/paym
 
 const LIFECYCLE_STEPS = [
   { key: 'DRAFT', label: 'Khởi tạo Dự thảo', desc: 'Điều khoản & SLA' },
-  { key: 'SIGNED_ACTIVE', label: 'Ký số SHA-256', desc: 'Kích hoạt hiệu lực' },
+  { key: 'SIGNED_ACTIVE', label: 'Thẩm định hợp đồng', desc: 'Kích hoạt hiệu lực' },
   { key: 'MONITORING', label: 'Giám sát IoT & SLA', desc: 'Đúng giờ & Nhiệt độ' },
   { key: 'SETTLED', label: 'Nghiệm thu ePOD', desc: 'Chốt cước & Hóa đơn' }
 ];
@@ -31,7 +32,6 @@ export default function CustomerContractModal({
   contract = null,
   shipment = null,
   user,
-  onSignContract,
   onRecordSlaEvent,
   onSettleWithEpod,
   onOpenPayment,
@@ -63,7 +63,7 @@ export default function CustomerContractModal({
   if (!isOpen || (!contract && !shipment)) return null;
 
   const isMsa = contract?.contractType === 'MASTER_MSA';
-  const statusKey = contract?.contractStatus || 'SIGNED_ACTIVE';
+  const statusKey = contract?.contractStatus || 'DRAFT';
   const statusMeta = CONTRACT_STATUS_META[statusKey] || CONTRACT_STATUS_META.SIGNED_ACTIVE;
   const contractVal = Number(contract?.contractValueVnd ?? shipment?.estimatedCostVnd ?? 1850000);
   const penaltyDeduction = Number(contract?.slaPenaltyDeductionVnd || 0);
@@ -414,7 +414,7 @@ export default function CustomerContractModal({
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                   <div style={{ fontSize: '0.74rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}>
                     <FileSignature size={15} color={contract?.customerSignatureHash ? '#10b981' : '#f59e0b'} />
-                    Chứng Thực Chữ Ký Số Điện Tử (SHA-256)
+                    Thông tin đối chiếu tài liệu (SHA-256)
                   </div>
                   {contract?.customerSignatureHash && (
                     <button
@@ -443,7 +443,7 @@ export default function CustomerContractModal({
                 {contract?.customerSignatureHash ? (
                   <div style={{ marginTop: 8 }}>
                     <div style={{ fontSize: '0.76rem', fontWeight: 700, color: '#10b981' }}>
-                      ✓ Đã ký xác thực bởi @{contract.signedByCustomerUser || user?.username}
+                      Hồ sơ lưu dưới tài khoản @{contract.signedByCustomerUser || user?.username}
                       {contract.signedAt ? ` • ${new Date(contract.signedAt).toLocaleString('vi-VN')}` : ''}
                     </div>
                     <code
@@ -463,7 +463,7 @@ export default function CustomerContractModal({
                   </div>
                 ) : (
                   <div style={{ fontSize: '0.77rem', color: '#f59e0b', fontWeight: 700, marginTop: 6 }}>
-                    Hợp đồng đang ở trạng thái Dự thảo — cần ký số SHA-256 để kích hoạt hiệu lực pháp lý.
+                    Doanh nghiệp cần nộp hồ sơ ký và thẩm quyền đại diện để được thẩm định.
                   </div>
                 )}
               </div>
@@ -733,7 +733,7 @@ export default function CustomerContractModal({
               <Download size={14} /> Xuất Hồ Sơ (.JSON)
             </button>
 
-            {statusKey === 'SIGNED_ACTIVE' && onRecordSlaEvent && !isMsa && (
+            {(import.meta.env.VITE_DEMO_MODE === 'true' || user?.role === 'ADMIN') && statusKey === 'SIGNED_ACTIVE' && onRecordSlaEvent && !isMsa && (
               <>
                 <button
                   type="button"
@@ -781,27 +781,9 @@ export default function CustomerContractModal({
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {statusKey === 'DRAFT' && onSignContract && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  runAction(
-                    () =>
-                      onSignContract(contractNumber, {
-                        signedByUsername: user?.username || 'customer',
-                        notes: 'Chủ hàng ký số SHA-256 kích hoạt hiệu lực hợp đồng'
-                      }),
-                    'Đã ký số SHA-256 và kích hoạt hợp đồng thành công!'
-                  )
-                }
-                className="lp-btn lp-btn--primary lp-btn--sm"
-              >
-                <FileSignature size={14} /> Ký Số SHA-256 Kích Hoạt
-              </button>
-            )}
+            {contract && <ContractVerificationPanel number={contractNumber} user={user}/>}
 
-            {!isMsa && statusKey === 'SIGNED_ACTIVE' && onSettleWithEpod && (
+            {(import.meta.env.VITE_DEMO_MODE === 'true' || user?.role === 'ADMIN') && !isMsa && statusKey === 'SIGNED_ACTIVE' && onSettleWithEpod && (
               <button
                 type="button"
                 disabled={busy}

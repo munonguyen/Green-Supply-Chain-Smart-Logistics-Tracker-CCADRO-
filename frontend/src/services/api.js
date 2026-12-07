@@ -865,6 +865,12 @@ export const api = {
     fetchJson(`/api/v1/contracts/${encodeURIComponent(contractNumber)}/restore`, {
       method: 'POST'
     }),
+  getContractReviewAttachment: (number, authority) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/attachment?authority=${authority}`),
+  getContractVerification: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification`),
+  getIssuedContract: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/document`),
+  inviteContract: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/invite`, { method: 'POST' }),
+  submitContractVerification: (number, payload) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/submission`, { method: 'POST', body: JSON.stringify(payload) }),
+  reviewContractVerification: (number, payload) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/review`, { method: 'POST', body: JSON.stringify(payload) }),
   getContractDetail: (contractNumber) => fetchJson(`/api/v1/contracts/${contractNumber}`),
   getContractEvents: (contractNumber) => fetchJson(`/api/v1/contracts/${contractNumber}/events`),
   createContract: (payload) =>
