@@ -79,7 +79,7 @@ public class PaymentOutboxKafkaPublisher {
                     jdbc.update(
                             """
                             UPDATE payment_evidence
-                            SET delivery_status = CASE WHEN delivery_status IN ('DELIVERED','QUEUED') THEN delivery_status ELSE 'KAFKA_PUBLISHED' END,
+                            SET delivery_status = CASE WHEN delivery_status IN ('DELIVERED','QUEUED','PROVIDER_ACCEPTED','REVIEW_REQUIRED') THEN delivery_status ELSE 'KAFKA_PUBLISHED' END,
                                 kafka_topic = ?,
                                 kafka_published_at = COALESCE(kafka_published_at, NOW()),
                                 last_error = NULL

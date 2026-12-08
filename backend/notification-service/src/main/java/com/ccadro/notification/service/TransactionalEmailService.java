@@ -46,28 +46,35 @@ public class TransactionalEmailService {
     public boolean isLiveProviderConfigured() {
         String key = emailProperties.getBrevoApikey();
         String mode = emailProperties.getMode();
-        return key != null && !key.isBlank() && !"SANDBOX".equalsIgnoreCase(mode);
+        return key != null && !key.isBlank() && !emailProperties.getSenderEmail().isBlank()
+                && !emailProperties.getSenderName().isBlank() && !"SANDBOX".equalsIgnoreCase(mode);
     }
 
     public Map<String, Object> getProviderStatus() {
         boolean live = isLiveProviderConfigured();
+        var missing=new java.util.ArrayList<String>();
+        if(emailProperties.getBrevoApikey().isBlank()) missing.add("CCADRO_BREVO_API_KEY");
+        if(emailProperties.getSenderEmail().isBlank()) missing.add("CCADRO_EMAIL_SENDER");
+        if(emailProperties.getSenderName().isBlank()) missing.add("CCADRO_EMAIL_SENDER_NAME");
+        if("SANDBOX".equalsIgnoreCase(emailProperties.getMode())) missing.add("CCADRO_EMAIL_MODE");
         return Map.of(
+                "missingConfiguration",missing,
+                "domainVerificationRequired",true,
                 "provider", "BREVO_TRANSACTIONAL_API",
                 "mode", live ? "LIVE" : "SANDBOX",
                 "configured", live,
                 "senderEmail", emailProperties.getSenderEmail(),
                 "thirdPartyRequired", true,
                 "note", live
-                        ? "Đã cấu hình API Key Brevo, sẵn sàng gửi email giao dịch ra Inbox thực."
-                        : "Chưa cấu hình biến môi trường CCADRO_BREVO_API_KEY: đang chạy SANDBOX (chưa gửi mail thật ra ngoài)."
+                        ? "Đã có cấu hình gửi. Kết quả tiếp nhận và giao nhận cần được theo dõi từ nhà cung cấp."
+                        : "Cần cấu hình nhà cung cấp, địa chỉ gửi và tên người gửi trước khi bật email thật."
         );
     }
 
     public EmailDispatchResponse sendEmail(SendEmailRequest request) {
         if (!isLiveProviderConfigured()) {
             String sandboxId = "sandbox-mail-" + UUID.randomUUID().toString().substring(0, 8);
-            log.info("[EMAIL SANDBOX] Simulated email to={} subject={} ref={}",
-                    request.getToEmail(), request.getSubject(), request.getReferenceCode());
+            log.info("[EMAIL SANDBOX] reference={}", request.getReferenceCode());
             return EmailDispatchResponse.builder()
                     .provider("BREVO_TRANSACTIONAL_API")
                     .mode("SANDBOX")
@@ -75,7 +82,7 @@ public class TransactionalEmailService {
                     .toEmail(request.getToEmail())
                     .subject(request.getSubject())
                     .messageId(sandboxId)
-                    .detail("Chưa cấu hình CCADRO_BREVO_API_KEY. Để gửi email thật, cần cấp API Key Brevo/SendGrid/Resend.")
+                    .detail("Email đang ở chế độ mô phỏng hoặc thiếu cấu hình gửi thật.")
                     .dispatchedAt(Instant.now())
                     .build();
         }
@@ -113,7 +120,7 @@ public class TransactionalEmailService {
                     ? String.valueOf(responseBody.get("messageId"))
                     : null;
             if(messageId==null || messageId.isBlank()) {
-                if ("PAYMENT_EVIDENCE".equals(request.getCategory())) return reviewRequired(request);
+                if (requiresAcknowledgement(request)) return reviewRequired(request);
                 throw new IllegalStateException("Provider did not return a message ID");
             }
 
@@ -124,12 +131,13 @@ public class TransactionalEmailService {
                     .toEmail(request.getToEmail())
                     .subject(request.getSubject())
                     .messageId(messageId)
-                    .detail("Đã gửi email thành công qua Brevo v3 SMTP API.")
+                    .detail("Nhà cung cấp đã tiếp nhận email và trả mã theo dõi.")
                     .dispatchedAt(Instant.now())
                     .build();
         } catch (Exception ex) {
-            if ("PAYMENT_EVIDENCE".equals(request.getCategory()) &&
+            if (requiresAcknowledgement(request) &&
                     (ex instanceof org.springframework.web.client.ResourceAccessException ||
+                     ex instanceof org.springframework.web.client.HttpServerErrorException ||
                      (ex instanceof org.springframework.web.client.HttpClientErrorException http && http.getResponseBodyAsString().contains("duplicate_parameter")))) {
                 return reviewRequired(request);
             }
@@ -137,6 +145,11 @@ public class TransactionalEmailService {
             throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION,
                     "Không thể gửi email qua cổng Brevo: " + ex.getMessage());
         }
+    }
+
+    private boolean requiresAcknowledgement(SendEmailRequest request) {
+        return "PAYMENT_EVIDENCE".equals(request.getCategory()) ||
+            (request.getIdempotencyKey()!=null && !request.getIdempotencyKey().isBlank());
     }
 
     private EmailDispatchResponse reviewRequired(SendEmailRequest request) {

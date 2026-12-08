@@ -266,15 +266,27 @@ public class ContractReviewService {
   }
 
   private void audit(String number, String event, String actor) {
+    UUID eventId = UUID.randomUUID();
     jdbc.update(
         "INSERT INTO"
             + " contract_review_history(id,contract_number,event_type,actor,metadata,signed_pdf,authority_pdf)"
             + " SELECT"
             + " ?,contract_number,?,?,to_jsonb(r)-'signed_pdf'-'authority_pdf'-'issued_pdf',signed_pdf,authority_pdf"
             + " FROM contract_review r WHERE contract_number=?",
-        UUID.randomUUID(),
+        eventId,
         event,
         actor,
+        number);
+
+    jdbc.update(
+        "INSERT INTO"
+            + " business_email_outbox(id,event_type,aggregate_reference,recipient_email,payload_json)"
+            + " SELECT"
+            + " ?,?,r.contract_number,r.recipient_email,jsonb_build_object('contractType',c.contract_type,'reason',r.rejection_reason)"
+            + " FROM contract_review r JOIN b2b_contracts c ON c.contract_number=r.contract_number"
+            + " WHERE r.contract_number=? ON CONFLICT(id) DO NOTHING",
+        eventId,
+        "CONTRACT_" + event,
         number);
   }
 

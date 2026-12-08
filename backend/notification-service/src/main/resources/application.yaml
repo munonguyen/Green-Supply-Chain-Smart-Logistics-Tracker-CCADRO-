@@ -68,8 +68,8 @@ notification:
     mode: ${CCADRO_EMAIL_MODE:AUTO}
     brevo-url: ${CCADRO_BREVO_URL:https://api.brevo.com}
     brevo-apikey: ${CCADRO_BREVO_API_KEY:}
-    sender-email: ${CCADRO_EMAIL_SENDER:noreply@ccadro.com}
-    sender-name: ${CCADRO_EMAIL_SENDER_NAME:CCADRO Green Logistics}
+    sender-email: ${CCADRO_EMAIL_SENDER:}
+    sender-name: ${CCADRO_EMAIL_SENDER_NAME:}
 
 
 ccadro.internal-token: ${CCADRO_INTERNAL_TOKEN:}
@@ -98,3 +98,15 @@ eureka:
 
 ccadro.contract.portal-url: ${CCADRO_CONTRACT_PORTAL_URL:}
 ccadro.contract.mail-topic: ${CCADRO_CONTRACT_MAIL_TOPIC:ccadro.contract.mail.v1}
+
+
+ccadro.business-email.topic: ${CCADRO_BUSINESS_EMAIL_TOPIC:ccadro.business.email.v1}
+ccadro.business-email.enabled: ${CCADRO_BUSINESS_EMAIL_ENABLED:true}
+ccadro.business-email.poll-ms: ${CCADRO_BUSINESS_EMAIL_POLL_MS:5000}
+ccadro.business-email.max-attempts: ${CCADRO_BUSINESS_EMAIL_MAX_ATTEMPTS:10}
+ccadro.business-email.retry-seconds: ${CCADRO_BUSINESS_EMAIL_RETRY_SECONDS:60}
+ccadro.business-email.processing-timeout-seconds: ${CCADRO_BUSINESS_EMAIL_PROCESSING_TIMEOUT_SECONDS:120}
+
+# Keep provider/network waits bounded and allow queued deliveries alongside Kafka publication.
+spring.kafka.producer.properties.max.block.ms: 5000
+spring.task.scheduling.pool.size: ${CCADRO_EMAIL_SCHEDULER_THREADS:3}

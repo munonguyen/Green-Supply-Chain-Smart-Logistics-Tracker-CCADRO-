@@ -161,7 +161,7 @@ class PaymentEvidenceOutboxKafkaTest {
 
         PaymentEmailStatusConsumer statusConsumer = new PaymentEmailStatusConsumer(jdbc, json);
         statusConsumer.onEmailStatus("{\"evidenceId\":\"" + evidenceId + "\",\"status\":\"SENT\",\"providerMessageId\":\"msg-123\",\"sentAt\":\"2026-11-16T08:05:00Z\"}");
-        verify(jdbc).update(contains("UPDATE payment_evidence"), eq("DELIVERED"), eq("SENT"), eq("msg-123"), any(), isNull(), eq(evidenceId));
+        verify(jdbc).update(contains("UPDATE payment_evidence"), eq("PROVIDER_ACCEPTED"), eq("SENT"), eq("msg-123"), isNull(), isNull(), eq(evidenceId));
     }
 }
 
