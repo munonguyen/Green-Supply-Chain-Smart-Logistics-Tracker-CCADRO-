@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import CarbonAuditHub from '../systems/operations/features/carbon/CarbonAuditHub';
@@ -13,7 +13,8 @@ vi.mock('../services/api', () => ({
     getListPage: vi.fn(),
     validateEnergyProfile: vi.fn(),
     getEnergyObservation: vi.fn(),
-    reviewEnergyObservation: vi.fn()
+    reviewEnergyObservation: vi.fn(),
+    estimateEnergy: vi.fn()
   }
 }));
 const page = (rows) => ({
@@ -103,7 +104,7 @@ describe('Carbon evidence and measured validation', () => {
                   actual_main_liters: 25,
                   ttwMainCo2Kg: null,
                   status: 'SUBMITTED',
-                  submitted_by: 'admin',
+                  submitted_by: 'Admin',
                   profile_frozen_before_trip: true,
                   feature_quality: 'READY_FOR_RETROSPECTIVE_VALIDATION'
                 }
@@ -123,5 +124,53 @@ describe('Carbon evidence and measured validation', () => {
     expect(await screen.findByText(/Hóa đơn đổ dầu cho biết lượng mua/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
     expect(screen.getByText(/Kịch bản tính toán không ghi thành dữ liệu đo/)).toBeInTheDocument();
+  });
+
+  it('keeps hypothetical scenario segments out of the actual trip measurement draft', async () => {
+    renderHub();
+    fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
+    fireEvent.change(screen.getByLabelText('Quãng đường đoạn 1'), { target: { value: '40' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Phép đo theo chuyến' }));
+    expect(screen.getByLabelText('Quãng đường đoạn 1')).toHaveValue(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
+    expect(screen.getByLabelText('Quãng đường đoạn 1')).toHaveValue(40);
+  });
+  it('does not show an old estimate when inputs change while its request is pending', async () => {
+    api.getListPage.mockImplementation((resource) =>
+      Promise.resolve(
+        page(
+          resource === 'energyProfiles'
+            ? [{ id: 'p1', parameters: {}, validation: { status: 'NOT_VALIDATED' } }]
+            : []
+        )
+      )
+    );
+    let resolve;
+    api.estimateEnergy.mockImplementation(
+      () =>
+        new Promise((done) => {
+          resolve = done;
+        })
+    );
+    renderHub();
+    fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Tính kịch bản' })).not.toBeDisabled()
+    );
+    fireEvent.change(screen.getByLabelText('Khối lượng hàng (tấn)'), { target: { value: '15' } });
+    for (const [name, value] of [
+      ['Quãng đường đoạn 1', '40'],
+      ['Đang chạy đoạn 1', '60'],
+      ['Chờ nổ máy đoạn 1', '0'],
+      ['Tắt động cơ đoạn 1', '0']
+    ])
+      fireEvent.change(screen.getByLabelText(name), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tính kịch bản' }));
+    await waitFor(() => expect(api.estimateEnergy).toHaveBeenCalledTimes(1));
+    fireEvent.change(screen.getByLabelText('Khối lượng hàng (tấn)'), { target: { value: '20' } });
+    await act(async () =>
+      resolve({ result: { mainEngineLiters: 12, totalLiters: 12, ttwCo2Kg: 32, base: {} } })
+    );
+    expect(screen.queryByLabelText('Kết quả kịch bản')).not.toBeInTheDocument();
   });
 });

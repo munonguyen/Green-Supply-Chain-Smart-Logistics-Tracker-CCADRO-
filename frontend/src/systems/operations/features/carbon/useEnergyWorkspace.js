@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../../services/api';
 import { useAuth } from '../../../../context/AuthContext';
 import { useRemoteList, useListPage } from '../../../../hooks/usePagedList';
-import { unwrap, fields, newSegment, localDate, segmentsPayload, status } from './energyModel';
+import {
+  unwrap,
+  newSegment,
+  localDate,
+  status,
+  createScenarioRequest,
+  createProfileRequest,
+  createObservationRequest
+} from './energyModel';
 
 export default function useEnergyWorkspace(fixedTripId = null) {
   const { user } = useAuth();
@@ -33,9 +41,16 @@ export default function useEnergyWorkspace(fixedTripId = null) {
   const [vehicleId, setVehicleId] = useState('');
   const [parameters, setParameters] = useState({});
   const [evidence, setEvidence] = useState('');
-  const [segments, setSegments] = useState([newSegment()]);
+  const [scenarioSegments, setScenarioSegments] = useState([newSegment()]);
+  const [observationSegments, setObservationSegments] = useState([newSegment()]);
+  const segments = tab === 'measurements' ? observationSegments : scenarioSegments;
+  const setSegments = tab === 'measurements' ? setObservationSegments : setScenarioSegments;
   const [payloadTons, setPayloadTons] = useState('');
-  const [estimate, setEstimate] = useState(null);
+  const [estimateResult, setEstimateResult] = useState(null);
+  const scenarioKey = JSON.stringify([selected?.id, payloadTons, scenarioSegments]);
+  const estimate = estimateResult?.inputKey === scenarioKey ? estimateResult.data : null;
+  const setEstimate = (data) =>
+    setEstimateResult(data == null ? null : { inputKey: scenarioKey, data });
   const [observedTrip, setObservedTrip] = useState(fixedTripId || '');
   const [measurement, setMeasurement] = useState({
     method: 'CAN_CONSUMED_COUNTER',
@@ -53,18 +68,27 @@ export default function useEnergyWorkspace(fixedTripId = null) {
   });
   const [review, setReview] = useState(null);
   const [reviewReference, setReviewReference] = useState('');
-  const load = useCallback(
-    () =>
-      api
-        .getEnergyOverview()
-        .then((r) => {
-          setOverview(unwrap(r));
-        })
-        .catch((e) => setError(e.message)),
-    []
-  );
+  const overviewRequest = useRef(null);
+  const load = useCallback(async () => {
+    overviewRequest.current?.abort();
+    const request = new AbortController();
+    overviewRequest.current = request;
+    try {
+      const response = await api.getEnergyOverview({ signal: request.signal });
+      if (!request.signal.aborted) {
+        setOverview(unwrap(response));
+        setError('');
+      }
+    } catch (error) {
+      if (!request.signal.aborted) {
+        setOverview(null);
+        setError(error.message);
+      }
+    }
+  }, []);
   useEffect(() => {
     load();
+    return () => overviewRequest.current?.abort();
   }, [load]);
   const run = async (action) => {
     setBusy(true);
@@ -95,14 +119,10 @@ export default function useEnergyWorkspace(fixedTripId = null) {
       const source = vehicles.items.find((v) => v.id === vehicleId);
       const existing = profileList.items.find((p) => p.vehicle_id === vehicleId);
       if (!source) throw new Error('Chọn xe trong trang danh sách đang hiển thị.');
-      await api.saveEnergyProfile(vehicleId, {
-        parameters: {
-          fuelType: String(source.fuelType).toUpperCase(),
-          ...Object.fromEntries(fields.map(([key]) => [key, Number(parameters[key])]))
-        },
-        evidenceReference: evidence,
-        expectedRevision: existing?.revision ?? -1
-      });
+      await api.saveEnergyProfile(
+        vehicleId,
+        createProfileRequest(source, parameters, evidence, existing?.revision ?? -1)
+      );
       setNotice(
         'Đã lưu phiên bản hồ sơ mới. Kết quả kiểm chứng của phiên bản cũ không tự áp dụng.'
       );
@@ -113,15 +133,10 @@ export default function useEnergyWorkspace(fixedTripId = null) {
     e.preventDefault();
     run(async () => {
       if (!selected) throw new Error('Cần khai báo hồ sơ xe trước.');
-      setEstimate(
-        unwrap(
-          await api.estimateEnergy({
-            profileId: selected.id,
-            payloadKg: Number(payloadTons) * 1000,
-            segments: segmentsPayload(segments)
-          })
-        )
+      const response = await api.estimateEnergy(
+        createScenarioRequest(selected.id, payloadTons, scenarioSegments)
       );
+      setEstimate(unwrap(response));
     });
   };
   const chooseTrip = (id) => {
@@ -135,24 +150,9 @@ export default function useEnergyWorkspace(fixedTripId = null) {
     e.preventDefault();
     run(async () => {
       if (!selected || !observedTrip) throw new Error('Chọn chuyến hoàn tất và đúng hồ sơ xe.');
-      await api.submitEnergyObservation({
-        tripId: observedTrip,
-        profileId: selected.id,
-        measuredFrom: new Date(measurement.from).toISOString(),
-        measuredTo: new Date(measurement.to).toISOString(),
-        method: measurement.method,
-        counterOrTankStart: Number(measurement.start),
-        counterOrTankEnd: Number(measurement.end),
-        refueledLiters: Number(measurement.refueled),
-        removedLiters: Number(measurement.removed),
-        actualPayloadKg:
-          measurement.actualPayloadKg === '' ? null : Number(measurement.actualPayloadKg),
-        payloadEvidenceReference: measurement.payloadEvidenceReference,
-        auxiliaryCounterStart: measurement.auxStart === '' ? null : Number(measurement.auxStart),
-        auxiliaryCounterEnd: measurement.auxEnd === '' ? null : Number(measurement.auxEnd),
-        segments: segmentsPayload(segments),
-        evidenceReference: measurement.reference
-      });
+      await api.submitEnergyObservation(
+        createObservationRequest(observedTrip, selected.id, measurement, observationSegments)
+      );
       setNotice('Đã nhận phép đo. Chưa tính là số liệu được duyệt trước khi người khác thẩm định.');
       refresh();
     });
