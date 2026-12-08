@@ -102,5 +102,18 @@ class TransactionalEmailServiceTest {
         assertEquals("<msg-123@brevo.com>", res.getMessageId());
         server.verify();
     }
+    @Test
+    void unreadableSuccessfulResponseRequiresReviewForBusinessEmail() {
+        for (MediaType contentType : new MediaType[]{MediaType.APPLICATION_JSON,MediaType.APPLICATION_OCTET_STREAM}) {
+            var props=new EmailProperties();props.setSenderEmail("qa@example.invalid");props.setSenderName("QA");props.setMode("LIVE");props.setBrevoApikey("fixture");
+            var builder=RestClient.builder().baseUrl("https://api.brevo.com");
+            var server=MockRestServiceServer.bindTo(builder).build();
+            server.expect(requestTo("https://api.brevo.com/v3/smtp/email")).andRespond(withSuccess("not-json",contentType));
+            var request=new SendEmailRequest();request.setToEmail("qa@example.invalid");request.setSubject("QA");request.setHtmlContent("<p>QA</p>");request.setIdempotencyKey("qa-business-event");
+            assertEquals("REVIEW_REQUIRED",new TransactionalEmailService(props,builder.build()).sendEmail(request).getStatus());
+            server.verify();
+        }
+    }
+
 }
 

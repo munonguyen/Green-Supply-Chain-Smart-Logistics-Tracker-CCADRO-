@@ -88,26 +88,22 @@ public class PayosService {
 
   public Map<String, Object> checkout(String code, String actor, String scope) {
     configured();
-    PaymentTransaction tx =
-        transaction.execute(
-            status -> {
-              var row =
-                  payments
-                      .findByTransactionCode(code)
-                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-              access.requireCustomer(row.getCustomerId(), actor, scope);
-              if (Boolean.TRUE.equals(row.getIsDeleted())
-                  || !"PENDING".equals(row.getPaymentStatus()))
-                throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Chỉ thanh toán hóa đơn đang chờ");
-              reviews.requireApproved(row.getShipmentCode(), row.getCustomerId());
-              requireContractPrice(row);
-              return row;
-            });
-    // Persist the provider order identity before any network call so timeout retries reuse it.
+    // The invoice lock covers validation and durable order reservation together. Settlement
+    // uses the same lock, so it cannot reprice an invoice between these two operations.
     Map<String, Object> order =
         independent.execute(
             status -> {
+              var tx =
+                  payments
+                      .findByTransactionCode(code)
+                      .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+              access.requireCustomer(tx.getCustomerId(), actor, scope);
+              if (Boolean.TRUE.equals(tx.getIsDeleted())
+                  || !"PENDING".equals(tx.getPaymentStatus()))
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Chỉ thanh toán hóa đơn đang chờ");
+              reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
+              requireContractPrice(tx);
               jdbc.update(
                   "INSERT INTO payos_orders(transaction_code,amount_vnd,shipment_code,customer_id)"
                       + " VALUES (?,?,?,?) ON CONFLICT DO NOTHING",
@@ -124,12 +120,14 @@ public class PayosService {
                 throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Vận đơn đã có hóa đơn PayOS. Mở hóa đơn hiện có để tiếp tục.");
-              return existing.get(0);
+              var reserved = existing.get(0);
+              if (((Number) reserved.get("amount_vnd")).longValue() != tx.getTotalAmountVnd())
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Hóa đơn đã thay đổi, cần đối soát");
+              return reserved;
             });
     long orderCode = ((Number) order.get("order_code")).longValue();
     long amount = ((Number) order.get("amount_vnd")).longValue();
-    if (amount != tx.getTotalAmountVnd())
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Hóa đơn đã thay đổi, cần đối soát");
     JsonNode data;
     try {
       data = read(orderCode);
@@ -155,7 +153,7 @@ public class PayosService {
             HttpStatus.BAD_GATEWAY, "Chưa lấy được phiên PayOS. Thử lại sẽ dùng cùng mã đơn.");
       }
     }
-    if (data.path("orderCode").asLong() != orderCode || data.path("amount").asLong() > amount)
+    if (data.path("orderCode").asLong() != orderCode || data.path("amount").asLong() != amount)
       throw new ResponseStatusException(
           HttpStatus.BAD_GATEWAY, "PayOS trả dữ liệu không khớp hóa đơn");
     String url = data.path("checkoutUrl").asText();

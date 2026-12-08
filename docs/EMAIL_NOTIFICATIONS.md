@@ -72,3 +72,15 @@ Backend notification chỉ được truy cập trong mạng dịch vụ. Danh t�
 ## Tích hợp
 
 Sử dụng Brevo Transactional API tại https://developers.brevo.com/reference/sendtransacemail
+
+## Giữ công việc gửi PDF và phản hồi biên nhận bền vững
+
+Email phát hành hợp đồng và biên nhận thanh toán cũng commit PROCESSING trước khi gọi nhà cung cấp. Công việc bị bỏ dở quá CCADRO_DOCUMENT_EMAIL_PROCESSING_TIMEOUT_SECONDS (mặc định 120 giây) chuyển REVIEW_REQUIRED. Lỗi lưu xác nhận sau khi gửi không tự động đưa công việc về PENDING.
+
+Phản hồi trạng thái biên nhận dùng status_callback_pending trong inbox làm hàng đợi bền vững. Chỉ bỏ cờ sau khi Kafka xác nhận. Broker gián đoạn được thử lại, không gọi lại nhà cung cấp email. Trạng thái PROVIDER_ACCEPTED chỉ thể hiện nhà cung cấp đã nhận yêu cầu gửi.
+
+Mọi phản hồi không đọc được sau khi gửi, kể cả timeout bị thư viện bọc trong lỗi giải mã, đều được đối soát. Chỉ phản hồi từ chối 4xx xác định được mới vào cơ chế thử lại có giới hạn, ngoại trừ 408, 409 và duplicate_parameter cần đối soát.
+
+Xem [quy trình và giám sát vận hành](WORKFLOW_MONITORING.md).
+
+Bảng email trong quản trị hiển thị chung email nghiệp vụ, PDF hợp đồng và biên nhận. Các bản ghi FAILED/REVIEW_REQUIRED chỉ được xếp hàng lại sau khi quản trị viên xác nhận đã đối soát và nhập tham chiếu. Lịch sử gửi lại tài liệu nằm trong document_email_retry_audit, gồm loại email, ID, tài khoản xử lý và bằng chứng. SENT/PROVIDER_ACCEPTED không được gửi lại qua thao tác này.

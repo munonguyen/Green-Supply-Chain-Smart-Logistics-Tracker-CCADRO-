@@ -1,0 +1,71 @@
+package com.ccadro.notification.service;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.ccadro.notification.dto.response.EmailDispatchResponse;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
+
+class DocumentEmailDeliveryTest {
+  @Test
+  void contractAcceptancePersistenceFailureDoesNotQueueAnotherSend() {
+    var jdbc = mock(JdbcTemplate.class);
+    var email = mock(TransactionalEmailService.class);
+    var claims = mock(EmailDeliveryClaims.class);
+    var id = UUID.randomUUID();
+    var worker = new ContractMailWorker(jdbc, new ObjectMapper(), email, claims);
+    ReflectionTestUtils.setField(worker, "portal", "https://example.invalid");
+    when(email.isLiveProviderConfigured()).thenReturn(true);
+    when(claims.claim(EmailDeliveryClaims.Inbox.CONTRACT, null))
+        .thenReturn(
+            List.of(
+                Map.of(
+                    "id",
+                    id,
+                    "payload_json",
+                    "{\"contractNumber\":\"HD-QA\",\"recipientEmail\":\"qa@example.invalid\",\"pdf\":\"QA\"}",
+                    "attempts",
+                    0)));
+    when(email.sendEmail(any()))
+        .thenReturn(
+            EmailDispatchResponse.builder().mode("LIVE").status("SENT").messageId("QA-ID").build());
+    doThrow(new IllegalStateException("QA DB unavailable"))
+        .when(jdbc)
+        .update(contains("provider_message_id"), any(), any(), any(), eq(id));
+    assertThrows(IllegalStateException.class, worker::deliver);
+    verify(jdbc, never()).update(contains("next_attempt_at="), any(), any(), any(), any());
+  }
+
+  @Test
+  void acceptedPaymentStatusCallbackRemainsDurableWhenKafkaFails() {
+    var jdbc = mock(JdbcTemplate.class);
+    var email = mock(TransactionalEmailService.class);
+    var claims = mock(EmailDeliveryClaims.class);
+    @SuppressWarnings("unchecked")
+    var kafka = (KafkaTemplate<String, String>) mock(KafkaTemplate.class);
+    var worker = new PaymentEvidenceEmailWorker(jdbc, email, kafka, new ObjectMapper(), claims);
+    var id = UUID.randomUUID();
+    when(jdbc.queryForList(anyString()))
+        .thenReturn(
+            List.of(
+                Map.of(
+                    "event_id",
+                    id,
+                    "status",
+                    "PROVIDER_ACCEPTED",
+                    "accepted_at",
+                    java.sql.Timestamp.from(java.time.Instant.now()))));
+    when(kafka.send(anyString(), anyString(), anyString()))
+        .thenReturn(
+            java.util.concurrent.CompletableFuture.failedFuture(
+                new IllegalStateException("QA broker offline")));
+    worker.publishStatusCallbacks();
+    verify(jdbc, never()).update(contains("status_callback_pending=false"), eq(id));
+    verifyNoInteractions(email);
+  }
+}

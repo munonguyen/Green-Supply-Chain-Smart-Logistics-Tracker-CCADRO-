@@ -159,4 +159,37 @@ class PayosServiceTest {
     service.webhook(json.readTree(payload(1000)));
     verifyNoInteractions(payments, evidence);
   }
+
+  @Test
+  void checkoutRejectsSmallerOrLargerProviderInvoice() {
+    when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
+    when(jdbc.queryForObject(anyString(), eq(Integer.class), eq("SHP-TEST"), eq("BUYER"), isNull()))
+        .thenReturn(1);
+    when(jdbc.queryForList(
+            "SELECT * FROM payos_orders WHERE customer_id=? AND shipment_code=?",
+            "BUYER",
+            "SHP-TEST"))
+        .thenReturn(
+            List.of(
+                Map.of(
+                    "order_code", 100001L, "transaction_code", "PAY-TEST", "amount_vnd", 1000L)));
+    for (long amount : new long[] {999, 1001}) {
+      server
+          .expect(requestTo("https://api-merchant.payos.vn/v2/payment-requests/100001"))
+          .andRespond(
+              withSuccess(
+                  "{\"code\":\"00\",\"data\":{\"orderCode\":100001,\"amount\":"
+                      + amount
+                      + ",\"id\":\"link-id\",\"status\":\"PENDING\"}}",
+                  MediaType.APPLICATION_JSON));
+      var error =
+          assertThrows(
+              ResponseStatusException.class,
+              () -> service.checkout("PAY-TEST", "buyer", "ROLE_CUSTOMER"));
+      assertEquals(502, error.getStatusCode().value());
+      server.verify();
+      server.reset();
+    }
+    verifyNoInteractions(evidence);
+  }
 }

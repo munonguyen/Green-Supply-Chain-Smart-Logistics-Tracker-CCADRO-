@@ -18,6 +18,7 @@ public class ContractMailWorker {
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
   private final TransactionalEmailService email;
+  private final EmailDeliveryClaims claims;
 
   @Value("${ccadro.contract.portal-url:}")
   private String portal;
@@ -46,18 +47,15 @@ public class ContractMailWorker {
   }
 
   @Scheduled(fixedDelayString = "${ccadro.contract.mail-poll-ms:5000}")
-  @Transactional
   public void deliver() {
+    claims.recover(EmailDeliveryClaims.Inbox.CONTRACT);
     // Provider configuration is required. A sandbox outcome must never become SENT.
     if (!email.isLiveProviderConfigured() || portal.isBlank()) return;
-    var rows =
-        jdbc.queryForList(
-            "SELECT id,payload_json::text AS payload,attempts FROM contract_mail_inbox WHERE"
-                + " status='PENDING' AND next_attempt_at<=now() ORDER BY created_at LIMIT 10 FOR"
-                + " UPDATE SKIP LOCKED");
+    var rows = claims.claim(EmailDeliveryClaims.Inbox.CONTRACT, null);
     for (var row : rows) {
+      com.ccadro.notification.dto.response.EmailDispatchResponse response;
       try {
-        var node = json.readTree(row.get("payload").toString());
+        var node = json.readTree(row.get("payload_json").toString());
         String number = node.path("contractNumber").asText();
         var request = new SendEmailRequest();
         request.setToEmail(node.path("recipientEmail").asText());
@@ -80,21 +78,27 @@ public class ContractMailWorker {
         request.setIdempotencyKey(row.get("id").toString());
         request.setCategory("PAYMENT_EVIDENCE"); // Reuse provider ambiguity handling.
         request.setReferenceCode(number);
-        var response = email.sendEmail(request);
-        jdbc.update(
-            "UPDATE contract_mail_inbox SET status=? WHERE id=?",
-            "SENT".equals(response.getStatus()) ? "SENT" : "REVIEW_REQUIRED",
-            row.get("id"));
+        response = email.sendEmail(request);
       } catch (Exception e) {
         int attempts = ((Number) row.get("attempts")).intValue() + 1;
         jdbc.update(
             "UPDATE contract_mail_inbox SET attempts=?,status=?,next_attempt_at=now()+(? * interval"
-                + " '1 second') WHERE id=?",
+                + " '1 second') WHERE id=? AND status='PROCESSING'",
             attempts,
             attempts >= maxAttempts ? "FAILED" : "PENDING",
             retrySeconds,
             row.get("id"));
+        continue;
       }
+      // Persist outside the send catch. A database failure leaves the committed claim for review.
+      boolean accepted = "LIVE".equals(response.getMode()) && "SENT".equals(response.getStatus());
+      jdbc.update(
+          "UPDATE contract_mail_inbox SET status=?,provider_message_id=?,sent_at=CASE WHEN ? THEN"
+              + " now() ELSE NULL END WHERE id=? AND status='PROCESSING'",
+          accepted ? "SENT" : "REVIEW_REQUIRED",
+          response.getMessageId(),
+          accepted,
+          row.get("id"));
     }
   }
 }

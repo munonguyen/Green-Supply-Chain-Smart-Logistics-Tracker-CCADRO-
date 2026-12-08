@@ -171,6 +171,10 @@ public class BusinessEmailService {
     }
   }
 
+  public boolean deliveryConfigured() {
+    return enabled && email.isLiveProviderConfigured() && portalConfigured();
+  }
+
   @Transactional(readOnly = true)
   public Map<String, Object> jobs(String scope) {
     admin(scope);
@@ -181,9 +185,16 @@ public class BusinessEmailService {
         portalConfigured(),
         "jobs",
         jdbc.queryForList(
-            "SELECT"
-                + " id,event_type,aggregate_reference,recipient_email,status,attempts,provider_message_id,last_error,created_at,sent_at"
-                + " FROM business_email_inbox ORDER BY created_at DESC LIMIT 100"),
+            """
+SELECT * FROM (
+  SELECT id,'BUSINESS' AS kind,event_type,aggregate_reference,recipient_email,status,attempts,provider_message_id,last_error,created_at,sent_at FROM business_email_inbox
+  UNION ALL
+  SELECT i.id,'CONTRACT','CONTRACT_INVITATION',m.contract_number,m.recipient_email,i.status,i.attempts,i.provider_message_id,i.last_error,i.created_at,i.sent_at
+    FROM contract_mail_inbox i JOIN contract_mail_outbox m USING(id)
+  UNION ALL
+  SELECT event_id,'PAYMENT','PAYMENT_RECEIPT',transaction_code,recipient_email,status,attempts,provider_message_id,last_error,created_at,accepted_at FROM payment_email_inbox
+) jobs ORDER BY created_at DESC LIMIT 100
+"""),
         "outbox",
         jdbc.queryForList(
             "SELECT id,event_type,aggregate_reference,status,attempts,last_error,created_at FROM"
@@ -194,6 +205,10 @@ public class BusinessEmailService {
   @Transactional
   public void retry(UUID id, String actor, String scope, Retry request) {
     admin(scope);
+    if (request != null && request.kind() != null && !"BUSINESS".equals(request.kind())) {
+      retryDocument(id, actor, request);
+      return;
+    }
     var rows =
         jdbc.queryForList("SELECT status FROM business_email_inbox WHERE id=? FOR UPDATE", id);
     if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -218,6 +233,40 @@ public class BusinessEmailService {
         id);
   }
 
+  private void retryDocument(UUID id, String actor, Retry request) {
+    if (!Set.of("CONTRACT", "PAYMENT").contains(request.kind()))
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại email không hợp lệ");
+    boolean payment = "PAYMENT".equals(request.kind());
+    String table = payment ? "payment_email_inbox" : "contract_mail_inbox";
+    String key = payment ? "event_id" : "id";
+    var rows =
+        jdbc.queryForList("SELECT status FROM " + table + " WHERE " + key + "=? FOR UPDATE", id);
+    if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    if (!Set.of("FAILED", "REVIEW_REQUIRED").contains(rows.get(0).get("status"))
+        || !request.providerChecked()
+        || request.evidenceReference() == null
+        || request.evidenceReference().isBlank())
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Cần đối soát nhà cung cấp trước khi gửi lại email tài liệu");
+    jdbc.update(
+        "INSERT INTO document_email_retry_audit(id,email_kind,email_id,actor,evidence_reference)"
+            + " VALUES (?,?,?,?,?)",
+        UUID.randomUUID(),
+        request.kind(),
+        id,
+        actor,
+        request.evidenceReference());
+    jdbc.update(
+        "UPDATE "
+            + table
+            + " SET status='PENDING',attempts=0,next_attempt_at=now(),processing_started_at=NULL,last_error=NULL"
+            + (payment ? ",status_callback_pending=false" : "")
+            + " WHERE "
+            + key
+            + "=?",
+        id);
+  }
+
   boolean portalConfigured() {
     try {
       var uri = java.net.URI.create(portal);
@@ -233,5 +282,9 @@ public class BusinessEmailService {
   }
 
   public record Retry(
-      boolean providerChecked, @NotBlank @Size(max = 2000) String evidenceReference) {}
+      boolean providerChecked, @NotBlank @Size(max = 2000) String evidenceReference, String kind) {
+    public Retry(boolean providerChecked, String evidenceReference) {
+      this(providerChecked, evidenceReference, "BUSINESS");
+    }
+  }
 }

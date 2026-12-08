@@ -5,8 +5,11 @@ import { it, expect, vi, afterEach } from 'vitest';
 import DataManagementPage from '../systems/admin/features/data/DataManagementPage';
 import { api } from '../services/api';
 
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'ADMIN' } }) }));
+
 afterEach(() => vi.restoreAllMocks());
 it('preserves inventory counts when runtime health is unavailable and marks failed data sources', async () => {
+  vi.spyOn(api, 'getCompanyApplications').mockResolvedValue({ result: [] });
   vi.spyOn(api, 'getDataInventory').mockResolvedValue({ result: {
     datasets: { staff: { state: 'available', count: 7 }, containers: { state: 'unavailable', error: 'Không đọc được nguồn' } },
     checks: { pendingDrivers: 2, expiredLicenses: 1, deletedUsers: 0 }

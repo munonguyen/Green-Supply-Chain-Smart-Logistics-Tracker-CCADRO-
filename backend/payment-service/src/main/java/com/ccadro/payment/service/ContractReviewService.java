@@ -78,7 +78,7 @@ public class ContractReviewService {
         jdbc.queryForList(
             "SELECT"
                 + " r.contract_number,r.status,r.document_sha256,r.representative_name,r.authority_reference,r.submitted_at,r.reviewed_at,r.reviewed_by,r.review_evidence,r.rejection_reason,COALESCE(i.status,m.status,'PENDING')"
-                + " AS email_status,r.document_text_check,r.digital_signature_present,co.representative_name"
+                + " AS email_status,r.document_text_check,r.digital_signature_present,r.verification_method,co.representative_name"
                 + " AS approved_representative_name FROM contract_review r JOIN b2b_contracts c ON"
                 + " c.contract_number=r.contract_number LEFT JOIN companies co ON"
                 + " co.company_code=c.customer_id LEFT JOIN contract_mail_outbox m ON"
@@ -139,7 +139,7 @@ public class ContractReviewService {
     boolean digitalSignature = ContractReturnChecks.hasSignature(signed);
     jdbc.update(
         "UPDATE contract_review SET"
-            + " status='PENDING_REVIEW',submitted_by=?,representative_name=?,authority_reference=?,signed_pdf=?,signed_pdf_sha256=?,document_text_check=?,digital_signature_present=?,submitted_document_sha256=?,submitted_at=now(),reviewed_by=NULL,reviewed_at=NULL,review_evidence=NULL,rejection_reason=NULL"
+            + " status='PENDING_REVIEW',submitted_by=?,representative_name=?,authority_reference=?,signed_pdf=?,signed_pdf_sha256=?,document_text_check=?,digital_signature_present=?,submitted_document_sha256=?,submitted_at=now(),reviewed_by=NULL,reviewed_at=NULL,review_evidence=NULL,rejection_reason=NULL,verification_method=NULL"
             + " WHERE contract_number=?",
         actor,
         s.representativeName(),
@@ -206,12 +206,13 @@ public class ContractReviewService {
     } else require(d.reason() != null && !d.reason().isBlank(), "Cần ghi rõ lý do từ chối");
     jdbc.update(
         "UPDATE contract_review SET"
-            + " status=?,reviewed_by=?,reviewed_at=now(),review_evidence=?,rejection_reason=? WHERE"
-            + " contract_number=?",
+            + " status=?,reviewed_by=?,reviewed_at=now(),review_evidence=?,rejection_reason=?,verification_method=?"
+            + " WHERE contract_number=?",
         d.approve() ? "APPROVED" : "REJECTED",
         actor,
         d.evidenceReference(),
         d.approve() ? null : d.reason(),
+        d.approve() ? "MANUAL_INDEPENDENT_REVIEW" : null,
         number);
     audit(number, d.approve() ? "APPROVED" : "REJECTED", actor);
     return view(number, actor, scope);
