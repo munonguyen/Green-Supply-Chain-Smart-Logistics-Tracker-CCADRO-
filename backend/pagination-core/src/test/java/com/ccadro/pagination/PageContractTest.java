@@ -1,0 +1,49 @@
+package com.ccadro.pagination;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.server.ResponseStatusException;
+
+class PageContractTest {
+  @Test
+  void validatesBoundsAndDoesNotOverflowOffsets() {
+    for (int size : new int[] {0, -1, 101, Integer.MAX_VALUE}) {
+      var page = new PageInput();
+      page.setSize(size);
+      assertThrows(ResponseStatusException.class, page::validate);
+    }
+    var page = new PageInput();
+    page.setPage(-1);
+    assertThrows(ResponseStatusException.class, page::validate);
+    page.setPage(Integer.MAX_VALUE);
+    page.setSize(100);
+    assertThrows(ResponseStatusException.class, page::validate);
+    page.setPage(0);
+    page.setSize(20);
+    page.setQ("x".repeat(201));
+    assertThrows(ResponseStatusException.class, page::validate);
+  }
+
+  @Test
+  void countsAndMappingPreserveWholeDatasetTotalsAndLastPage() {
+    var input = new PageInput();
+    input.setPage(2);
+    input.setSize(20);
+    var result = PageResult.of(List.of(41, 42), input, 42).map(Object::toString);
+    assertEquals(List.of("41", "42"), result.content());
+    assertEquals(42, result.totalElements());
+    assertEquals(3, result.totalPages());
+    assertFalse(result.hasNext());
+    input.setPage(0);
+    assertTrue(PageResult.of(List.of(1), input, 42).hasNext());
+    assertThrows(UnsupportedOperationException.class, () -> result.content().add("43"));
+  }
+
+  @Test
+  void vietnameseSearchAndWildcardEscapingAreLiteral() {
+    assertEquals("dang thi ha noi", JpaPages.normalize("Đặng Thị HÀ NỘI"));
+    assertEquals("100\\%\\_\\\\", JpaPages.escape("100%_\\"));
+  }
+}

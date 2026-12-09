@@ -1,0 +1,102 @@
+.list-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+.list-pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.list-pagination label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.list-pagination button,
+.list-pagination select {
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  min-height: 40px;
+}
+.list-pagination button:not(:disabled) {
+  cursor: pointer;
+}
+.list-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.list-pagination button:focus-visible,
+.list-pagination select:focus-visible {
+  outline: 2px solid var(--accent-green, #2db584);
+  outline-offset: 2px;
+}
+.list-pagination-summary > span {
+  display: block;
+  margin-top: 6px;
+  color: var(--accent-red, #e9756b);
+}
+@media (max-width: 600px) {
+  .list-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .list-pagination-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .list-pagination button {
+    min-width: 44px;
+  }
+}
+.paged-select {
+  position: relative;
+  min-width: 180px;
+}
+.paged-select > button {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.paged-select-panel {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 4px);
+  left: 0;
+  width: min(540px, 85vw);
+  padding: 12px;
+  background: var(--bg-card, #fff);
+  color: var(--text-main, #0f172a);
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px #0f172a26;
+}
+.paged-select-options {
+  display: grid;
+  max-height: 260px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+.paged-select-options button {
+  padding: 10px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  text-align: left;
+  cursor: pointer;
+}
+.paged-select-options button:hover,
+.paged-select-options button[aria-pressed='true'] {
+  background: var(--bg-secondary, #ecfdf5);
+}

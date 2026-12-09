@@ -1,3 +1,5 @@
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, hasBackendListSession } from '../../../../hooks/usePagedList';
 import WorkflowMonitorPanel from '../../shared/WorkflowMonitorPanel';
 import EmailNotificationPanel from '../../shared/EmailNotificationPanel';
 import CompanyRegistrationPanel from '../../../customer/shared/CompanyRegistrationPanel';
@@ -48,9 +50,15 @@ const GROUPS = ['Danh tính', 'Đội xe', 'Vận tải', 'An toàn', 'Tài chí
 
 export default function DataManagementPage() {
   const { user } = useAuth();
-  const [contractRows, setContractRows] = useState([]);
+  const [localContractRows, setContractRows] = useState([]);
   const [contractError, setContractError] = useState('');
+  const [reviewOpen,setReviewOpen]=useState(false);
+  const contractRemote=useRemoteList('contracts',{}, {enabled:hasBackendListSession()&&reviewOpen});
+  const contractPage=useListPage(contractRemote.enabled?contractRemote.items:localContractRows,contractRemote);
+  const contractRows=contractPage.items;
   const loadContractReviews = async () => {
+    setReviewOpen(true);
+    if(hasBackendListSession()){contractRemote.reload();return;}
     setContractError('');
     try { setContractRows(sourceOf(await api.getContracts()) || []); }
     catch (e) { setContractError(e.message); }
@@ -201,6 +209,7 @@ export default function DataManagementPage() {
         <p>Phát hành hợp đồng hợp tác hoặc hợp đồng chuyến và kiểm tra bản có chữ ký gửi lại.</p>
         <button onClick={loadContractReviews}>Tải danh sách hợp đồng</button>
         {contractError && <p role="alert">{contractError}</p>}
+        {reviewOpen && <Pagination {...contractPage} label="hợp đồng cần thẩm định"/>}
         {contractRows.filter(c => !c.isDeleted).map(c => <details key={c.contractNumber}>
           <summary style={{ padding: 12, cursor: 'pointer' }}>{c.contractNumber} · {c.customerName}</summary>
           <ContractVerificationPanel number={c.contractNumber} user={user} contractType={c.contractType}/>

@@ -96,17 +96,20 @@ findings AS (
   @Transactional(
       readOnly = true,
       isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
-  public Map<String, Object> snapshot(String scope) {
+  public Map<String,Object> snapshot(String scope) { return snapshot(scope,true); }
+
+  @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+  public Map<String, Object> snapshot(String scope,boolean includeFindings) {
     if (scope == null || Arrays.stream(scope.split("\\s+")).noneMatch("ROLE_ADMIN"::equals))
       throw new ResponseStatusException(
           HttpStatus.FORBIDDEN, "Chỉ quản trị viên được xem giám sát nghiệp vụ");
-    var findings =
+    var findings = includeFindings ?
         jdbc.queryForList(
             FINDINGS
                 + " SELECT * FROM findings ORDER BY CASE severity WHEN 'CRITICAL' THEN 0 WHEN"
                 + " 'WARNING' THEN 1 ELSE 2 END,observed_at LIMIT 100",
             reviewHours,
-            deliverySeconds);
+            deliverySeconds) : List.of();
     var counts =
         jdbc.queryForList(
             FINDINGS + " SELECT severity,count(*) AS count FROM findings GROUP BY severity",
@@ -140,4 +143,11 @@ UNION ALL SELECT 'RECEIPT',delivery_status,count(*) FROM payment_evidence GROUP 
         "signatureVerification",
         "MANUAL_INDEPENDENT_REVIEW");
   }
+  @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+  public com.ccadro.pagination.PageResult<Map<String,Object>> findings(String scope,com.ccadro.pagination.PageInput input,String severity){
+    if(scope==null||Arrays.stream(scope.split("\\s+")).noneMatch("ROLE_ADMIN"::equals))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+    String sql=FINDINGS.replace("(? * interval '1 hour')","(:review * interval '1 hour')").replace("(? * interval '1 second')","(:delivery * interval '1 second')")+" SELECT * FROM findings WHERE (:severity='' OR severity=:severity)";
+    return com.ccadro.pagination.JdbcPages.query(jdbc,sql,"CASE severity WHEN 'CRITICAL' THEN 0 WHEN 'WARNING' THEN 1 ELSE 2 END,observed_at NULLS LAST,category,reference",Map.of("review",reviewHours,"delivery",deliverySeconds,"severity",Objects.toString(severity,"")),input);
+  }
+
 }

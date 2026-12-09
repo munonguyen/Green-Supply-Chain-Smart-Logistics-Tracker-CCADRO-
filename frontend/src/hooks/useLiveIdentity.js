@@ -50,7 +50,7 @@ export function useLiveIdentity({ user, token, setUser, setToken, setAuthMode, t
     if (!expected || currentUser.current?.role !== 'ADMIN') return;
     setLoading(true); setError('');
     try {
-      const results = await Promise.all([api.getUsers({ includeDeleted: true }), api.getCompanies({ includeDeleted: true }), api.getRoles(), api.getPermissions()]);
+      const results = await Promise.all([api.getListPage('users', { includeDeleted: true, size: 20 }), api.getListPage('companies', { includeDeleted: true, size: 20 }), api.getRoles(), api.getPermissions()]);
       if (generation.current !== epoch || session.current !== expected) return;
       const [users, businesses, roleList, permissionList] = results.map(unwrap);
       setAccounts(users.map((u) => identityProfile(u, templates)));
@@ -110,11 +110,11 @@ export function useLiveIdentity({ user, token, setUser, setToken, setAuthMode, t
   function requireAdmin() {
     if (currentUser.current?.role !== 'ADMIN') throw new Error('Chỉ quản trị viên được thực hiện thao tác này.');
   }
-  function target(username) {
+  async function target(username) {
     requireAdmin();
     const found = accounts.find((a) => a.username === username);
-    if (!found?.userId) throw new Error('Chưa tải được hồ sơ tài khoản từ máy chủ. Hãy tải lại danh sách.');
-    return found;
+    if (found?.userId) return found;
+    return identityProfile(unwrap(await api.getUserByUsername(username)), templates);
   }
   async function commitUser(request) {
     const expected = session.current;
@@ -134,7 +134,7 @@ export function useLiveIdentity({ user, token, setUser, setToken, setAuthMode, t
       companyId: payload.companyId || undefined, customerId: company?.companyCode || payload.customerId || undefined, roles: [payload.role] }));
   }
   async function updateAccount(username, changes) {
-    const found = target(username);
+    const found = await target(username);
     if (changes.permissions && !changes.role) throw new Error('Quyền được kế thừa từ vai trò. Hãy chọn vai trò để thay đổi quyền.');
     const parts = changes.fullName?.trim().split(/\s+/);
     return commitUser(() => api.updateUser(found.userId, { ...changes, permissions: undefined, role: undefined,
@@ -142,7 +142,7 @@ export function useLiveIdentity({ user, token, setUser, setToken, setAuthMode, t
       companyId: changes.companyId || undefined, roles: changes.role ? [changes.role] : undefined }));
   }
   async function userAction(username, action, ...args) {
-    const found = target(username);
+    const found = await target(username);
     return commitUser(() => action(found.userId, ...args));
   }
   async function companyAction(action, ...args) {

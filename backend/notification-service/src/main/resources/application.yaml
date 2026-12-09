@@ -116,3 +116,6 @@ ccadro.workflow.review-alert-hours: ${CCADRO_WORKFLOW_REVIEW_ALERT_HOURS:24}
 ccadro.workflow.delivery-alert-seconds: ${CCADRO_WORKFLOW_DELIVERY_ALERT_SECONDS:300}
 
 ccadro.email.processing-timeout-seconds: ${CCADRO_DOCUMENT_EMAIL_PROCESSING_TIMEOUT_SECONDS:120}
+
+# Paged lists load association batches instead of issuing one query per row.
+spring.jpa.properties.hibernate.default_batch_fetch_size: 50

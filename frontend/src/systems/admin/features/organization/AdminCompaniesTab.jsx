@@ -1,3 +1,6 @@
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
+import { identityProfile } from '../../../../hooks/useLiveIdentity';
 import React, { useMemo, useState } from 'react';
 import {
   Building2,
@@ -34,7 +37,8 @@ const EMPTY_COMPANY_FORM = {
 
 export default function AdminCompaniesTab({ isAdmin }) {
   const {
-    companies = [],
+    companies: cachedCompanies = [],
+    token, demoIdentity,
     identityLoading = false,
     accounts = [],
     adminCreateCompany,
@@ -48,6 +52,10 @@ export default function AdminCompaniesTab({ isAdmin }) {
   const [companyForm, setCompanyForm] = useState(EMPTY_COMPANY_FORM);
   const [feedback, setFeedback] = useState(null);
   const [inspectCompanyCode, setInspectCompanyCode] = useState(null);
+  const remote = useRemoteList('companies', { q: searchQuery, deletedOnly: showDeleted }, { enabled: Boolean(token) && !demoIdentity });
+  const companies = remote.enabled ? remote.items : cachedCompanies;
+  const companySummary = useListSummary('companies', remote.enabled);
+
 
   const inputStyle = {
     width: '100%',
@@ -67,11 +75,12 @@ export default function AdminCompaniesTab({ isAdmin }) {
     marginBottom: '4px'
   };
 
-  const deletedCount = useMemo(
+  const localDeletedCount = useMemo(
     () => companies.filter((c) => Boolean(c.isDeleted)).length,
     [companies]
   );
 
+  const deletedCount = remote.enabled ? Number(companySummary.data?.deleted || 0) : localDeletedCount;
   const visibleCompanies = useMemo(
     () => companies.filter((c) => (showDeleted ? Boolean(c.isDeleted) : !c.isDeleted)),
     [companies, showDeleted]
@@ -93,11 +102,15 @@ export default function AdminCompaniesTab({ isAdmin }) {
   );
 
   const activeCompanies = useMemo(() => companies.filter((c) => !c.isDeleted), [companies]);
-  const verifiedCount = activeCompanies.filter((c) => c.kycStatus === 'VERIFIED').length;
-  const totalCreditVnd = activeCompanies.reduce(
+  const localVerifiedCount = activeCompanies.filter((c) => c.kycStatus === 'VERIFIED').length;
+  const localTotalCreditVnd = activeCompanies.reduce(
     (sum, c) => sum + Number(c.creditLimitVnd || 0),
     0
   );
+
+  const verifiedCount = remote.enabled ? companySummary.data?.verified ?? 0 : localVerifiedCount;
+  const totalCreditVnd = remote.enabled ? companySummary.data?.credit ?? 0 : localTotalCreditVnd;
+  const companyPage = useListPage(remote.enabled ? companies : elasticCompanies.items, remote, [searchQuery, showDeleted]);
 
   const usersForCompany = (comp) =>
     accounts.filter(
@@ -175,16 +188,21 @@ export default function AdminCompaniesTab({ isAdmin }) {
 
   const inspectedCompany =
     companies.find((c) => c.companyCode === inspectCompanyCode) || null;
-  const inspectedUsers = inspectedCompany ? usersForCompany(inspectedCompany) : [];
+  const membersRemote = useRemoteList('users', { companyId: inspectedCompany?.id }, { enabled: remote.enabled && Boolean(inspectedCompany) });
+  const inspectedUsers = membersRemote.enabled ? membersRemote.items.map((record) => identityProfile(record)) : inspectedCompany ? usersForCompany(inspectedCompany) : [];
+  const membersPage = useListPage(inspectedUsers, membersRemote, inspectCompanyCode);
+
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      {companySummary.loading && <p role="status">Đang tải số liệu toàn bộ doanh nghiệp…</p>}
+      {companySummary.error && <p role="alert">{companySummary.error}</p>}
       <div className="grid-3">
         <div className="card stat-card">
           <div>
             <div className="stat-label">Doanh Nghiệp &amp; Đối Tác Hoạt Động</div>
             <div className="stat-value" style={{ color: 'var(--text-main)' }}>
-              {activeCompanies.length}
+              {remote.enabled ? companySummary.data?.active ?? '…' : activeCompanies.length}
             </div>
             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
               Chủ hàng B2B, Kho 3PL &amp; Đơn vị nội bộ
@@ -197,7 +215,7 @@ export default function AdminCompaniesTab({ isAdmin }) {
           <div>
             <div className="stat-label">Đã Xác Minh Pháp Lý KYC</div>
             <div className="stat-value" style={{ color: 'var(--accent-green)' }}>
-              {verifiedCount}/{activeCompanies.length}
+              {verifiedCount}/{remote.enabled ? companySummary.data?.active ?? '…' : activeCompanies.length}
             </div>
             <span style={{ fontSize: '0.75rem', color: 'var(--accent-green)' }}>
               Đủ điều kiện ký MSA &amp; xuất hóa đơn VAT
@@ -247,7 +265,7 @@ export default function AdminCompaniesTab({ isAdmin }) {
         {/* Left: Companies Directory Table */}
         <div className="card">
           <h3 style={{ fontSize: '1.08rem', fontWeight: 800, marginBottom: 6 }}>
-            Danh Mục Công Ty &amp; Hồ Sơ Pháp Lý B2B ({elasticCompanies.items.length})
+            Danh Mục Công Ty &amp; Hồ Sơ Pháp Lý B2B ({remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticCompanies.items.length})
           </h3>
           <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 12 }}>
             Quản lý mã số thuế, hạn mức tín dụng Net-30, người đại diện và nhân sự thuộc từng doanh
@@ -262,7 +280,7 @@ export default function AdminCompaniesTab({ isAdmin }) {
               loading={identityLoading}
               placeholder="Mã công ty, tên hoặc mã số thuế…"
               totalCount={visibleCompanies.length}
-              matchedCount={elasticCompanies.items.length}
+              matchedCount={remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticCompanies.items.length}
               showDeleted={showDeleted}
               onToggleDeleted={() => setShowDeleted((p) => !p)}
               deletedCount={deletedCount}
@@ -281,8 +299,8 @@ export default function AdminCompaniesTab({ isAdmin }) {
                 </tr>
               </thead>
               <tbody>
-                {elasticCompanies.items.map((comp) => {
-                  const linkedCount = usersForCompany(comp).length;
+                {companyPage.items.map((comp) => {
+                  const linkedCount = remote.enabled ? Number(comp.activeUserCount || 0) : usersForCompany(comp).length;
                   return (
                     <tr key={comp.id || comp.companyCode}>
                       <td>
@@ -382,6 +400,7 @@ export default function AdminCompaniesTab({ isAdmin }) {
               </tbody>
             </table>
           </div>
+          <Pagination {...companyPage} label="doanh nghiệp"/>
 
           {inspectedCompany && (
             <div
@@ -394,7 +413,7 @@ export default function AdminCompaniesTab({ isAdmin }) {
               }}
             >
               <strong style={{ fontSize: '0.88rem', color: 'var(--accent-blue)' }}>
-                Tài khoản thuộc {inspectedCompany.companyName} ({inspectedUsers.length}):
+                Tài khoản thuộc {inspectedCompany.companyName} ({membersPage.pagination?.totalElements ?? inspectedUsers.length}):
               </strong>
               {inspectedUsers.length === 0 ? (
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 6 }}>
@@ -402,13 +421,14 @@ export default function AdminCompaniesTab({ isAdmin }) {
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-                  {inspectedUsers.map((u) => (
+                  {membersPage.items.map((u) => (
                     <span key={u.username} className="badge badge-green" style={{ fontSize: '0.74rem' }}>
                       @{u.username} ({u.role}) — {u.fullName}
                     </span>
                   ))}
                 </div>
               )}
+              <Pagination {...membersPage} label="tài khoản thuộc doanh nghiệp"/>
             </div>
           )}
         </div>

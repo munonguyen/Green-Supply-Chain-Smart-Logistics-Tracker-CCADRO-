@@ -9,6 +9,8 @@ import java.util.UUID;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, UUID> {
+    @org.springframework.data.jpa.repository.Query(value="SELECT company_id,count(*) FROM users WHERE is_deleted=false AND company_id IS NOT NULL GROUP BY company_id",nativeQuery=true)
+    java.util.List<Object[]> countActiveByCompany();
     Optional<User> findByUsername(String username);
     Optional<User> findByUsernameIgnoreCaseOrEmailIgnoreCase(String username, String email);
     boolean existsByUsername(String username);

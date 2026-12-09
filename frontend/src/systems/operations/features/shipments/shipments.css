@@ -886,3 +886,7 @@
   color: #ffffff;
   box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);
 }
+
+.shipments-table-scroll { max-height: 680px; overflow: auto; overscroll-behavior: contain; }
+.shipments-table-scroll thead { position: sticky; top: 0; z-index: 2; background: var(--bg-card, #13221d); }
+@media(max-width: 640px) { .shipments-table-scroll { max-height: 58vh; } .shipments-table { min-width: 1000px; } }

@@ -16,6 +16,10 @@ import java.util.UUID;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class CarbonReportExport {
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
+    private String searchDocument;
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)

@@ -30,6 +30,16 @@ public class BusinessEmailService {
   private final EmailProperties properties;
   private final PlatformTransactionManager transactions;
 
+  private static final String JOBS = """
+SELECT * FROM (
+  SELECT id,'BUSINESS' AS kind,event_type,aggregate_reference,recipient_email,status,attempts,provider_message_id,last_error,created_at,sent_at FROM business_email_inbox
+  UNION ALL
+  SELECT i.id,'CONTRACT','CONTRACT_INVITATION',m.contract_number,m.recipient_email,i.status,i.attempts,i.provider_message_id,i.last_error,i.created_at,i.sent_at
+    FROM contract_mail_inbox i JOIN contract_mail_outbox m USING(id)
+  UNION ALL
+  SELECT event_id,'PAYMENT','PAYMENT_RECEIPT',transaction_code,recipient_email,status,attempts,provider_message_id,last_error,created_at,accepted_at FROM payment_email_inbox
+) jobs
+""";
   @Value("${ccadro.business-email.topic:ccadro.business.email.v1}")
   private String topic;
 
@@ -185,21 +195,24 @@ public class BusinessEmailService {
         portalConfigured(),
         "jobs",
         jdbc.queryForList(
-            """
-SELECT * FROM (
-  SELECT id,'BUSINESS' AS kind,event_type,aggregate_reference,recipient_email,status,attempts,provider_message_id,last_error,created_at,sent_at FROM business_email_inbox
-  UNION ALL
-  SELECT i.id,'CONTRACT','CONTRACT_INVITATION',m.contract_number,m.recipient_email,i.status,i.attempts,i.provider_message_id,i.last_error,i.created_at,i.sent_at
-    FROM contract_mail_inbox i JOIN contract_mail_outbox m USING(id)
-  UNION ALL
-  SELECT event_id,'PAYMENT','PAYMENT_RECEIPT',transaction_code,recipient_email,status,attempts,provider_message_id,last_error,created_at,accepted_at FROM payment_email_inbox
-) jobs ORDER BY created_at DESC LIMIT 100
-"""),
+            JOBS + " ORDER BY created_at DESC,id DESC LIMIT 100"),
         "outbox",
         jdbc.queryForList(
             "SELECT id,event_type,aggregate_reference,status,attempts,last_error,created_at FROM"
                 + " business_email_outbox WHERE status<>'PUBLISHED' ORDER BY created_at DESC LIMIT"
                 + " 100"));
+  }
+
+  @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+  public com.ccadro.pagination.PageResult<Map<String,Object>> page(String scope,com.ccadro.pagination.PageInput input,String status,String kind) {
+    admin(scope);String sql=JOBS+" WHERE 1=1";Map<String,Object> values=new HashMap<>();
+    if(status!=null && !status.isBlank()){sql+=" AND status=:status";values.put("status",status);}
+    if(kind!=null && !kind.isBlank()){sql+=" AND kind=:kind";values.put("kind",kind);}
+    if(input.getQ()!=null && !input.getQ().isBlank()){sql+=" AND public.unaccent_immutable(lower(coalesce(aggregate_reference,'')||' '||recipient_email)) LIKE :search ESCAPE '\\'";values.put("search","%"+com.ccadro.pagination.JpaPages.escape(com.ccadro.pagination.JpaPages.normalize(input.getQ().strip()))+"%");}
+    return com.ccadro.pagination.JdbcPages.query(jdbc,sql,"created_at DESC,id DESC",values,input);
+  }
+  public Map<String,Object> configuration(String scope) {
+    admin(scope);return Map.of("provider",email.getProviderStatus(),"portalConfigured",portalConfigured(),"outboxCount",jdbc.queryForObject("SELECT count(*) FROM business_email_outbox WHERE status<>'PUBLISHED'",Long.class));
   }
 
   @Transactional

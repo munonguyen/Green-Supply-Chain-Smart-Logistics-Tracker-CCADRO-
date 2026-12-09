@@ -45,10 +45,8 @@ public class CompanyService {
         ));
 
         Map<UUID, Long> activeUserCountByCompany = new HashMap<>();
-        for (User u : userRepository.findAll()) {
-            if (!Boolean.TRUE.equals(u.getIsDeleted()) && u.getCompanyId() != null) {
-                activeUserCountByCompany.merge(u.getCompanyId(), 1L, Long::sum);
-            }
+        for (Object[] row : userRepository.countActiveByCompany()) {
+            activeUserCountByCompany.put((UUID)row[0],((Number)row[1]).longValue());
         }
 
         return ranked.stream()

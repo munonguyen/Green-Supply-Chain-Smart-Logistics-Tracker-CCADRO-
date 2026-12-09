@@ -12,6 +12,7 @@ import lombok.Data;
 public class PaymentSummaryResponse {
     private String customerId;
     private long totalTransactions;
+    private long deletedCount;
     private long paidCount;
     private long pendingCount;
     private long net30Count;

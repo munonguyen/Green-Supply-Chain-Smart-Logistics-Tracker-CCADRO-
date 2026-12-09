@@ -1,3 +1,5 @@
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -49,7 +51,7 @@ const requestError = (error, fallback) =>
       : error?.message || fallback;
 
 export default function ContainerManagementPage() {
-  const { user } = useAuth();
+  const { user, token, demoIdentity } = useAuth();
   const role = user?.role;
   const canManage = ['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(role);
   const [now, setNow] = useState(Date.now);
@@ -58,7 +60,7 @@ export default function ContainerManagementPage() {
   const listRequest = useRef(null);
   const returnCode = useRef('');
   const detailHeading = useRef(null);
-  const [containers, setContainers] = useState([]);
+  const [localContainers, setContainers] = useState([]);
   const [catalogues, setCatalogues] = useState({ companies: [], vehicles: [], hubs: [] });
   const [selectedCode, setSelectedCode] = useState(() => new URLSearchParams(window.location.search).get('container') || '');
   const [query, setQuery] = useState('');
@@ -66,8 +68,8 @@ export default function ContainerManagementPage() {
   const hasAdvancedFilters = Object.values(searchFilters).some((value) => value !== '');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [attentionOnly, setAttentionOnly] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [localLoading, setLoading] = useState(true);
+  const [localError, setError] = useState('');
   const [catalogueWarning, setCatalogueWarning] = useState('');
   const [vehicleCountAvailable, setVehicleCountAvailable] = useState(false);
   const [containerForm, setContainerForm] = useState(null);
@@ -78,7 +80,22 @@ export default function ContainerManagementPage() {
   const [manifest, setManifest] = useState({ code: '', items: [], state: 'loading', error: '' });
   const [manifestVersion, setManifestVersion] = useState(0);
 
+  const remote = useRemoteList('containers', { ...searchFilters, q: query, status: statusFilter, attentionOnly }, { enabled: Boolean(token) && !demoIdentity });
+  const summary = useListSummary('containers', remote.enabled);
+  const { enabled: remoteEnabled, reload: reloadPage } = remote;
+  const containers = remote.enabled ? remote.items : localContainers;
+  const loading = remote.enabled ? remote.loading : localLoading;
+  const error = remote.enabled ? remote.error : localError;
+  const [detailRecord, setDetailRecord] = useState(null);
+  useEffect(() => {
+    if (!remote.enabled || !selectedCode || remote.items.some((item) => item.containerCode === selectedCode)) return undefined;
+    let current = true;
+    api.getContainerByCode(selectedCode).then((r) => { if (current) setDetailRecord(r.result); }).catch((e) => { if (current) setFormError(e.message); });
+    return () => { current = false; };
+  }, [remote.enabled, remote.items, selectedCode]);
+
   const refreshContainers = useCallback(() => {
+    if (remoteEnabled) { reloadPage(); return Promise.resolve(true); }
     if (listRequest.current) return listRequest.current;
     const request = api
       .getContainers({}, { signal: AbortSignal.timeout?.(12000) })
@@ -109,7 +126,7 @@ export default function ContainerManagementPage() {
       });
     listRequest.current = request;
     return request;
-  }, []);
+  }, [remoteEnabled, reloadPage]);
 
   const load = useCallback(async () => {
     const [, ...catalogueResults] = await Promise.allSettled([
@@ -224,9 +241,10 @@ export default function ContainerManagementPage() {
       }),
     [containers, statusFilter, attentionOnly, query, searchFilters, now]
   );
-  const selected = containers.find((container) => container.containerCode === selectedCode);
+  const containerPage = useListPage(remote.enabled ? containers : filteredContainers, remote, [query,statusFilter,attentionOnly,searchFilters]);
+  const selected = containers.find((container) => container.containerCode === selectedCode) || (detailRecord?.containerCode === selectedCode ? detailRecord : null);
   const activeCode = selected?.containerCode || '';
-  const counts = useMemo(
+  const localCounts = useMemo(
     () =>
       containers.reduce(
         (result, container) => ({
@@ -237,12 +255,16 @@ export default function ContainerManagementPage() {
       ),
     [containers]
   );
-  const attentionCount = useMemo(
+  const localAttentionCount = useMemo(
     () =>
       containers.filter((container) => containerOperationalIssues(container, now).length > 0)
         .length,
     [containers, now]
   );
+  const counts = remote.enabled && summary.data ? Object.fromEntries(summary.data.statuses.map((s) => [s.status,Number(s.count)])) : localCounts;
+  const attentionCount = remote.enabled ? Number(summary.data?.attention || 0) : localAttentionCount;
+  const containerTotal = remote.enabled ? (summary.data?.statuses || []).reduce((n,s) => n+Number(s.count),0) : containers.length;
+
 
   useEffect(() => {
     let cancelled = false;
@@ -425,7 +447,7 @@ export default function ContainerManagementPage() {
             aria-pressed={statusFilter === 'ALL'}
           >
             <span>Tổng container</span>
-            <strong>{unavailable ? '—' : containers.length}</strong>
+            <strong>{unavailable ? '—' : containerTotal}</strong>
           </button>
           <button
             type="button"
@@ -504,9 +526,9 @@ export default function ContainerManagementPage() {
           <span role="status" aria-live="polite">
             {loading
               ? 'Đang tải…'
-              : filteredContainers.length +
+              : (remote.enabled ? remote.pagination?.totalElements ?? 0 : filteredContainers.length) +
                 ' / ' +
-                containers.length +
+                containerTotal +
                 (attentionOnly ? ' · chỉ mục cần chú ý' : '')}
           </span>
         </div>
@@ -563,7 +585,7 @@ export default function ContainerManagementPage() {
               <h3>Chưa tải được dữ liệu</h3>
               <p>Hãy thử tải lại danh sách container.</p>
             </div>
-          ) : filteredContainers.length === 0 ? (
+          ) : containerPage.items.length === 0 ? (
             <div className="container-empty">
               <Search size={28} />
               <h3>{containers.length ? 'Không tìm thấy container' : 'Chưa có container'}</h3>
@@ -595,7 +617,7 @@ export default function ContainerManagementPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredContainers.map((container) => (
+                  {containerPage.items.map((container) => (
                     <tr
                       key={container.containerCode}
                       className={
@@ -730,6 +752,7 @@ export default function ContainerManagementPage() {
                   ))}
                 </tbody>
               </table>
+            <Pagination {...containerPage} label="container"/>
             </div>
           )}
         </div>

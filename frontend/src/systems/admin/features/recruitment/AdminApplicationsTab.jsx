@@ -1,3 +1,5 @@
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, hasBackendListSession } from '../../../../hooks/usePagedList';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
@@ -56,12 +58,12 @@ function suggestUsername(app) {
 }
 
 export default function AdminApplicationsTab({ isAdmin = true, actorUsername = 'admin', onOnboardedSuccess }) {
-  const [applications, setApplications] = useState(() => getLocalApplications());
+  const [localApplications, setApplications] = useState(() => getLocalApplications());
   const [branches, setBranches] = useState(() => getLocalBranches(false));
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [localLoading, setLoading] = useState(false);
   const [banner, setBanner] = useState(null);
 
   const [stageModalApp, setStageModalApp] = useState(null);
@@ -73,8 +75,14 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
   const [rejectModalApp, setRejectModalApp] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [saving, setSaving] = useState(false);
+  const remote = useRemoteList('applications',{q:searchQuery,status:statusFilter,roleCode:roleFilter},{enabled:hasBackendListSession()});
+  const { enabled: remoteEnabled, reload: reloadPage } = remote;
+  const applications = remote.enabled ? remote.items : localApplications;
+  const loading = remote.enabled ? remote.loading : localLoading;
+
 
   const loadApplications = useCallback(async () => {
+    if(remoteEnabled){reloadPage();return;}
     setLoading(true);
     try {
       const [appRes, brRes] = await Promise.all([
@@ -96,7 +104,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [remoteEnabled,reloadPage]);
 
   useEffect(() => {
     loadApplications();
@@ -114,7 +122,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
     return { total, newOrScreening, testingOrCompliance, onboarded };
   }, [applications]);
 
-  const filteredApplications = useMemo(() => {
+  const localFilteredApplications = useMemo(() => {
     const byFilters = applications.filter((app) => {
       if (statusFilter !== 'ALL' && app.applicationStatus !== statusFilter) return false;
       if (roleFilter !== 'ALL' && app.roleCode !== roleFilter) return false;
@@ -136,6 +144,8 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
       ])?.items || []
     );
   }, [applications, statusFilter, roleFilter, searchQuery]);
+  const applicationPage = useListPage(remote.enabled ? applications : localFilteredApplications,remote,[searchQuery,statusFilter,roleFilter]);
+  const filteredApplications = applicationPage.items;
 
   const openStageModal = (app) => {
     setStageModalApp(app);
@@ -520,6 +530,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
             )}
           </tbody>
         </table>
+        <Pagination {...applicationPage} label="hồ sơ ứng tuyển"/>
       </div>
 
       {/* Modal Chuyển Vòng / Phỏng vấn / Lái thử */}

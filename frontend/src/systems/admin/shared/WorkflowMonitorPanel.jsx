@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import Pagination from '../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, hasBackendListSession } from '../../../hooks/usePagedList';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../services/api';
 import './workflow-monitor.css';
 
@@ -44,15 +46,17 @@ export default function WorkflowMonitorPanel() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [severity, setSeverity] = useState('ALL');
+  const live=hasBackendListSession();
+  const remote=useRemoteList('findings',{severity},{enabled:live&&open,refreshMs:30000});
   const inFlight = useRef(false);
   const mounted = useRef(true);
-  const load = async () => {
+  const load = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     try {
       const [snapshot, payment] = await Promise.all([
-        api.getWorkflowMonitor(),
+        api.getWorkflowMonitor(live),
         api.getPaymentGatewayStatus()
       ]);
       if (mounted.current) {
@@ -66,7 +70,7 @@ export default function WorkflowMonitorPanel() {
       inFlight.current = false;
       if (mounted.current) setBusy(false);
     }
-  };
+  },[live]);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -78,10 +82,12 @@ export default function WorkflowMonitorPanel() {
     load();
     const timer = setInterval(load, REFRESH_MS);
     return () => clearInterval(timer);
-  }, [open]);
+  }, [open,load]);
   const count = (key) => Number(data?.counts.find((row) => row.severity === key)?.count || 0);
-  const findings =
+  const localFindings =
     data?.findings.filter((row) => severity === 'ALL' || row.severity === severity) || [];
+  const findingsPage=useListPage(remote.enabled?remote.items:localFindings,remote,severity);
+  const findings=findingsPage.items;
   return (
     <details
       className="workflow-monitor contract-verification"
@@ -184,6 +190,7 @@ export default function WorkflowMonitorPanel() {
               </tbody>
             </table>
           </div>
+          <Pagination {...findingsPage} label="cảnh báo nghiệp vụ"/>
           {!findings.length && (
             <p>
               Chưa ghi nhận mục cần xử lý trong danh sách đang hiển thị. Kết quả này chưa xác nhận
@@ -191,7 +198,7 @@ export default function WorkflowMonitorPanel() {
             </p>
           )}
           <p>
-            Hiển thị tối đa {data.detailLimit} mục, tổng số tính trên toàn bộ dữ liệu. Cảnh báo thẩm
+            Danh sách được phân trang; tổng số tính trên toàn bộ dữ liệu. Cảnh báo thẩm
             định sau {data.reviewAlertHours} giờ, chuyển sự kiện và email sau{' '}
             {data.deliveryAlertSeconds} giây.
           </p>

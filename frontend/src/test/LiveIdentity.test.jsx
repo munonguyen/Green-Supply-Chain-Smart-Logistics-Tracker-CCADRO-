@@ -11,6 +11,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'localStorage', {configurable:true,value:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}});
   vi.spyOn(api,'getUsers').mockResolvedValue(ok([record]));
   vi.spyOn(api,'getCompanies').mockResolvedValue(ok([]));
+  vi.spyOn(api,'getListPage').mockImplementation((resource) => resource === 'users' ? api.getUsers() : api.getCompanies());
   vi.spyOn(api,'getRoles').mockResolvedValue(ok([]));
   vi.spyOn(api,'getPermissions').mockResolvedValue(ok([]));
 });

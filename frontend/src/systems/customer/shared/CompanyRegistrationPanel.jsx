@@ -1,3 +1,5 @@
+import Pagination from '../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, hasBackendListSession } from '../../../hooks/usePagedList';
 import React, { useCallback, useEffect, useState } from 'react';
 import { api } from '../../../services/api';
 import { readContractPdf } from './ContractVerificationPanel';
@@ -126,15 +128,20 @@ export default function CompanyRegistrationPanel({ admin = false }) {
   const [registration, setRegistration] = useState(null);
   const [authority, setAuthority] = useState(null);
   const [busy, setBusy] = useState(false);
+  const remote = useRemoteList('companyApplications', { status:'PENDING_REVIEW' }, { enabled:admin && typeof hasBackendListSession === 'function' && hasBackendListSession() });
+  const { enabled: remoteEnabled, reload: reloadPage } = remote;
+  const applicationPage = useListPage(remote.enabled ? remote.items : rows,remote);
+
   const load = useCallback(async () => {
     setError('');
     try {
+      if (admin && remoteEnabled) { reloadPage(); return; }
       if (admin) setRows((await api.getCompanyApplications()).result || []);
       else setState((await api.getOwnCompanyApplication()).result);
     } catch (e) {
       setError(e.message);
     }
-  }, [admin]);
+  }, [admin,remoteEnabled,reloadPage]);
   useEffect(() => {
     load();
   }, [load]);
@@ -178,7 +185,7 @@ export default function CompanyRegistrationPanel({ admin = false }) {
         Cập nhật đăng ký doanh nghiệp
       </button>
       {admin ? (
-        rows.map((row) => <ApplicationReview key={row.id} row={row} onChange={load} />)
+        <>{applicationPage.items.map((row) => <ApplicationReview key={row.id} row={row} onChange={load} />)}<Pagination {...applicationPage} label="hồ sơ doanh nghiệp"/></>
       ) : (
         <>
           {state?.status === 'COMPANY_LINKED' && (

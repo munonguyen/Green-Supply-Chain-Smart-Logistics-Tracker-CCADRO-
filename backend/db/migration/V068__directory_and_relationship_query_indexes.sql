@@ -1,0 +1,15 @@
+ALTER TABLE job_applications ADD COLUMN search_document text GENERATED ALWAYS AS (public.unaccent_immutable(lower(coalesce(application_code::text,'') || ' ' || coalesce(full_name::text,'') || ' ' || coalesce(email::text,'') || ' ' || coalesce(phone::text,'') || ' ' || coalesce(national_id::text,'') || ' ' || coalesce(applied_role_code::text,'') || ' ' || coalesce(application_status::text,'') || ' ' || coalesce(preferred_branch_code::text,'')))) STORED;
+CREATE INDEX ix_job_applications_search_page ON job_applications USING gin(search_document gin_trgm_ops);
+CREATE INDEX ix_job_applications_page ON job_applications (created_at DESC,id DESC);
+ALTER TABLE hub_iam.hub_accounts ADD COLUMN search_document text GENERATED ALWAYS AS (public.unaccent_immutable(lower(coalesce(account_code::text,'') || ' ' || coalesce(username::text,'') || ' ' || coalesce(full_name::text,'') || ' ' || coalesce(email::text,'') || ' ' || coalesce(functional_role::text,'') || ' ' || coalesce(assigned_hub_code::text,'') || ' ' || coalesce(assigned_shipper_code::text,'') || ' ' || coalesce(scope_summary::text,'')))) STORED;
+CREATE INDEX ix_hub_iam_hub_accounts_search_page ON hub_iam.hub_accounts USING gin(search_document gin_trgm_ops);
+CREATE INDEX ix_hub_iam_hub_accounts_page ON hub_iam.hub_accounts (created_at DESC,id DESC);
+ALTER TABLE hub_iam.hub_auth_audit_logs ADD COLUMN search_document text GENERATED ALWAYS AS (public.unaccent_immutable(lower(coalesce(username::text,'') || ' ' || coalesce(detail::text,'')))) STORED;
+CREATE INDEX ix_hub_iam_hub_auth_audit_logs_search_page ON hub_iam.hub_auth_audit_logs USING gin(search_document gin_trgm_ops);
+CREATE INDEX ix_hub_iam_hub_auth_audit_logs_page ON hub_iam.hub_auth_audit_logs (created_at DESC,id DESC);
+CREATE INDEX ix_hub_accounts_scope_page ON hub_iam.hub_accounts(assigned_hub_code,is_deleted,created_at DESC,id DESC);
+CREATE INDEX ix_hub_audit_scope_page ON hub_iam.hub_auth_audit_logs(hub_code,created_at DESC,id DESC);
+CREATE INDEX ix_container_shipment_lookup ON container(assigned_shipment_id,is_deleted);
+CREATE INDEX ix_container_code_lookup ON container(assigned_shipment_code,is_deleted);
+CREATE INDEX ix_payment_shipment_latest ON payment_transactions(customer_id,shipment_code,created_at DESC,id DESC) WHERE NOT is_deleted;
+CREATE INDEX ix_contract_shipment_latest ON b2b_contracts(customer_id,shipment_code,created_at DESC,id DESC) WHERE NOT is_deleted;

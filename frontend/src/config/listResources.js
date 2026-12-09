@@ -1,0 +1,23 @@
+export const LIST_PATHS = Object.freeze({
+  findings: '/api/v1/notifications/workflow-monitor/findings',
+  ownDrivers: '/api/v1/assets/customer/drivers',
+  applications: '/api/v1/applications',
+  hubAccounts: '/api/v1/auth/hub-accounts',
+  hubAudit: '/api/v1/auth/hub-audit-logs',
+  users: '/api/v1/users',
+  companies: '/api/v1/companies',
+  branches: '/api/v1/branches',
+  staff: '/api/v1/staff',
+  vehicles: '/api/v1/assets/vehicles',
+  drivers: '/api/v1/assets/drivers',
+  containers: '/api/v1/assets/containers',
+  shipments: '/api/v1/shipments',
+  trips: '/api/v1/tracking/trips',
+  incidents: '/api/v1/incidents',
+  payments: '/api/v1/payments',
+  contracts: '/api/v1/contracts',
+  notifications: '/api/v1/notifications',
+  reports: '/api/v1/carbon/reports',
+  companyApplications: '/api/v1/companies/onboarding',
+  emailJobs: '/api/v1/notifications/email-jobs'
+});

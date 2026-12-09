@@ -17,6 +17,10 @@ import java.util.UUID;
 @Entity
 @Table(name = "staff_profiles")
 public class StaffProfile {
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
+    private String searchDocument;
+
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     UUID id;

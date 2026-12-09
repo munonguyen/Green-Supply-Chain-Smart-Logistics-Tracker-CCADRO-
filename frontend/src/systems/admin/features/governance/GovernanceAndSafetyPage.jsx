@@ -1,3 +1,7 @@
+import PagedSelect from '../../../../shared/components/pagination/PagedSelect';
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
+import { identityProfile } from '../../../../hooks/useLiveIdentity';
 import React, { useEffect, useState, useMemo } from 'react';
 import {
   AlertOctagon,
@@ -44,7 +48,8 @@ export default function GovernanceAndSafetyPage({
   const { isDark } = useTheme();
   const {
     user,
-    accounts = [],
+    accounts: cachedAccounts = [],
+    token,
     companies = [],
     adminCreateAccount,
     adminUpdateAccount,
@@ -87,6 +92,10 @@ export default function GovernanceAndSafetyPage({
   const [accountFilter, setAccountFilter] = useState('ALL'); // 'ALL' | 'INTERNAL' | 'CUSTOMER'
   const [searchQuery, setSearchQuery] = useState('');
   const [showDeletedAccounts, setShowDeletedAccounts] = useState(false);
+  const remoteAccounts = useRemoteList('users', { q: searchQuery, accountType: accountFilter, deletedOnly: showDeletedAccounts }, { enabled: Boolean(token) && !demoIdentity && activeTab === 'RBAC' && rbacSubTab === 'USERS' });
+  const accounts = remoteAccounts.enabled ? remoteAccounts.items.map((record) => identityProfile(record)) : cachedAccounts;
+  const accountSummary = useListSummary('users', Boolean(token) && !demoIdentity && isAdminUser);
+
 
   // State cho form Admin tạo tài khoản nội bộ / đối tác mới
   const [newUserForm, setNewUserForm] = useState({
@@ -184,7 +193,8 @@ export default function GovernanceAndSafetyPage({
       ]),
     [visiblePortalAccounts, searchQuery]
   );
-  const filteredAccounts = elasticAccountsResult.items;
+  const accountPage = useListPage(remoteAccounts.enabled ? accounts : elasticAccountsResult.items, remoteAccounts, [searchQuery,accountFilter,showDeletedAccounts]);
+  const filteredAccounts = accountPage.items;
 
   const editingAccount = useMemo(
     () => accounts.find((a) => a.username === editingAccountUsername) || null,
@@ -389,9 +399,9 @@ export default function GovernanceAndSafetyPage({
   };
 
   const activeAccountsList = useMemo(() => accounts.filter((a) => !a.isDeleted), [accounts]);
-  const internalCount = activeAccountsList.filter((a) => a.portalType === 'INTERNAL').length;
-  const customerCount = activeAccountsList.filter((a) => a.portalType === 'CUSTOMER').length;
-  const shipperCount = activeAccountsList.filter((a) => a.portalType === 'SHIPPER').length;
+  const internalCount = accountSummary.data ? Number(accountSummary.data.internal || 0) : activeAccountsList.filter((a) => a.portalType === 'INTERNAL').length;
+  const customerCount = accountSummary.data ? Number(accountSummary.data.customer || 0) : activeAccountsList.filter((a) => a.portalType === 'CUSTOMER').length;
+  const shipperCount = accountSummary.data ? Number(accountSummary.data.shipper || 0) : activeAccountsList.filter((a) => a.portalType === 'SHIPPER').length;
 
   return (
     <div className="page-body">
@@ -461,7 +471,7 @@ export default function GovernanceAndSafetyPage({
               <div>
                 <div className="stat-label">Tổng Tài Khoản Hệ Thống</div>
                 <div className="stat-value" style={{ color: 'var(--text-main)' }}>
-                  {activeAccountsList.length}
+                  {accountSummary.data?.active ?? activeAccountsList.length}
                 </div>
                 <span style={{ fontSize: '0.74rem', color: '#94a3b8' }}>
                   Định danh tập trung IAM
@@ -519,7 +529,7 @@ export default function GovernanceAndSafetyPage({
               style={{ fontSize: '0.82rem', padding: '8px 14px' }}
             >
               <Users size={15} />
-              <span>Quản Lý User &amp; Hồ Sơ Chi Tiết ({activeAccountsList.length})</span>
+              <span>Quản Lý User &amp; Hồ Sơ Chi Tiết ({accountSummary.data?.active ?? activeAccountsList.length})</span>
             </button>
             <button
               type="button"
@@ -682,7 +692,7 @@ export default function GovernanceAndSafetyPage({
                     }}
                   >
                     <Users size={18} color="#38bdf8" />
-                    <span>Danh Sách Tài Khoản Hệ Thống ({filteredAccounts.length})</span>
+                    <span>Danh Sách Tài Khoản Hệ Thống ({remoteAccounts.enabled ? remoteAccounts.pagination?.totalElements ?? 0 : filteredAccounts.length})</span>
                   </h3>
                   <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: 2 }}>
                     Quản trị viên có thể đổi Vai trò (Role), tùy chỉnh quyền chi tiết hoặc khóa/xóa
@@ -982,6 +992,7 @@ export default function GovernanceAndSafetyPage({
                       })}
                     </tbody>
                   </table>
+                  <Pagination {...accountPage} label="tài khoản"/>
                 </div>
               )}
 
@@ -1338,7 +1349,7 @@ export default function GovernanceAndSafetyPage({
                     >
                       Gắn Công Ty / Đối Tác B2B
                     </label>
-                    <select
+                    {token && !demoIdentity ? <PagedSelect resource="companies" value={newUserForm.companyId} label="Gắn Công Ty / Đối Tác B2B" placeholder="Mặc định theo vai trò" getLabel={(c)=>`${c.companyCode} — ${c.companyName}`} onSelect={(c)=>setNewUserForm({...newUserForm,companyId:c?.id||'',customerId:c?.companyCode||''})}/> : (<select
                       value={newUserForm.companyId}
                       onChange={(e) => {
                         const c = companies.find((x) => x.id === e.target.value);
@@ -1366,7 +1377,7 @@ export default function GovernanceAndSafetyPage({
                             {c.companyCode} — {c.companyName}
                           </option>
                         ))}
-                    </select>
+                    </select>)}
                   </div>
                 </div>
 

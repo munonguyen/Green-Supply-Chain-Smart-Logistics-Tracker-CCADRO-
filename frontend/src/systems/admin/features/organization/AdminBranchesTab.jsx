@@ -1,3 +1,6 @@
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
+import { useAuth } from '../../../../context/AuthContext';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Building2,
@@ -67,7 +70,8 @@ function generateClientUuid() {
 }
 
 export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) {
-  const [branches, setBranches] = useState(() => getLocalBranches(true));
+  const { token, demoIdentity } = useAuth();
+  const [localBranches, setBranches] = useState(() => getLocalBranches(true));
   const [staffList, setStaffList] = useState(() => getLocalStaff(false));
   const [searchQuery, setSearchQuery] = useState('');
   const [regionFilter, setRegionFilter] = useState('ALL');
@@ -76,8 +80,15 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
   const [inspectBranchId, setInspectBranchId] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [saving, setSaving] = useState(false);
+  const remote = useRemoteList('branches', { q: searchQuery, region: regionFilter, deletedOnly: showDeleted }, { enabled: Boolean(token) && !demoIdentity });
+  const branches = remote.enabled ? remote.items : localBranches;
+  const branchStaffRemote = useRemoteList('staff',{branchId:inspectBranchId},{enabled:remote.enabled && Boolean(inspectBranchId)});
+  const summary = useListSummary('branches', remote.enabled);
+  const { enabled: remoteEnabled, reload: reloadPage } = remote;
+
 
   const loadData = useCallback(async () => {
+    if (remoteEnabled) { reloadPage(); return; }
     try {
       const [brRes, stRes] = await Promise.all([
         api.getBranches({ includeDeleted: true }),
@@ -100,28 +111,31 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
       setStaffList(getLocalStaff(false));
       if (onBranchesChanged) onBranchesChanged(localBranches);
     }
-  }, [onBranchesChanged]);
+  }, [onBranchesChanged, remoteEnabled, reloadPage]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
   const activeBranches = useMemo(() => branches.filter((b) => !b.isDeleted), [branches]);
-  const deletedBranchesCount = useMemo(
+  const localDeletedBranchesCount = useMemo(
     () => branches.filter((b) => Boolean(b.isDeleted)).length,
     [branches]
   );
 
-  const totalVehicleCapacity = useMemo(
+  const localVehicleCapacity = useMemo(
     () => activeBranches.reduce((sum, b) => sum + Number(b.vehicleCapacity || 0), 0),
     [activeBranches]
   );
 
-  const totalTargetRevenue = useMemo(
+  const localTargetRevenue = useMemo(
     () => activeBranches.reduce((sum, b) => sum + Number(b.monthlyRevenueTargetVnd || 0), 0),
     [activeBranches]
   );
 
+  const deletedBranchesCount = remote.enabled ? Number(summary.data?.deleted || 0) : localDeletedBranchesCount;
+  const totalVehicleCapacity = remote.enabled ? Number(summary.data?.vehicle_capacity || 0) : localVehicleCapacity;
+  const totalTargetRevenue = remote.enabled ? Number(summary.data?.revenue_target || 0) : localTargetRevenue;
   const visiblePool = useMemo(() => {
     return branches.filter((b) => {
       if (showDeleted ? !b.isDeleted : Boolean(b.isDeleted)) return false;
@@ -311,9 +325,10 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
     }
   };
 
+  const branchPage = useListPage(remote.enabled ? branches : elasticResult.items, remote, [searchQuery,regionFilter,showDeleted]);
   const inspectedBranch = branches.find((b) => b.id === inspectBranchId) || null;
   const inspectedBranchStaff = inspectedBranch
-    ? staffList.filter(
+    ? (branchStaffRemote.enabled ? branchStaffRemote.items : staffList).filter(
         (s) => s.branchId === inspectedBranch.id || s.branchCode === inspectedBranch.branchCode
       )
     : [];
@@ -326,7 +341,7 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
           <div>
             <div className="stat-label">Chi Nhánh Hoạt Động</div>
             <div className="stat-value" style={{ color: '#38bdf8' }}>
-              {activeBranches.length}
+              {remote.enabled ? summary.data?.active ?? '…' : activeBranches.length}
             </div>
             <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
               Trụ sở, Hub Gateway &amp; Depot EV
@@ -365,10 +380,10 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
           <div>
             <div className="stat-label">Nhân Sự Thuộc Chi Nhánh</div>
             <div className="stat-value" style={{ color: '#a855f7' }}>
-              {staffList.length}
+              {remote.enabled ? summary.data?.staff ?? '…' : staffList.length}
             </div>
             <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              Đang phân bổ tại {activeBranches.length} điểm cầu
+              Đang phân bổ tại {remote.enabled ? summary.data?.active ?? '…' : activeBranches.length} điểm cầu
             </span>
           </div>
           <Users size={28} color="#a855f7" />
@@ -453,7 +468,7 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
               label="Tìm chi nhánh"
               placeholder="Mã chi nhánh, tên hub hoặc tỉnh thành…"
               totalCount={visiblePool.length}
-              matchedCount={elasticResult.items.length}
+              matchedCount={remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticResult.items.length}
             />
           </div>
 
@@ -470,14 +485,14 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
                 </tr>
               </thead>
               <tbody>
-                {elasticResult.items.length === 0 ? (
+                {branchPage.items.length === 0 ? (
                   <tr>
                     <td colSpan={6} style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
                       Không tìm thấy chi nhánh phù hợp bộ lọc.
                     </td>
                   </tr>
                 ) : (
-                  elasticResult.items.map((b) => (
+                  branchPage.items.map((b) => (
                     <tr key={b.id || b.branchCode}>
                       <td>
                         <code style={{ color: '#38bdf8', fontWeight: 700 }}>{b.branchCode}</code>
@@ -571,6 +586,7 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
               </tbody>
             </table>
           </div>
+          <Pagination {...branchPage} label="chi nhánh"/>
         </div>
 
         {/* Right: Create / Edit Branch Form */}
@@ -801,8 +817,9 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
           </div>
 
           <div style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: 8 }}>
-            Nhân sự đang trực thuộc ({inspectedBranchStaff.length}):
+            Nhân sự đang trực thuộc ({branchStaffRemote.enabled ? branchStaffRemote.pagination?.totalElements ?? '…' : inspectedBranchStaff.length}):
           </div>
+          {branchStaffRemote.enabled && <Pagination {...branchStaffRemote} label="nhân sự chi nhánh"/>}
           {inspectedBranchStaff.length === 0 ? (
             <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
               Chưa có nhân viên nào được gán về chi nhánh này.

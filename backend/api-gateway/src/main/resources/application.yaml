@@ -148,7 +148,7 @@ spring:
         - id: identity-service-admin-system
           uri: ${IDENTITY_SERVICE_URL:http://localhost:8080}
           predicates:
-            - Path=${app.api-prefix}/admin/system/**
+            - Path=${app.api-prefix}/admin/system/**,${app.api-prefix}/operations/dashboard
         - id: identity-service-actuator
           uri: ${IDENTITY_SERVICE_URL:http://localhost:8080}
           predicates:

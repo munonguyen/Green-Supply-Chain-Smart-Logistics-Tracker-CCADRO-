@@ -1,3 +1,4 @@
+import PagedDashboard from './PagedDashboard';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SlidingPillTabs } from '../../../../shared/effects';
@@ -59,7 +60,7 @@ function unwrapArray(res) {
   return Array.isArray(raw) ? raw : [];
 }
 
-export default function DashboardPage() {
+function LegacyDashboardPage() {
   const navigate = useNavigate();
   const { user, token, accounts = [], companies = [], demoIdentity, identityLoading = false } = useAuth();
 
@@ -1372,4 +1373,9 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+export default function DashboardPage() {
+  const { token, demoIdentity, user } = useAuth();
+  return token && !demoIdentity && ['ADMIN','OPERATOR','DISPATCHER'].includes(user?.role) ? <PagedDashboard/> : <LegacyDashboardPage/>;
 }
