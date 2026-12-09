@@ -13,6 +13,11 @@ const segment = () => ({
   offMinutes: '0'
 });
 describe('Energy request boundaries', () => {
+  it('rejects fractional stop counts rather than silently truncating them at the API', () => {
+    expect(() =>
+      createScenarioRequest('p', '15', [{ ...segment(), stopStartCount: '1.5' }])
+    ).toThrow(/số nguyên/);
+  });
   it('preserves unknown operating features as unknown and keeps signed wind/grade', () => {
     const request = createScenarioRequest('profile', '15', [segment()]);
     expect(request.payloadKg).toBe(15000);

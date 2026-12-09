@@ -3,6 +3,34 @@ import { Truck } from 'lucide-react';
 import Pagination from '../../../../../shared/components/pagination/Pagination';
 import { fields } from '../energyModel';
 
+const sections = [
+  {
+    title: 'Tải trọng & kích thước',
+    note: 'Thông số của tổ hợp xe và container, theo hồ sơ kỹ thuật.',
+    keys: ['emptyMassKg', 'maxGrossMassKg', 'heightMeters', 'widthMeters', 'lengthMeters']
+  },
+  {
+    title: 'Động lực học & nhiên liệu',
+    note: 'Thông số OEM hoặc thử nghiệm; không dùng định mức giả định.',
+    keys: [
+      'dragAreaM2',
+      'rollingResistance',
+      'engineEfficiency',
+      'drivetrainEfficiency',
+      'fuelEnergyMjPerLiter'
+    ]
+  },
+  {
+    title: 'Tiêu hao theo trạng thái vận hành',
+    note: 'Tách chạy không tải, chờ nổ máy và thiết bị phụ trợ.',
+    keys: [
+      'movingNoLoadLitersPerHour',
+      'idleLitersPerHour',
+      'coldStartExtraLiters',
+      'auxiliaryLitersPerHour'
+    ]
+  }
+];
 export default function EnergyProfiles({
   profileList,
   profilePicker,
@@ -50,25 +78,33 @@ export default function EnergyProfiles({
             </select>
           </label>
           <Pagination {...vehicles} label="xe có thể khai báo" />
-          <div className="energy-fields">
-            {fields.map(([key, label, unit]) => (
-              <label key={key}>
-                {label}
-                <span className="energy-unit-input">
-                  <input
-                    aria-label={label}
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={parameters[key] ?? ''}
-                    required
-                    onChange={(e) => setParameters((p) => ({ ...p, [key]: e.target.value }))}
-                  />
-                  <small>{unit}</small>
-                </span>
-              </label>
-            ))}
-          </div>
+          {sections.map((section) => (
+            <fieldset className="energy-form-section" key={section.title}>
+              <legend>{section.title}</legend>
+              <p>{section.note}</p>
+              <div className="energy-fields">
+                {fields
+                  .filter(([key]) => section.keys.includes(key))
+                  .map(([key, label, unit]) => (
+                    <label key={key}>
+                      {label}
+                      <span className="energy-unit-input">
+                        <input
+                          aria-label={label}
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={parameters[key] ?? ''}
+                          required
+                          onChange={(e) => setParameters((p) => ({ ...p, [key]: e.target.value }))}
+                        />
+                        <small>{unit}</small>
+                      </span>
+                    </label>
+                  ))}
+              </div>
+            </fieldset>
+          ))}
           <label>
             Căn cứ hồ sơ / nguồn định mức
             <textarea

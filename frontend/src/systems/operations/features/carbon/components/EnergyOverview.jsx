@@ -39,7 +39,11 @@ export default function EnergyOverview({
           </div>
         ))}
       </div>
-      {profileList.items.length ? (
+      {profileList.loading ? (
+        <p role="status" className="energy-empty">
+          Đang tải hồ sơ năng lượng…
+        </p>
+      ) : profileList.error ? null : profileList.items.length ? (
         <>
           {profilePicker}
           <ValidationReport report={selected?.validation} />
@@ -64,7 +68,8 @@ export default function EnergyOverview({
         </div>
       )}
       <Pagination {...profileList} label="hồ sơ năng lượng" />
-      <aside className="energy-source">
+      <details className="energy-source">
+        <summary>Phạm vi và nguồn hệ số phát thải</summary>
         <strong>Hệ số CO₂ tại ống xả</strong>
         <p>{overview?.factorVersion || 'Chưa tải được nguồn hệ số'}</p>
         {overview?.factorSource && (
@@ -76,7 +81,7 @@ export default function EnergyOverview({
           Hóa đơn đổ dầu cho biết lượng mua. Để xác định lượng đã đốt, cần bộ đếm tiêu thụ hoặc tồn
           đầu + nạp − tồn cuối − xuất chuyển.
         </p>
-      </aside>
+      </details>
     </section>
   );
 }

@@ -3,8 +3,10 @@ import { fmt, status } from '../energyModel';
 export function Metric({ icon: Icon, label, value, note }) {
   return (
     <article className="energy-metric">
-      <Icon size={20} />
-      <span>{label}</span>
+      <div className="energy-metric-label">
+        <span>{label}</span>
+        <Icon size={18} />
+      </div>
       <strong>{value}</strong>
       <small>{note}</small>
     </article>
