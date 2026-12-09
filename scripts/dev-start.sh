@@ -96,12 +96,11 @@ if [ "$CHAT_MONGO_READY" != true ]; then
   exit 1
 fi
 
-PG_PORT=${POSTGRES_PORT:-5433}
-export DB_HOST=${POSTGRES_HOST:-localhost}
-export DB_PORT=${PG_PORT}
-export DB_NAME=${POSTGRES_DB:-ccadro}
-export DB_USER=${POSTGRES_USER:-ccadro}
-export DB_PASSWORD=${POSTGRES_PASSWORD:-ccadro_dev_secret}
+export DB_HOST=${MYSQL_HOST:-localhost}
+export DB_PORT=${MYSQL_PORT:-3306}
+export DB_NAME=${MYSQL_DATABASE:-ccadro}
+export DB_USER=${MYSQL_USER:-ccadro}
+export DB_PASSWORD=${MYSQL_PASSWORD:?MYSQL_PASSWORD is required; run scripts/setup.sh}
 
 echo "==> Starting CCADRO Microservices..."
 

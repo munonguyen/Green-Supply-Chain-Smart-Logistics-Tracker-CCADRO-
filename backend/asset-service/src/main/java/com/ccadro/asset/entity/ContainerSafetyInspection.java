@@ -55,7 +55,7 @@ public class ContainerSafetyInspection {
     @Column(name = "inspected_at")
     private Instant inspectedAt;
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "checklist_json", nullable = false, columnDefinition = "jsonb")
+    @Column(name = "checklist_json", nullable = false, columnDefinition = "json")
     private String checklistJson;
     @Column(name = "summary_notes", columnDefinition = "text")
     private String summaryNotes;

@@ -36,9 +36,14 @@ public class FinancialActorAccess {
     }
     var rows =
         jdbc.queryForList(
-            "SELECT COALESCE(NULLIF(u.customer_id,''),c.company_code) AS customer FROM users u LEFT"
-                + " JOIN companies c ON c.id=u.company_id WHERE u.username=? AND u.is_deleted=false"
-                + " AND u.status='ACTIVE'",
+            """
+            SELECT COALESCE(NULLIF(u.customer_id, ''), c.company_code) AS customer
+            FROM users u
+            LEFT JOIN companies c ON c.id=u.company_id
+            WHERE u.username=?
+              AND u.is_deleted=FALSE
+              AND u.status='ACTIVE'
+            """,
             actor);
     if (rows.isEmpty() || rows.get(0).get("customer") == null)
       throw new ResponseStatusException(HttpStatus.FORBIDDEN);

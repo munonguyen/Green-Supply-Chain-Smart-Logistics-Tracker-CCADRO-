@@ -49,7 +49,7 @@ public class FinancialGovernanceValidator {
 
     public String normalizePowertrain(String powertrainType) {
         if (powertrainType == null || powertrainType.isBlank()) {
-            return "EV";
+            return "UNSPECIFIED";
         }
         return powertrainType.trim().toUpperCase();
     }

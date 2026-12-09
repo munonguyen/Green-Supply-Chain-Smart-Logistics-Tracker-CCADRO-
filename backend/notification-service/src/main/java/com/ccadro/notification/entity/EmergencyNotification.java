@@ -93,7 +93,7 @@ public class EmergencyNotification {
 
     @Builder.Default
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "metadata_json", columnDefinition = "jsonb")
+    @Column(name = "metadata_json", columnDefinition = "json")
     String metadataJson = "{}";
 
     @Builder.Default

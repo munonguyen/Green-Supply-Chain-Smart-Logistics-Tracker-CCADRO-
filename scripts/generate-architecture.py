@@ -107,7 +107,7 @@ def top(p):
  p.rect(2250,195,890,255,GREEN if t else BLUE,'#f7fcfa' if t else '#f8fbfe')
  p.icon(2280,226,'cloud',GREEN if t else BLUE,.9)
  p.text(2350,248,'TRIỂN KHAI / VẬN HÀNH',27,GREEN if t else BLUE,True)
- p.lines(2280,298,(['Container từng service • Compose + DNS cho MVP','Secrets ngoài source • health / metrics / traces','CI: test → build image → deploy có kiểm soát','HA / replicas khi có yêu cầu vận hành thực tế'] if t else ['dev-start.sh: 11 JVM riêng + Vite trên host','Compose: PostgreSQL/PostGIS + Redis + Kafka','GitHub Actions: backend test; frontend lint/test/build','Chưa có manifest Kubernetes / Helm trong repo']),23,gap=37)
+ p.lines(2280,298,(['Container từng service • Compose + DNS cho MVP','Secrets ngoài source • health / metrics / traces','CI: test → build image → deploy có kiểm soát','HA / replicas khi có yêu cầu vận hành thực tế'] if t else ['dev-start.sh: 11 JVM riêng + Vite trên host','Compose: MySQL 8.4 Spatial + Redis + Kafka','GitHub Actions: backend test; frontend lint/test/build','Chưa có manifest Kubernetes / Helm trong repo']),23,gap=37)
 
 
 def services(p):
@@ -128,7 +128,7 @@ def services(p):
   p.lines(x+19,779,desc,21,gap=36)
   if t:
    dbname=['identity','asset','shipment','routing','tracking','carbon','incident','notification','payment','hub_shipper'][i]
-   p.db(x+12,900,262,126,[dbname+'_db','PostGIS' if i in [2,3,4,6] else 'PostgreSQL'],c)
+   p.db(x+12,900,262,126,[dbname+'_db','MySQL Spatial' if i in [2,3,4,6] else 'MySQL'],c)
   else:
    p.rect(x+12,900,262,126,c,'white',sw=1)
    p.text(cx,929,'TABLES TRONG DB CHUNG',17,c,True,'middle')
@@ -147,11 +147,11 @@ def data(p):
   p.rect(60,1145,1940,150,GREEN,'#f5fcf7')
   p.icon(86,1182,'shield',GREEN,.95)
   p.text(163,1190,'F1 → OWNER DỮ LIỆU RÕ RÀNG',27,GREEN,True)
-  p.lines(163,1231,['MVP: schema riêng + DB role riêng trong một PostgreSQL; tách instance khi cần.',
+  p.lines(163,1231,['MVP: schema riêng + DB role riêng trong một MySQL; tách instance khi cần.',
    'Bỏ JOIN xuyên domain; Tracking giữ route snapshot / read model đồng bộ qua event.'],24,gap=35)
  else:
   p.rect(60,1145,1940,150,BLUE,'#f5faff')
-  p.db(82,1170,630,99,['PostgreSQL 16 + PostGIS 3.4','Một database: ccadro'],BLUE)
+  p.db(82,1170,630,99,['MySQL 16 + MySQL Spatial 3.4','Một database: ccadro'],BLUE)
   p.text(740,1187,'SHARED DATABASE • Flyway tập trung V001–V028',27,BLUE,True)
   p.lines(740,1226,['Tracking JOIN vehicle / driver / shipment / route_version.',
    'Asset và Hub Shipper cùng map một số bảng hub / manifest.'],23,gap=35)

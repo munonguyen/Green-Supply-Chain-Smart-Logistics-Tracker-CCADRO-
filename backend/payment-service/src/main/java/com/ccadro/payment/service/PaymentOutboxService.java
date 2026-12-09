@@ -32,6 +32,7 @@ public class PaymentOutboxService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final EvidenceProperties properties;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
 
     public BuyerLegalProfile resolveBuyerProfile(PaymentTransaction tx, B2bContract contract) {
         BuyerLegalProfile fallback = BuyerLegalProfile.fallback(tx, contract);
@@ -80,6 +81,7 @@ public class PaymentOutboxService {
         );
 
         Map<String, Object> payload = new LinkedHashMap<>();
+        if(traces!=null)payload.putAll(traces.capture());
         payload.put("eventId", outboxId.toString());
         payload.put("eventType", EVENT_TYPE_PAYMENT_EVIDENCE_READY);
         payload.put("occurredAt", Instant.now().toString());
@@ -105,7 +107,7 @@ public class PaymentOutboxService {
                     """
                     INSERT INTO outbox_event(
                         id, aggregate_type, aggregate_id, event_type, kafka_topic, payload_json, status, retry_count
-                    ) VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb), 'PENDING', 0)
+                    ) VALUES (?, ?, ?, ?, ?, CAST(? AS JSON), 'PENDING', 0)
                     """,
                     outboxId,
                     AGGREGATE_TYPE_PAYMENT_EVIDENCE,
@@ -125,13 +127,13 @@ public class PaymentOutboxService {
             if (tx.getCustomerId() != null && !tx.getCustomerId().isBlank()) {
                 List<Map<String, Object>> byCode = jdbc.queryForList(
                         """
-                        SELECT company_name, tax_code, business_license_number,
-                               representative_name, representative_title,
-                               headquarters_address, kyc_status, company_email
-                        FROM public.companies
-                        WHERE is_deleted = FALSE AND LOWER(company_code) = LOWER(?)
-                        LIMIT 1
-                        """,
+            SELECT company_name, tax_code, business_license_number, representative_name, representative_title, headquarters_address,
+                   kyc_status, company_email
+            FROM companies
+            WHERE is_deleted = FALSE
+              AND LOWER(company_code) = LOWER(?)
+            LIMIT 1
+            """,
                         tx.getCustomerId()
                 );
                 if (!byCode.isEmpty()) {
@@ -141,14 +143,14 @@ public class PaymentOutboxService {
             if (tx.getCreatedByUsername() != null && !tx.getCreatedByUsername().isBlank()) {
                 List<Map<String, Object>> byUser = jdbc.queryForList(
                         """
-                        SELECT c.company_name, c.tax_code, c.business_license_number,
-                               c.representative_name, c.representative_title,
-                               c.headquarters_address, c.kyc_status, c.company_email
-                        FROM public.users u
-                        JOIN public.companies c ON u.company_id = c.id
-                        WHERE LOWER(u.username) = LOWER(?) AND c.is_deleted = FALSE
-                        LIMIT 1
-                        """,
+            SELECT c.company_name, c.tax_code, c.business_license_number, c.representative_name, c.representative_title,
+                   c.headquarters_address, c.kyc_status, c.company_email
+            FROM users AS u
+            JOIN companies AS c ON u.company_id = c.id
+            WHERE LOWER(u.username) = LOWER(?)
+              AND c.is_deleted = FALSE
+            LIMIT 1
+            """,
                         tx.getCreatedByUsername()
                 );
                 if (!byUser.isEmpty()) {

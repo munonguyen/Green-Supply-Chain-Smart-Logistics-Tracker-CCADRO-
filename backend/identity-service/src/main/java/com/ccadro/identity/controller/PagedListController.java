@@ -69,7 +69,7 @@ public class PagedListController {
                 + relation,
             Map.of("ids", ids),
             rs -> {
-              result.put((UUID) rs.getObject("owner"), rs.getLong("n"));
+              result.put(com.ccadro.database.SqlValues.uuid(rs.getObject("owner")), rs.getLong("n"));
             });
     return result;
   }
@@ -178,7 +178,7 @@ public class PagedListController {
               "SELECT id,branch_name FROM branches WHERE id IN (:ids)",
               Map.of("ids", ids),
               rs -> {
-                names.put((UUID) rs.getObject("id"), rs.getString("branch_name"));
+                names.put(com.ccadro.database.SqlValues.uuid(rs.getObject("id")), rs.getString("branch_name"));
               });
     return PageEnvelope.of(page.map(s -> staff.toResponse(s, names.get(s.getBranchId()))));
   }
@@ -190,10 +190,14 @@ public class PagedListController {
       @RequestHeader("X-Auth-Scope") String scope) {
     CallerAuthUtils.requireAdmin(scope, "Chỉ quản trị viên được xem hồ sơ doanh nghiệp");
     String sql =
-        "SELECT id,applicant_username,status,profile_json::text AS profile_json,submitted_at FROM"
-            + " company_applications WHERE (:status='' OR status=:status) AND (:q='' OR"
-            + " public.unaccent_immutable(lower(profile_json::text||' '||applicant_username)) LIKE"
-            + " :qLike ESCAPE '\\')";
+        """
+            SELECT id, applicant_username, status, CAST(profile_json AS CHAR) AS profile_json, submitted_at
+            FROM company_applications
+            WHERE (:status = ''
+                   OR status = :status)
+              AND (:q = ''
+                   OR UNACCENT_IMMUTABLE(LOWER(CONCAT(CAST(profile_json AS CHAR), ' ', applicant_username))) LIKE :qLike ESCAPE '!')
+            """;
     String q = JpaPages.normalize(Objects.toString(input.getQ(), "").strip());
     return PageEnvelope.of(
         JdbcPages.query(
@@ -216,10 +220,16 @@ public class PagedListController {
     read(scope, false);
     return PageEnvelope.of(
         jdbc.queryForMap(
-            "SELECT count(*) FILTER(WHERE NOT is_deleted) AS active,count(*) FILTER(WHERE"
-                + " is_deleted) AS deleted,count(*) FILTER(WHERE NOT is_deleted AND"
-                + " kyc_status='VERIFIED') AS verified,coalesce(sum(credit_limit_vnd) FILTER(WHERE"
-                + " NOT is_deleted),0) AS credit FROM companies"));
+            """
+            SELECT COUNT(CASE WHEN NOT is_deleted THEN 1
+                         END) AS active, COUNT(CASE WHEN is_deleted THEN 1
+                                               END) AS deleted,
+                   COUNT(CASE WHEN NOT is_deleted
+                                  AND kyc_status = 'VERIFIED' THEN 1
+                         END) AS verified, COALESCE(SUM(CASE WHEN NOT is_deleted THEN credit_limit_vnd
+                                                        END), 0) AS credit
+            FROM companies
+            """));
   }
 
   @GetMapping("/users/summary")
@@ -228,20 +238,41 @@ public class PagedListController {
     read(scope, false);
     return PageEnvelope.of(
         jdbc.queryForMap(
-            "SELECT count(DISTINCT u.id) FILTER(WHERE NOT u.is_deleted) AS active,count(DISTINCT"
-                + " u.id) FILTER(WHERE u.is_deleted) AS deleted,count(DISTINCT u.id) FILTER(WHERE"
-                + " NOT u.is_deleted AND u.status='ACTIVE' AND (u.locked_until IS NULL OR"
-                + " u.locked_until<now())) AS enabled,count(DISTINCT u.id) FILTER(WHERE NOT"
-                + " u.is_deleted AND (u.status<>'ACTIVE' OR u.locked_until>now())) AS"
-                + " locked,count(DISTINCT u.id) FILTER(WHERE NOT u.is_deleted AND"
-                + " ur.role_name='CUSTOMER') AS customer,count(DISTINCT u.id) FILTER(WHERE NOT"
-                + " u.is_deleted AND (ur.role_name IN"
-                + " ('HUB_MANAGER','HUB_SHIPPER','HUB_AUDITOR','SHIPPER') OR (ur.role_name IN"
-                + " ('OPERATOR','DRIVER') AND coalesce(u.assigned_hub_code,'')<>''))) AS"
-                + " shipper,count(DISTINCT u.id) FILTER(WHERE NOT u.is_deleted AND ur.role_name NOT"
-                + " IN ('CUSTOMER','HUB_MANAGER','HUB_SHIPPER','HUB_AUDITOR','SHIPPER') AND"
-                + " coalesce(u.assigned_hub_code,'')='') AS internal FROM users u LEFT JOIN"
-                + " user_roles ur ON ur.user_id=u.id"));
+            """
+            SELECT COUNT(DISTINCT CASE WHEN NOT u.is_deleted THEN u.id
+                                  END) AS active, COUNT(DISTINCT CASE WHEN u.is_deleted THEN u.id
+                                                                 END) AS deleted,
+                   COUNT(DISTINCT CASE
+                                      WHEN NOT u.is_deleted
+                                           AND u.status = 'ACTIVE'
+                                           AND (u.locked_until IS NULL
+                                                OR u.locked_until < CURRENT_TIMESTAMP()) THEN u.id
+                                  END) AS enabled,
+                   COUNT(DISTINCT CASE
+                                      WHEN NOT u.is_deleted
+                                           AND (u.status <> 'ACTIVE'
+                                                OR u.locked_until > CURRENT_TIMESTAMP()) THEN u.id
+                                  END) AS locked, COUNT(DISTINCT CASE
+                                                                     WHEN NOT u.is_deleted
+                                                                          AND ur.role_name = 'CUSTOMER' THEN u.id
+                                                                 END) AS customer,
+                   COUNT(DISTINCT CASE
+                                      WHEN NOT u.is_deleted
+                                           AND (ur.role_name IN ('HUB_MANAGER',
+                                                             'HUB_SHIPPER', 'HUB_AUDITOR', 'SHIPPER')
+                                                OR (ur.role_name IN ('OPERATOR',
+                                                                 'DRIVER')
+                                                    AND COALESCE(u.assigned_hub_code, '') <> '')) THEN u.id
+                                  END) AS shipper,
+                   COUNT(DISTINCT CASE
+                                      WHEN NOT u.is_deleted
+                                           AND NOT ur.role_name IN ('CUSTOMER',
+                                                                'HUB_MANAGER', 'HUB_SHIPPER', 'HUB_AUDITOR', 'SHIPPER')
+                                           AND COALESCE(u.assigned_hub_code, '') = '' THEN u.id
+                                  END) AS internal
+            FROM users AS u
+            LEFT JOIN user_roles AS ur ON ur.user_id = u.id
+            """));
   }
 
   @GetMapping("/branches/summary")
@@ -250,10 +281,16 @@ public class PagedListController {
     read(scope, true);
     var data =
         jdbc.queryForMap(
-            "SELECT count(*) FILTER(WHERE NOT is_deleted) AS active,count(*) FILTER(WHERE"
-                + " is_deleted) AS deleted,coalesce(sum(monthly_revenue_target_vnd) FILTER(WHERE"
-                + " NOT is_deleted),0) AS revenue_target,coalesce(sum(vehicle_capacity)"
-                + " FILTER(WHERE NOT is_deleted),0) AS vehicle_capacity FROM branches");
+            """
+            SELECT COUNT(CASE WHEN NOT is_deleted THEN 1
+                         END) AS active, COUNT(CASE WHEN is_deleted THEN 1
+                                               END) AS deleted,
+                   COALESCE(SUM(CASE WHEN NOT is_deleted THEN monthly_revenue_target_vnd
+                                END), 0) AS revenue_target, COALESCE(SUM(CASE WHEN NOT is_deleted THEN vehicle_capacity
+                                                                         END),
+                                                              0) AS vehicle_capacity
+            FROM branches
+            """);
     data.put(
         "staff",
         jdbc.queryForObject(
@@ -273,23 +310,40 @@ public class PagedListController {
     var named = new NamedParameterJdbcTemplate(jdbc);
     var data =
         named.queryForMap(
-            "SELECT count(*) FILTER(WHERE NOT is_deleted) AS active,count(*) FILTER(WHERE"
-                + " is_deleted) AS deleted,count(*) FILTER(WHERE NOT is_deleted AND"
-                + " verification_status='APPROVED') AS approved,count(*) FILTER(WHERE NOT"
-                + " is_deleted AND verification_status IN ('PENDING_REVIEW','REVISION_REQUIRED'))"
-                + " AS pending,coalesce(sum(base_salary_vnd) FILTER(WHERE NOT is_deleted),0) AS"
-                + " salary FROM staff_profiles"
+            """
+            SELECT COUNT(CASE WHEN NOT is_deleted THEN 1
+                         END) AS active, COUNT(CASE WHEN is_deleted THEN 1
+                                               END) AS deleted,
+                   COUNT(CASE WHEN NOT is_deleted
+                                  AND verification_status = 'APPROVED' THEN 1
+                         END) AS approved,
+                   COUNT(CASE
+                             WHEN NOT is_deleted
+                                  AND verification_status IN ('PENDING_REVIEW',
+                                                          'REVISION_REQUIRED') THEN 1
+                         END) AS pending, COALESCE(SUM(CASE WHEN NOT is_deleted THEN base_salary_vnd
+                                                       END), 0) AS salary
+            FROM staff_profiles
+            """
                 + where,
             values);
     data.put(
         "roles",
         named.queryForList(
-            "SELECT role_code,count(*) FILTER(WHERE NOT is_deleted) AS count,count(*) FILTER(WHERE"
-                + " NOT is_deleted AND status='ACTIVE') AS active_count,count(*) FILTER(WHERE NOT"
-                + " is_deleted AND status='ON_LEAVE') AS leave_count,count(*) FILTER(WHERE NOT"
-                + " is_deleted AND status='SUSPENDED') AS"
-                + " suspended_count,coalesce(sum(base_salary_vnd) FILTER(WHERE NOT is_deleted),0)"
-                + " AS payroll FROM staff_profiles"
+            """
+            SELECT role_code, COUNT(CASE WHEN NOT is_deleted THEN 1
+                                    END) AS COUNT,
+                   COUNT(CASE WHEN NOT is_deleted
+                                  AND status = 'ACTIVE' THEN 1
+                         END) AS active_count, COUNT(CASE WHEN NOT is_deleted
+                                                              AND status = 'ON_LEAVE' THEN 1
+                                                     END) AS leave_count,
+                   COUNT(CASE WHEN NOT is_deleted
+                                  AND status = 'SUSPENDED' THEN 1
+                         END) AS suspended_count, COALESCE(SUM(CASE WHEN NOT is_deleted THEN base_salary_vnd
+                                                               END), 0) AS payroll
+            FROM staff_profiles
+            """
                 + where
                 + " GROUP BY role_code",
             values));
@@ -337,7 +391,7 @@ public class PagedListController {
               "SELECT id,branch_name FROM branches WHERE id IN (:ids)",
               Map.of("ids", ids),
               rs -> {
-                names.put((UUID) rs.getObject("id"), rs.getString("branch_name"));
+                names.put(com.ccadro.database.SqlValues.uuid(rs.getObject("id")), rs.getString("branch_name"));
               });
     return PageEnvelope.of(
         page.map(a -> applications.toResponse(a, names.get(a.getPreferredBranchId()))));

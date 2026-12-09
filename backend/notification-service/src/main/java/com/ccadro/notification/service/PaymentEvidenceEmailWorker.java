@@ -23,6 +23,7 @@ public class PaymentEvidenceEmailWorker {
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
     private final EmailDeliveryClaims claims;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
 
     @Value("${ccadro.payment-email.max-attempts:10}")
     private int maxAttempts = 10;
@@ -58,6 +59,12 @@ public class PaymentEvidenceEmailWorker {
     }
 
     private void deliverRow(Map<String, Object> row) {
+      try(var trace=traces==null?null:traces.resume((String)row.get("traceparent"),"email.payment.deliver")){
+        deliverTracedRow(row);
+      }
+    }
+
+    private void deliverTracedRow(Map<String,Object> row) {
         int attempts = ((Number) row.get("attempts")).intValue() + 1;
         Object eventId = row.get("event_id");
         com.ccadro.notification.dto.response.EmailDispatchResponse result;
@@ -75,7 +82,13 @@ public class PaymentEvidenceEmailWorker {
         } catch (Exception e) {
             String nextStatus = attempts >= maxAttempts ? "FAILED" : "PENDING";
             jdbc.update(
-                    "UPDATE payment_email_inbox SET status=?,attempts=?,next_attempt_at=NOW()+(? * interval '1 second'),last_error=?,status_callback_pending=? WHERE event_id=? AND status='PROCESSING'",
+                    """
+            UPDATE payment_email_inbox
+            SET status = ?, attempts = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND, last_error = ?,
+                                                                                             status_callback_pending = ?
+            WHERE event_id = ?
+              AND status = 'PROCESSING'
+            """,
                     nextStatus,
                     attempts,
                     retrySeconds,
@@ -143,9 +156,10 @@ public class PaymentEvidenceEmailWorker {
         if (kafkaTemplate == null) return;
         var rows=jdbc.queryForList("SELECT * FROM payment_email_inbox WHERE status_callback_pending AND status IN ('PROVIDER_ACCEPTED','REVIEW_REQUIRED','FAILED') ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED");
         for(var row:rows) {
-            try {
+            try(var trace=traces==null?null:traces.resume((String)row.get("traceparent"),"outbox.email_status.publish")) {
                 boolean accepted="PROVIDER_ACCEPTED".equals(row.get("status"));
                 var event=new LinkedHashMap<String,Object>();
+                event.put("statusVersion",row.getOrDefault("status_version",0));
                 event.put("evidenceId",row.get("event_id").toString());
                 event.put("transactionCode",row.get("transaction_code"));
                 event.put("contractNumber",row.get("contract_number"));

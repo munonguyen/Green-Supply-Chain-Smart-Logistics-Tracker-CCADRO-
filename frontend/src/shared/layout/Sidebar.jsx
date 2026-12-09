@@ -108,6 +108,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
         {/* SECTION 1: OPERATIONS */}
         <div className="sidebar-section-title">Vận hành đội xe</div>
 
+        {user?.role==='ADMIN' && <NavLink to="/admin/observability" title="Quan sát hệ thống" className={({isActive})=>`nav-link ${isActive?'active':''}`}><Radio size={17}/><span>Quan sát hệ thống</span></NavLink>}
         <NavLink
           to="/"
           title="Trang Chủ Website"

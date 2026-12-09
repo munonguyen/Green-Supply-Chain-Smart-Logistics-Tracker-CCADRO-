@@ -1,0 +1,2 @@
+com.ccadro.observability.ObservabilityAutoConfiguration
+com.ccadro.observability.FinancialKafkaConfiguration

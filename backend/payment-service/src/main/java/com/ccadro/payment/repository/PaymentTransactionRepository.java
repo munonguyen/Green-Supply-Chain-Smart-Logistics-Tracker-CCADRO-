@@ -37,20 +37,34 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
         long getTotalPaidVnd();long getTotalPendingVnd();long getTotalNet30Vnd();long getTotalGreenDiscountVnd();double getTotalCo2SavedKg();
     }
     @org.springframework.data.jpa.repository.Query(value="""
-      SELECT count(*) AS "totalTransactions",
-       (SELECT count(*) FROM payment_transactions d WHERE d.is_deleted AND (CAST(:customer AS text) IS NULL OR d.customer_id=:customer)) AS "deletedCount",
-       count(*) FILTER(WHERE payment_status='PAID') AS "paidCount",
-       count(*) FILTER(WHERE payment_status='PENDING') AS "pendingCount",
-       count(*) FILTER(WHERE payment_status='NET30_CREDIT') AS "net30Count",
-       count(*) FILTER(WHERE payment_status='REFUNDED') AS "refundedCount",
-       coalesce(sum(total_amount_vnd) FILTER(WHERE payment_status='PAID'),0) AS "totalPaidVnd",
-       coalesce(sum(total_amount_vnd) FILTER(WHERE payment_status='PENDING'),0) AS "totalPendingVnd",
-       coalesce(sum(total_amount_vnd) FILTER(WHERE payment_status='NET30_CREDIT'),0) AS "totalNet30Vnd",
-       coalesce(sum(green_esg_discount_vnd) FILTER(WHERE payment_status<>'REFUNDED'),0) AS "totalGreenDiscountVnd",
-       coalesce(sum(co2_saved_kg) FILTER(WHERE payment_status<>'REFUNDED'),0) AS "totalCo2SavedKg"
-      FROM payment_transactions WHERE is_deleted=false
-       AND (CAST(:customer AS text) IS NULL OR customer_id=:customer)
-      """,nativeQuery=true)
+            SELECT COUNT(*) AS `totalTransactions`,
+
+              (SELECT COUNT(*)
+               FROM payment_transactions AS d
+               WHERE d.is_deleted
+                 AND (CAST(:customer AS CHAR) IS NULL
+                      OR d.customer_id = :customer)) AS `deletedCount`, COUNT(CASE WHEN payment_status = 'PAID' THEN 1
+                                                                              END) AS `paidCount`,
+                   COUNT(CASE WHEN payment_status = 'PENDING' THEN 1
+                         END) AS `pendingCount`, COUNT(CASE WHEN payment_status = 'NET30_CREDIT' THEN 1
+                                                       END) AS `net30Count`,
+                   COUNT(CASE WHEN payment_status = 'REFUNDED' THEN 1
+                         END) AS `refundedCount`, COALESCE(SUM(CASE WHEN payment_status = 'PAID' THEN total_amount_vnd
+                                                               END), 0) AS `totalPaidVnd`,
+                   COALESCE(SUM(CASE WHEN payment_status = 'PENDING' THEN total_amount_vnd
+                                END), 0) AS `totalPendingVnd`,
+                   COALESCE(SUM(CASE WHEN payment_status = 'NET30_CREDIT' THEN total_amount_vnd
+                                END), 0) AS `totalNet30Vnd`,
+                   COALESCE(SUM(CASE WHEN payment_status <> 'REFUNDED' THEN green_esg_discount_vnd
+                                END), 0) AS `totalGreenDiscountVnd`, COALESCE(SUM(CASE
+                                                                                      WHEN payment_status <> 'REFUNDED' THEN co2_saved_kg
+                                                                                  END),
+                                                                       0) AS `totalCo2SavedKg`
+            FROM payment_transactions
+            WHERE is_deleted = FALSE
+              AND (CAST(:customer AS CHAR) IS NULL
+                   OR customer_id = :customer)
+            """,nativeQuery=true)
     SummaryTotals summarize(@org.springframework.data.repository.query.Param("customer")String customer);
 
 }

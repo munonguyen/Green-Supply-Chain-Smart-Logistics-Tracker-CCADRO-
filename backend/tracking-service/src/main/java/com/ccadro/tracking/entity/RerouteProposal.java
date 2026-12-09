@@ -39,7 +39,7 @@ public class RerouteProposal {
     @Column(name = "benefit_ratio", nullable = false, precision = 6, scale = 4)
     private BigDecimal benefitRatio;
 
-    @Column(name = "proposed_geometry", columnDefinition = "geometry(LineString, 4326)")
+    @Column(name = "proposed_geometry", columnDefinition = "GEOMETRY")
     private LineString proposedGeometry;
 
     @Column(name = "source_candidate_id")

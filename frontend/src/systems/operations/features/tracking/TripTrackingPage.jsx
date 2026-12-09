@@ -231,17 +231,17 @@ function TripTrackingView({ tripId }) {
     return null;
   }, [liveTelemetry]);
 
-  const postgisRoutePoints = useMemo(
+  const roadRoutePoints = useMemo(
     () => extractGeoJsonLineStringPoints(liveTelemetry?.routeWaypoints),
     [liveTelemetry?.routeWaypoints]
   );
 
   const activeRoadRoute = useMemo(() => {
-    if (postgisRoutePoints.length >= 2) {
+    if (roadRoutePoints.length >= 2) {
       return {
-        points: postgisRoutePoints,
+        points: roadRoutePoints,
         distanceKm:
-          liveTelemetry?.totalDistanceKm ?? measurePolylineDistanceKm(postgisRoutePoints),
+          liveTelemetry?.totalDistanceKm ?? measurePolylineDistanceKm(roadRoutePoints),
         source: 'POSTGIS_ROUTE_VERSION'
       };
     }
@@ -249,7 +249,7 @@ function TripTrackingView({ tripId }) {
       points: [], distanceKm: null,
       source: 'Chưa có hình học tuyến chính thức'
     };
-  }, [postgisRoutePoints, liveTelemetry?.totalDistanceKm]);
+  }, [roadRoutePoints, liveTelemetry?.totalDistanceKm]);
 
   // Authentic recorded GPS coordinates from Backend TelemetryEvent / Container IoT (chronological ascending)
   const recordedTrail = useMemo(() => {

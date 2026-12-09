@@ -44,7 +44,7 @@ public class EmissionCalculation {
     private BigDecimal emptyRunningDistanceKm = BigDecimal.ZERO;
 
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
-    @Column(name = "details_json", columnDefinition = "jsonb")
+    @Column(name = "details_json", columnDefinition = "json")
     private String detailsJson;
 
     @Column(name = "ttw_co2e_kg", precision = 12, scale = 4)

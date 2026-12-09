@@ -91,11 +91,11 @@ public class PagedListController {
           HttpStatus.BAD_REQUEST, "Tối đa 100 vận đơn mỗi lần tra cứu");
     var query =
         em.createNativeQuery(
-                "SELECT DISTINCT ON(shipment_code) t.* FROM "
+                "SELECT latest.* FROM (SELECT t.*,ROW_NUMBER() OVER(PARTITION BY shipment_code ORDER BY created_at DESC,id DESC) AS rn FROM "
                     + table
                     + " t WHERE NOT is_deleted AND shipment_code IN (:codes)"
                     + (customer == null ? "" : " AND customer_id=:customer")
-                    + " ORDER BY shipment_code,created_at DESC,id DESC",
+                    + ") latest WHERE rn=1 ORDER BY shipment_code",
                 type)
             .setParameter("codes", codes);
     if (customer != null) query.setParameter("customer", customer);
@@ -142,13 +142,17 @@ public class PagedListController {
     var data =
         new NamedParameterJdbcTemplate(jdbc)
             .queryForMap(
-                "SELECT count(*) AS total_count,count(*) FILTER(WHERE"
-                    + " contract_status='SIGNED_ACTIVE') AS active_count,count(*) FILTER(WHERE"
-                    + " contract_status='DRAFT') AS draft_count,count(*) FILTER(WHERE"
-                    + " contract_status='SETTLED') AS"
-                    + " settled_count,coalesce(sum(sla_penalty_deduction_vnd),0) AS"
-                    + " penalty_vnd,coalesce(sum(final_settlement_vnd) FILTER(WHERE"
-                    + " contract_type='SPOT_TRIP'),0) AS settlement_vnd FROM b2b_contracts"
+                """
+            SELECT COUNT(*) AS total_count, COUNT(CASE WHEN contract_status = 'SIGNED_ACTIVE' THEN 1
+                                                  END) AS active_count,
+                   COUNT(CASE WHEN contract_status = 'DRAFT' THEN 1
+                         END) AS draft_count, COUNT(CASE WHEN contract_status = 'SETTLED' THEN 1
+                                                    END) AS settled_count,
+                   COALESCE(SUM(sla_penalty_deduction_vnd), 0) AS penalty_vnd,
+                   COALESCE(SUM(CASE WHEN contract_type = 'SPOT_TRIP' THEN final_settlement_vnd
+                                END), 0) AS settlement_vnd
+            FROM b2b_contracts
+            """
                     + where,
                 values);
     data.put(

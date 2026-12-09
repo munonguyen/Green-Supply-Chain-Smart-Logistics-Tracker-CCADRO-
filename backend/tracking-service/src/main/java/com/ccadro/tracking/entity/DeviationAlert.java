@@ -33,7 +33,7 @@ public class DeviationAlert {
     @Column(name = "deviation_distance_meters", nullable = false, precision = 10, scale = 2)
     private BigDecimal deviationDistanceMeters;
 
-    @Column(name = "location_geom", columnDefinition = "geometry(Point, 4326)")
+    @Column(name = "location_geom", columnDefinition = "GEOMETRY")
     private Point locationGeom;
 
     public Double getLatitude() { return locationGeom != null ? locationGeom.getY() : null; }

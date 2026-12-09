@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class ContractReviewService {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
   private final JdbcTemplate jdbc;
   private final B2bContractRepository contracts;
   private final FinancialActorAccess access;
@@ -48,9 +49,12 @@ public class ContractReviewService {
     }
     byte[] issuedPdf = ContractIssueDocument.render(c, company.get(0));
     jdbc.update(
-        "INSERT INTO"
-            + " contract_review(contract_number,invited_by,recipient_email,document_snapshot,document_sha256,issued_pdf)"
-            + " VALUES (?,?,?,?,?,?) ON CONFLICT(contract_number) DO NOTHING",
+        """
+            INSERT INTO contract_review (contract_number,
+                           invited_by, recipient_email, document_snapshot, document_sha256, issued_pdf)
+            VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY
+            UPDATE contract_number=contract_review.contract_number
+            """,
         number,
         actor,
         email,
@@ -61,12 +65,12 @@ public class ContractReviewService {
     require("INVITED".equals(review.get("status")), "Hợp đồng đã được nộp hoặc thẩm định");
     // Only one invitation event per immutable issued contract.
     jdbc.update(
-        "INSERT INTO contract_mail_outbox(id,contract_number,recipient_email,document_snapshot)"
-            + " VALUES (?,?,?,?) ON CONFLICT(id) DO NOTHING",
+        "INSERT INTO contract_mail_outbox (id, contract_number, recipient_email, document_snapshot) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE id=contract_mail_outbox.id",
         UUID.nameUUIDFromBytes(("contract-invite:" + number).getBytes(StandardCharsets.UTF_8)),
         number,
         review.get("recipient_email"),
         review.get("document_snapshot"));
+    if(traces!=null)jdbc.update("UPDATE contract_mail_outbox SET traceparent=coalesce(traceparent,?) WHERE contract_number=?",traces.parent(),number);
     return view(number, actor, scope);
   }
 
@@ -76,14 +80,19 @@ public class ContractReviewService {
     access.requireCustomer(c.getCustomerId(), actor, scope);
     var rows =
         jdbc.queryForList(
-            "SELECT"
-                + " r.contract_number,r.status,r.document_sha256,r.representative_name,r.authority_reference,r.submitted_at,r.reviewed_at,r.reviewed_by,r.review_evidence,r.rejection_reason,COALESCE(i.status,m.status,'PENDING')"
-                + " AS email_status,r.document_text_check,r.digital_signature_present,r.verification_method,co.representative_name"
-                + " AS approved_representative_name FROM contract_review r JOIN b2b_contracts c ON"
-                + " c.contract_number=r.contract_number LEFT JOIN companies co ON"
-                + " co.company_code=c.customer_id LEFT JOIN contract_mail_outbox m ON"
-                + " m.contract_number=r.contract_number LEFT JOIN contract_mail_inbox i ON"
-                + " i.id=m.id WHERE r.contract_number=?",
+            """
+            SELECT r.contract_number,r.status,r.document_sha256,r.representative_name,r.authority_reference,r.submitted_at,r.reviewed_at,
+                   r.reviewed_by,r.review_evidence,r.rejection_reason,COALESCE(i.status,
+                                                                        m.status, 'PENDING') AS email_status,
+                   r.document_text_check,r.digital_signature_present,r.verification_method,
+                   co.representative_name AS approved_representative_name
+            FROM contract_review r
+            JOIN b2b_contracts c ON c.contract_number=r.contract_number
+            LEFT JOIN companies co ON co.company_code=c.customer_id
+            LEFT JOIN contract_mail_outbox m ON m.contract_number=r.contract_number
+            LEFT JOIN contract_mail_inbox i ON i.id=m.id
+            WHERE r.contract_number=?
+            """,
             number);
     if (rows.isEmpty()) return Map.of("status", "NOT_ISSUED");
     return rows.get(0);
@@ -138,9 +147,13 @@ public class ContractReviewService {
     String textCheck = ContractReturnChecks.textCheck((byte[]) r.get("issued_pdf"), signed);
     boolean digitalSignature = ContractReturnChecks.hasSignature(signed);
     jdbc.update(
-        "UPDATE contract_review SET"
-            + " status='PENDING_REVIEW',submitted_by=?,representative_name=?,authority_reference=?,signed_pdf=?,signed_pdf_sha256=?,document_text_check=?,digital_signature_present=?,submitted_document_sha256=?,submitted_at=now(),reviewed_by=NULL,reviewed_at=NULL,review_evidence=NULL,rejection_reason=NULL,verification_method=NULL"
-            + " WHERE contract_number=?",
+        """
+            UPDATE contract_review
+            SET status='PENDING_REVIEW',submitted_by=?,representative_name=?,authority_reference=?,signed_pdf=?,signed_pdf_sha256=?,
+                document_text_check=?,digital_signature_present=?,submitted_document_sha256=?,submitted_at=now(),reviewed_by=NULL,
+                reviewed_at=NULL,review_evidence=NULL,rejection_reason=NULL,verification_method=NULL
+            WHERE contract_number=?
+            """,
         actor,
         s.representativeName(),
         "Người đại diện theo hồ sơ doanh nghiệp đã duyệt",
@@ -233,13 +246,20 @@ public class ContractReviewService {
   public void requireApproved(String shipment, String customer) {
     Integer count =
         jdbc.queryForObject(
-            "SELECT count(*) FROM b2b_contracts c JOIN contract_review r ON"
-                + " r.contract_number=c.contract_number JOIN companies co ON"
-                + " co.company_code=c.customer_id WHERE co.kyc_status='VERIFIED' AND"
-                + " co.is_deleted=false AND c.shipment_code=? AND c.customer_id=? AND"
-                + " c.is_deleted=false AND c.contract_status IN ('SIGNED_ACTIVE','SETTLED') AND"
-                + " r.status='APPROVED' AND"
-                + " (r.document_snapshot::jsonb->>'contractValueVnd')::bigint=c.contract_value_vnd",
+            """
+            SELECT COUNT(*)
+            FROM b2b_contracts AS c
+            JOIN contract_review AS r ON r.contract_number = c.contract_number
+            JOIN companies AS co ON co.company_code = c.customer_id
+            WHERE co.kyc_status = 'VERIFIED'
+              AND co.is_deleted = FALSE
+              AND c.shipment_code = ?
+              AND c.customer_id = ?
+              AND c.is_deleted = FALSE
+              AND c.contract_status IN ('SIGNED_ACTIVE', 'SETTLED')
+              AND r.status = 'APPROVED'
+              AND CAST(JSON_UNQUOTE(JSON_EXTRACT(CAST(r.document_snapshot AS JSON), '$.contractValueVnd')) AS SIGNED) = c.contract_value_vnd
+            """,
             Integer.class,
             shipment,
             customer);
@@ -269,26 +289,41 @@ public class ContractReviewService {
   private void audit(String number, String event, String actor) {
     UUID eventId = UUID.randomUUID();
     jdbc.update(
-        "INSERT INTO"
-            + " contract_review_history(id,contract_number,event_type,actor,metadata,signed_pdf,authority_pdf)"
-            + " SELECT"
-            + " ?,contract_number,?,?,to_jsonb(r)-'signed_pdf'-'authority_pdf'-'issued_pdf',signed_pdf,authority_pdf"
-            + " FROM contract_review r WHERE contract_number=?",
+        """
+            INSERT INTO contract_review_history(id,
+                          contract_number, event_type, actor, metadata, signed_pdf, authority_pdf)
+            SELECT ?,contract_number,?,?,
+                   JSON_OBJECT('contract_number',
+                     r.`contract_number`, 'status', r.`status`, 'invited_by', r.`invited_by`, 'recipient_email',
+                     r.`recipient_email`, 'document_snapshot', r.`document_snapshot`, 'document_sha256', r.`document_sha256`, 'submitted_by',
+                     r.`submitted_by`, 'representative_name', r.`representative_name`, 'authority_reference', r.`authority_reference`,
+                     'signed_pdf_sha256', r.`signed_pdf_sha256`, 'submitted_at', r.`submitted_at`, 'reviewed_by', r.`reviewed_by`, 'reviewed_at',
+                     r.`reviewed_at`, 'review_evidence', r.`review_evidence`, 'rejection_reason', r.`rejection_reason`, 'document_text_check',
+                     r.`document_text_check`, 'digital_signature_present', r.`digital_signature_present`, 'submitted_document_sha256',
+                     r.`submitted_document_sha256`, 'verification_method', r.`verification_method`),signed_pdf,authority_pdf
+            FROM contract_review r
+            WHERE contract_number=?
+            """,
         eventId,
         event,
         actor,
         number);
 
     jdbc.update(
-        "INSERT INTO"
-            + " business_email_outbox(id,event_type,aggregate_reference,recipient_email,payload_json)"
-            + " SELECT"
-            + " ?,?,r.contract_number,r.recipient_email,jsonb_build_object('contractType',c.contract_type,'reason',r.rejection_reason)"
-            + " FROM contract_review r JOIN b2b_contracts c ON c.contract_number=r.contract_number"
-            + " WHERE r.contract_number=? ON CONFLICT(id) DO NOTHING",
+        """
+            INSERT INTO business_email_outbox (id,
+                           event_type, aggregate_reference, recipient_email, payload_json)
+            SELECT ?, ?, r.contract_number, r.recipient_email,
+                   JSON_OBJECT('contractType', c.contract_type, 'reason', r.rejection_reason)
+            FROM contract_review AS r
+            JOIN b2b_contracts AS c ON c.contract_number = r.contract_number
+            WHERE r.contract_number = ? ON DUPLICATE KEY
+              UPDATE id=business_email_outbox.id
+            """,
         eventId,
         "CONTRACT_" + event,
         number);
+    if(traces!=null)jdbc.update("UPDATE business_email_outbox SET traceparent=? WHERE id=?",traces.parent(),eventId);
   }
 
   private Map<String, Object> lock(String n) {

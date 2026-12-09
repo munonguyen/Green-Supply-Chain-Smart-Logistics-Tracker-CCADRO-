@@ -41,7 +41,7 @@ public class ContainerDispatchNoteController {
         return ApiResponse.success(jdbc.query("""
                 SELECT id, category, content, created_by, created_at FROM container_dispatch_note
                  WHERE container_code = ? ORDER BY created_at DESC, id DESC LIMIT 30
-                """, (row, index) -> new Note(row.getObject("id", UUID.class), row.getString("category"),
+                """, (row, index) -> new Note(com.ccadro.database.SqlValues.uuid(row,"id"), row.getString("category"),
                 row.getString("content"), row.getString("created_by"), row.getTimestamp("created_at").toInstant()), code));
     }
 

@@ -128,12 +128,23 @@ public class PagedListController {
     @SuppressWarnings("unchecked")
     List<Container> rows =
         em.createNativeQuery(
-                "SELECT c.* FROM container c JOIN shipment s ON s.id=c.assigned_shipment_id WHERE"
-                    + " NOT c.is_deleted AND s.customer_id=:owner AND s.id IN (:ids) UNION ALL"
-                    + " SELECT c.* FROM container c JOIN shipment s ON"
-                    + " s.shipment_code=c.assigned_shipment_code WHERE c.assigned_shipment_id IS"
-                    + " NULL AND NOT c.is_deleted AND s.customer_id=:owner AND s.id IN (:ids) LIMIT"
-                    + " 100",
+                """
+            SELECT c.*
+            FROM container c
+            JOIN shipment s ON s.id=c.assigned_shipment_id
+            WHERE NOT c.is_deleted
+              AND s.customer_id=:owner
+              AND s.id IN (:ids)
+            UNION ALL
+            SELECT c.*
+            FROM container c
+            JOIN shipment s ON s.shipment_code=c.assigned_shipment_code
+            WHERE c.assigned_shipment_id IS NULL
+              AND NOT c.is_deleted
+              AND s.customer_id=:owner
+              AND s.id IN (:ids)
+            LIMIT 100
+            """,
                 Container.class)
             .setParameter("owner", owner)
             .setParameter("ids", shipmentIds)
@@ -156,19 +167,21 @@ public class PagedListController {
             + " c.is_deleted AND c.assigned_driver_id=d.id AND (c.assigned_shipment_id=s.id OR"
             + " (c.assigned_shipment_id IS NULL AND c.assigned_shipment_code=s.shipment_code))))";
     String sql =
-        "SELECT * FROM (SELECT d.id,d.driver_code AS \"driverCode\",d.full_name AS"
-            + " \"fullName\",d.phone,d.license_class AS \"licenseClass\",d.assigned_vehicle_plate"
-            + " AS \"assignedVehiclePlate\",d.created_at,CASE WHEN EXISTS(SELECT 1"
+        """
+            SELECT *
+            FROM (
+            SELECT d.id,d.driver_code AS `driverCode`,d.full_name AS `fullName`,d.phone,d.license_class AS `licenseClass`,
+                   d.assigned_vehicle_plate AS `assignedVehiclePlate`,d.created_at,CASE WHEN EXISTS(
+            SELECT 1
+            """
             + own
             + " AND s.status IN('EN_ROUTE','IN_TRANSIT')) THEN 'ON_TRIP' WHEN d.status"
-            + " IN('INACTIVE','SUSPENDED') THEN 'INACTIVE' ELSE 'AVAILABLE' END AS \"liveStatus\""
+            + " IN('INACTIVE','SUSPENDED') THEN 'INACTIVE' ELSE 'AVAILABLE' END AS `liveStatus`"
             + " FROM driver d WHERE NOT d.is_deleted AND EXISTS(SELECT 1"
             + own
-            + ")) directory WHERE (:status='' OR \"liveStatus\"=:status) AND (:license='' OR"
-            + " \"licenseClass\"=:license) AND (:q='' OR"
-            + " public.unaccent_immutable(lower(coalesce(\"fullName\",'')||'"
-            + " '||coalesce(\"driverCode\",'')||' '||coalesce(phone,'')||'"
-            + " '||coalesce(\"assignedVehiclePlate\",''))) LIKE :term ESCAPE '\\')";
+            + ")) directory WHERE (:status='' OR `liveStatus`=:status) AND (:license='' OR"
+            + " `licenseClass`=:license) AND (:q='' OR"
+            + " unaccent_immutable(LOWER(CONCAT_WS(' ',`fullName`,`driverCode`,phone,`assignedVehiclePlate`))) LIKE :term ESCAPE '!')";
     String q = JpaPages.normalize(Objects.toString(input.getQ(), "").strip());
     return PageEnvelope.of(
         JdbcPages.query(

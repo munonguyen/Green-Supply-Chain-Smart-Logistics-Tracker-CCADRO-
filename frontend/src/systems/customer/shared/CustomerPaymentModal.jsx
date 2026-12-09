@@ -1,3 +1,4 @@
+import PaymentCheckoutExperience from './PaymentCheckoutExperience';
 import { BRAND_NAME } from '@/config/brand';
 import { api } from '../../../services/api';
 import React, { useEffect, useState } from 'react';
@@ -49,13 +50,13 @@ export default function CustomerPaymentModal({
   useEffect(() => {
     let active = true;
     setEvidence(null); setEvidenceError('');
-    if (isOpen && targetPayment?.paymentStatus === 'PAID') {
+    if (isOpen && targetPayment?.paymentStatus === 'PAID' && (demoMode || user?.role !== 'CUSTOMER')) {
       api.getPaymentEvidence(targetPayment.transactionCode).then(res => {
         if (active) setEvidence(res?.result);
       }).catch(() => { if (active) setEvidenceError('Chưa tải được hồ sơ lưu trữ từ máy chủ.'); });
     }
     return () => { active = false; };
-  }, [isOpen, targetPayment?.transactionCode, targetPayment?.paymentStatus]);
+  }, [isOpen, targetPayment?.transactionCode, targetPayment?.paymentStatus,demoMode,user?.role]);
   const downloadEvidence = (kind) => {
     if (!evidence) return;
     if (kind === 'contract-pdf' || kind === 'receipt-pdf') {
@@ -106,6 +107,7 @@ export default function CustomerPaymentModal({
   ]);
 
   if (!isOpen || (!targetOrder && !targetPayment)) return null;
+  if(!demoMode&&user?.role==='CUSTOMER')return <PaymentCheckoutExperience invoice={targetPayment} order={targetOrder} user={user} onClose={onClose} onCreateInvoice={onCreateAndConfirm}/>;
 
   const shipmentCode = targetPayment?.shipmentCode || targetOrder?.shipmentCode || 'SHP-NEW';
   const containerCode = targetPayment?.containerCode || targetOrder?.containerCode || 'MSKU-000000-0';

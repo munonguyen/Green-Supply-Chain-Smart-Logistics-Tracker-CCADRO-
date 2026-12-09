@@ -23,7 +23,7 @@ import java.util.UUID;
 @RequestMapping("/api/v1/shipments")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Tag(name = "Shipment & Dispatch Management", description = "UC04, UC06 - Freight shipments, PostGIS spatial coordinates, and dispatch orders (BRULE-01, BRULE-03, BRULE-16)")
+@Tag(name = "Shipment & Dispatch Management", description = "UC04, UC06 - Freight shipments, MySQL Spatial spatial coordinates, and dispatch orders (BRULE-01, BRULE-03, BRULE-16)")
 public class ShipmentController {
 
     ShipmentService shipmentService;
@@ -70,7 +70,7 @@ public class ShipmentController {
     }
 
     @PostMapping
-    @Operation(summary = "Create a new shipment with PostGIS spatial points (UC04, BRULE-02)")
+    @Operation(summary = "Create a new shipment with MySQL Spatial spatial points (UC04, BRULE-02)")
     public ApiResponse<ShipmentResponse> create(
             @Valid @RequestBody ShipmentCreationRequest request,
             @RequestHeader(value = "X-Auth-Scope", required = false) String callerScope,

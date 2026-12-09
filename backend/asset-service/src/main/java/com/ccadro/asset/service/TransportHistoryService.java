@@ -34,7 +34,7 @@ public class TransportHistoryService {
     public History container(String code, int page, String query) {
         var ids = jdbc.query("""
             SELECT id FROM container WHERE container_code = :code
-            """, Map.of("code", code), (row, index) -> row.getObject(1, UUID.class));
+            """, Map.of("code", code), (row, index) -> com.ccadro.database.SqlValues.uuid(row,1));
         if (ids.isEmpty()) throw new AppException(ErrorCode.CONTAINER_NOT_FOUND);
         return history("h.container_id", ids.get(0), page, query);
     }
@@ -51,7 +51,7 @@ public class TransportHistoryService {
         var drivers = jdbc.query("""
             SELECT d.id FROM staff_profiles p JOIN driver d ON lower(d.account_username) = lower(p.username)
             WHERE p.id = :id AND p.role_code = 'DRIVER'
-            """, Map.of("id", id), (row, index) -> row.getObject(1, UUID.class));
+            """, Map.of("id", id), (row, index) -> com.ccadro.database.SqlValues.uuid(row,1));
         if (drivers.size() != 1) return new History(List.of(), false, false);
         return history("h.driver_id", drivers.get(0), page, query);
     }
@@ -60,29 +60,28 @@ public class TransportHistoryService {
         if (page < 0 || query.length() > 120) throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT);
         var rows = jdbc.query("""
             SELECT h.*, c.container_code, d.driver_code, d.full_name, v.plate_number,
-                   COALESCE(h.cargo, m.cargo, '[]'::jsonb)::text AS items
+                   CAST(COALESCE(h.cargo,m.cargo,JSON_ARRAY()) AS CHAR) AS items
             FROM transport_history h
             LEFT JOIN container c ON c.id = h.container_id
             LEFT JOIN driver d ON d.id = h.driver_id
             LEFT JOIN vehicle v ON v.id = h.vehicle_id
             LEFT JOIN LATERAL (
-                SELECT jsonb_agg(jsonb_build_object('itemCode', item.item_code, 'name', item.cargo_name,
-                    'category', item.cargo_category, 'weightKg', item.weight_kg, 'parcelCount', item.parcel_count)
-                    ORDER BY item.item_code) AS cargo
+                SELECT JSON_ARRAYAGG(JSON_OBJECT('itemCode', item.item_code, 'name', item.cargo_name,
+                    'category', item.cargo_category, 'weightKg', item.weight_kg, 'parcelCount', item.parcel_count)) AS cargo
                 FROM container_cargo_manifest_item item
-                WHERE item.container_code = c.container_code AND item.shipment_code IS NOT DISTINCT FROM h.shipment_code
+                WHERE item.container_code = c.container_code AND item.shipment_code <=> h.shipment_code
                   AND NOT item.is_deleted
             ) m ON h.cargo IS NULL
             WHERE %s = :id
-              AND (:query = '' OR strpos(lower(concat_ws(' ', h.trip_code, h.shipment_code, c.container_code,
-                    d.driver_code, d.full_name, h.origin_name, h.destination_name, v.plate_number)), lower(:query)) > 0
-                   OR EXISTS (SELECT 1 FROM jsonb_array_elements(COALESCE(h.cargo, m.cargo, '[]'::jsonb)) AS item
-                        WHERE strpos(lower(concat_ws(' ', item ->> 'name', item ->> 'itemCode')), lower(:query)) > 0))
+              AND (:query = '' OR LOCATE(lower(:query),lower(concat_ws(' ', h.trip_code, h.shipment_code, c.container_code,
+                    d.driver_code, d.full_name, h.origin_name, h.destination_name, v.plate_number))) > 0
+                   OR EXISTS (SELECT 1 FROM JSON_TABLE(COALESCE(h.cargo,m.cargo,JSON_ARRAY()),'$[*]' COLUMNS(name TEXT PATH '$.name',itemCode TEXT PATH '$.itemCode')) AS item
+                        WHERE LOCATE(lower(:query),lower(concat_ws(' ', item.name, item.itemCode))) > 0))
             ORDER BY h.occurred_at DESC, h.record_id DESC
             LIMIT :limit OFFSET :offset
             """.formatted(column), Map.of("id", id, "limit", PAGE_SIZE + 1, "offset", (long) page * PAGE_SIZE,
                 "query", query.trim()), (row, index) -> new Entry(
-                    row.getObject("record_id", UUID.class), row.getString("trip_code"), row.getString("shipment_code"),
+                    com.ccadro.database.SqlValues.uuid(row,"record_id"), row.getString("trip_code"), row.getString("shipment_code"),
                     row.getString("container_code"), row.getString("driver_code"), row.getString("full_name"),
                     row.getString("plate_number"), row.getString("status"), row.getString("origin_name"),
                     row.getString("destination_name"), instant(row.getTimestamp("occurred_at")),

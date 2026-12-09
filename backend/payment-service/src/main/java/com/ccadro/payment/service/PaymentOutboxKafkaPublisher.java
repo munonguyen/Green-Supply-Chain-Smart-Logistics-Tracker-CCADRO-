@@ -28,6 +28,7 @@ public class PaymentOutboxKafkaPublisher {
     private final EvidenceProperties properties;
     private final ObjectMapper json;
     private final KafkaTemplate<String, String> kafkaTemplate;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
 
     public PaymentOutboxKafkaPublisher(
             JdbcTemplate jdbc,
@@ -49,13 +50,16 @@ public class PaymentOutboxKafkaPublisher {
         }
         List<Map<String, Object>> rows = jdbc.queryForList(
                 """
-                SELECT id, aggregate_id, kafka_topic, payload_json::text AS payload_text, retry_count
-                FROM outbox_event
-                WHERE aggregate_type = ? AND status = 'PENDING'
-                ORDER BY created_at ASC
-                LIMIT 20
-                FOR UPDATE SKIP LOCKED
-                """,
+            SELECT id, aggregate_id, kafka_topic, CAST(payload_json AS CHAR) AS payload_text, retry_count
+            FROM outbox_event
+            WHERE aggregate_type = ?
+              AND status = 'PENDING'
+            ORDER BY CASE WHEN created_at IS NULL THEN 1 ELSE 0
+                     END, created_at ASC
+            LIMIT 20
+            FOR
+            UPDATE SKIP LOCKED
+            """,
                 PaymentOutboxService.AGGREGATE_TYPE_PAYMENT_EVIDENCE
         );
         for (Map<String, Object> row : rows) {
@@ -67,7 +71,7 @@ public class PaymentOutboxKafkaPublisher {
             String payloadText = row.get("payload_text") != null ? row.get("payload_text").toString() : "{}";
             int retries = row.get("retry_count") instanceof Number n ? n.intValue() : 0;
 
-            try {
+            try (var trace=traces==null?null:traces.resume(json.readTree(payloadText).path("traceparent").asText(null),"outbox.payment.publish")) {
                 String partitionKey = resolvePartitionKey(payloadText, evidenceId);
                 kafkaTemplate.send(topic, partitionKey, payloadText).get(5, TimeUnit.SECONDS);
 
@@ -75,6 +79,7 @@ public class PaymentOutboxKafkaPublisher {
                         "UPDATE outbox_event SET status = 'PUBLISHED', published_at = NOW() WHERE id = ?",
                         outboxId
                 );
+                log.info("event=outbox.payment.published event_id={} topic={}",outboxId,topic);
                 if (evidenceId != null) {
                     jdbc.update(
                             """
@@ -100,14 +105,14 @@ public class PaymentOutboxKafkaPublisher {
                 );
                 if (evidenceId != null) {
                     jdbc.update(
-                            "UPDATE payment_evidence SET attempts = ?, delivery_status = ?, last_error = ? WHERE id = ?",
+                            "UPDATE payment_evidence SET attempts = ?, delivery_status = CASE WHEN delivery_status IN ('DELIVERED','PROVIDER_ACCEPTED','QUEUED','REVIEW_REQUIRED') THEN delivery_status ELSE ? END, last_error = ? WHERE id = ?",
                             nextRetries,
                             deadLetter ? "FAILED" : "PENDING",
                             "Kafka publish error: " + truncate(ex.getMessage(), 300),
                             evidenceId
                     );
                 }
-                log.warn("Kafka publish failed for outbox {}: {}", outboxId, ex.getMessage());
+                log.warn("event=outbox.payment.failed event_id={} attempt={} error_type={}",outboxId,nextRetries,ex.getClass().getSimpleName());
             }
         }
     }

@@ -35,7 +35,7 @@ public class TelemetryEvent {
     @Column(name = "timestamp", nullable = false)
     private Instant timestamp;
 
-    @Column(name = "location_geom", nullable = false, columnDefinition = "geometry(Point, 4326)")
+    @Column(name = "location_geom", nullable = false, columnDefinition = "GEOMETRY")
     private Point locationGeom;
 
     public Double getLatitude() { return locationGeom != null ? locationGeom.getY() : null; }
@@ -51,7 +51,7 @@ public class TelemetryEvent {
     private BigDecimal distanceFromRouteMeters;
 
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
-    @Column(name = "raw_payload", columnDefinition = "jsonb")
+    @Column(name = "raw_payload", columnDefinition = "json")
     private String rawPayload;
 
     @Column(name = "accuracy_meters", precision = 8, scale = 2)

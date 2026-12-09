@@ -12,15 +12,16 @@
     <description>CCADRO Green Logistics Tracker - Microservices Aggregator (BookShop Pattern)</description>
 
     <properties>
-        <POSTGRES_HOST>localhost</POSTGRES_HOST>
-        <POSTGRES_PORT>5433</POSTGRES_PORT>
-        <POSTGRES_DB>ccadro</POSTGRES_DB>
-        <POSTGRES_USER>ccadro</POSTGRES_USER>
-        <POSTGRES_PASSWORD>ccadro_dev_secret</POSTGRES_PASSWORD>
-        <flyway.version>10.10.0</flyway.version>
+        <MYSQL_HOST>localhost</MYSQL_HOST>
+        <MYSQL_PORT>3306</MYSQL_PORT>
+        <MYSQL_DATABASE>ccadro</MYSQL_DATABASE>
+        <MYSQL_USER>ccadro</MYSQL_USER>
+        <flyway.version>11.20.2</flyway.version>
     </properties>
 
     <modules>
+        <module>observability-core</module>
+        <module>database-core</module>
         <module>pagination-core</module>
         <module>eureka-server</module>
         <module>api-gateway</module>
@@ -45,24 +46,24 @@
                 <version>${flyway.version}</version>
                 <inherited>false</inherited>
                 <configuration>
-                    <url>jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}</url>
-                    <user>${POSTGRES_USER}</user>
-                    <password>${POSTGRES_PASSWORD}</password>
+                    <url>jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE}?connectionTimeZone=UTC</url>
+                    <user>${MYSQL_USER}</user>
+                    <password>${env.MYSQL_PASSWORD}</password>
                     <locations>
-                        <location>filesystem:db/migration</location>
+                        <location>filesystem:${project.basedir}/db/mysql</location>
                     </locations>
-                    <baselineOnMigrate>true</baselineOnMigrate>
+                    <baselineOnMigrate>false</baselineOnMigrate>
                 </configuration>
                 <dependencies>
                     <dependency>
                         <groupId>org.flywaydb</groupId>
-                        <artifactId>flyway-database-postgresql</artifactId>
+                        <artifactId>flyway-mysql</artifactId>
                         <version>${flyway.version}</version>
                     </dependency>
                     <dependency>
-                        <groupId>org.postgresql</groupId>
-                        <artifactId>postgresql</artifactId>
-                        <version>42.7.4</version>
+                        <groupId>com.mysql</groupId>
+                        <artifactId>mysql-connector-j</artifactId>
+                        <version>8.3.0</version>
                     </dependency>
                 </dependencies>
             </plugin>

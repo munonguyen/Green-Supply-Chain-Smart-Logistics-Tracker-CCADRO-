@@ -24,25 +24,26 @@ public class SystemStatusController {
     JdbcTemplate jdbcTemplate;
 
     @GetMapping
-    @Operation(summary = "CCADRO Health and Capabilities", description = "Verifies DB, PostGIS version, and modular monolith status")
+    @Operation(summary = "CCADRO Health and Capabilities", description = "Verifies DB, MySQL Spatial version, and modular monolith status")
     public ResponseEntity<Map<String, Object>> checkHealth() {
-        String postgisVersion;
+        String databaseVersion;
         String status;
         try {
-            postgisVersion = jdbcTemplate.queryForObject("SELECT PostGIS_Version()", String.class);
+            databaseVersion = jdbcTemplate.queryForObject("SELECT CONCAT(VERSION(),' SRID=',ST_SRID(ST_SRID(POINT(106.7,10.8),4326)))", String.class);
             status = "UP";
         } catch (Exception e) {
-            postgisVersion = "UNAVAILABLE";
+            databaseVersion = "UNAVAILABLE";
             status = "DOWN";
         }
 
-        return ResponseEntity.ok(Map.of(
+        return ResponseEntity.status("UP".equals(status)?200:503).body(Map.of(
                 "status", status,
                 "service", "identity-service",
                 "version", "0.1.0-SNAPSHOT",
                 "timestamp", Instant.now().toString(),
-                "postgisVersion", postgisVersion,
-                "dependencies", Map.of("postgresqlPostgis", status)
+                "databaseVersion", databaseVersion,
+                "spatialEngine", "MySQL Spatial",
+                "dependencies", Map.of("mysqlSpatial", status)
         ));
     }
 }

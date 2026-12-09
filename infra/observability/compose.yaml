@@ -1,0 +1,44 @@
+name: verdant-observability
+services:
+  tempo:
+    image: grafana/tempo:2.6.1
+    user: "0:0"
+    network_mode: host
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+  collector:
+    image: otel/opentelemetry-collector-contrib:0.115.1
+    network_mode: host
+    command: ["--config=/etc/otelcol.yaml"]
+    volumes: ["./collector.yaml:/etc/otelcol.yaml:ro"]
+    depends_on: [tempo]
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    network_mode: host
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--web.listen-address=127.0.0.1:19095", "--storage.tsdb.retention.time=24h"]
+    volumes:
+      - ./prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - ./alerts.yaml:/etc/prometheus/alerts.yaml:ro
+      - prometheus-data:/prometheus
+  loki:
+    image: grafana/loki:3.3.2
+    user: "0:0"
+    network_mode: host
+    command: ["-config.file=/etc/loki.yaml"]
+    volumes:
+      - ./loki.yaml:/etc/loki.yaml:ro
+      - loki-data:/var/loki
+  alloy:
+    image: grafana/alloy:v1.5.1
+    network_mode: host
+    command: ["run", "--server.http.listen-addr=127.0.0.1:12345", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./config.alloy:/etc/alloy/config.alloy:ro
+      - ${VERDANT_LOG_DIRECTORY:-../../logs/observability}:/runtime:ro
+    depends_on: [loki]
+volumes:
+  tempo-data:
+  prometheus-data:
+  loki-data:

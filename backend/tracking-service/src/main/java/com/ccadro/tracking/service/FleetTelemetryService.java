@@ -20,7 +20,7 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * Tổng hợp Telemetry đội xe thời gian thực trực tiếp từ PostgreSQL / PostGIS:
+ * Tổng hợp Telemetry đội xe thời gian thực trực tiếp từ MySQL Spatial:
  * - Kết hợp Trip, Vehicle, Driver, Shipment, RouteVersion, TelemetryEvent và Container IoT.
  * - Tính cự ly đã đi, cự ly còn lại theo thực địa, ETA dương theo vận tốc thực,
  *   góc phương vị bearing, trạng thái lệch hành lang theo ccadro.deviation.* và lượng CO2e tiết kiệm (GLEC v3).

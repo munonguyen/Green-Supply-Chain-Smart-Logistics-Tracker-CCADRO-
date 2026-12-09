@@ -44,7 +44,7 @@ public class PreTripInspection {
     InspectionStatus status = InspectionStatus.PASSED;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "checklist_json", columnDefinition = "jsonb")
+    @Column(name = "checklist_json", columnDefinition = "json")
     @Builder.Default
     String checklistJson = "{}";
 

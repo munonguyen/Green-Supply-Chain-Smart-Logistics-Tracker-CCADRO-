@@ -53,6 +53,7 @@ public class PaymentService {
 
     private final PaymentTransactionRepository transactionRepository;
     private final PaymentAuditLogRepository auditLogRepository;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.payment.observability.FinancialWorkflow workflow;
     private final B2bContractRepository contractRepository;
     private final PaymentProperties paymentProperties;
     private final PaymentEvidenceService evidenceService;
@@ -184,6 +185,7 @@ public class PaymentService {
     }
 
     @Transactional
+    @com.ccadro.payment.observability.FinancialOperation("INVOICE_CREATE")
     public PaymentTransactionResponse createPayment(CreatePaymentRequest request) {
         String method = financialValidator.normalizeAndValidatePaymentMethod(request.getPaymentMethod());
         String powertrain = financialValidator.normalizePowertrain(request.getPowertrainType());
@@ -253,6 +255,7 @@ public class PaymentService {
                 .dueAt(now.plus(dueDays, ChronoUnit.DAYS))
                 .build();
 
+        if(workflow!=null)workflow.transition(tx.getTransactionCode(),"NONE",tx.getPaymentStatus());
         PaymentTransaction saved = transactionRepository.save(tx);
         transactionRepository.flush();
         if ("PAID".equals(saved.getPaymentStatus()))
@@ -272,6 +275,7 @@ public class PaymentService {
     }
 
     @Transactional
+    @com.ccadro.payment.observability.FinancialOperation("MANUAL_CONFIRM")
     public PaymentTransactionResponse confirmPayment(String transactionCode, ConfirmPaymentRequest request) {
         PaymentTransaction tx = findOrThrow(transactionCode);
         financialValidator.requireConfirmablePayment(tx);
@@ -304,6 +308,7 @@ public class PaymentService {
             }
         }
 
+        if(workflow!=null)workflow.transition(tx.getTransactionCode(),previousStatus,tx.getPaymentStatus());
         PaymentTransaction saved = transactionRepository.save(tx);
         transactionRepository.flush();
         if ("PAID".equals(saved.getPaymentStatus()))
@@ -325,10 +330,12 @@ public class PaymentService {
     }
 
     @Transactional
+    @com.ccadro.payment.observability.FinancialOperation("LEGACY_WEBHOOK")
     public PaymentTransactionResponse processWebhookCallback(
             String provider,
             PaymentWebhookCallbackRequest request) {
         PaymentTransaction tx = findOrThrow(request.getTransactionCode());
+        if(workflow!=null)workflow.reference(tx.getTransactionCode());
         if (Boolean.TRUE.equals(tx.getIsDeleted())) {
             throw new AppException(ErrorCode.PAYMENT_NOT_FOUND);
         }
@@ -341,6 +348,7 @@ public class PaymentService {
                             + tx.getTotalAmountVnd() + " ₫)");
         }
         if ("PAID".equals(tx.getPaymentStatus())) {
+            if(workflow!=null)workflow.duplicate();
             return toResponse(tx);
         }
         if ("REFUNDED".equals(tx.getPaymentStatus())) {
@@ -362,6 +370,7 @@ public class PaymentService {
         }
         tx.setNotes("Xác nhận tự động qua Webhook " + tx.getGatewayProvider() + " (" + tx.getGatewayReference() + ")");
 
+        if(workflow!=null)workflow.transition(tx.getTransactionCode(),previousStatus,tx.getPaymentStatus());
         PaymentTransaction saved = transactionRepository.save(tx);
         transactionRepository.flush();
         if ("PAID".equals(saved.getPaymentStatus()))
@@ -380,6 +389,7 @@ public class PaymentService {
     }
 
     @Transactional
+    @com.ccadro.payment.observability.FinancialOperation("REFUND_RECONCILE")
     public PaymentTransactionResponse refundPayment(String transactionCode, RefundPaymentRequest request) {
         PaymentTransaction tx = findOrThrow(transactionCode);
 
@@ -394,6 +404,7 @@ public class PaymentService {
                 : "Khách hàng yêu cầu hoàn tiền / hủy hóa đơn trước khi xuất bến";
         tx.setNotes(reason);
 
+        if(workflow!=null)workflow.transition(tx.getTransactionCode(),previousStatus,tx.getPaymentStatus());
         PaymentTransaction saved = transactionRepository.save(tx);
         transactionRepository.flush();
         if ("PAID".equals(saved.getPaymentStatus()))

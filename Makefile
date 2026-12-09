@@ -13,7 +13,7 @@ help:
 	@echo "  make start         - Start backend, frontend, and containers"
 	@echo "  make stop          - Stop all local dev servers and services"
 	@echo "  make test          - Run backend & frontend test suites"
-	@echo "  make seed          - Seed baseline demo data into PostgreSQL"
+	@echo "  make seed          - Seed baseline demo data into MySQL"
 	@echo "  make reset-db      - Wipe schema and re-run Flyway migrations"
 	@echo "  make smoke         - Execute end-to-end smoke test suite"
 	@echo "  make simulate-normal    - Run GPS simulator in normal mode"
@@ -33,7 +33,7 @@ stop:
 test:
 	@echo "==> Running Backend Tests..."
 	@if [ -f .env ]; then set -a; source .env; set +a; fi; \
-	(cd backend && mvn test -DPOSTGRES_PORT=$${POSTGRES_PORT:-5432})
+	(cd backend && mvn test)
 	@echo "==> Running Frontend Tests..."
 	@(cd frontend && npm test)
 

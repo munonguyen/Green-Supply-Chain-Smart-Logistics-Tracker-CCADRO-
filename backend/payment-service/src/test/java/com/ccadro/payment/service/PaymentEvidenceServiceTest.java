@@ -41,7 +41,7 @@ class PaymentEvidenceServiceTest {
   assertEquals(PaymentEvidenceService.sha256(html),values[7]);
   assertTrue(snapshot.contains("HD-1"));assertTrue(snapshot.contains("108000"));
   assertFalse(html.contains("<script>"));assertTrue(html.contains("&lt;script&gt;"));
-  assertTrue(args[0].toString().contains("ON CONFLICT(transaction_code) DO NOTHING"));
+  assertTrue(args[0].toString().replaceAll("\\s+", " ").contains("ON DUPLICATE KEY UPDATE"));
  }
  @Test void downloadRequiresOwnerOrExactAdminRole() {
   var jdbc=mock(JdbcTemplate.class);

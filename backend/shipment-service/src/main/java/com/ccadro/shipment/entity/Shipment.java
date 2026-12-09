@@ -39,7 +39,7 @@ public class Shipment {
     @Column(name = "origin_address", columnDefinition = "TEXT")
     String originAddress;
 
-    @Column(name = "origin_geom", nullable = false, columnDefinition = "geometry(Point, 4326)")
+    @Column(name = "origin_geom", nullable = false, columnDefinition = "GEOMETRY")
     Point originGeom;
 
     @Column(name = "destination_name", nullable = false, length = 200)
@@ -48,7 +48,7 @@ public class Shipment {
     @Column(name = "destination_address", columnDefinition = "TEXT")
     String destinationAddress;
 
-    @Column(name = "destination_geom", nullable = false, columnDefinition = "geometry(Point, 4326)")
+    @Column(name = "destination_geom", nullable = false, columnDefinition = "GEOMETRY")
     Point destinationGeom;
 
     public Double getOriginLatitude() {
