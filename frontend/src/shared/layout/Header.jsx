@@ -1,3 +1,4 @@
+import { AuthenticatedEventSource } from '../../utils/AuthenticatedEventSource.js';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -158,7 +159,7 @@ export default function Header({
         : baseStreamUrl;
       let es;
       try {
-        es = new window.EventSource(streamUrl);
+        es = new AuthenticatedEventSource(streamUrl);
         es.addEventListener('emergency-alert', (e) => {
           try {
             const incoming = JSON.parse(e.data);

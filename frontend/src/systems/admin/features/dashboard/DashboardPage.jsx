@@ -1,3 +1,4 @@
+import { AuthenticatedEventSource } from '../../../../utils/AuthenticatedEventSource.js';
 import PagedDashboard from './PagedDashboard';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -316,7 +317,7 @@ function LegacyDashboardPage() {
     let alertEs = null;
 
     try {
-      trackingEs = new window.EventSource(gatewayUrl(`/api/v1/tracking/stream${qs}`));
+      trackingEs = new AuthenticatedEventSource(gatewayUrl(`/api/v1/tracking/stream${qs}`));
       trackingEs.addEventListener('fleet-snapshot', (evt) => {
         try {
           const list = JSON.parse(evt.data);
@@ -347,7 +348,7 @@ function LegacyDashboardPage() {
     }
 
     try {
-      alertEs = new window.EventSource(gatewayUrl(`/api/v1/notifications/stream${qs}`));
+      alertEs = new AuthenticatedEventSource(gatewayUrl(`/api/v1/notifications/stream${qs}`));
       alertEs.addEventListener('open', () => setSseAlertLive(true));
       alertEs.addEventListener('emergency-alert', (evt) => {
         try {

@@ -1,3 +1,4 @@
+import { AuthenticatedEventSource } from '../../../../utils/AuthenticatedEventSource.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -157,7 +158,7 @@ function TripTrackingView({ tripId }) {
           window.localStorage.getItem('ccadro_access_token_v1') ||
           window.sessionStorage.getItem('ccadro_access_token_v1');
         const url = token ? `${base}?token=${encodeURIComponent(token)}` : base;
-        eventSource = new window.EventSource(url);
+        eventSource = new AuthenticatedEventSource(url);
 
         eventSource.onerror = () => {
           streaming.current = false;

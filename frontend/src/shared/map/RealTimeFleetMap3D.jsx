@@ -1,3 +1,4 @@
+import { AuthenticatedEventSource } from '../../utils/AuthenticatedEventSource.js';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Compass, MapPin, Radio, RefreshCw, Truck } from 'lucide-react';
 import MapView from './MapView';
@@ -72,7 +73,7 @@ export default function RealTimeFleetMap3D({
       try {
         const token = window.localStorage.getItem('ccadro_token') || window.localStorage.getItem('ccadro_access_token_v1');
         if (token) params.set('token', token);
-        es = new window.EventSource(`${gatewayUrl('/api/v1/tracking/stream')}${params.size ? `?${params}` : ''}`);
+        es = new AuthenticatedEventSource(`${gatewayUrl('/api/v1/tracking/stream')}${params.size ? `?${params}` : ''}`);
         es.addEventListener('fleet-snapshot', (event) => {
           try {
             const list = JSON.parse(event.data);

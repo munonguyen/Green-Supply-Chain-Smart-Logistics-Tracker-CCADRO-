@@ -1,3 +1,4 @@
+import { AuthenticatedEventSource } from './AuthenticatedEventSource.js';
 import { api, gatewayUrl } from '../services/api';
 import { readJsonStore, writeJsonStore } from './storage';
 
@@ -398,7 +399,7 @@ export function connectRoleNotificationStream(onNewNotification) {
 
   let es = null;
   try {
-    es = new window.EventSource(streamUrl);
+    es = new AuthenticatedEventSource(streamUrl);
     es.addEventListener('emergency-alert', (e) => {
       try {
         const incoming = JSON.parse(e.data);

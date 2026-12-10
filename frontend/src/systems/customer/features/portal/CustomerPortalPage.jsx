@@ -1,3 +1,4 @@
+import { AuthenticatedEventSource } from '../../../../utils/AuthenticatedEventSource.js';
 import Pagination from '../../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
 import CompanyRegistrationPanel from '../../shared/CompanyRegistrationPanel';
@@ -2431,7 +2432,7 @@ export default function CustomerPortalPage() {
           window.localStorage.getItem('ccadro_access_token_v1') ||
           window.sessionStorage.getItem('ccadro_access_token_v1');
         const url = token ? `${base}?token=${encodeURIComponent(token)}` : base;
-        eventSource = new window.EventSource(url);
+        eventSource = new AuthenticatedEventSource(url);
         eventSource.addEventListener('fleet-snapshot', (evt) => {
           try {
             applyLiveSnapshots(JSON.parse(evt.data));
