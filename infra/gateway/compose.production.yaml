@@ -1,0 +1,87 @@
+# Gateway overlay only. Attach real private services to BACKEND_NETWORK and register their
+# serving DNS addresses in Eureka. Never deploy the mock fixture as Identity/business services.
+name: verdant-gateway
+x-gateway: &gateway
+  build:
+    context: ../..
+    dockerfile: infra/gateway/Runtime.Dockerfile
+    args:
+      JAVA_IMAGE: ${JAVA_IMAGE:?Load images.env}
+      JAR: backend/api-gateway/target/api-gateway-0.1.0-SNAPSHOT.jar
+  mem_limit: 512m
+  restart: unless-stopped
+  environment: &gateway-env
+    SPRING_PROFILES_ACTIVE: discovery,production
+    SERVER_ADDRESS: 0.0.0.0
+    EUREKA_SERVER_URL: http://registry-a:8761/eureka/,http://registry-b:8761/eureka/
+    EUREKA_INSTANCE_HOSTNAME: gateway-a
+    SPRING_DATA_REDIS_URL: ${GATEWAY_REDIS_URL:?Private HA Redis TLS URL from secret store required}
+    GATEWAY_SECURITY_TRUSTED_PROXY_ADDRESSES: 172.30.61.10
+    CCADRO_CORS_ALLOWED_ORIGINS: ${CCADRO_CORS_ALLOWED_ORIGINS:?Exact production browser origins required}
+  networks: [registry, services]
+x-registry: &registry
+  build:
+    context: ../..
+    dockerfile: infra/gateway/Runtime.Dockerfile
+    args:
+      JAVA_IMAGE: ${JAVA_IMAGE}
+      JAR: backend/eureka-server/target/eureka-server-0.1.0-SNAPSHOT.jar
+  mem_limit: 512m
+  restart: unless-stopped
+  networks: [registry]
+services:
+  edge:
+    build:
+      context: ../..
+      dockerfile: infra/gateway/Edge.Dockerfile
+      args: {CRS_IMAGE: '${CRS_IMAGE}'}
+    restart: unless-stopped
+    ports: ['443:8443']
+    environment:
+      MODSEC_RULE_ENGINE: 'On'
+      MODSEC_REQ_BODY_LIMIT: '26214400'
+      MODSEC_REQ_BODY_NOFILES_LIMIT: '10485760'
+      MODSEC_RESP_BODY_ACCESS: 'Off'
+      MODSEC_AUDIT_ENGINE: 'Off'
+      SERVER_NAME: ${GATEWAY_PUBLIC_HOST:?TLS hostname required}
+      SSL_REDIRECT_PORT: 443
+      SSL_CERT_FILE: /run/tls/fullchain.pem
+      SSL_CERT_KEY_FILE: /run/tls/privkey.pem
+    volumes:
+      - ${GATEWAY_TLS_CERT:?Certificate path required}:/run/tls/fullchain.pem:ro
+      - ${GATEWAY_TLS_KEY:?Private key path required}:/run/tls/privkey.pem:ro
+    networks:
+      public: {}
+      registry: {ipv4_address: 172.30.61.10}
+    depends_on: [gateway-a, gateway-b]
+  gateway-a:
+    <<: *gateway
+  gateway-b:
+    <<: *gateway
+    environment:
+      <<: *gateway-env
+      EUREKA_INSTANCE_HOSTNAME: gateway-b
+      EUREKA_INSTANCE_ID: gateway-b
+  registry-a:
+    <<: *registry
+    environment:
+      SPRING_PROFILES_ACTIVE: peer
+      EUREKA_BIND_ADDRESS: 0.0.0.0
+      EUREKA_INSTANCE_HOSTNAME: registry-a
+      EUREKA_PEER_URLS: http://registry-b:8761/eureka/
+  registry-b:
+    <<: *registry
+    environment:
+      SPRING_PROFILES_ACTIVE: peer
+      EUREKA_BIND_ADDRESS: 0.0.0.0
+      EUREKA_INSTANCE_HOSTNAME: registry-b
+      EUREKA_PEER_URLS: http://registry-a:8761/eureka/
+networks:
+  public: {}
+  registry:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.61.0/24}]
+  services:
+    external: true
+    name: ${BACKEND_NETWORK:?Existing private service network required}

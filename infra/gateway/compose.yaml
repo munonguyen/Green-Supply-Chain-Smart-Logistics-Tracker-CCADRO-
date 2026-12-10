@@ -1,0 +1,116 @@
+name: verdant-gateway-lab
+x-gateway: &gateway
+  build:
+    context: ../..
+    dockerfile: infra/gateway/Runtime.Dockerfile
+    args:
+      JAVA_IMAGE: ${JAVA_IMAGE:?Use --env-file infra/gateway/images.env}
+      JAR: backend/api-gateway/target/api-gateway-0.1.0-SNAPSHOT.jar
+  mem_limit: 512m
+  environment: &gateway-env
+    SPRING_PROFILES_ACTIVE: discovery,production
+    SERVER_ADDRESS: 0.0.0.0
+    REDIS_HOST: quota-redis
+    EUREKA_SERVER_URL: http://registry-a:8761/eureka/,http://registry-b:8761/eureka/
+    EUREKA_INSTANCE_HOSTNAME: gateway-a
+    EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: 5
+    GATEWAY_RESPONSE_TIMEOUT: 2s
+    GATEWAY_SECURITY_TRUSTED_PROXY_ADDRESSES: 172.30.60.10
+    CCADRO_GATEWAY_MANAGEMENT_PORT: 9888
+    MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED: 'false'
+    CHAT_SOCKET_URL: ws://mock-a:8080
+    CHAT_SOCKET_HTTP_URL: http://mock-a:8080
+  networks: [private]
+  depends_on: [quota-redis, registry-a, registry-b]
+x-registry: &registry
+  build:
+    context: ../..
+    dockerfile: infra/gateway/Runtime.Dockerfile
+    args:
+      JAVA_IMAGE: ${JAVA_IMAGE}
+      JAR: backend/eureka-server/target/eureka-server-0.1.0-SNAPSHOT.jar
+  mem_limit: 512m
+  networks: [private]
+x-mock: &mock
+  build:
+    context: ../..
+    dockerfile: infra/gateway/Mock.Dockerfile
+    args:
+      PYTHON_IMAGE: ${PYTHON_IMAGE}
+  networks: [private]
+services:
+  edge:
+    build:
+      context: ../..
+      dockerfile: infra/gateway/Edge.Dockerfile
+      args:
+        CRS_IMAGE: ${CRS_IMAGE}
+    ports: ["127.0.0.1:18443:8443", "127.0.0.1:18080:8080"]
+    environment:
+      MODSEC_RULE_ENGINE: ${WAF_MODE:-On}
+      BLOCKING_PARANOIA: '1'
+      DETECTION_PARANOIA: '1'
+      MODSEC_REQ_BODY_LIMIT: '26214400'
+      MODSEC_REQ_BODY_NOFILES_LIMIT: '10485760'
+      MODSEC_AUDIT_ENGINE: 'Off'
+      MODSEC_RESP_BODY_ACCESS: 'Off'
+      # No sensitive raw WAF matched-data/headers in logs. See runbook for sanitized audit sink.
+      ERRORLOG: /dev/null
+      ACCESSLOG: /dev/null
+      BACKEND: http://gateway-a:8888
+      GATEWAY_DEMO_TLS: true
+      SERVER_NAME: localhost
+      SSL_REDIRECT_PORT: 18443
+    healthcheck:
+      test: ["CMD-SHELL", "curl --cacert /etc/nginx/conf/server.crt -fsS https://localhost:8443/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on: [gateway-a, gateway-b]
+    networks:
+      private:
+        ipv4_address: 172.30.60.10
+      edge: {}
+  gateway-a:
+    <<: *gateway
+  gateway-b:
+    <<: *gateway
+    environment:
+      <<: *gateway-env
+      EUREKA_INSTANCE_HOSTNAME: gateway-b
+      EUREKA_INSTANCE_ID: gateway-b
+  registry-a:
+    <<: *registry
+    hostname: registry-a
+    environment:
+      SPRING_PROFILES_ACTIVE: peer
+      EUREKA_BIND_ADDRESS: 0.0.0.0
+      EUREKA_INSTANCE_HOSTNAME: registry-a
+      EUREKA_PEER_URLS: http://registry-b:8761/eureka/
+  registry-b:
+    <<: *registry
+    hostname: registry-b
+    environment:
+      SPRING_PROFILES_ACTIVE: peer
+      EUREKA_BIND_ADDRESS: 0.0.0.0
+      EUREKA_INSTANCE_HOSTNAME: registry-b
+      EUREKA_PEER_URLS: http://registry-a:8761/eureka/
+  quota-redis:
+    image: ${REDIS_IMAGE}
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    networks: [private]
+  mock-a:
+    <<: *mock
+    environment:
+      INSTANCE: mock-a
+  mock-b:
+    <<: *mock
+    environment:
+      INSTANCE: mock-b
+networks:
+  edge: {}
+  private:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.60.0/24

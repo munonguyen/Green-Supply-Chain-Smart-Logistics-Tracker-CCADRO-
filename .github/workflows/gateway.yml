@@ -1,0 +1,69 @@
+name: Gateway release gates
+on:
+  push:
+    branches: ['fix/gateway-production-hardening']
+  pull_request:
+    branches: ['codex/integrate-all-branches']
+permissions:
+  contents: read
+jobs:
+  verify-and-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      redis:
+        image: redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Verify gateway and registry with real Redis quota test
+        env: {GATEWAY_REDIS_TEST_PORT: '6379'}
+        run: mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am verify
+      - name: Start isolated fixture and blocking CRS
+        run: scripts/gateway-lab.sh up
+      - name: Controlled HA and resource acceptance
+        run: scripts/gateway-lab.sh test
+      - name: Official native ZAP passive fixture check
+        run: |
+          curl -fsSL --retry 2 https://github.com/zaproxy/zaproxy/releases/download/v2.17.1/ZAP_2.17.1_Linux.tar.gz -o /tmp/verdant-zap.tar.gz
+          python3 - <<'PYZAP'
+          import hashlib, pathlib, tarfile
+          archive=pathlib.Path('/tmp/verdant-zap.tar.gz')
+          assert hashlib.sha256(archive.read_bytes()).hexdigest() == '422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58'
+          with tarfile.open(archive) as tar: tar.extractall('/tmp/verdant-zap', filter='data')
+          PYZAP
+          ZAP_HOME=/tmp/verdant-zap/ZAP_2.17.1 python3 infra/gateway/passive-scan.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: gateway-evidence, path: 'docs/gateway/evidence/*.json'}
+      - name: Stop isolated lab
+        if: always()
+        run: scripts/gateway-lab.sh down
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - run: npm ci
+        working-directory: frontend
+      - run: npm test -- --maxWorkers=2 --minWorkers=2
+        working-directory: frontend
+      - run: npm run lint && npm run build
+        working-directory: frontend
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Resolve authoritative runtime dependency graph
+        run: mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am dependency:tree > /tmp/gateway-dependencies.txt
+      - name: Vulnerability and secret release gate
+        run: python3 infra/gateway/security-scan.py /tmp/gateway-dependencies.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: gateway-security, path: docs/gateway/evidence/security-summary.json}

@@ -47,3 +47,7 @@ API nghiệp vụ được UI nội bộ sử dụng vẫn phải đi qua Gatewa
 - OWASP REST Security Cheat Sheet, Access Control và Management endpoints: không công khai management endpoint, hạn chế mạng/port và kiểm soát truy cập phía server. https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html
 
 Nguồn định hướng kiến trúc; không thay cho kiểm thử xâm nhập và kiểm tra cấu hình môi trường thực tế.
+
+## Gateway hardening boundary
+
+The hardening branch fails closed on revocation/quota infrastructure errors, strips untrusted identity/forwarding headers, limits fixed/chunked bodies at the TLS edge and counts application-consumed bytes, and sends SSE bearer credentials in Authorization rather than URLs. Only exact socket peers can supply the edge's verified client address. See [gateway policy](gateway/README.md) for trust configuration, quotas, private management, CRS coverage and unverified deployment gates. Application services retain object/tenant authorization; gateway route RBAC does not replace it. Do not expose direct service or Gateway ports as a WAF bypass.

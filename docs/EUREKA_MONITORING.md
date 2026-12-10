@@ -69,3 +69,7 @@ Tài liệu đối chiếu: [Spring Cloud Netflix — Eureka client/server](http
 ## Kết quả xác minh local
 
 Build sạch 14 module và 66 kiểm thử backend đã đạt, không có test bị skip. Do IDE đồng thời cập nhật `target`, bản kiểm tra được build từ source sao chép vào `/tmp/ccadro-backend-eureka-mapstruct`, sau đó các JAR đã qua kiểm tra được đưa lại `backend/<module>/target/`. Gateway, Identity, Asset và Chat đang chạy đã được restart với Eureka Client bật và xuất hiện `UP` tại registry local. Các service chưa chạy sẽ xuất hiện khi khởi động bằng `dev-start`.
+
+## Gateway discovery/HA review branch
+
+The Gateway hardening branch adds explicit discovery routes, active serving health checks, peer-aware Eureka and private two-gateway Compose overlays. Follow [gateway policy, commands and limitations](gateway/README.md); inspect [measured outage evidence](gateway/evidence/) before making failover claims. Local standalone registry behavior is unchanged. Registry HA does not restore MySQL, MongoDB, Redis auth authority or secrets; see [recovery runbook](gateway/DISASTER_RECOVERY.md).

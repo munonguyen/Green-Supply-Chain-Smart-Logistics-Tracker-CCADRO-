@@ -1,0 +1,50 @@
+# Upstream CRS rules remain intact; only the proxy template is replaced.
+server_tokens off;
+more_clear_headers Server;
+upstream gateway_pool {
+    server gateway-a:8888 max_fails=1 fail_timeout=2s;
+    server gateway-b:8888 max_fails=1 fail_timeout=2s;
+    keepalive 16;
+}
+map $http_upgrade $connection_upgrade { default upgrade; '' ''; }
+log_format safe_gateway '$request_id $request_method $status $request_time';
+server {
+    listen 8080;
+    server_name ${SERVER_NAME};
+    access_log /dev/stdout safe_gateway;
+    return 308 https://$host:${SSL_REDIRECT_PORT}$request_uri;
+}
+server {
+    listen 8443 ssl;
+    server_name ${SERVER_NAME};
+    ssl_certificate ${SSL_CERT_FILE};
+    ssl_certificate_key ${SSL_CERT_KEY_FILE};
+    ssl_protocols TLSv1.2 TLSv1.3;
+    # HTTPS demo uses the container-generated certificate; trust its exported certificate explicitly.
+    add_header Strict-Transport-Security 'max-age=31536000' always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+    client_header_buffer_size 2k;
+    large_client_header_buffers 4 8k;
+    client_body_timeout 15s;
+    client_max_body_size 10m;
+    access_log /dev/stdout safe_gateway;
+    # Error strings from nginx/ModSecurity can contain full URLs/matched values. Disable
+    # raw error/audit logs here; status metrics are safe. Ship sanitized audit events in production.
+    error_log /dev/null crit;
+    proxy_intercept_errors on;
+    error_page 502 =503 @unavailable;
+    location @unavailable { add_header Retry-After 5 always; return 503; }
+    location = /healthz { modsecurity off; access_log off; return 200 'ok'; }
+    location ~ ^/(actuator|services|eureka)(/|$) { return 404; }
+    location /api/v1/payments/webhook/ {
+        client_max_body_size 1m;
+        include /etc/nginx/conf.d/proxy-policy.inc;
+    }
+    location ~ ^/api/v1/chat/.*/attachments {
+        client_max_body_size 25m;
+        include /etc/nginx/conf.d/proxy-policy.inc;
+    }
+    location / { include /etc/nginx/conf.d/proxy-policy.inc; }
+}
