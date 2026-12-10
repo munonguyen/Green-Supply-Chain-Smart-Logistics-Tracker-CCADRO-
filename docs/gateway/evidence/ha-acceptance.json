@@ -1,0 +1,257 @@
+{
+  "atUtc": "2026-12-10T17:17:25Z",
+  "fixture": "isolated mock services; not business E2E",
+  "results": {
+    "A01_discovery": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A02_two_instances": {
+      "passed": true,
+      "actual": 2,
+      "expected": 2,
+      "detail": {
+        "mock-a": 6,
+        "mock-b": 6
+      }
+    },
+    "A06_invalid": {
+      "passed": true,
+      "actual": 401,
+      "expected": 401,
+      "detail": null
+    },
+    "A06_role": {
+      "passed": true,
+      "actual": 403,
+      "expected": 403,
+      "detail": null
+    },
+    "A12_private": {
+      "passed": true,
+      "actual": 404,
+      "expected": 404,
+      "detail": null
+    },
+    "A12_normalization": {
+      "passed": true,
+      "actual": 403,
+      "expected": [
+        403,
+        404
+      ],
+      "detail": null
+    },
+    "A06_header_spoof": {
+      "passed": true,
+      "actual": "demo-operator",
+      "expected": "demo-operator",
+      "detail": null
+    },
+    "A08_preflight": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": "http://localhost:5173"
+    },
+    "A08_denied": {
+      "passed": true,
+      "actual": 403,
+      "expected": 403,
+      "detail": null
+    },
+    "A11_waf_xss": {
+      "passed": true,
+      "actual": 403,
+      "expected": 403,
+      "detail": null
+    },
+    "A11_waf_sql": {
+      "passed": true,
+      "actual": 403,
+      "expected": 403,
+      "detail": null
+    },
+    "A11_normal_vietnamese": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A10_fixed": {
+      "passed": true,
+      "actual": 413,
+      "expected": 413,
+      "detail": null
+    },
+    "A10_chunked": {
+      "passed": true,
+      "actual": 413,
+      "expected": 413,
+      "detail": null
+    },
+    "A10_multipart": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A03_bounded_timeout": {
+      "passed": true,
+      "actual": 504,
+      "expected": 504,
+      "detail": {
+        "seconds": 2.076
+      }
+    },
+    "A14_sse": {
+      "passed": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "seconds": 8.064
+      }
+    },
+    "A07_identity_outage": {
+      "passed": true,
+      "actual": 503,
+      "expected": 503,
+      "detail": null
+    },
+    "A03_upstream_loss": {
+      "passed": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "convergenceSeconds": 5.361
+      }
+    },
+    "A13_mutation_timeout": {
+      "passed": true,
+      "actual": 504,
+      "expected": 504,
+      "detail": {
+        "seconds": 2.028
+      }
+    },
+    "A13_no_write_replay": {
+      "passed": true,
+      "actual": 1,
+      "expected": 1,
+      "detail": null
+    },
+    "A13_breaker_open": {
+      "passed": true,
+      "actual": 503,
+      "expected": 503,
+      "detail": [
+        500,
+        500,
+        500,
+        500,
+        500,
+        500,
+        500,
+        500,
+        500,
+        500,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503,
+        503
+      ]
+    },
+    "A13_isolation": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A13_half_open_recovery": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A03_zero_instances": {
+      "passed": true,
+      "actual": 503,
+      "expected": 503,
+      "detail": {
+        "boundedSeconds": 2.034
+      }
+    },
+    "A04_peer_loss": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A05_gateway_loss": {
+      "passed": true,
+      "actual": true,
+      "expected": true,
+      "detail": {
+        "seconds": 2.17,
+        "codes": [
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      }
+    },
+    "A09_shared_auth_quota": {
+      "passed": true,
+      "actual": true,
+      "expected": true,
+      "detail": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        429,
+        429
+      ]
+    },
+    "A09_refresh_separate": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A09_register_separate": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A09_webhook_separate": {
+      "passed": true,
+      "actual": 200,
+      "expected": 200,
+      "detail": null
+    },
+    "A07_redis_outage": {
+      "passed": true,
+      "actual": 503,
+      "expected": 503,
+      "detail": null
+    }
+  }
+}

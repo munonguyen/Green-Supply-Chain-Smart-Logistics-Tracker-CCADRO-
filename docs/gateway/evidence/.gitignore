@@ -1,0 +1,5 @@
+# Logs can contain runtime request context; publish aggregate JSON/Markdown, not raw logs.
+*.log
+*.xml
+trivy-full.json
+k6-full.json

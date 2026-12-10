@@ -1,0 +1,19 @@
+{
+  "version": "2.17.1",
+  "archiveSha256": "422ef5424c291a6ed7154894e83df3f4e6fbad511465c0ceaf0fc47b0eb24a58",
+  "mode": "Native ZAP passive scan of two public fixture JSON endpoints only; no active scan, no business/authenticated coverage",
+  "alerts": [
+    {
+      "pluginId": "10015",
+      "name": "Re-examine Cache-control Directives",
+      "risk": "Informational",
+      "confidence": "Low"
+    },
+    {
+      "pluginId": "10015",
+      "name": "Re-examine Cache-control Directives",
+      "risk": "Informational",
+      "confidence": "Low"
+    }
+  ]
+}

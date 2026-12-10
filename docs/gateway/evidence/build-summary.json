@@ -1,0 +1,23 @@
+{
+  "handoff_baseline": {
+    "buildSuccess": true,
+    "tests": 31,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "final_backend": {
+    "buildSuccess": true,
+    "tests": 40,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "frontend": {
+    "filesPassed": 58,
+    "testsPassed": 262,
+    "lint": "passed",
+    "build": "passed",
+    "command": "npm test -- --maxWorkers=2 --minWorkers=2; npm run lint; npm run build"
+  }
+}

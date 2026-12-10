@@ -1,0 +1,30 @@
+{
+  "scope": "1 VU, 20 seconds, synthetic shipment fixture; not production capacity or SLA",
+  "metrics": {
+    "checks": {
+      "passes": 36,
+      "fails": 0,
+      "value": 1
+    },
+    "http_req_failed": {
+      "passes": 0,
+      "fails": 36,
+      "thresholds": {
+        "rate<0.05": false
+      },
+      "value": 0
+    },
+    "http_reqs": {
+      "count": 36,
+      "rate": 1.7944870755034277
+    },
+    "http_req_duration": {
+      "avg": 54.31104847222221,
+      "med": 14.5897305,
+      "p(95)": 215.55323349999998,
+      "p(99)": 255.7054282999999,
+      "max": 276.432891,
+      "min": 10.739268
+    }
+  }
+}
