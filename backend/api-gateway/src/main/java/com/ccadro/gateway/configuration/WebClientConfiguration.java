@@ -25,7 +25,7 @@ public class WebClientConfiguration {
     @Bean
     WebClient webClient(@org.springframework.beans.factory.annotation.Value("${IDENTITY_SERVICE_URL:http://localhost:8080}") String identityUrl, WebClient.Builder builder,
                         ObjectProvider<ReactorLoadBalancerExchangeFilterFunction> loadBalancer,
-                        @org.springframework.beans.factory.annotation.Value("${EUREKA_FETCH_REGISTRY:false}") boolean discovery) {
+                        @org.springframework.beans.factory.annotation.Value("${eureka.client.fetch-registry:false}") boolean discovery) {
         HttpClient client = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 2000)
                 .responseTimeout(Duration.ofSeconds(5));
