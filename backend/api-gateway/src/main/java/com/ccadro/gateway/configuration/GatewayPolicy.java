@@ -16,6 +16,9 @@ import lombok.Setter;
 public class GatewayPolicy implements InitializingBean {
   private boolean rateLimitEnabled = true;
   private int authRequests = 5;
+  private int registerRequests = 5;
+  private int refreshRequests = 30;
+  private int webhookRequests = 120;
   private int publicRequests = 300;
   private int userRequests = 120;
   private int deviceRequests = 600;
@@ -29,7 +32,7 @@ public class GatewayPolicy implements InitializingBean {
   private List<String> allowedOrigins = List.of("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174", "http://127.0.0.1:5174");
 
   @Override public void afterPropertiesSet() {
-    if (authRequests < 1 || publicRequests < 1 || userRequests < 1 || deviceRequests < 1
+    if (authRequests < 1 || registerRequests < 1 || refreshRequests < 1 || webhookRequests < 1 || publicRequests < 1 || userRequests < 1 || deviceRequests < 1
         || quotaWindow.toSeconds() < 1 || quotaWindow.toSeconds() > 3600
         || maxBodyBytes < 1 || uploadBodyBytes < maxBodyBytes || webhookBodyBytes < 1
         || maxUriBytes < 1024 || identityDeadline.isNegative() || identityDeadline.isZero())

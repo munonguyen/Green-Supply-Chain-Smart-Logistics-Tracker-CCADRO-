@@ -21,14 +21,37 @@ def check(name, expected, actual, detail=None):
     RESULTS[name]={'passed':ok,'actual':actual,'expected':list(expected) if isinstance(expected,set) else expected,'detail':detail}
     print(name, 'PASS' if ok else 'FAIL', actual,flush=True)
 def compose(*args): subprocess.run(COMPOSE+list(args),check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+def gateways_ready():
+    code="""import urllib.request,urllib.error,json
+op=urllib.request.build_opener(urllib.request.ProxyHandler({})); result=[]
+for host in ['gateway-a','gateway-b']:
+ try:
+  r=op.open(urllib.request.Request('http://'+host+':8888/api/v1/shipments',headers={'Authorization':'Bearer demo-token'}),timeout=8); result.append(r.status)
+ except urllib.error.HTTPError as e: result.append(e.code)
+ except Exception: result.append(0)
+print(json.dumps(result))
+"""
+    values=subprocess.check_output(COMPOSE+['exec','-T','mock-b','python','-c',code],text=True)
+    return json.loads(values)==[200,200]
 def wait_ready():
     deadline=time.monotonic()+90
     while time.monotonic()<deadline:
         try:
-            if req('/api/v1/assets/vehicles')[0]==200:return
-        except (OSError,http.client.HTTPException):pass
+            if req('/api/v1/assets/vehicles')[0]==200 and gateways_ready():return
+        except (OSError,http.client.HTTPException,subprocess.CalledProcessError):pass
         time.sleep(1)
-    raise RuntimeError('Fixture did not become ready in 90 seconds')
+    raise RuntimeError('Both fixture gateways did not become ready in 90 seconds')
+def gateway_a_codes(path, count):
+    # Breaker state is per replica. Drive one known instance, not an alternating edge pool.
+    code="""import urllib.request,urllib.error,json
+op=urllib.request.build_opener(urllib.request.ProxyHandler({})); codes=[]
+for _ in range(COUNT):
+ try:
+  r=op.open(urllib.request.Request(URL,headers={'Authorization':'Bearer demo-token'}),timeout=8);r.read();r.close();codes.append(r.status)
+ except urllib.error.HTTPError as e: codes.append(e.code)
+print(json.dumps(codes))
+""".replace('COUNT',str(count)).replace('URL',repr('http://gateway-a:8888'+path))
+    return json.loads(subprocess.check_output(COMPOSE+['exec','-T','mock-b','python','-c',code],text=True))
 def write_count():
     counter=subprocess.check_output(COMPOSE+['exec','-T','mock-b','python','-c',
         'import urllib.request,json; o=urllib.request.build_opener(urllib.request.ProxyHandler({})); print(json.load(o.open("http://127.0.0.1:8080/__lab/counts")))'],text=True)
@@ -76,11 +99,11 @@ try:
     check('A13_mutation_timeout',504,status,{'seconds':elapsed})
     time.sleep(3)
     check('A13_no_write_replay',1,write_count()-before_writes)
-    failure_codes=[req('/api/v1/carbon/factors?status=500')[0] for _ in range(22)]
+    failure_codes=gateway_a_codes('/api/v1/carbon/factors?status=500',25)
     check('A13_breaker_open',503,failure_codes[-1],failure_codes)
-    check('A13_isolation',200,req('/api/v1/shipments')[0])
+    check('A13_isolation',200,gateway_a_codes('/api/v1/shipments',1)[0])
     time.sleep(16)
-    check('A13_half_open_recovery',200,req('/api/v1/carbon/factors')[0])
+    check('A13_half_open_recovery',200,gateway_a_codes('/api/v1/carbon/factors',1)[0])
     compose('stop','-t','2','mock-b')
     start=time.monotonic()
     check('A03_zero_instances',503,req('/api/v1/shipments')[0],{'boundedSeconds':round(time.monotonic()-start,3)})
@@ -96,6 +119,9 @@ try:
     # Quota uses exact peer supplied only by the trusted edge socket; forged headers are ignored.
     codes=[req('/api/v1/auth/token','POST',{'username':'lab','password':'synthetic-demo-only'},headers={'X-Forwarded-For':f'198.51.100.{i+1}','X-Verified-Client-IP':f'203.0.113.{i+1}'})[0] for i in range(7)]
     check('A09_shared_auth_quota',True,codes.count(200)==5 and codes.count(429)==2,codes)
+    check('A09_refresh_separate',200,req('/api/v1/auth/refresh','POST',{'token':'synthetic-refresh'})[0])
+    check('A09_register_separate',200,req('/api/v1/auth/register','POST',{'username':'synthetic-account','password':'synthetic-demo-only'})[0])
+    check('A09_webhook_separate',200,req('/api/v1/payments/webhook/demo','POST',{'event':'synthetic-webhook'})[0])
     compose('stop','quota-redis')
     check('A07_redis_outage',503,req('/api/v1/assets/vehicles')[0])
 finally:

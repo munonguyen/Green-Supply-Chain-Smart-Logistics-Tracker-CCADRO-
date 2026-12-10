@@ -55,4 +55,18 @@ class ResourcePolicyTest {
         .header("Access-Control-Request-Method","POST").exchange().expectStatus().isForbidden()
         .expectHeader().valueEquals("X-Content-Type-Options","nosniff");
   }
+  @Test void refreshAndWebhookDoNotConsumeLoginQuota() {
+    var policy = new GatewayPolicy(); var quotas=mock(QuotaService.class);
+    when(quotas.allow(anyString(),anyString(),anyInt())).thenReturn(Mono.just(true));
+    var filter=new IngressProtectionFilter(policy,quotas,new SimpleMeterRegistry(),List.of());
+    for (String path : List.of("/api/v1/auth/refresh", "/api/v1/payments/webhook/demo", "/api/v1/auth/register")) {
+      var exchange=MockServerWebExchange.from(MockServerHttpRequest.post(path).remoteAddress(new InetSocketAddress("192.0.2.1",1234)).build());
+      StepVerifier.create(filter.filter(exchange,e->Mono.empty())).verifyComplete();
+    }
+    verify(quotas).allow("refresh-peer","192.0.2.1",30);
+    verify(quotas).allow("webhook-peer","192.0.2.1",120);
+    verify(quotas).allow("register-peer","192.0.2.1",5);
+    verify(quotas,never()).allow(eq("auth-peer"),anyString(),anyInt());
+  }
+
 }

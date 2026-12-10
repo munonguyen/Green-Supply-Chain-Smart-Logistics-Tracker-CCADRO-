@@ -61,7 +61,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17', cache: maven}
       - name: Resolve authoritative runtime dependency graph
-        run: mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am dependency:tree > /tmp/gateway-dependencies.txt
+        run: mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am package dependency:tree -DskipTests > /tmp/gateway-dependencies.txt
       - name: Vulnerability and secret release gate
         run: python3 infra/gateway/security-scan.py /tmp/gateway-dependencies.txt
       - uses: actions/upload-artifact@v4

@@ -353,6 +353,9 @@ gateway:
   security:
     rate-limit-enabled: ${GATEWAY_RATE_LIMIT_ENABLED:true}
     auth-requests: ${GATEWAY_AUTH_REQUESTS:5}
+    register-requests: ${GATEWAY_REGISTER_REQUESTS:5}
+    refresh-requests: ${GATEWAY_REFRESH_REQUESTS:30}
+    webhook-requests: ${GATEWAY_WEBHOOK_REQUESTS:120}
     public-requests: ${GATEWAY_PUBLIC_REQUESTS:300}
     user-requests: ${GATEWAY_USER_REQUESTS:120}
     device-requests: ${GATEWAY_DEVICE_REQUESTS:600}

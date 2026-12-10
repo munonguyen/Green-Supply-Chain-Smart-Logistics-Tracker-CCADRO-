@@ -58,9 +58,13 @@ public final class IngressProtectionFilter implements WebFilter, Ordered {
     var sanitized = exchange.mutate().request(counted).build();
     if (HttpMethod.OPTIONS.equals(request.getMethod()) || path.equals("/livez") || path.equals("/readyz") || path.startsWith("/actuator/"))
       return chain.filter(sanitized);
-    boolean auth = List.of("/api/v1/auth/token", "/api/v1/auth/register", "/api/v1/auth/refresh").contains(path);
-    String group = auth ? "auth-peer" : path.startsWith("/api/v1/assets/device-ingest/") ? "device-peer" : "edge-peer";
-    int limit = auth ? policy.getAuthRequests() : group.equals("device-peer") ? policy.getDeviceRequests() : policy.getPublicRequests();
+    String group = "edge-peer";
+    int limit = policy.getPublicRequests();
+    if (path.equals("/api/v1/auth/token")) { group = "auth-peer"; limit = policy.getAuthRequests(); }
+    else if (path.equals("/api/v1/auth/register")) { group = "register-peer"; limit = policy.getRegisterRequests(); }
+    else if (path.equals("/api/v1/auth/refresh")) { group = "refresh-peer"; limit = policy.getRefreshRequests(); }
+    else if (path.startsWith("/api/v1/payments/webhook/")) { group = "webhook-peer"; limit = policy.getWebhookRequests(); }
+    else if (path.startsWith("/api/v1/assets/device-ingest/")) { group = "device-peer"; limit = policy.getDeviceRequests(); }
     Mono<Boolean> allowance = quotas.allow(group, peer, limit);
     if (group.equals("device-peer")) {
       String device = path.substring("/api/v1/assets/device-ingest/".length());

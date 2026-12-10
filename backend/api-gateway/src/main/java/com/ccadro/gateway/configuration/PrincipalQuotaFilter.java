@@ -16,7 +16,9 @@ public final class PrincipalQuotaFilter implements GlobalFilter, Ordered {
   @Override public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
     String username = exchange.getRequest().getHeaders().getFirst("X-Auth-Username");
     if (username == null || username.isBlank()) return chain.filter(exchange);
-    return quotas.allow("principal", username.toLowerCase(java.util.Locale.ROOT), policy.getUserRequests())
+    boolean telemetry = exchange.getRequest().getURI().getPath().equals("/api/v1/tracking/telemetry");
+    return quotas.allow(telemetry ? "principal-telemetry" : "principal", username.toLowerCase(java.util.Locale.ROOT),
+        telemetry ? policy.getDeviceRequests() : policy.getUserRequests())
         .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Quota store unavailable"))
         .flatMap(allowed -> {
           if (allowed) return chain.filter(exchange);
