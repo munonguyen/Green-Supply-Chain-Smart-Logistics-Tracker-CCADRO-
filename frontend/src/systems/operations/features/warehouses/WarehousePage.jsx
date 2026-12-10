@@ -318,17 +318,17 @@ export default function WarehousePage() {
                       <tbody>
                         {balances.content.map((s) => (
                           <tr key={s.id}>
-                            <td>
+                            <td data-label="SKU / Lô">
                               <strong>{s.sku_code}</strong>
                               <small>{s.lot_code || 'Không khai báo lô'}</small>
                             </td>
-                            <td>{s.unit_code}</td>
-                            <td>{number(s.on_hand)}</td>
-                            <td>{number(s.allocated)}</td>
-                            <td>
+                            <td data-label="Đơn vị">{s.unit_code}</td>
+                            <td data-label="Tồn thực tế">{number(s.on_hand)}</td>
+                            <td data-label="Đang giữ">{number(s.allocated)}</td>
+                            <td data-label="Khả dụng">
                               <strong>{number(s.available)}</strong>
                             </td>
-                            <td>{s.expires_on || '—'}</td>
+                            <td data-label="Hạn dùng">{s.expires_on || '—'}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -369,18 +369,18 @@ export default function WarehousePage() {
                   <tbody>
                     {releases.content.map((r) => (
                       <tr key={r.id}>
-                        <td>
+                        <td data-label="Phiếu / Kho">
                           <strong>{r.reference_code}</strong>
                           <small>{r.warehouse_code}</small>
                         </td>
-                        <td>{r.container_code}</td>
-                        <td>
+                        <td data-label="Container">{r.container_code}</td>
+                        <td data-label="Trạng thái">
                           <span className={`wh-badge ${r.state.toLowerCase()}`}>
                             {LABELS[r.state]}
                           </span>
                         </td>
-                        <td>{r.created_by}</td>
-                        <td>
+                        <td data-label="Người lập">{r.created_by}</td>
+                        <td data-label="Chi tiết">
                           <button onClick={() => inspect(r.id)}>Đối chiếu</button>
                         </td>
                       </tr>
@@ -442,16 +442,16 @@ export default function WarehousePage() {
               <tbody>
                 {detail.lines.map((l) => (
                   <tr key={l.id}>
-                    <td>{l.item_code}</td>
-                    <td>
+                    <td data-label="Mã kiện">{l.item_code}</td>
+                    <td data-label="SKU / Lô">
                       <strong>{l.sku_code}</strong>
                       <small>{l.lot_code || '—'}</small>
                     </td>
-                    <td>
+                    <td data-label="Lượng phiếu">
                       {number(l.quantity)} {l.unit_code}
                     </td>
-                    <td>{number(l.loaded_quantity)}</td>
-                    <td>{number(l.returned_quantity)}</td>
+                    <td data-label="Đã bốc">{number(l.loaded_quantity)}</td>
+                    <td data-label="Đã trả">{number(l.returned_quantity)}</td>
                   </tr>
                 ))}
               </tbody>

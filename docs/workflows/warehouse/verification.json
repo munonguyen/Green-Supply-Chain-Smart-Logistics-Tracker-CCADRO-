@@ -83,5 +83,20 @@
     "Physical scale/seal/evidence are operator submissions; no hardware measurement attestation was established",
     "Receiving currently supports one hub for the complete current container manifest",
     "Checks do not establish production throughput"
-  ]
+  ],
+  "browser": {
+    "screenshots": 4,
+    "desktopViewport": [
+      1440,
+      1050
+    ],
+    "mobileViewport": [
+      390,
+      844
+    ],
+    "viewportOverflow": false,
+    "availableStockVisibleWithoutHorizontalScroll": true,
+    "runtimeErrors": [],
+    "screenshotFilesCommitted": false
+  }
 }

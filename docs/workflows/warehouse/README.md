@@ -51,7 +51,7 @@ Apply migrations V006 and V007 through Flyway using a deployment account allowed
 
 ## API and interface
 
-`/warehouses` in the UI provides paginated source warehouses, balances and release history, forms for stock receipts/reservation, independent load confirmation, cancellation/physical return, signed external document import and physical hub receiving. The hub portal also exposes physical receiving. In live mode the hub portal uses server results only; failed requests do not create local assignment/arrival/POD success. Demonstration data remains available only to explicit demo identities.
+`/warehouses` in the UI provides paginated source warehouses, balances and release history, forms for stock receipts/reservation, independent load confirmation, cancellation/physical return, signed external document import and physical hub receiving. The hub portal also exposes physical receiving. In live mode the hub portal uses server results for ASN, dispatch, pickup and POD; failed requests do not create local assignment/arrival/POD success. Demonstration data remains available only to explicit demo identities.
 
 API base `/api/v1/assets`:
 
