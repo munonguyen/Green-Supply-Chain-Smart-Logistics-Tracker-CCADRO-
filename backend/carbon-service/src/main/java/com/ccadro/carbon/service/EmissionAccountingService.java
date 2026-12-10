@@ -79,7 +79,11 @@ public class EmissionAccountingService {
 
     Optional<EmissionFactor> factorOpt =
         resolveEmissionFactor(request.getFuelType(), request.getEuroStandard());
-    if (factorOpt.isEmpty()) {
+    if (factorOpt.isEmpty() || factorOpt.filter(f -> f.getDefaultTonneKmFactor() != null
+        && f.getDefaultTonneKmFactor().signum() >= 0
+        && (request.getEmptyRunningDistanceKm() == null
+            || request.getEmptyRunningDistanceKm().signum() == 0
+            || (f.getEmptyFactorKgPerKm() != null && f.getEmptyFactorKgPerKm().signum() >= 0))).isEmpty()) {
       EmissionCalculation blocked = new EmissionCalculation();
       blocked.setTripId(request.getTripId());
       blocked.setCalculationType(calcType);
@@ -127,7 +131,7 @@ public class EmissionAccountingService {
     BigDecimal emptyFactor =
         factor.getEmptyFactorKgPerKm() != null
             ? factor.getEmptyFactorKgPerKm()
-            : BigDecimal.valueOf(0.55);
+            : BigDecimal.ZERO;
     BigDecimal emptyCo2Kg = emptyKm.multiply(emptyFactor);
 
     BigDecimal totalWtw = loadedCo2Kg.add(emptyCo2Kg).setScale(4, RoundingMode.HALF_UP);
@@ -191,9 +195,13 @@ public class EmissionAccountingService {
   @Transactional
   public EmissionCalculation calculatePlanningCarbon(
       UUID tripId, BigDecimal payloadTons, BigDecimal distanceKm, String factorCode) {
+    if (payloadTons == null || payloadTons.signum() <= 0 || distanceKm == null || distanceKm.signum() <= 0)
+      throw new IllegalArgumentException("Positive payload and distance required");
     EmissionFactor factor =
         emissionFactorRepository
             .findByFactorCode(factorCode)
+            .filter(EmissionFactor::isActive)
+            .filter(f -> f.getDefaultTonneKmFactor() != null && f.getDefaultTonneKmFactor().signum() >= 0)
             .orElseThrow(
                 () -> new IllegalArgumentException("Không tìm thấy đúng hệ số được yêu cầu"));
 
@@ -221,27 +229,20 @@ public class EmissionAccountingService {
   public Optional<EmissionFactor> resolveEmissionFactor(String fuelType, String euroStandard) {
     String cleanFuel = fuelType != null ? fuelType.trim() : "";
     String cleanEuro = euroStandard != null ? euroStandard.trim() : "";
-    if ("UNKNOWN".equalsIgnoreCase(cleanFuel) || "BLOCKED".equalsIgnoreCase(cleanFuel)) {
+    if (cleanFuel.isEmpty() || cleanEuro.isEmpty()
+        || "UNKNOWN".equalsIgnoreCase(cleanFuel) || "BLOCKED".equalsIgnoreCase(cleanFuel)) {
       return Optional.empty();
     }
     List<EmissionFactor> allFactors = emissionFactorRepository.findAll();
     boolean hasFuelFilter = !cleanFuel.isEmpty();
     boolean hasEuroFilter = !cleanEuro.isEmpty();
 
-    Optional<EmissionFactor> matched =
-        allFactors.stream()
-            .filter(EmissionFactor::isActive)
-            .filter(f -> !hasFuelFilter || cleanFuel.equalsIgnoreCase(f.getFuelType()))
-            .filter(f -> !hasEuroFilter || cleanEuro.equalsIgnoreCase(f.getEuroStandard()))
-            .findFirst();
-    if (matched.isPresent()) {
-      return matched;
-    }
-    // Only fall back to default active factor when caller did not constrain fuel/standard
-    // (BRULE-13)
-    if (!hasFuelFilter && !hasEuroFilter) {
-      return allFactors.stream().filter(EmissionFactor::isActive).findFirst();
-    }
-    return Optional.empty();
+    List<EmissionFactor> matched = allFactors.stream()
+        .filter(EmissionFactor::isActive)
+        .filter(f -> cleanFuel.equalsIgnoreCase(f.getFuelType()))
+        .filter(f -> cleanEuro.equalsIgnoreCase(f.getEuroStandard()))
+        .toList();
+    // Ambiguous vehicle factors must not be selected arbitrarily.
+    return matched.size() == 1 ? Optional.of(matched.get(0)) : Optional.empty();
   }
 }
