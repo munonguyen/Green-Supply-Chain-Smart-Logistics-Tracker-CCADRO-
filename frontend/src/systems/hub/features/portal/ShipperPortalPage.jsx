@@ -1,3 +1,4 @@
+import { ReceiptForm } from '@/systems/operations/features/warehouses/WarehousePage';
 import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -1041,6 +1042,8 @@ export default function ShipperPortalPage() {
 
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useResponsiveSidebar();
     const [activeTab, setActiveTab] = useState('dispatch');
+    const [warehouseReceiptOpen,setWarehouseReceiptOpen]=useState(false);
+    const [receiving,setReceiving]=useState(false);
 
 
     const selectShipperTab = useCallback((tabId) => {
@@ -1049,7 +1052,7 @@ export default function ShipperPortalPage() {
             setIsSidebarCollapsed(true);
         }
     }, [setIsSidebarCollapsed]);
-    const [hubs, setHubs] = useState(INITIAL_DISTRIBUTION_HUBS);
+    const [hubs, setHubs] = useState(demoIdentity ? INITIAL_DISTRIBUTION_HUBS : []);
     const [selectedHubCode, setSelectedHubCode] = useState(boundShipperDefault.hubCode);
 
     useEffect(() => {
@@ -1059,21 +1062,21 @@ export default function ShipperPortalPage() {
     }, [isAdminRole, boundShipperDefault.hubCode]);
 
     const [handovers, setHandovers] = useState(() =>
-        loadStoredJson(STORAGE_KEY_HANDOVERS, INITIAL_THIRD_PARTY_HANDOVERS)
+        demoIdentity ? loadStoredJson(STORAGE_KEY_HANDOVERS, INITIAL_THIRD_PARTY_HANDOVERS) : []
     );
     const [shippers, setShippers] = useState(() =>
-        loadStoredJson(STORAGE_KEY_HUB_SHIPPERS, INITIAL_HUB_LOCAL_SHIPPERS)
+        demoIdentity ? loadStoredJson(STORAGE_KEY_HUB_SHIPPERS, INITIAL_HUB_LOCAL_SHIPPERS) : []
     );
     const [manifestItems, setManifestItems] = useState(() =>
-        loadStoredJson(STORAGE_KEY_MANIFEST_ITEMS, INITIAL_MANIFEST_ITEMS)
+        demoIdentity ? loadStoredJson(STORAGE_KEY_MANIFEST_ITEMS, INITIAL_MANIFEST_ITEMS) : []
     );
-    const [hubPolicies, setHubPolicies] = useState(INITIAL_HUB_POLICIES);
+    const [hubPolicies, setHubPolicies] = useState(demoIdentity ? INITIAL_HUB_POLICIES : {});
     const [rangeAssignments, setRangeAssignments] = useState(() =>
-        loadStoredJson(STORAGE_KEY_TASK_RANGES, INITIAL_TASK_RANGE_BATCHES)
+        demoIdentity ? loadStoredJson(STORAGE_KEY_TASK_RANGES, INITIAL_TASK_RANGE_BATCHES) : []
     );
     const [shiftSettlements, setShiftSettlements] = useState([]);
     const [codRemittances, setCodRemittances] = useState(() =>
-        loadStoredJson(STORAGE_KEY_COD_REMITTANCES, [])
+        demoIdentity ? loadStoredJson(STORAGE_KEY_COD_REMITTANCES, []) : []
     );
     const [dbConnected, setDbConnected] = useState(false);
     const [sseConnected, setSseConnected] = useState(false);
@@ -1103,6 +1106,22 @@ export default function ShipperPortalPage() {
 
     const refreshHubEcosystem = useCallback(async () => {
         try {
+            if (!demoIdentity) {
+                const hubCode=selectedHubCode==='ALL'?undefined:selectedHubCode;
+                const [workspace,hubsResponse,handoversResponse]=await Promise.all([
+                    api.getHubShipperWorkspace({hubCode,includeDeleted:true}),api.getDistributionHubs(),api.getShipperHandovers()
+                ]);
+                const data=workspace.result;
+                if(!data || !Array.isArray(data.manifestItems))throw new Error('Không nhận được dữ liệu hub đã xác thực');
+                setHubs(hubsResponse.result || []);setHandovers(handoversResponse.result || []);
+                setManifestItems(data.manifestItems);setShippers(data.hubShippers || []);
+                setRangeAssignments(data.rangeAssignments || []);setShiftSettlements(data.shiftSettlements || []);
+                setCodRemittances(data.codRemittances || []);setHubPolicies(data.policy?{[data.policy.hubCode]:data.policy}:{});
+                setDbConnected(true);setLastDbSyncAt(new Date().toLocaleTimeString('vi-VN'));
+                if(data.isolatedHubCode&&strictHubIsolationEnforced)setSelectedHubCode(data.isolatedHubCode);
+                return;
+            }
+
             const [hubRes, handoverRes, shipperRes, itemRes, workspaceRes] = await Promise.all([
                 Promise.resolve(api.getDistributionHubs?.()).catch(() => null),
                 Promise.resolve(api.getShipperHandovers?.()).catch(() => null),
@@ -1215,9 +1234,10 @@ export default function ShipperPortalPage() {
                 setSelectedHubCode(workspaceData.isolatedHubCode);
             }
         } catch {
-            // fallback to local seeded state when offline
+            if(!demoIdentity)setDbConnected(false);
+            // Demonstration data is restricted to explicit demo identity.
         }
-    }, [selectedHubCode, strictHubIsolationEnforced, user?.username]);
+    }, [selectedHubCode, strictHubIsolationEnforced, user?.username, demoIdentity]);
 
     useEffect(() => {
         refreshHubEcosystem();
@@ -1583,6 +1603,11 @@ export default function ShipperPortalPage() {
     const handleIngestManifestToHub = async (containerCode) => {
         if (!containerCode) return;
         setSyncingAction(`INGEST_${containerCode}`);
+        if(!demoIdentity){
+            try{await api.ingestContainerManifest(containerCode);await refreshHubEcosystem();showToast('Đã nhận thông báo hàng sắp đến. Cần biên bản nhận hàng thực tế trước khi phân công.');}
+            catch(error){showToast(error.message);}finally{setSyncingAction(null);}return;
+        }
+
         try {
             const res = await Promise.resolve(api.ingestContainerManifest?.(containerCode)).catch(
                 () => null
@@ -1643,6 +1668,11 @@ export default function ShipperPortalPage() {
     // Step 2: Geo-Proximity Auto-Dispatch to Local Shippers in the Hub
     const handleAutoDispatchByProximity = async (hubCode, containerCode) => {
         setSyncingAction(`DISPATCH_${hubCode || containerCode}`);
+        if(!demoIdentity){
+            try{await api.autoDispatchByProximity({hubCode,containerCode});await refreshHubEcosystem();showToast('Đã đối chiếu kết quả phân công từ hệ thống. Chỉ kiện đã nhận thực tế tại hub được phân công.');}
+            catch(error){showToast(error.message);}finally{setSyncingAction(null);}return;
+        }
+
         try {
             const res = await Promise.resolve(
                 api.autoDispatchByProximity?.({ hubCode, containerCode })
@@ -1737,6 +1767,8 @@ export default function ShipperPortalPage() {
 
     // Manual reassign to a specific shipper in the Hub
     const handleManualAssignShipper = async (item, shipperCode) => {
+        if(!demoIdentity){try{await api.assignManifestItemToShipper(item.itemCode,shipperCode);await refreshHubEcosystem();showToast('Đã phân công theo xác nhận của hệ thống.');}catch(error){showToast(error.message);}return;}
+
         const targetShipper = shippers.find((s) => s.shipperCode === shipperCode);
         if (!targetShipper) return;
 
@@ -1778,6 +1810,14 @@ export default function ShipperPortalPage() {
 
     // Step 3: Shipper Last-Mile Status Progression (Persisted directly to PostgreSQL)
     const handleUpdateItemStatus = async (item, nextStatus) => {
+        if(!demoIdentity){
+            try{
+                if(nextStatus!=='OUT_FOR_DELIVERY')throw new Error('Vui lòng hoàn tất bước xác nhận bằng chứng giao hàng.');
+                await api.executeHubItemFieldAction(item.itemCode,{action:'PICKUP_DEPART'});
+                await refreshHubEcosystem();showToast('Đã ghi nhận xuất trạm từ hệ thống.');
+            }catch(error){showToast(error.message);}return;
+        }
+
         const podName =
             nextStatus === 'DELIVERED_POD' ? `${item.consigneeName} (Ký nhận POD)` : undefined;
         const [fieldRes] = await Promise.all([
@@ -1864,6 +1904,8 @@ export default function ShipperPortalPage() {
 
     // Hub-shipper-service (:8089): Assign Task by Item Code Range (fromItemCode -> toItemCode)
     const handleAssignCodeRange = async ({ hubCode, shipperCode, fromItemCode, toItemCode }) => {
+        if(!demoIdentity){try{await api.assignHubTaskRange({hubCode,shipperCode,fromItemCode,toItemCode,assignedBy:user?.username});await refreshHubEcosystem();showToast('Đã phân công dải mã được hệ thống xác nhận.');}catch(error){showToast(error.message);}return;}
+
         const shipper = shippers.find((s) => s.shipperCode === shipperCode && s.hubCode === hubCode);
         if (!shipper) {
             showToast(`Lỗi cô lập Trụ sở: Shipper ${shipperCode} không thuộc Trụ sở ${hubCode}.`);
@@ -1993,6 +2035,10 @@ export default function ShipperPortalPage() {
         recipientOtpInput,
         podSignatureNote
     }) => {
+        if(!demoIdentity){
+            try{await api.submitItemPhotoPod(itemCode,{dispatchStatus,proofImageUrl,proofImageCaption,recipientPodName,handoverMethod,measuredTempC,codCollectionMethod,recipientOtpInput,podSignatureNote});await refreshHubEcosystem();setPhotoPodModalItem(null);showToast('Đã xác thực bằng chứng và ghi nhận kết quả giao hàng.');}
+            catch(error){showToast(error.message);}return;
+        }
         const res = await Promise.resolve(
             api.submitItemPhotoPod?.(itemCode, {
                 dispatchStatus,
@@ -2203,6 +2249,8 @@ export default function ShipperPortalPage() {
     const handleBatchPickupScan = useCallback(
         async (readyItems = []) => {
             if (!readyItems.length) return;
+            if(!demoIdentity){try{await api.batchPickupHubItems(readyItems.map(i=>i.itemCode));await refreshHubEcosystem();showToast('Đã xác nhận xuất trạm.');}catch(error){showToast(error.message);}return;}
+
             const itemCodes = readyItems.map((r) => r.itemCode);
             const codes = new Set(itemCodes);
             const timeLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -2259,7 +2307,7 @@ export default function ShipperPortalPage() {
                 `Đã quét nhận xuất trạm ${readyItems.length} kiện hàng & cập nhật lộ trình giao!`
             );
         },
-        [activeShipperProfile?.shipperCode, showToast]
+        [activeShipperProfile?.shipperCode, showToast, demoIdentity, refreshHubEcosystem]
     );
 
     const handleScanSingleCode = useCallback(
@@ -3454,6 +3502,7 @@ export default function ShipperPortalPage() {
                         {/* 2-Step Pipeline CTA Buttons restricted to HUB_MANAGER / ADMIN */}
                         {activeContainer && canIngestAndDispatch && (
                             <div className="hub-dispatch-actions">
+                                <button type="button" onClick={()=>setWarehouseReceiptOpen(true)}>Xác nhận nhận hàng thực tế</button>
                                 <button
                                     type="button"
                                     data-testid="btn-ingest-manifest"
@@ -5242,6 +5291,11 @@ export default function ShipperPortalPage() {
                 />
             )}
 
+            {warehouseReceiptOpen && <div className="wh-workspace wh-overlay"><section className="wh-dialog" role="dialog" aria-modal="true" aria-label="Nhận hàng thực tế"><button onClick={()=>setWarehouseReceiptOpen(false)} disabled={receiving}>Đóng</button><ReceiptForm busy={receiving} onSubmit={async(code,body)=>{
+                setReceiving(true);
+                try{await api.warehouseMutation(`containers/${encodeURIComponent(code)}/manifest-receipt`,body);await refreshHubEcosystem();setWarehouseReceiptOpen(false);showToast('Đã nhận hàng thực tế tại hub. Có thể bắt đầu phân công.');}
+                catch(error){showToast(error.message);}finally{setReceiving(false);}
+            }}/></section></div>}
             {/* Photo POD Zoom Lightbox */}
             {zoomedPhotoItem && (
                 <div

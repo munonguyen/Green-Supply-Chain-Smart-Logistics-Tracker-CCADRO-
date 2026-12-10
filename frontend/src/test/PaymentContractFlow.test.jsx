@@ -115,6 +115,7 @@ vi.mock('../context/AuthContext', async (importOriginal) => {
       provisionHubAccount: mockAuthState.provisionHubAccount,
       toggleHubAccountStatus: mockAuthState.toggleHubAccountStatus,
       logout: vi.fn(),
+      demoIdentity: true, // This suite explicitly exercises the offline demonstration workflow.
       isAuthenticated: true
     })
   };
