@@ -61,6 +61,8 @@ public final class SafeJsonEncoder extends EncoderBase<ILoggingEvent> {
         "(?is).*(contractPdfBase64|receiptPdfBase64|snapshotJson|snapshot_json|htmlContent|html_content|signed_pdf|authority_pdf|contract_pdf|receipt_pdf).*"))
       return "event=log.payload.suppressed reason=sensitive_document_payload";
     return value
+        .replaceAll("\\?[^\\s\"<>]+", "?[REDACTED]")
+        .replaceAll("(?i)(cookie|set-cookie)\\s*[:=][^\\r\\n]+", "$1=[REDACTED]")
         .replaceAll("(?i)Bearer\\s+[A-Za-z0-9._~+/-]+=*", "Bearer [REDACTED]")
         .replaceAll(
             "(?i)(password|api[-_]?key|checksum[-_]?key|authorization|refresh[-_]?token)\\s*[=:]\\s*[^,;\\s]+",

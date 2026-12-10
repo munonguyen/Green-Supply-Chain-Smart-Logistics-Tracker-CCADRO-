@@ -14,7 +14,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(properties="gateway.security.rate-limit-enabled=false", webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SwaggerAggregationTest {
 
     static HttpServer mockChat;

@@ -25,3 +25,17 @@ management:
   endpoint:
     health:
       show-details: never
+
+---
+spring:
+  config:
+    activate:
+      on-profile: peer
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_PEER_URLS}
+  instance:
+    instance-id: ${EUREKA_INSTANCE_HOSTNAME}:${server.port}

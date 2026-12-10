@@ -21,7 +21,7 @@ public final class SecurityHeadersFilter implements WebFilter, Ordered {
             headers.set("X-Content-Type-Options", "nosniff");
             headers.set("X-Frame-Options", "DENY");
             headers.set("Referrer-Policy", "no-referrer");
-            headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+            headers.set("Permissions-Policy", "camera=(self), microphone=(), geolocation=(self)");
             if (exchange.getRequest().getURI().getPath().startsWith("/api/v1/auth/")) {
                 headers.set("Cache-Control", "no-store");
             }

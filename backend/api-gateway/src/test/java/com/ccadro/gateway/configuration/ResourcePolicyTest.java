@@ -1,0 +1,58 @@
+package com.ccadro.gateway.configuration;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.net.InetSocketAddress;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.io.buffer.DefaultDataBufferFactory;
+import org.springframework.http.*;
+import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
+import org.springframework.mock.web.server.MockServerWebExchange;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
+import reactor.test.StepVerifier;
+
+class ResourcePolicyTest {
+  @Test void wildcardOriginsAndInvalidLimitsAreRejectedAtStartup() {
+    var policy = new GatewayPolicy(); policy.setAllowedOrigins(List.of("https://*.example.org"));
+    assertThrows(IllegalArgumentException.class, policy::afterPropertiesSet);
+    policy.setAllowedOrigins(List.of("https://example.org")); policy.afterPropertiesSet();
+    policy.setAuthRequests(0); assertThrows(IllegalArgumentException.class, policy::afterPropertiesSet);
+  }
+  @Test void actualChunkedBodyBytesAreBoundedWithoutAggregating() {
+    var policy = new GatewayPolicy(); policy.setMaxBodyBytes(5);policy.setRateLimitEnabled(false);
+    var quotas = mock(QuotaService.class); when(quotas.allow(anyString(),anyString(),anyInt())).thenReturn(Mono.just(true));
+    var filter = new IngressProtectionFilter(policy, quotas, new SimpleMeterRegistry(), List.of());
+    var buffers = DefaultDataBufferFactory.sharedInstance;
+    var exchange = MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/shipments")
+        .body(Flux.just(buffers.wrap(new byte[3]), buffers.wrap(new byte[3]))));
+    StepVerifier.create(filter.filter(exchange, e -> e.getRequest().getBody().then()))
+        .expectErrorMatches(e -> e instanceof org.springframework.web.server.ResponseStatusException r
+            && r.getStatusCode().value()==413).verify();
+  }
+  @Test void anonymousQuotaIsBeforeAuthenticationAndForwardedSpoofingCannotChooseKey() {
+    var policy = new GatewayPolicy();var quotas=mock(QuotaService.class);
+    when(quotas.allow(eq("auth-peer"),eq("192.0.2.1"),eq(5))).thenReturn(Mono.just(false));
+    var filter=new IngressProtectionFilter(policy,quotas,new SimpleMeterRegistry(),List.of());
+    var exchange=MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/auth/token")
+        .remoteAddress(new InetSocketAddress("192.0.2.1",1234)).header("X-Verified-Client-IP","203.0.113.5")
+        .header("X-Forwarded-For","203.0.113.6").build());
+    StepVerifier.create(filter.filter(exchange,e -> {fail("must not reach auth"); return Mono.empty();})).verifyComplete();
+    assertEquals(HttpStatus.TOO_MANY_REQUESTS,exchange.getResponse().getStatusCode());
+    assertEquals("60",exchange.getResponse().getHeaders().getFirst("Retry-After"));
+  }
+  @Test void allowedCorsAndBlockedPathsKeepSecurityHeaders() {
+    var http=org.springframework.test.web.reactive.server.WebTestClient.bindToWebHandler(e -> e.getResponse().setComplete())
+        .webFilter(new SecurityHeadersFilter(),new PublicSurfaceFilter(),new WebClientConfiguration().corsWebFilter(new GatewayPolicy())).configureClient().baseUrl("http://localhost").build();
+    http.get().uri("/actuator/health").exchange().expectStatus().isNotFound().expectHeader().valueEquals("X-Frame-Options","DENY");
+    http.options().uri("/api/v1/shipments").header("Origin","http://localhost:5173")
+        .header("Access-Control-Request-Method","POST").header("Access-Control-Request-Headers","Authorization,Content-Type")
+        .exchange().expectStatus().isOk().expectHeader().valueEquals("Access-Control-Allow-Origin","http://localhost:5173");
+    http.options().uri("/api/v1/shipments").header("Origin","https://evil.example")
+        .header("Access-Control-Request-Method","POST").exchange().expectStatus().isForbidden()
+        .expectHeader().valueEquals("X-Content-Type-Options","nosniff");
+  }
+}

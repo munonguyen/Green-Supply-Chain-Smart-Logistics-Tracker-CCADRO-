@@ -74,9 +74,16 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
   @NonFinal
   String apiPrefix;
 
+  @Value("${gateway.security.allow-query-bearer:true}")
+  @NonFinal
+  boolean allowQueryBearer = true;
+
+  @Value("${gateway.security.authentication-deadline:6s}")
+  @NonFinal
+  java.time.Duration authenticationDeadline = java.time.Duration.ofSeconds(6);
+
   @Override
   public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-    log.debug("Enter authentication filter for path: {}", exchange.getRequest().getURI().getPath());
 
     // Prevent client header spoofing by clearing internal identity headers on all requests
     ServerHttpRequest sanitizedRequest =
@@ -110,7 +117,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
         || path.equals(apiPrefix + "/hub-shipper/stream")) {
       // Browser EventSource cannot set Authorization headers, so SSE stream allows ?token=<jwt>
       String queryToken = sanitizedRequest.getQueryParams().getFirst("token");
-      if (queryToken != null && !queryToken.isBlank()) {
+      if (allowQueryBearer && queryToken != null && !queryToken.isBlank()) {
         token = queryToken.trim();
       }
     }
@@ -119,65 +126,64 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
     }
 
     final String rawToken = token;
+    // Resolve only authentication here. Downstream failures must propagate unchanged.
     return isRevokedInRedis(rawToken)
-        .flatMap(
-            revoked -> {
-              if (Boolean.TRUE.equals(revoked)) {
-                log.debug("Gateway rejected revoked JWT via Redis Hot-Blacklist");
-                return unauthenticated(exchange.getResponse());
-              }
-              return identityService
-                  .introspect(rawToken)
-                  .switchIfEmpty(
-                      Mono.error(new IllegalStateException("Empty introspection response")))
-                  .flatMap(
-                      introspectResponse -> {
-                        IntrospectResponse claims =
-                            introspectResponse != null ? introspectResponse.getResult() : null;
-                        if (claims != null && claims.isValid()) {
-                          if (!isAuthorized(
-                              path,
-                              sanitizedRequest.getMethod(),
-                              claims.getScope(),
-                              claims.getCustomerId())) {
-                            return forbidden(exchange.getResponse());
-                          }
-                          ServerHttpRequest authenticatedRequest =
-                              sanitizedRequest
-                                  .mutate()
-                                  .header(
-                                      "X-Auth-Email",
-                                      claims.getEmail() != null ? claims.getEmail() : "")
-                                  .header(
-                                      "X-Auth-Username",
-                                      claims.getUsername() != null ? claims.getUsername() : "")
-                                  .header(
-                                      "X-Auth-Scope",
-                                      claims.getScope() != null ? claims.getScope() : "")
-                                  .header(
-                                      "X-Auth-Hub-Code",
-                                      claims.getAssignedHubCode() != null
-                                          ? claims.getAssignedHubCode()
-                                          : "")
-                                  .header(
-                                      "X-Auth-Shipper-Code",
-                                      claims.getAssignedShipperCode() != null
-                                          ? claims.getAssignedShipperCode()
-                                          : "")
-                                  .header(
-                                      "X-Auth-Customer-Id",
-                                      claims.getCustomerId() != null ? claims.getCustomerId() : "")
-                                  .header(
-                                      "X-Auth-Session-Id",
-                                      claims.getSessionId() != null ? claims.getSessionId() : "")
-                                  .build();
-                          return chain.filter(
-                              exchange.mutate().request(authenticatedRequest).build());
-                        }
-                        return unauthenticated(exchange.getResponse());
-                      })
-                  .onErrorResume(throwable -> unauthenticated(exchange.getResponse()));
-            });
+        .flatMap(revoked -> Boolean.TRUE.equals(revoked)
+            ? Mono.just(new AuthenticationDecision(null, HttpStatus.UNAUTHORIZED))
+            : identityService.introspect(rawToken)
+                .map(result -> new AuthenticationDecision(result.getResult(), null))
+                .switchIfEmpty(Mono.error(new IllegalStateException("Empty identity response"))))
+        .timeout(authenticationDeadline)
+        .onErrorResume(org.springframework.web.reactive.function.client.WebClientResponseException.Unauthorized.class,
+            error -> Mono.just(new AuthenticationDecision(null, HttpStatus.UNAUTHORIZED)))
+        .onErrorResume(error -> Mono.just(new AuthenticationDecision(null, HttpStatus.SERVICE_UNAVAILABLE)))
+        .flatMap(decision -> {
+          if (decision.error() == HttpStatus.SERVICE_UNAVAILABLE) return unavailable(exchange.getResponse());
+          IntrospectResponse claims = decision.claims();
+          if (decision.error() != null || claims == null || !claims.isValid()) return unauthenticated(exchange.getResponse());
+          if (!isAuthorized(path, sanitizedRequest.getMethod(), claims.getScope(), claims.getCustomerId()))
+            return forbidden(exchange.getResponse());
+          ServerHttpRequest authenticatedRequest =
+              sanitizedRequest
+                  .mutate()
+                  .header(
+                      "X-Auth-Email",
+                      claims.getEmail() != null ? claims.getEmail() : "")
+                  .header(
+                      "X-Auth-Username",
+                      claims.getUsername() != null ? claims.getUsername() : "")
+                  .header(
+                      "X-Auth-Scope",
+                      claims.getScope() != null ? claims.getScope() : "")
+                  .header(
+                      "X-Auth-Hub-Code",
+                      claims.getAssignedHubCode() != null
+                          ? claims.getAssignedHubCode()
+                          : "")
+                  .header(
+                      "X-Auth-Shipper-Code",
+                      claims.getAssignedShipperCode() != null
+                          ? claims.getAssignedShipperCode()
+                          : "")
+                  .header(
+                      "X-Auth-Customer-Id",
+                      claims.getCustomerId() != null ? claims.getCustomerId() : "")
+                  .header(
+                      "X-Auth-Session-Id",
+                      claims.getSessionId() != null ? claims.getSessionId() : "")
+                  .build();
+          return chain.filter(
+              exchange.mutate().request(authenticatedRequest).build());
+        });
+  }
+
+  private record AuthenticationDecision(IntrospectResponse claims, HttpStatus error) {}
+
+  private Mono<Void> unavailable(ServerHttpResponse response) {
+    response.setStatusCode(HttpStatus.SERVICE_UNAVAILABLE);
+    response.getHeaders().set(HttpHeaders.CACHE_CONTROL, "no-store");
+    response.getHeaders().set(HttpHeaders.RETRY_AFTER, "5");
+    return response.setComplete();
   }
 
   /**
@@ -196,12 +202,12 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
 
     Mono<Boolean> jtiCheck =
         (peek.jti != null && !peek.jti.isBlank())
-            ? reactiveRedisTemplate.hasKey(JTI_BLACKLIST_PREFIX + peek.jti).onErrorReturn(false)
+            ? reactiveRedisTemplate.hasKey(JTI_BLACKLIST_PREFIX + peek.jti)
             : Mono.just(false);
 
     Mono<Boolean> sidCheck =
         (peek.sid != null && !peek.sid.isBlank())
-            ? reactiveRedisTemplate.hasKey(SESSION_REVOKED_PREFIX + peek.sid).onErrorReturn(false)
+            ? reactiveRedisTemplate.hasKey(SESSION_REVOKED_PREFIX + peek.sid)
             : Mono.just(false);
 
     Mono<Boolean> userRevokedCheck =
@@ -213,12 +219,12 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
                     val -> {
                       try {
                         return peek.iatSec < Long.parseLong(val.trim());
-                      } catch (NumberFormatException ignored) {
-                        return false;
+                      } catch (NumberFormatException invalidState) {
+                        throw new IllegalStateException("Invalid revocation state");
                       }
                     })
                 .defaultIfEmpty(false)
-                .onErrorReturn(false)
+
             : Mono.just(false);
 
     return Mono.zip(jtiCheck, sidCheck, userRevokedCheck)
@@ -226,8 +232,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             tuple ->
                 Boolean.TRUE.equals(tuple.getT1())
                     || Boolean.TRUE.equals(tuple.getT2())
-                    || Boolean.TRUE.equals(tuple.getT3()))
-        .onErrorReturn(false);
+                    || Boolean.TRUE.equals(tuple.getT3()));
   }
 
   private JwtPayloadPeek peekJwtPayload(String token) {
@@ -487,7 +492,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
 
   @Override
   public int getOrder() {
-    return -1;
+    return -100;
   }
 
   private boolean isPublicEndpoint(ServerHttpRequest request) {

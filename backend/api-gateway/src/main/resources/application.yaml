@@ -1,6 +1,10 @@
 server:
   port: 8888
-  address: ${SERVER_ADDRESS:0.0.0.0}
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  forward-headers-strategy: none
+  max-http-request-header-size: 16KB
+  netty:
+    max-initial-line-length: 8192
 
 app:
   api-prefix: /api/v1
@@ -50,7 +54,23 @@ spring:
       port: ${REDIS_PORT:6379}
       timeout: 1500ms
   cloud:
+    loadbalancer:
+      health-check:
+        path:
+          default: /livez
+        interval: 5s
+        refetch-instances: true
+        refetch-instances-interval: 5s
+      cache:
+        enabled: false
     gateway:
+      discovery:
+        locator:
+          enabled: false
+      forwarded:
+        enabled: false
+      x-forwarded:
+        enabled: false
       httpclient:
         connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
         response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:30s}
@@ -140,12 +160,16 @@ spring:
             - Path=${app.api-prefix}/chat/socket.io/**
         - id: chat-service
           uri: ${CHAT_SERVICE_URL:${gateway.upstreams.chat-service:http://localhost:8090}}
-          metadata:
-            response-timeout: -1
           predicates:
             - Path=${app.api-prefix}/chat/**
 
         # Microservice API Routes
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: chat-service
+                statusCodes: [500, 502, 503, 504]
+
         - id: identity-service-auth
           uri: ${IDENTITY_SERVICE_URL:${gateway.upstreams.identity-service:http://localhost:8080}}
           predicates:
@@ -154,7 +178,7 @@ spring:
             - name: CircuitBreaker
               args:
                 name: identity-service-auth
-                statusCodes: [502, 503, 504]
+                statusCodes: [500, 502, 503, 504]
         - id: identity-service-health
           uri: ${IDENTITY_SERVICE_URL:${gateway.upstreams.identity-service:http://localhost:8080}}
           predicates:
@@ -175,7 +199,7 @@ spring:
             - name: CircuitBreaker
               args:
                 name: asset-service
-                statusCodes: [502, 503, 504]
+                statusCodes: [500, 502, 503, 504]
         - id: shipment-service
           uri: ${SHIPMENT_SERVICE_URL:${gateway.upstreams.shipment-service:http://localhost:8082}}
           predicates:
@@ -184,7 +208,7 @@ spring:
             - name: CircuitBreaker
               args:
                 name: shipment-service
-                statusCodes: [502, 503, 504]
+                statusCodes: [500, 502, 503, 504]
         - id: routing-service
           uri: ${ROUTING_SERVICE_URL:${gateway.upstreams.routing-service:http://localhost:8083}}
           predicates:
@@ -193,13 +217,24 @@ spring:
             - name: CircuitBreaker
               args:
                 name: routing-service
-                statusCodes: [502, 503, 504]
-        - id: tracking-service
+                statusCodes: [500, 502, 503, 504]
+        - id: tracking-service-stream
           uri: ${TRACKING_SERVICE_URL:${gateway.upstreams.tracking-service:http://localhost:8084}}
+          predicates:
+            - Path=/api/v1/tracking/stream
+            - Method=GET
           metadata:
             response-timeout: -1
+        - id: tracking-service
+          uri: ${TRACKING_SERVICE_URL:${gateway.upstreams.tracking-service:http://localhost:8084}}
           predicates:
             - Path=${app.api-prefix}/tracking/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: tracking-service
+                statusCodes: [500, 502, 503, 504]
+
         - id: carbon-service
           uri: ${CARBON_SERVICE_URL:${gateway.upstreams.carbon-service:http://localhost:8085}}
           predicates:
@@ -208,7 +243,7 @@ spring:
             - name: CircuitBreaker
               args:
                 name: carbon-service
-                statusCodes: [502, 503, 504]
+                statusCodes: [500, 502, 503, 504]
         - id: incident-service
           uri: ${INCIDENT_SERVICE_URL:${gateway.upstreams.incident-service:http://localhost:8086}}
           predicates:
@@ -217,13 +252,24 @@ spring:
             - name: CircuitBreaker
               args:
                 name: incident-service
-                statusCodes: [502, 503, 504]
-        - id: notification-service
+                statusCodes: [500, 502, 503, 504]
+        - id: notification-service-stream
           uri: ${NOTIFICATION_SERVICE_URL:${gateway.upstreams.notification-service:http://localhost:8087}}
+          predicates:
+            - Path=/api/v1/notifications/stream
+            - Method=GET
           metadata:
             response-timeout: -1
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:${gateway.upstreams.notification-service:http://localhost:8087}}
           predicates:
             - Path=${app.api-prefix}/notifications/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: notification-service
+                statusCodes: [500, 502, 503, 504]
+
         - id: payment-service
           uri: ${PAYMENT_SERVICE_URL:${gateway.upstreams.payment-service:http://localhost:8088}}
           predicates:
@@ -232,13 +278,24 @@ spring:
             - name: CircuitBreaker
               args:
                 name: payment-service
-                statusCodes: [502, 503, 504]
-        - id: hub-shipper-service
+                statusCodes: [500, 502, 503, 504]
+        - id: hub-shipper-service-stream
           uri: ${HUB_SHIPPER_SERVICE_URL:${gateway.upstreams.hub-shipper-service:http://localhost:8089}}
+          predicates:
+            - Path=/api/v1/hub-shipper/stream
+            - Method=GET
           metadata:
             response-timeout: -1
+        - id: hub-shipper-service
+          uri: ${HUB_SHIPPER_SERVICE_URL:${gateway.upstreams.hub-shipper-service:http://localhost:8089}}
           predicates:
             - Path=${app.api-prefix}/hub-shipper/**
+
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: hub-shipper-service
+                statusCodes: [500, 502, 503, 504]
 
 # Infrastructure registry is separate from business UI. dev-start enables registration.
 eureka:
@@ -268,15 +325,17 @@ management:
       show-details: never
 
 # Process health is independent of downstream outages. Readiness checks the synchronous store.
-resilience4j.timelimiter.configs.default.timeout-duration: 30s
+spring.cloud.circuitbreaker.resilience4j.disable-time-limiter: true
 resilience4j.circuitbreaker.configs.default.sliding-window-size: 20
 resilience4j.circuitbreaker.configs.default.minimum-number-of-calls: 10
 resilience4j.circuitbreaker.configs.default.failure-rate-threshold: 50
 resilience4j.circuitbreaker.configs.default.wait-duration-in-open-state: 15s
 management.endpoint.health.probes.enabled: true
 management.endpoint.health.group.liveness.include: livenessState
-management.endpoint.health.group.readiness.include: readinessState,redis
+management.endpoint.health.group.readiness.include: readinessState,redis,identityDiscovery
 management.endpoints.web.exposure.include: health,info,metrics,prometheus
+resilience4j.circuitbreaker.configs.default.register-health-indicator: false
+resilience4j.circuitbreaker.configs.default.ignore-exceptions: org.springframework.web.reactive.function.client.WebClientResponseException$Unauthorized,org.springframework.web.reactive.function.client.WebClientResponseException$Forbidden
 management.tracing.propagation.type: w3c
 management.tracing.sampling.probability: ${CCADRO_TRACE_SAMPLE_PROBABILITY:1.0}
 management.otlp.tracing.endpoint: ${CCADRO_OTLP_TRACES_ENDPOINT:http://127.0.0.1:14318/v1/traces}
@@ -287,8 +346,18 @@ spring.reactor.context-propagation: auto
 
 # Metrics stay on loopback; health probes also exist on the actual serving port.
 management.server.address: 127.0.0.1
-management.server.port: ${CCADRO_GATEWAY_MANAGEMENT_PORT:${server.port}}
+management.server.port: ${CCADRO_GATEWAY_MANAGEMENT_PORT:9888}
 management.endpoint.health.probes.add-additional-paths: true
+
+gateway:
+  security:
+    rate-limit-enabled: ${GATEWAY_RATE_LIMIT_ENABLED:true}
+    auth-requests: ${GATEWAY_AUTH_REQUESTS:5}
+    public-requests: ${GATEWAY_PUBLIC_REQUESTS:300}
+    user-requests: ${GATEWAY_USER_REQUESTS:120}
+    device-requests: ${GATEWAY_DEVICE_REQUESTS:600}
+    quota-window: ${GATEWAY_QUOTA_WINDOW:60s}
+    allowed-origins: ${CCADRO_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174}
 
 ---
 spring:
@@ -314,3 +383,17 @@ gateway:
     payment-service: lb://payment-service
     hub-shipper-service: lb://hub-shipper-service
     chat-service: lb://chat-service
+
+
+---
+spring:
+  config:
+    activate:
+      on-profile: production
+  codec:
+    max-in-memory-size: 256KB
+gateway:
+  security:
+    allow-query-bearer: false
+
+# Policy applies in all profiles. Environment binding uses the common gateway.security prefix.

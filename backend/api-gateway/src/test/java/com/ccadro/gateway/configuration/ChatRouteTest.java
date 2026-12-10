@@ -18,7 +18,7 @@ import reactor.core.publisher.Mono;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(properties="gateway.security.rate-limit-enabled=false", webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ChatRouteTest {
     static HttpServer chat;
     static volatile String forwardedToken, forwardedUser;
