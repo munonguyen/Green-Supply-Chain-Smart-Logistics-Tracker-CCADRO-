@@ -51,6 +51,9 @@ spring:
       timeout: 1500ms
   cloud:
     gateway:
+      httpclient:
+        connect-timeout: ${GATEWAY_CONNECT_TIMEOUT_MS:2000}
+        response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:30s}
       default-filters:
         - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials X-Trace-Id, RETAIN_FIRST
       routes:
@@ -62,55 +65,55 @@ spring:
           filters:
             - SetPath=/v3/api-docs
         - id: doc-asset-service
-          uri: http://localhost:8081
+          uri: ${ASSET_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=/services/assets/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: doc-shipment-service
-          uri: http://localhost:8082
+          uri: ${SHIPMENT_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=/services/shipments/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: doc-routing-service
-          uri: http://localhost:8083
+          uri: ${ROUTING_SERVICE_URL:http://localhost:8083}
           predicates:
             - Path=/services/routing/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: doc-tracking-service
-          uri: http://localhost:8084
+          uri: ${TRACKING_SERVICE_URL:http://localhost:8084}
           predicates:
             - Path=/services/tracking/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: doc-carbon-service
-          uri: http://localhost:8085
+          uri: ${CARBON_SERVICE_URL:http://localhost:8085}
           predicates:
             - Path=/services/carbon/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: doc-incident-service
-          uri: http://localhost:8086
+          uri: ${INCIDENT_SERVICE_URL:http://localhost:8086}
           predicates:
             - Path=/services/incidents/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: doc-notification-service
-          uri: http://localhost:8087
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
           predicates:
             - Path=/services/notifications/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: doc-payment-service
-          uri: http://localhost:8088
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8088}
           predicates:
             - Path=/services/payments/v3/api-docs
           filters:
             - SetPath=/v3/api-docs
         - id: doc-hub-shipper-service
-          uri: http://localhost:8089
+          uri: ${HUB_SHIPPER_SERVICE_URL:http://localhost:8089}
           predicates:
             - Path=/services/hub-shipper/v3/api-docs
           filters:
@@ -124,15 +127,21 @@ spring:
             - SetPath=/v3/api-docs
         - id: chat-socketio-websocket
           uri: ${CHAT_SOCKET_URL:ws://127.0.0.1:8091}
+          metadata:
+            response-timeout: -1
           predicates:
             - Path=${app.api-prefix}/chat/socket.io/**
             - Header=Upgrade, websocket
         - id: chat-socketio-polling
           uri: ${CHAT_SOCKET_HTTP_URL:http://127.0.0.1:8091}
+          metadata:
+            response-timeout: -1
           predicates:
             - Path=${app.api-prefix}/chat/socket.io/**
         - id: chat-service
           uri: ${CHAT_SERVICE_URL:http://localhost:8090}
+          metadata:
+            response-timeout: -1
           predicates:
             - Path=${app.api-prefix}/chat/**
 
@@ -154,39 +163,45 @@ spring:
           predicates:
             - Path=/actuator/**,${app.api-prefix}/actuator/**
         - id: asset-service
-          uri: http://localhost:8081
+          uri: ${ASSET_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=${app.api-prefix}/assets/**
         - id: shipment-service
-          uri: http://localhost:8082
+          uri: ${SHIPMENT_SERVICE_URL:http://localhost:8082}
           predicates:
             - Path=${app.api-prefix}/shipments/**
         - id: routing-service
-          uri: http://localhost:8083
+          uri: ${ROUTING_SERVICE_URL:http://localhost:8083}
           predicates:
             - Path=${app.api-prefix}/routing/**,${app.api-prefix}/routes/**
         - id: tracking-service
-          uri: http://localhost:8084
+          uri: ${TRACKING_SERVICE_URL:http://localhost:8084}
+          metadata:
+            response-timeout: -1
           predicates:
             - Path=${app.api-prefix}/tracking/**
         - id: carbon-service
-          uri: http://localhost:8085
+          uri: ${CARBON_SERVICE_URL:http://localhost:8085}
           predicates:
             - Path=${app.api-prefix}/carbon/**
         - id: incident-service
-          uri: http://localhost:8086
+          uri: ${INCIDENT_SERVICE_URL:http://localhost:8086}
           predicates:
             - Path=${app.api-prefix}/incidents/**
         - id: notification-service
-          uri: http://localhost:8087
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8087}
+          metadata:
+            response-timeout: -1
           predicates:
             - Path=${app.api-prefix}/notifications/**
         - id: payment-service
-          uri: http://localhost:8088
+          uri: ${PAYMENT_SERVICE_URL:http://localhost:8088}
           predicates:
             - Path=${app.api-prefix}/payments/**,${app.api-prefix}/contracts/**
         - id: hub-shipper-service
-          uri: http://localhost:8089
+          uri: ${HUB_SHIPPER_SERVICE_URL:http://localhost:8089}
+          metadata:
+            response-timeout: -1
           predicates:
             - Path=${app.api-prefix}/hub-shipper/**
 
@@ -195,7 +210,7 @@ eureka:
   client:
     enabled: ${EUREKA_CLIENT_ENABLED:false}
     register-with-eureka: true
-    fetch-registry: false
+    fetch-registry: ${EUREKA_FETCH_REGISTRY:false}
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://127.0.0.1:8761/eureka/}
     healthcheck:
