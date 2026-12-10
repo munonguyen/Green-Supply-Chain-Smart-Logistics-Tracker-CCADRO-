@@ -2,7 +2,7 @@ import React from 'react';
 import { Fuel } from 'lucide-react';
 import Pagination from '../../../../../shared/components/pagination/Pagination';
 import SegmentEditor from './SegmentEditor';
-import { fmt, status } from '../energyModel';
+import { fmt, status, isSameActor } from '../energyModel';
 
 export default function EnergyMeasurements({
   profilePicker,
@@ -219,7 +219,7 @@ export default function EnergyMeasurements({
                   <td>
                     {canAudit &&
                     row.status === 'SUBMITTED' &&
-                    row.submitted_by !== user?.username ? (
+                    !isSameActor(row.submitted_by, user?.username) ? (
                       <button
                         className="btn btn-secondary"
                         onClick={() => openReview(row.id)}

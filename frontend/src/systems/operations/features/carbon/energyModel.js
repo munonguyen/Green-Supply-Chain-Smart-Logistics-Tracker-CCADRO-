@@ -43,21 +43,88 @@ export const newSegment = () => ({
   auxiliaryOn: false
 });
 export function segmentsPayload(rows) {
-  return rows.map((r) => ({
-    distanceMeters: Number(r.distanceKm) * 1000,
-    movingSeconds: Number(r.movingMinutes) * 60,
-    idleEngineOnSeconds: Number(r.idleMinutes) * 60,
-    engineOffSeconds: Number(r.offMinutes) * 60,
-    stopStartCount: r.stopStartCount === '' ? null : Number(r.stopStartCount),
-    gradePercent: r.gradePercent === '' ? null : Number(r.gradePercent),
-    headwindMetersPerSecond:
-      r.headwindMetersPerSecond === '' ? null : Number(r.headwindMetersPerSecond),
-    coldStart: r.coldStart,
-    auxiliaryOn: r.auxiliaryOn
+  return rows.map((row) => ({
+    distanceMeters: numberInput(row.distanceKm, 'quãng đường') * UNITS.metersPerKilometre,
+    movingSeconds: numberInput(row.movingMinutes, 'thời gian chạy') * UNITS.secondsPerMinute,
+    idleEngineOnSeconds: numberInput(row.idleMinutes, 'thời gian chờ') * UNITS.secondsPerMinute,
+    engineOffSeconds: numberInput(row.offMinutes, 'thời gian tắt máy') * UNITS.secondsPerMinute,
+    stopStartCount: numberInput(row.stopStartCount, 'số lần đề-pa', true),
+    gradePercent: numberInput(row.gradePercent, 'độ dốc', true),
+    headwindMetersPerSecond: numberInput(row.headwindMetersPerSecond, 'gió dọc tuyến', true),
+    coldStart: row.coldStart,
+    auxiliaryOn: row.auxiliaryOn
   }));
 }
 export function localDate(value) {
   if (!value) return '';
   const d = new Date(value);
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+}
+
+export const UNITS = Object.freeze({
+  kilogramsPerTonne: 1000,
+  metersPerKilometre: 1000,
+  secondsPerMinute: 60
+});
+
+export function isSameActor(left, right) {
+  return (
+    Boolean(left && right) && left.trim().toLocaleLowerCase() === right.trim().toLocaleLowerCase()
+  );
+}
+
+function numberInput(value, label, optional = false) {
+  if (value == null || String(value).trim() === '') {
+    if (optional) return null;
+    throw new Error(`Cần nhập ${label}.`);
+  }
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) throw new Error(`${label} phải là số hữu hạn.`);
+  return parsed;
+}
+
+export function createScenarioRequest(profileId, payloadTons, rows) {
+  return {
+    profileId,
+    payloadKg: numberInput(payloadTons, 'khối lượng hàng') * UNITS.kilogramsPerTonne,
+    segments: segmentsPayload(rows)
+  };
+}
+
+export function createProfileRequest(vehicle, parameters, evidenceReference, expectedRevision) {
+  return {
+    parameters: {
+      fuelType: String(vehicle.fuelType).toUpperCase(),
+      ...Object.fromEntries(
+        fields.map(([key, label]) => [key, numberInput(parameters[key], label)])
+      )
+    },
+    evidenceReference,
+    expectedRevision
+  };
+}
+
+export function createObservationRequest(tripId, profileId, measurement, rows) {
+  const iso = (value, label) => {
+    const date = value ? new Date(value) : null;
+    if (!date || !Number.isFinite(date.getTime())) throw new Error(`Cần nhập ${label} hợp lệ.`);
+    return date.toISOString();
+  };
+  return {
+    tripId,
+    profileId,
+    measuredFrom: iso(measurement.from, 'thời điểm bắt đầu'),
+    measuredTo: iso(measurement.to, 'thời điểm kết thúc'),
+    method: measurement.method,
+    counterOrTankStart: numberInput(measurement.start, 'chỉ số đầu'),
+    counterOrTankEnd: numberInput(measurement.end, 'chỉ số cuối'),
+    refueledLiters: numberInput(measurement.refueled, 'lượng nạp thêm'),
+    removedLiters: numberInput(measurement.removed, 'lượng xuất chuyển'),
+    actualPayloadKg: numberInput(measurement.actualPayloadKg, 'khối lượng đối chiếu', true),
+    payloadEvidenceReference: measurement.payloadEvidenceReference,
+    auxiliaryCounterStart: numberInput(measurement.auxStart, 'bộ đếm phụ trợ đầu', true),
+    auxiliaryCounterEnd: numberInput(measurement.auxEnd, 'bộ đếm phụ trợ cuối', true),
+    segments: segmentsPayload(rows),
+    evidenceReference: measurement.reference
+  };
 }

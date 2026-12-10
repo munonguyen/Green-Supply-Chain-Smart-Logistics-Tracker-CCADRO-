@@ -782,7 +782,7 @@ export const api = {
     }),
 
   // Carbon (Port 8085)
-  getEnergyOverview: () => fetchJson('/api/v1/carbon/energy'),
+  getEnergyOverview: (options = {}) => fetchJson('/api/v1/carbon/energy', options),
   saveEnergyProfile: (vehicleId, data) => fetchJson(`/api/v1/carbon/energy/profiles/${encodeURIComponent(vehicleId)}`, {method:'POST',body:JSON.stringify(data)}),
   estimateEnergy: (data) => fetchJson('/api/v1/carbon/energy/estimate', {method:'POST',body:JSON.stringify(data)}),
   submitEnergyObservation: (data) => fetchJson('/api/v1/carbon/energy/observations', {method:'POST',body:JSON.stringify(data)}),
