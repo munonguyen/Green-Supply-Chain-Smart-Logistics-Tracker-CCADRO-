@@ -1,0 +1,11 @@
+{
+  "reviewedAt": "2026-12-10",
+  "warehouseCommit": "268fedad1b68e49cc104feb315c7d69971914155",
+  "verdantCommit": "72f7cc3f9127b1f0cf18f987ebaa8ddbac157965",
+  "sourceFilesByteIdentical": 20,
+  "warehouseMethodProbes": 8,
+  "cargoMethodProbes": 3,
+  "manifestFunctionProbes": 3,
+  "meaning": "Passing characterization probes reproduce existing defects; this is not a production-acceptance pass",
+  "scopeLimit": "Warehouse probes call original service methods through controlled DAO fixtures. SQL probes reproduce the observed DAO transaction boundaries on MySQL 8.4; the legacy MVC/Hibernate app was not run end-to-end. Cargo probes use actual service classes with mocked repositories. No operational data or application behaviour changed."
+}
