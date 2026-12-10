@@ -57,7 +57,7 @@ describe('Admin Enterprise User Detail & Company Management', () => {
     });
 
     // 1. Switch to Company Management sub-tab and create a new company
-    fireEvent.click(screen.getByRole('button', { name: /Quản Lý Công Ty & Đối Tác B2B/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Quản Lý Công Ty & Đối Tác B2B/i }));
     fireEvent.change(screen.getByPlaceholderText(/VD: MASAN_LOG/i), {
       target: { value: 'MASAN_LOG' }
     });
