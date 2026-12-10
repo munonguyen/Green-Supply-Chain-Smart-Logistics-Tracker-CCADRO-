@@ -150,3 +150,6 @@ Danh sách để chốt xuất nên có: chủ hàng/kho nguồn; mã đơn xu�
 | ADMIN / người giám sát được cấp quyền | Cấu hình kho/đơn vị/quyền, xử lý điều chỉnh có audit; không ghi đè âm thầm ledger và manifest đã chốt |
 
 Nếu không tích hợp WMS của khách, Verdant vẫn có thể xác nhận **danh sách thực nhận để vận chuyển** bằng quét/đếm/cân và bàn giao hai bên. Khi đó phải nói đúng phạm vi: đã đối chiếu hàng bàn giao, chưa xác nhận toàn bộ tồn trong kho của khách.
+
+
+Implementation follow-up: [warehouse workflow, controls and verification](../../workflows/warehouse/README.md). The findings above describe the pinned source versions audited before the corrective implementation.
