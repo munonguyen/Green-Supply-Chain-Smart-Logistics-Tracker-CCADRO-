@@ -814,10 +814,10 @@ function Manifest({ items, state, error, onRetry, onAdd, canAdd, canManage, cont
                     <div className="container-sku-title">
                       <Boxes size={15} />
                       <h5>Danh mục sản phẩm & mã SKU chi tiết</h5>
-                      <span className="container-sku-counter">{products.length} mặt hàng</span>
+                      <span className="container-sku-counter">{products.length ? `${products.length} dòng từ nguồn khai báo` : 'Chưa có chi tiết SKU'}</span>
                     </div>
                     <span className="container-sku-hint">
-                      Mã định danh SKU, Barcode & Quy cách đóng gói kiểm soát
+                      Chỉ hiển thị chi tiết từ nguồn hàng; số kiện/khối lượng tổng không chứng minh đã kiểm đếm.
                     </span>
                   </div>
 
@@ -838,6 +838,7 @@ function Manifest({ items, state, error, onRetry, onAdd, canAdd, canManage, cont
                         </tr>
                       </thead>
                       <tbody>
+                        {!products.length && <tr><td colSpan={6}><div className="container-empty"><strong>Chưa có danh sách SKU từ kho</strong><p>Hồ sơ hiện chỉ có khai báo kiện và khối lượng. Cần packing list hoặc phiếu xuất có mã hàng/lô và bằng chứng bàn giao để đối chiếu.</p></div></td></tr>}
                         {products.map((p, idx) => (
                           <tr key={p.skuCode || idx}>
                             <td>
@@ -852,25 +853,25 @@ function Manifest({ items, state, error, onRetry, onAdd, canAdd, canManage, cont
                             </td>
                             <td>
                               <div className="sku-name-cell">
-                                <span className="sku-name">{p.name}</span>
+                                <span className="sku-name">{p.name || p.skuCode}</span>
                                 {p.spec && <span className="sku-spec">{p.spec}</span>}
                               </div>
                             </td>
                             <td>
                               <div className="sku-meta-cell">
-                                <span className="sku-category-tag">{p.category}</span>
+                                <span className="sku-category-tag">{p.category || p.warehouseCode || "Chưa khai báo nhóm"}</span>
                                 {p.lotNumber && <span className="sku-lot">Lô: {p.lotNumber}</span>}
                               </div>
                             </td>
                             <td className="text-right">
                               <span className="sku-qty-badge">
-                                {p.quantity} {p.unit || 'kiện'}
+                                {formatNumber(p.quantity)} {p.unit || 'chưa xác định đơn vị'}
                               </span>
                             </td>
                             <td className="text-right">
                               <div className="sku-weight-cell">
                                 <span className="font-medium">
-                                  {formatNumber(p.weightKg, ' kg')}
+                                  {p.weightKg == null ? 'Chưa cân theo SKU' : formatNumber(p.weightKg, ' kg')}
                                 </span>
                                 {p.unitWeight && (
                                   <span className="sku-unit-weight">{p.unitWeight}</span>

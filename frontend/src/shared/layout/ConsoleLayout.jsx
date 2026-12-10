@@ -6,6 +6,7 @@ import Header from './Header';
 import Sidebar from './Sidebar';
 
 export function getConsolePageTitle(pathname) {
+  if (pathname === '/warehouses') return 'Kho & Đối Soát Hàng Vận Chuyển';
   if (pathname === '/vehicle-fuels') return 'Nhiên Liệu & Dự Toán CO₂ Đội Xe';
   if (pathname === '/container-inspections') return 'Kiểm Tra Kỹ Thuật & An Toàn Container';
   if (pathname === '/portal' || pathname === '/dashboard') return 'Tổng quan';

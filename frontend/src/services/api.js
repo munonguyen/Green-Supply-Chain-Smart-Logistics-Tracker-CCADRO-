@@ -266,6 +266,9 @@ export const chatApi = {
 };
 
 export const api = {
+  warehouseList: (path,page=0) => fetchJson('/api/v1/assets/'+path+'?'+new URLSearchParams({page,size:20})),
+  warehouseDetail: (id) => fetchJson('/api/v1/assets/warehouse-releases/'+encodeURIComponent(id)),
+  warehouseMutation: (path,body,headers={}) => fetchJson('/api/v1/assets/'+path,{method:'POST',headers,body:typeof body==='string'?body:JSON.stringify(body)}),
   getPaymentJourney: (code) => fetchJson('/api/v1/payments/'+encodeURIComponent(code)+'/journey'),
   getFinancialObservability: (section, params={}) => {
     if(!['overview','health','latency','kafka'].includes(section))throw new Error('Nguồn quan sát không hợp lệ.');

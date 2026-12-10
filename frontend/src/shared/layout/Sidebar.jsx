@@ -139,6 +139,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
           <span>Quản Lý Vận Đơn</span>
         </NavLink>}
 
+        {['ADMIN','OPERATOR','DISPATCHER','CUSTOMER'].includes(user?.role) && <NavLink to="/warehouses" className={({isActive})=>`nav-link ${isActive?'active':''}`}><Building2 size={17}/><span>Kho & Phiếu Hàng</span></NavLink>}
         {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'].includes(user?.role) && <NavLink
           to="/containers"
           title="Quản lý Container"

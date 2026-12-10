@@ -1,5 +1,6 @@
 import ObservabilityPage from '../systems/admin/features/observability/ObservabilityPage';
 import React from 'react';
+import WarehousePage from '../systems/operations/features/warehouses/WarehousePage';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import '../shared/effects/halvi-effects.css';
 import { AuthProvider } from '../context/AuthContext';
@@ -115,6 +116,7 @@ export default function App() {
                 </RequireRole>
               }
             />
+            <Route path="/warehouses" element={<RequireRole allowedRoles={['ADMIN','OPERATOR','DISPATCHER','CUSTOMER']}><ConsoleLayout><WarehousePage /></ConsoleLayout></RequireRole>} />
             <Route path="/vehicle-fuels" element={
               <RequireRole allowedRoles={['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR']}>
                 <ConsoleLayout><VehicleFuelPage /></ConsoleLayout>
