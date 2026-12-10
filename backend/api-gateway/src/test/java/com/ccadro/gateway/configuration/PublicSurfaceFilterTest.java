@@ -55,4 +55,22 @@ class PublicSurfaceFilterTest {
             assertEquals(HttpStatus.NOT_FOUND, exchange.getResponse().getStatusCode());
         }
     }
+    @Test
+    void dedicatedLoopbackManagementListenerCanServeProbesButHostHeaderCannotBypassBoundary() {
+        PublicSurfaceFilter filter = new PublicSurfaceFilter();
+        org.springframework.test.util.ReflectionTestUtils.setField(filter,"managementPort",19099);
+        org.springframework.test.util.ReflectionTestUtils.setField(filter,"servingPort",8888);
+        var reached = new java.util.concurrent.atomic.AtomicBoolean();
+        var trusted = MockServerWebExchange.from(MockServerHttpRequest.get("/actuator/health/readiness")
+                .localAddress(new java.net.InetSocketAddress("127.0.0.1",19099)).build());
+        StepVerifier.create(filter.filter(trusted,e->{reached.set(true);return reactor.core.publisher.Mono.empty();})).verifyComplete();
+        org.junit.jupiter.api.Assertions.assertTrue(reached.get());
+        reached.set(false);
+        var publicRequest = MockServerWebExchange.from(MockServerHttpRequest.get("/actuator/health/readiness")
+                .header("Host","127.0.0.1:19099").header("X-Forwarded-Port","19099")
+                .localAddress(new java.net.InetSocketAddress("127.0.0.1",8888)).build());
+        StepVerifier.create(filter.filter(publicRequest,e->{reached.set(true);return reactor.core.publisher.Mono.empty();})).verifyComplete();
+        org.junit.jupiter.api.Assertions.assertFalse(reached.get());
+        assertEquals(HttpStatus.NOT_FOUND,publicRequest.getResponse().getStatusCode());
+    }
 }

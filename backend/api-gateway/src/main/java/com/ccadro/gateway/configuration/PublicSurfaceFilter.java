@@ -18,9 +18,22 @@ public class PublicSurfaceFilter implements WebFilter, Ordered {
     private static final Set<String> PRIVATE_SEGMENTS = Set.of(
             "internal", "actuator", "api-docs", "swagger-ui", "swagger-ui.html", "swagger-resources", "webjars");
 
+    @org.springframework.beans.factory.annotation.Value("${management.server.port:${server.port:8888}}")
+    private int managementPort;
+    @org.springframework.beans.factory.annotation.Value("${server.port:8888}")
+    private int servingPort;
+
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, WebFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
+        var local = exchange.getRequest().getLocalAddress();
+        // A dedicated loopback listener is trusted by socket address, never by Host or forwarded headers.
+        boolean privateListener = local != null && local.getAddress() != null
+                && local.getAddress().isLoopbackAddress() && managementPort != servingPort
+                && local.getPort() == managementPort;
+        if (privateListener && (path.equals("/actuator") || path.startsWith("/actuator/"))) {
+            return chain.filter(exchange);
+        }
         String rawPath = exchange.getRequest().getURI().getRawPath().toLowerCase(Locale.ROOT);
         boolean ambiguousPath = rawPath.contains("%2f") || rawPath.contains("%5c")
                 || rawPath.contains("%2e") || rawPath.contains("%25")

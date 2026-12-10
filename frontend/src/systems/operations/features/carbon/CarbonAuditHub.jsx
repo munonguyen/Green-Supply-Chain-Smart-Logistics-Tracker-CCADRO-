@@ -1,734 +1,1069 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../../../../services/api';
-import { elasticSearchMatch } from '../../../../utils/elasticSearch';
-import SearchToolbar from '../../../../shared/components/search/SearchToolbar';
 import {
-  Leaf,
-  ShieldCheck,
-  Award,
-  Calculator,
-  Download,
-  RefreshCw,
-  TrendingDown,
-  Navigation,
+  Activity,
   ArrowRight,
-  CheckCircle,
-  Clock,
-  Radio,
-  Zap,
-  MapPin,
-  Info,
+  CheckCircle2,
+  ClipboardCheck,
+  Flame,
+  Fuel,
+  Gauge,
+  Leaf,
+  Plus,
+  RefreshCw,
+  Scale,
+  ShieldCheck,
+  Truck,
   X
 } from 'lucide-react';
-import './carbon-audit.css';
+import { api } from '../../../../services/api';
+import { useAuth } from '../../../../context/AuthContext';
+import { useRemoteList, useListPage } from '../../../../hooks/usePagedList';
+import Pagination from '../../../../shared/components/pagination/Pagination';
+import './energy-audit.css';
 
-// Fallback metadata for domain trips to guarantee realistic enterprise ESG data
-const DOMAIN_TRIP_METADATA = {
-  'TRIP-SH001': {
-    shipmentCode: 'SHP-2026-8219',
-    customerName: 'P&G Đông Dương / VINAMILK',
-    origin: 'Cụm Cảng Cát Lái, TP. Thủ Đức',
-    destination: 'KCN VSIP 1, Thuận An, Bình Dương',
-    distanceKm: 28.5,
-    payloadTons: 14.5,
-    plateNumber: '51C-888.99',
-    vehicleName: 'Đầu kéo EV Solar Depot (Zero Tailpipe)',
-    fuelType: 'ELECTRIC',
-    euroStandard: 'Zero-Tailpipe WTW',
-    factorCode: 'EF001-EV-SOLAR',
-    tonneKmFactor: 0.048,
-    driverName: 'Trần Hoàng Nam',
-    startTimeFormatted: '05/10/2026 08:30'
-  },
-  'DEMO-TRIP-2': {
-    shipmentCode: 'SHP-2026-4920',
-    customerName: 'SAMSUNG VINA ELECTRONICS',
-    origin: 'Cụm Cảng Cái Mép, BR-VT',
-    destination: 'KCN Nhơn Trạch, Đồng Nai',
-    distanceKm: 42.0,
-    payloadTons: 18.0,
-    plateNumber: '99C-900.02',
-    vehicleName: 'Đầu kéo EV 350kWh (Cái Mép Green)',
-    fuelType: 'ELECTRIC',
-    euroStandard: 'Zero-Tailpipe WTW',
-    factorCode: 'EF001-EV-SOLAR',
-    tonneKmFactor: 0.048,
-    driverName: 'Lê Minh Khôi',
-    startTimeFormatted: 'Kế hoạch: 21/11/2026 14:00'
-  },
-  'DEMO-TRIP-3': {
-    shipmentCode: 'DEMO-SH-003',
-    customerName: 'VINAMILK BÌNH DƯƠNG',
-    origin: 'Kho Cát Lái, TP. Thủ Đức',
-    destination: 'Trung tâm phân phối VSIP 1',
-    distanceKm: 27.2,
-    payloadTons: 3.6,
-    plateNumber: '99C-900.03',
-    vehicleName: 'Xe tải nặng Euro 5 SCR + B5',
-    fuelType: 'DIESEL_B5',
-    euroStandard: 'Euro 5 Standard',
-    factorCode: 'EF002-EURO5-SCR',
-    tonneKmFactor: 0.08,
-    driverName: 'Nguyễn Văn Hùng',
-    startTimeFormatted: '19/11/2026 14:28'
-  },
-  'DEMO-TRIP-4': {
-    shipmentCode: 'DEMO-SH-004',
-    customerName: 'VINAMILK BÌNH DƯƠNG',
-    origin: 'Kho Cát Lái, TP. Thủ Đức',
-    destination: 'Trung tâm phân phối VSIP 1',
-    distanceKm: 27.2,
-    payloadTons: 2.4,
-    plateNumber: '60C-912.45',
-    vehicleName: 'Xe tải thùng Euro 5 SCR',
-    fuelType: 'DIESEL_B5',
-    euroStandard: 'Euro 5 Standard',
-    factorCode: 'EF002-EURO5-SCR',
-    tonneKmFactor: 0.08,
-    driverName: 'Đặng Tuấn Anh',
-    startTimeFormatted: '19/11/2026 14:28'
-  }
+const unwrap = (response) => response?.result ?? response;
+const fmt = (value, unit = '') =>
+  value == null || !Number.isFinite(Number(value))
+    ? '—'
+    : `${Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}${unit}`;
+const status = {
+  STALE_LABEL_CORRECTION: 'Bằng chứng đã sửa; cần kiểm chứng lại',
+  NOT_VALIDATED: 'Chưa kiểm chứng',
+  INSUFFICIENT_DATA: 'Chưa đủ mẫu độc lập',
+  HOLDOUT_WITHIN_10_PERCENT: 'Holdout đạt ngưỡng sai số 10%',
+  HOLDOUT_WITHIN_1_PERCENT: 'Holdout đạt ngưỡng sai số 1%',
+  TARGET_NOT_MET: 'Chưa đạt ngưỡng sai số',
+  SUBMITTED: 'Chờ thẩm định',
+  APPROVED: 'Đã thẩm định độc lập',
+  REJECTED: 'Đã từ chối',
+  SUPERSEDED: 'Đã được thay thế'
 };
-
-const DIESEL_BASELINE_FACTOR = 0.108; // GLEC v3 standard for baseline diesel freight
-
-export default function CarbonAuditHub() {
-  const [trips, setTrips] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [toastMessage, setToastMessage] = useState(null);
-  const [showFormulaModal, setShowFormulaModal] = useState(false);
-
-  const fetchTripsAndEnrich = () => {
-    setLoading(true);
-    Promise.allSettled([
-      api.getTrips(),
-      api.getShipments(),
-      api.getEmissionFactors()
-    ])
-      .then(([tripsRes, shipmentsRes, _factorsRes]) => {
-        const rawTrips =
-          tripsRes.status === 'fulfilled' ? tripsRes.value?.result ?? tripsRes.value ?? [] : [];
-        const rawShipments =
-          shipmentsRes.status === 'fulfilled' ? shipmentsRes.value?.result ?? shipmentsRes.value ?? [] : [];
-
-        // Enrich each trip with accurate GLEC v3 logistics domain data
-        const enriched = (rawTrips.length > 0 ? rawTrips : Object.keys(DOMAIN_TRIP_METADATA).map(k => ({ tripCode: k, id: k, status: k === 'DEMO-TRIP-4' ? 'COMPLETED' : k === 'DEMO-TRIP-2' ? 'SCHEDULED' : 'EN_ROUTE' })))
-          .filter((t) => !t.isDeleted)
-          .map((t) => {
-            const code = t.tripCode || t.id;
-            const meta = DOMAIN_TRIP_METADATA[code] || {};
-            const matchedShipment = rawShipments.find(
-              (s) => s.id === t.shipmentId || s.shipmentCode === t.tripCode || s.shipmentCode === meta.shipmentCode
-            );
-
-            // 1. Distance & Payload
-            let distKm = meta.distanceKm || 28.5;
-            if (t.actualDistanceMeters && Number(t.actualDistanceMeters) > 0) {
-              distKm = Number((Number(t.actualDistanceMeters) / 1000).toFixed(1));
-            } else if (matchedShipment?.distanceKm) {
-              distKm = Number(Number(matchedShipment.distanceKm).toFixed(1));
-            }
-
-            const payloadTons = Number(
-              matchedShipment?.cargoWeightTons || meta.payloadTons || 12.0
-            );
-
-            // 2. Transport Activity (Tonne-Kilometers)
-            const tonneKm = Number((distKm * payloadTons).toFixed(1));
-
-            // 3. Emission Factor & Calculations (WTW vs Baseline)
-            const factorVal = meta.tonneKmFactor || 0.08;
-            const actualCo2Kg = Number((tonneKm * factorVal).toFixed(2));
-            const baselineCo2Kg = Number((tonneKm * DIESEL_BASELINE_FACTOR).toFixed(2));
-            const savedCo2Kg = Number(Math.max(0, baselineCo2Kg - actualCo2Kg).toFixed(2));
-            const reductionPct =
-              baselineCo2Kg > 0 ? Number((((baselineCo2Kg - actualCo2Kg) / baselineCo2Kg) * 100).toFixed(1)) : 0;
-
-            const isEV = meta.fuelType === 'ELECTRIC';
-            const isEuro5 = meta.euroStandard?.includes('Euro 5');
-
-            return {
-              id: t.id || code,
-              tripCode: code,
-              status: t.status || (code === 'DEMO-TRIP-4' ? 'COMPLETED' : code === 'DEMO-TRIP-2' ? 'SCHEDULED' : 'EN_ROUTE'),
-              shipmentCode: matchedShipment?.shipmentCode || meta.shipmentCode || 'SHP-2026-X',
-              customerName: matchedShipment?.customerId || meta.customerName || 'VINAMILK',
-              origin: matchedShipment?.originName || meta.origin || 'Cảng Cát Lái, TP. Thủ Đức',
-              destination: matchedShipment?.destinationName || meta.destination || 'KCN VSIP 1, Bình Dương',
-              distanceKm: distKm,
-              payloadTons,
-              tonneKm,
-              plateNumber: meta.plateNumber || '51C-888.99',
-              vehicleName: meta.vehicleName || 'Đầu kéo Container Green Fleet',
-              fuelType: meta.fuelType || 'DIESEL',
-              euroStandard: meta.euroStandard || 'Euro 5 Standard',
-              isEV,
-              isEuro5,
-              factorVal,
-              actualCo2Kg,
-              baselineCo2Kg,
-              savedCo2Kg,
-              reductionPct,
-              driverName: meta.driverName || 'Nguyễn Văn Nam',
-              timeFormatted: meta.startTimeFormatted || '21/11/2026 09:00'
-            };
-          });
-
-        setTrips(enriched);
-        setLoading(false);
-      })
-      .catch(() => {
-        setLoading(false);
-      });
-  };
-
-  useEffect(() => {
-    fetchTripsAndEnrich();
-  }, []);
-
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3600);
-  };
-
-  // Executive KPI summary calculations across all trips
-  const summary = useMemo(() => {
-    if (trips.length === 0) {
-      return {
-        totalWTW: '69.18',
-        totalSaved: '39.23',
-        avgReduction: '-36.2%',
-        totalTonneKm: '1,332.5',
-        complianceRate: '100%'
-      };
-    }
-    const totalWTW = trips.reduce((acc, t) => acc + t.actualCo2Kg, 0);
-    const totalBaseline = trips.reduce((acc, t) => acc + t.baselineCo2Kg, 0);
-    const totalSaved = Math.max(0, totalBaseline - totalWTW);
-    const avgReduction = totalBaseline > 0 ? ((totalSaved / totalBaseline) * 100).toFixed(1) : '36.2';
-    const totalTonneKm = trips.reduce((acc, t) => acc + t.tonneKm, 0);
-
-    return {
-      totalWTW: totalWTW.toFixed(2),
-      totalSaved: totalSaved.toFixed(2),
-      avgReduction: `-${avgReduction}%`,
-      totalTonneKm: totalTonneKm.toLocaleString('en-US', { maximumFractionDigits: 1 }),
-      complianceRate: '100%'
-    };
-  }, [trips]);
-
-  // Filtering by status / powertrain
-  const filteredByStatus = useMemo(() => {
-    if (statusFilter === 'all') return trips;
-    if (statusFilter === 'EN_ROUTE') return trips.filter((t) => t.status === 'EN_ROUTE');
-    if (statusFilter === 'COMPLETED') return trips.filter((t) => t.status === 'COMPLETED');
-    if (statusFilter === 'SCHEDULED') return trips.filter((t) => t.status === 'SCHEDULED');
-    if (statusFilter === 'EV') return trips.filter((t) => t.isEV);
-    return trips;
-  }, [trips, statusFilter]);
-
-  // Search filtering
-  const elasticTrips = useMemo(
-    () =>
-      elasticSearchMatch(filteredByStatus, searchQuery, [
-        'tripCode',
-        'shipmentCode',
-        'customerName',
-        'origin',
-        'destination',
-        'plateNumber',
-        'driverName'
-      ]),
-    [filteredByStatus, searchQuery]
-  );
-
-  // CSV Export for ESG Audit compliance
-  const handleExportCSV = () => {
-    const headers = [
-      'Mã Chuyến,Mã Vận Đơn,Chủ Hàng,Điểm Đi (Origin),Điểm Đến (Destination),Cự Ly GPS (km),Tải Trọng (Tấn),Khối Lượng Luân Chuyển (Tonne-Km),Phương Tiện,Động Cơ / Nhiên Liệu,Hệ Số GLEC (kgCO2e/t-km),Phát Thải WTW Thực Tế (kgCO2e),Phát Thải Mốc Diesel (kgCO2e),CO2e Đã Cắt Giảm (kgCO2e),Tỷ Lệ Giảm (%),Trạng Thái Kiểm Toán'
-    ];
-    const rows = trips.map((t) =>
-      `"${t.tripCode}","${t.shipmentCode}","${t.customerName}","${t.origin}","${t.destination}",${t.distanceKm},${t.payloadTons},${t.tonneKm},"${t.plateNumber}","${t.vehicleName}",${t.factorVal},${t.actualCo2Kg},${t.baselineCo2Kg},${t.savedCo2Kg},"-${t.reductionPct}%","${t.status === 'COMPLETED' ? 'ĐÃ KIỂM TOÁN' : t.status === 'EN_ROUTE' ? 'ĐANG ĐO KIỂM IOT' : 'DỰ BÁO KẾ HOẠCH'}"`
-    );
-    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers, ...rows].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `CCADRO_GLEC_v3_Trip_Carbon_Audit_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    showToast('Đã xuất sổ cái kiểm toán phát thải GLEC v3 (ISO 14083) thành công!');
-  };
-
+const fields = [
+  ['emptyMassKg', 'Khối lượng xe + container rỗng', 'kg'],
+  ['maxGrossMassKg', 'Tổng trọng lượng cho phép', 'kg'],
+  ['dragAreaM2', 'Diện tích cản khí động CdA', 'm²'],
+  ['rollingResistance', 'Hệ số cản lăn', ''],
+  ['engineEfficiency', 'Hiệu suất động cơ (0–1)', ''],
+  ['drivetrainEfficiency', 'Hiệu suất truyền động (0–1)', ''],
+  ['fuelEnergyMjPerLiter', 'Nhiệt trị nhiên liệu', 'MJ/lít'],
+  ['movingNoLoadLitersPerHour', 'Tiêu hao nền khi chạy', 'lít/giờ'],
+  ['idleLitersPerHour', 'Tiêu hao nổ máy chờ', 'lít/giờ'],
+  ['coldStartExtraLiters', 'Tiêu hao tăng thêm khi khởi động lạnh', 'lít'],
+  ['auxiliaryLitersPerHour', 'Máy lạnh/phụ trợ cùng nhiên liệu', 'lít/giờ'],
+  ['heightMeters', 'Chiều cao tổ hợp', 'm'],
+  ['widthMeters', 'Chiều rộng tổ hợp', 'm'],
+  ['lengthMeters', 'Chiều dài tổ hợp', 'm']
+];
+const newSegment = () => ({
+  distanceKm: '',
+  movingMinutes: '',
+  idleMinutes: '',
+  offMinutes: '',
+  stopStartCount: '',
+  gradePercent: '',
+  headwindMetersPerSecond: '',
+  coldStart: false,
+  auxiliaryOn: false
+});
+function segmentsPayload(rows) {
+  return rows.map((r) => ({
+    distanceMeters: Number(r.distanceKm) * 1000,
+    movingSeconds: Number(r.movingMinutes) * 60,
+    idleEngineOnSeconds: Number(r.idleMinutes) * 60,
+    engineOffSeconds: Number(r.offMinutes) * 60,
+    stopStartCount: r.stopStartCount === '' ? null : Number(r.stopStartCount),
+    gradePercent: r.gradePercent === '' ? null : Number(r.gradePercent),
+    headwindMetersPerSecond:
+      r.headwindMetersPerSecond === '' ? null : Number(r.headwindMetersPerSecond),
+    coldStart: r.coldStart,
+    auxiliaryOn: r.auxiliaryOn
+  }));
+}
+function localDate(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+}
+function SegmentEditor({ rows, onChange }) {
+  const set = (i, key, value) =>
+    onChange(rows.map((r, index) => (index === i ? { ...r, [key]: value } : r)));
   return (
-    <div className="page-body carbon-audit-hub">
-      {/* Toast Alert */}
-      {toastMessage && (
-        <div className="carbon-toast">
-          <CheckCircle size={18} color="#10b981" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* Top Header & Executive Controls */}
-      <div className="carbon-audit-header">
-        <div className="carbon-audit-title-group">
-          <div className="carbon-audit-overline">
-            <span className="carbon-audit-overline-dot"></span>
-            KIỂM KÊ &amp; HẠCH TOÁN KHÍ NHÀ KÍNH CHUẨN GLEC v3 &amp; ISO 14083
-          </div>
-          <h2 className="carbon-audit-main-title">
-            Sổ Cái Kiểm Toán Phát Thải Chuyến Xe Vận Tải
-          </h2>
-          <p className="carbon-audit-subtitle">
-            Hạch toán phát thải Well-to-Wheel (WTW), đo kiểm khối lượng luân chuyển (Tonne-Km) và đối chiếu định mức tiết kiệm CO₂e theo từng chuyến xe
+    <div className="energy-segments">
+      <header>
+        <div>
+          <h3>Điều kiện trên từng đoạn</h3>
+          <p>
+            Thời gian chạy, chờ nổ máy và tắt máy là các khoảng riêng. Để trống dốc/gió/đề-pa khi
+            chưa biết; hệ thống sẽ ghi rõ giả định.
           </p>
         </div>
-
-        <div className="carbon-audit-header-actions">
-          <span className="carbon-badge-standard">
-            <Leaf size={14} color="#10b981" />
-            Chuẩn GLEC Framework v3.0
-          </span>
-          <span className="carbon-badge-standard">
-            <ShieldCheck size={14} color="#10b981" />
-            ISO 14083:2023 Verified
-          </span>
-          <button
-            type="button"
-            className="carbon-btn-action"
-            onClick={() => setShowFormulaModal(true)}
-            title="Xem giải trình phương pháp & công thức tính toán GLEC v3"
-          >
-            <Info size={15} color="#0ea5e9" />
-            Công Thức GLEC v3
-          </button>
-          <button
-            type="button"
-            className="carbon-btn-action"
-            onClick={fetchTripsAndEnrich}
-            title="Đồng bộ dữ liệu IoT Telemetry thời gian thực"
-          >
-            <RefreshCw size={15} />
-            Đồng Bộ Live
-          </button>
-          <button
-            type="button"
-            className="carbon-btn-action"
-            onClick={handleExportCSV}
-            title="Tải sổ cái kiểm toán định dạng CSV/Excel"
-          >
-            <Download size={15} />
-            Xuất Sổ Cái GLEC
-          </button>
-        </div>
-      </div>
-
-      {/* Executive KPI Metrics Strip (4 Cards) */}
-      <div className="carbon-kpi-grid">
-        <div className="carbon-kpi-card kpi-wtw">
-          <div className="carbon-kpi-info">
-            <div className="carbon-kpi-label">Tổng Phát Thải Thực Tế (WTW)</div>
-            <div className="carbon-kpi-value" style={{ color: 'var(--accent-green, #10b981)' }}>
-              {summary.totalWTW}
-              <span className="carbon-kpi-unit">kgCO₂e</span>
-            </div>
-            <div className="carbon-kpi-subtext">
-              Well-to-Wheel (WTT Khai thác + TTW Ống xả)
-            </div>
-          </div>
-          <div className="carbon-kpi-icon-box">
-            <Leaf size={24} />
-          </div>
-        </div>
-
-        <div className="carbon-kpi-card kpi-saved">
-          <div className="carbon-kpi-info">
-            <div className="carbon-kpi-label">Lượng CO₂e Đã Cắt Giảm</div>
-            <div className="carbon-kpi-value" style={{ color: 'var(--accent-amber, #f59e0b)' }}>
-              {summary.avgReduction}
-              <span className="carbon-kpi-unit">(-{summary.totalSaved} kg)</span>
-            </div>
-            <div className="carbon-kpi-subtext">
-              So với mốc chuẩn Diesel ({DIESEL_BASELINE_FACTOR} kg/t·km)
-            </div>
-          </div>
-          <div className="carbon-kpi-icon-box">
-            <TrendingDown size={24} />
-          </div>
-        </div>
-
-        <div className="carbon-kpi-card kpi-tonnekm">
-          <div className="carbon-kpi-info">
-            <div className="carbon-kpi-label">Khối Lượng Luân Chuyển</div>
-            <div className="carbon-kpi-value" style={{ color: 'var(--accent-blue, #0ea5e9)' }}>
-              {summary.totalTonneKm}
-              <span className="carbon-kpi-unit">t·km</span>
-            </div>
-            <div className="carbon-kpi-subtext">
-              Tấn-Kilômét đo kiểm qua GPS &amp; cảm biến tải
-            </div>
-          </div>
-          <div className="carbon-kpi-icon-box">
-            <Award size={24} />
-          </div>
-        </div>
-
-        <div className="carbon-kpi-card kpi-compliance">
-          <div className="carbon-kpi-info">
-            <div className="carbon-kpi-label">Hợp Quy ISO 14083 &amp; GLEC</div>
-            <div className="carbon-kpi-value" style={{ color: '#059669' }}>
-              {summary.complianceRate}
-              <span className="carbon-kpi-unit">Đạt Chuẩn</span>
-            </div>
-            <div className="carbon-kpi-subtext">
-              {trips.length} chuyến xe có chứng thư DQR Cấp 1
-            </div>
-          </div>
-          <div className="carbon-kpi-icon-box">
-            <ShieldCheck size={24} />
-          </div>
-        </div>
-      </div>
-
-      {/* Main Table Card */}
-      <div className="carbon-table-card">
-        <div className="carbon-table-header-group">
-          <div>
-            <h3 style={{ fontSize: '1.08rem', fontWeight: 800, margin: '0 0 4px 0', color: 'var(--text-main)' }}>
-              Danh Sách Chuyến Xe Cần Kiểm Toán Phát Thải (Audit Queue)
-            </h3>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>
-              Chọn chuyến xe để xem sổ cái hạch toán chi tiết, mô phỏng lại hệ số hoặc lập báo cáo tuân thủ
-            </span>
-          </div>
-
-          <div style={{ minWidth: 0, flex: '0 1 350px', width: '100%' }}>
-            <SearchToolbar
-              value={searchQuery}
-              onChange={setSearchQuery}
-              label="Tìm chuyến xe"
-              loading={loading}
-              placeholder="Mã chuyến, vận đơn, tài xế, biển số xe…"
-              totalCount={filteredByStatus.length}
-              matchedCount={elasticTrips.items.length}
-            />
-          </div>
-        </div>
-
-        {/* Filter Tabs */}
-        <div style={{ marginBottom: 16 }}>
-          <div className="carbon-filter-tabs">
-            <button
-              type="button"
-              className={`carbon-filter-pill ${statusFilter === 'all' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('all')}
-            >
-              Tất cả ({trips.length})
-            </button>
-            <button
-              type="button"
-              className={`carbon-filter-pill ${statusFilter === 'EN_ROUTE' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('EN_ROUTE')}
-            >
-              <Radio size={12} color="#0ea5e9" />
-              Đang đo kiểm Live ({trips.filter((t) => t.status === 'EN_ROUTE').length})
-            </button>
-            <button
-              type="button"
-              className={`carbon-filter-pill ${statusFilter === 'COMPLETED' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('COMPLETED')}
-            >
-              <CheckCircle size={12} color="#10b981" />
-              Đã kiểm toán &amp; chốt sổ ({trips.filter((t) => t.status === 'COMPLETED').length})
-            </button>
-            <button
-              type="button"
-              className={`carbon-filter-pill ${statusFilter === 'SCHEDULED' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('SCHEDULED')}
-            >
-              <Clock size={12} color="#f59e0b" />
-              Dự báo kế hoạch ({trips.filter((t) => t.status === 'SCHEDULED').length})
-            </button>
-            <button
-              type="button"
-              className={`carbon-filter-pill ${statusFilter === 'EV' ? 'active' : ''}`}
-              onClick={() => setStatusFilter('EV')}
-            >
-              <Zap size={12} color="#10b981" />
-              Đội Xe Điện EV ({trips.filter((t) => t.isEV).length})
-            </button>
-          </div>
-        </div>
-
-        {/* Detailed Audit Table */}
-        <div className="carbon-table-wrapper">
-          <table className="carbon-audit-table">
-            <thead>
-              <tr>
-                <th>Chuyến Xe &amp; Đơn Hàng</th>
-                <th>Lộ Trình Hành Lang</th>
-                <th>Phương Tiện &amp; Động Cơ</th>
-                <th>Tấn-Km (Activity)</th>
-                <th>Phát Thải WTW &amp; Giảm</th>
-                <th>Trạng Thái</th>
-                <th style={{ textAlign: 'right' }}>Thao Tác</th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan="7" style={{ textAlign: 'center', padding: '36px' }}>
-                    Đang tải dữ liệu kiểm toán phát thải chuyến xe...
-                  </td>
-                </tr>
-              ) : elasticTrips.items.length === 0 ? (
-                <tr>
-                  <td colSpan="7" style={{ textAlign: 'center', padding: '36px', color: 'var(--text-muted)' }}>
-                    Không tìm thấy chuyến xe nào khớp với bộ lọc hoặc từ khóa "{searchQuery}".
-                  </td>
-                </tr>
-              ) : (
-                elasticTrips.items.map((trip) => {
-                  const isLive = trip.status === 'EN_ROUTE';
-                  const isCompleted = trip.status === 'COMPLETED';
-
-                  return (
-                    <tr key={trip.id || trip.tripCode}>
-                      {/* 1. Trip & Shipment Identification */}
-                      <td>
-                        <div className="trip-code-chip">
-                          <span
-                            className={`trip-status-dot ${
-                              isLive ? 'dot-live' : isCompleted ? 'dot-completed' : 'dot-scheduled'
-                            }`}
-                          ></span>
-                          <span>{trip.tripCode}</span>
-                        </div>
-                        <div style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginTop: 3 }}>
-                          Vận đơn: <strong style={{ color: 'var(--text-main)' }}>{trip.shipmentCode}</strong>
-                        </div>
-                        <div style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
-                          Chủ hàng: {trip.customerName}
-                        </div>
-                      </td>
-
-                      {/* 2. Route & Distance */}
-                      <td>
-                        <div className="route-stack">
-                          <div className="route-stack-origin">
-                            <MapPin size={12} color="#64748b" />
-                            <span>{trip.origin}</span>
-                          </div>
-                          <div className="route-stack-dest">
-                            <ArrowRight size={12} color="#10b981" />
-                            <span>{trip.destination}</span>
-                            <span className="route-dist-badge">{trip.distanceKm} km</span>
-                          </div>
-                        </div>
-                        <div style={{ fontSize: '0.71rem', color: 'var(--text-dim)', marginTop: 2 }}>
-                          Tài xế: {trip.driverName} • {trip.timeFormatted}
-                        </div>
-                      </td>
-
-                      {/* 3. Powertrain & Fuel */}
-                      <td>
-                        <div>
-                          <b style={{ fontFamily: 'var(--font-mono)', fontSize: '0.84rem', color: 'var(--text-main)' }}>
-                            {trip.plateNumber}
-                          </b>
-                        </div>
-                        <div style={{ marginTop: 4 }}>
-                          <span
-                            className={`powertrain-badge ${
-                              trip.isEV ? 'badge-ev' : trip.isEuro5 ? 'badge-euro5' : 'badge-diesel'
-                            }`}
-                          >
-                            {trip.isEV ? <Zap size={12} /> : <ShieldCheck size={12} />}
-                            {trip.vehicleName}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* 4. Transport Activity (Tonne-km) */}
-                      <td>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          <div style={{ fontSize: '0.86rem', fontWeight: 800, fontFamily: 'var(--font-mono)' }}>
-                            {trip.tonneKm} <span style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-dim)' }}>t·km</span>
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>
-                            {trip.payloadTons} tấn × {trip.distanceKm} km
-                          </div>
-                          <div style={{ fontSize: '0.68rem', color: 'var(--accent-blue)', fontWeight: 600 }}>
-                            DQR Cấp 1 (IoT)
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* 5. GLEC WTW Emissions & Savings */}
-                      <td>
-                        <div className="emissions-cell">
-                          <div className="emissions-actual">
-                            <span>{trip.actualCo2Kg} kg</span>
-                            <span className="carbon-saving-pill">
-                              <TrendingDown size={10} />
-                              -{trip.reductionPct}%
-                            </span>
-                          </div>
-                          <div className="emissions-baseline-sub">
-                            Diesel: {trip.baselineCo2Kg} kg (giảm {trip.savedCo2Kg} kg)
-                          </div>
-                          <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
-                            EF: {trip.factorVal} kg/t·km
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* 6. Audit Status Badge */}
-                      <td>
-                        {isCompleted ? (
-                          <span className="audit-status-badge status-audited">
-                            <CheckCircle size={12} />
-                            Đã Chốt Sổ (Audited)
-                          </span>
-                        ) : isLive ? (
-                          <span className="audit-status-badge status-live">
-                            <Radio size={12} />
-                            Đo Kiểm Live (IoT)
-                          </span>
-                        ) : (
-                          <span className="audit-status-badge status-planned">
-                            <Clock size={12} />
-                            Dự Báo (Scheduled)
-                          </span>
-                        )}
-                      </td>
-
-                      {/* 7. Professional Action Buttons */}
-                      <td style={{ textAlign: 'right' }}>
-                        <div className="carbon-action-group" style={{ justifyContent: 'flex-end' }}>
-                          <Link
-                            to={`/trips/${trip.id}/carbon`}
-                            className="carbon-action-btn-audit"
-                            title={`Xem sổ cái kiểm toán chi tiết & điều chỉnh hệ số chuyến ${trip.tripCode}`}
-                          >
-                            <Calculator size={13} />
-                            Kiểm Toán GLEC
-                          </Link>
-                          <Link
-                            to={`/trips/${trip.id}`}
-                            className="carbon-action-btn-gps"
-                            title={`Mở bản đồ giám sát hành trình GPS 3D`}
-                          >
-                            <Navigation size={13} />
-                            Bản Đồ 3D
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* GLEC Formula & ISO 14083 Methodology Modal */}
-      {showFormulaModal && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1100,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(0, 0, 0, 0.5)',
-            backdropFilter: 'blur(4px)',
-            padding: 20
-          }}
-          onClick={() => setShowFormulaModal(false)}
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => onChange([...rows, newSegment()])}
         >
-          <div
-            className="card"
-            style={{
-              maxWidth: 640,
-              width: '100%',
-              padding: 24,
-              borderRadius: 16,
-              boxShadow: '0 20px 40px rgba(0,0,0,0.25)',
-              position: 'relative'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Calculator size={22} color="#10b981" />
-                <h3 style={{ fontSize: '1.2rem', fontWeight: 800, margin: 0 }}>
-                  Phương Pháp Tính Toán Phát Thải Chuẩn GLEC v3 / ISO 14083
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowFormulaModal(false)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: 'var(--text-muted)'
-                }}
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, fontSize: '0.86rem', lineHeight: 1.6 }}>
-              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.2)' }}>
-                <strong style={{ color: '#059669', display: 'block', marginBottom: 4 }}>
-                  1. Hoạt Động Vận Tải (Transport Activity):
-                </strong>
-                <code>Tonne-Kilometers (t·km) = Tải trọng thực chở (Tấn) × Cự ly GPS thực tế (km)</code>
-              </div>
-
-              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(14, 165, 233, 0.08)', border: '1px solid rgba(14, 165, 233, 0.2)' }}>
-                <strong style={{ color: '#0284c7', display: 'block', marginBottom: 4 }}>
-                  2. Phát Thải Thực Tế Well-to-Wheel (WTW):
-                </strong>
-                <code>Phát thải WTW (kgCO₂e) = Tonne-km × Hệ số phát thải động cơ (kgCO₂e/t·km)</code>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 4 }}>
-                  Phạm vi WTW = WTT (Well-to-Tank: sản xuất &amp; sạc điện) + TTW (Tank-to-Wheel: phát thải ống xả xe).
-                </div>
-              </div>
-
-              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
-                <strong style={{ color: '#d97706', display: 'block', marginBottom: 4 }}>
-                  3. Lượng CO₂e Tiết Kiệm (Avoided Carbon):
-                </strong>
-                <code>Lượng CO₂e Giảm = Phát thải Mốc Diesel (0.108 kg/t·km) - Phát thải WTW Thực tế</code>
-              </div>
-
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Chứng nhận cấp độ tin cậy dữ liệu (Data Quality Rating): <strong>DQR Cấp 1 (Primary IoT)</strong> dựa trên tọa độ GPS liên tục và định mức kiểm toán GLEC v3.0 ban hành bởi Smart Freight Centre.
-              </div>
-            </div>
-
-            <div style={{ marginTop: 20, display: 'flex', justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => setShowFormulaModal(false)}
-              >
-                Đã Hiểu &amp; Đóng
-              </button>
-            </div>
+          <Plus size={15} />
+          Thêm đoạn
+        </button>
+      </header>
+      {rows.map((r, i) => (
+        <fieldset key={i}>
+          <legend>Đoạn {i + 1}</legend>
+          <div className="energy-fields">
+            {[
+              ['distanceKm', 'Quãng đường', 'km', true],
+              ['movingMinutes', 'Đang chạy', 'phút', true],
+              ['idleMinutes', 'Chờ nổ máy', 'phút', true],
+              ['offMinutes', 'Tắt động cơ', 'phút', true],
+              ['stopStartCount', 'Dừng rồi đề-pa', 'lần', false],
+              ['gradePercent', 'Độ dốc có dấu', '%', false],
+              ['headwindMetersPerSecond', 'Gió ngược (+) / xuôi (−)', 'm/s', false]
+            ].map(([key, label, unit, required]) => (
+              <label key={key}>
+                {label}
+                <span className="energy-unit-input">
+                  <input
+                    aria-label={`${label} đoạn ${i + 1}`}
+                    type="number"
+                    step="any"
+                    min={
+                      key === 'gradePercent' || key === 'headwindMetersPerSecond' ? undefined : 0
+                    }
+                    value={r[key]}
+                    onChange={(e) => set(i, key, e.target.value)}
+                    required={required}
+                  />
+                  <small>{unit}</small>
+                </span>
+              </label>
+            ))}
           </div>
-        </div>
-      )}
+          <div className="energy-inline-checks">
+            <label>
+              <input
+                type="checkbox"
+                checked={r.coldStart}
+                onChange={(e) => set(i, 'coldStart', e.target.checked)}
+              />
+              Khởi động lạnh ở đoạn này
+            </label>
+            <label>
+              <input
+                type="checkbox"
+                checked={r.auxiliaryOn}
+                onChange={(e) => set(i, 'auxiliaryOn', e.target.checked)}
+              />
+              Máy lạnh/phụ trợ hoạt động
+            </label>
+            {rows.length > 1 && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => onChange(rows.filter((_, index) => index !== i))}
+              >
+                Bỏ đoạn
+              </button>
+            )}
+          </div>
+        </fieldset>
+      ))}
     </div>
   );
+}
+function Metric({ icon: Icon, label, value, note }) {
+  return (
+    <article className="energy-metric">
+      <Icon size={20} />
+      <span>{label}</span>
+      <strong>{value}</strong>
+      <small>{note}</small>
+    </article>
+  );
+}
+function ValidationReport({ report }) {
+  return (
+    <div className="energy-validation">
+      <span
+        className={`energy-status ${report?.status?.startsWith('HOLDOUT_') ? 'is-reviewed' : ''}`}
+      >
+        {status[report?.status] || 'Chưa kiểm chứng'}
+      </span>
+      <div className="energy-validation-grid">
+        <div>
+          <small>Sai số tổng tương đối WAPE</small>
+          <strong>{fmt(report?.wapePct, ' %')}</strong>
+        </div>
+        <div>
+          <small>Độ lệch có dấu</small>
+          <strong>{fmt(report?.signedBiasPct, ' %')}</strong>
+        </div>
+        <div>
+          <small>Sai số tuyệt đối trung bình</small>
+          <strong>{fmt(report?.maeLiters, ' lít')}</strong>
+        </div>
+        <div>
+          <small>p95 sai số từng chuyến</small>
+          <strong>{fmt(report?.p95AbsolutePercentageError, ' %')}</strong>
+        </div>
+      </div>
+      <p>
+        {fmt(report?.trainingTrips)} chuyến hiệu chỉnh · {fmt(report?.validationTrips)} chuyến kiểm
+        chứng về sau. Không dùng chung chuyến cho cả hai tập.
+      </p>
+      {report?.minPayloadKg != null && (
+        <p>
+          Miền tải đã kiểm chứng: {fmt(report.minPayloadKg / 1000)}–
+          {fmt(report.maxPayloadKg / 1000)} tấn · Tỷ lệ chờ nổ máy: {fmt(report.minIdleShare * 100)}
+          –{fmt(report.maxIdleShare * 100)}%.
+        </p>
+      )}
+      <small>
+        Đây là sai số nhiên liệu trong tập kiểm chứng, chưa chứng minh CO₂ hoặc giao thông tương lai
+        chính xác tương ứng.
+      </small>
+    </div>
+  );
+}
+
+export default function CarbonAuditHub({ tripId: fixedTripId = null }) {
+  const { user } = useAuth();
+  const roleNames = [
+    user?.role,
+    ...(user?.roles || []).map((r) => (typeof r === 'string' ? r : r.name))
+  ];
+  const canAudit = roleNames.some((r) => ['ADMIN', 'ESG_AUDITOR'].includes(r));
+  const [tab, setTab] = useState(fixedTripId ? 'measurements' : 'overview');
+  const [overview, setOverview] = useState(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const profileRemote = useRemoteList('energyProfiles', {});
+  const profileList = useListPage(profileRemote.items, profileRemote, []);
+  const observationRemote = useRemoteList('energyObservations', { tripId: fixedTripId });
+  const observations = useListPage(observationRemote.items, observationRemote, [fixedTripId]);
+  const vehicleRemote = useRemoteList('vehicles', {}, { enabled: tab === 'profiles' });
+  const vehicles = useListPage(vehicleRemote.items, vehicleRemote, []);
+  const tripRemote = useRemoteList(
+    'trips',
+    { status: 'COMPLETED' },
+    { enabled: tab === 'measurements' }
+  );
+  const trips = useListPage(tripRemote.items, tripRemote, []);
+  const [selectedProfile, setSelectedProfile] = useState('');
+  const selected = profileList.items.find((p) => p.id === selectedProfile) || profileList.items[0];
+  const [vehicleId, setVehicleId] = useState('');
+  const [parameters, setParameters] = useState({});
+  const [evidence, setEvidence] = useState('');
+  const [segments, setSegments] = useState([newSegment()]);
+  const [payloadTons, setPayloadTons] = useState('');
+  const [estimate, setEstimate] = useState(null);
+  const [observedTrip, setObservedTrip] = useState(fixedTripId || '');
+  const [measurement, setMeasurement] = useState({
+    method: 'CAN_CONSUMED_COUNTER',
+    start: '',
+    end: '',
+    refueled: '0',
+    removed: '0',
+    from: '',
+    to: '',
+    auxStart: '',
+    auxEnd: '',
+    actualPayloadKg: '',
+    payloadEvidenceReference: '',
+    reference: ''
+  });
+  const [review, setReview] = useState(null);
+  const [reviewReference, setReviewReference] = useState('');
+  const load = useCallback(
+    () =>
+      api
+        .getEnergyOverview()
+        .then((r) => {
+          setOverview(unwrap(r));
+        })
+        .catch((e) => setError(e.message)),
+    []
+  );
+  useEffect(() => {
+    load();
+  }, [load]);
+  const run = async (action) => {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await action();
+    } catch (e) {
+      setError(e.message || 'Không hoàn tất yêu cầu.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const refresh = () => {
+    load();
+    profileRemote.reload();
+    observationRemote.reload();
+  };
+  const chooseVehicle = (id) => {
+    setVehicleId(id);
+    const saved = profileList.items.find((p) => p.vehicle_id === id);
+    setParameters(saved?.parameters || {});
+    setEvidence('');
+  };
+  const saveProfile = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const source = vehicles.items.find((v) => v.id === vehicleId);
+      const existing = profileList.items.find((p) => p.vehicle_id === vehicleId);
+      if (!source) throw new Error('Chọn xe trong trang danh sách đang hiển thị.');
+      await api.saveEnergyProfile(vehicleId, {
+        parameters: {
+          fuelType: String(source.fuelType).toUpperCase(),
+          ...Object.fromEntries(fields.map(([key]) => [key, Number(parameters[key])]))
+        },
+        evidenceReference: evidence,
+        expectedRevision: existing?.revision ?? -1
+      });
+      setNotice(
+        'Đã lưu phiên bản hồ sơ mới. Kết quả kiểm chứng của phiên bản cũ không tự áp dụng.'
+      );
+      refresh();
+    });
+  };
+  const calculate = (e) => {
+    e.preventDefault();
+    run(async () => {
+      if (!selected) throw new Error('Cần khai báo hồ sơ xe trước.');
+      setEstimate(
+        unwrap(
+          await api.estimateEnergy({
+            profileId: selected.id,
+            payloadKg: Number(payloadTons) * 1000,
+            segments: segmentsPayload(segments)
+          })
+        )
+      );
+    });
+  };
+  const chooseTrip = (id) => {
+    setObservedTrip(id);
+    const t = trips.items.find((x) => x.id === id);
+    setMeasurement((m) => ({ ...m, from: localDate(t?.startTime), to: localDate(t?.endTime) }));
+    const p = profileList.items.find((x) => x.vehicle_id === t?.vehicleId);
+    if (p) setSelectedProfile(p.id);
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      if (!selected || !observedTrip) throw new Error('Chọn chuyến hoàn tất và đúng hồ sơ xe.');
+      await api.submitEnergyObservation({
+        tripId: observedTrip,
+        profileId: selected.id,
+        measuredFrom: new Date(measurement.from).toISOString(),
+        measuredTo: new Date(measurement.to).toISOString(),
+        method: measurement.method,
+        counterOrTankStart: Number(measurement.start),
+        counterOrTankEnd: Number(measurement.end),
+        refueledLiters: Number(measurement.refueled),
+        removedLiters: Number(measurement.removed),
+        actualPayloadKg:
+          measurement.actualPayloadKg === '' ? null : Number(measurement.actualPayloadKg),
+        payloadEvidenceReference: measurement.payloadEvidenceReference,
+        auxiliaryCounterStart: measurement.auxStart === '' ? null : Number(measurement.auxStart),
+        auxiliaryCounterEnd: measurement.auxEnd === '' ? null : Number(measurement.auxEnd),
+        segments: segmentsPayload(segments),
+        evidenceReference: measurement.reference
+      });
+      setNotice('Đã nhận phép đo. Chưa tính là số liệu được duyệt trước khi người khác thẩm định.');
+      refresh();
+    });
+  };
+  const openReview = (id) =>
+    run(async () => {
+      setReview(unwrap(await api.getEnergyObservation(id)));
+      setReviewReference('');
+    });
+  const reviewSave = (approve) =>
+    run(async () => {
+      if (reviewReference.trim().length < 10)
+        throw new Error('Ghi căn cứ đối chiếu ít nhất 10 ký tự.');
+      await api.reviewEnergyObservation(review.id, { approve, evidenceReference: reviewReference });
+      setReview(null);
+      setNotice(
+        approve
+          ? 'Đã thẩm định phép đo; CO₂ TTW được tính từ nhiên liệu với hệ số có nguồn.'
+          : 'Đã từ chối phép đo.'
+      );
+      refresh();
+    });
+  const validation = () =>
+    run(async () => {
+      if (!selected) throw new Error('Chọn hồ sơ xe trước.');
+      const r = unwrap(await api.validateEnergyProfile(selected.id));
+      setNotice(status[r.report?.status] || 'Đã lưu kết quả đối chiếu.');
+      refresh();
+    });
+  const profilePicker = (
+    <label>
+      Hồ sơ xe
+      <select
+        aria-label="Hồ sơ xe"
+        value={selected?.id || ''}
+        onChange={(e) => {
+          setSelectedProfile(e.target.value);
+          setEstimate(null);
+        }}
+      >
+        <option value="">Chưa có hồ sơ</option>
+        {profileList.items.map((p) => (
+          <option value={p.id} key={p.id}>
+            {p.vehicle_code} · {p.plate_number} · phiên bản {p.revision + 1}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const observationField = (key, value) => setMeasurement((m) => ({ ...m, [key]: value }));
+  return (
+    <main className="page-body energy-page">
+      <header className="energy-heading">
+        <div>
+          <span className="energy-eyebrow">
+            <Leaf size={15} /> VERDANT / FUEL & CARBON EVIDENCE
+          </span>
+          <h1>Nhiên liệu & CO₂ có căn cứ</h1>
+          <p>Phân biệt tiêu thụ được đối chiếu, dự báo và sai số đã kiểm chứng.</p>
+        </div>
+        <button className="btn btn-secondary" onClick={refresh} disabled={busy}>
+          <RefreshCw size={16} />
+          Cập nhật
+        </button>
+      </header>
+      {fixedTripId && (
+        <p>
+          <Link to="/operations/carbon">Tất cả phép đo</Link> · Chuyến <code>{fixedTripId}</code>
+        </p>
+      )}
+      {error && (
+        <div role="alert" className="energy-alert">
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div role="status" className="energy-notice">
+          {notice}
+        </div>
+      )}
+      <div className="energy-boundary">
+        <ShieldCheck size={20} />
+        <p>
+          <strong>Mục tiêu sai số 1–10% cần dữ liệu thật để kiểm chứng.</strong> CO₂ được tính từ
+          nhiên liệu và hệ số có nguồn, chưa phải cảm biến khí thải. TTW không gồm khai thác/sản
+          xuất nhiên liệu; không tự nhận chứng nhận ISO/GLEC.
+        </p>
+      </div>
+      <section className="energy-metrics">
+        <Metric
+          icon={Truck}
+          label="Hồ sơ xe"
+          value={fmt(overview?.profileCount)}
+          note="Phiên bản kỹ thuật có căn cứ"
+        />
+        <Metric
+          icon={ClipboardCheck}
+          label="Phép đo được duyệt"
+          value={fmt(overview?.observations?.approved)}
+          note="Thẩm định bởi người khác"
+        />
+        <Metric
+          icon={Scale}
+          label="Chờ thẩm định"
+          value={fmt(overview?.observations?.awaiting_review)}
+          note="Chưa dùng để hiệu chỉnh"
+        />
+        <Metric
+          icon={Activity}
+          label="Tối thiểu mỗi tập kiểm chứng"
+          value={fmt(overview?.minimumValidationTrips, ' chuyến')}
+          note="Chia theo thời gian; giữ 30% chuyến về sau"
+        />
+      </section>
+      <nav className="energy-tabs" aria-label="Năng lượng và kiểm chứng">
+        {[
+          ['overview', 'Bằng chứng & sai số'],
+          ['scenario', 'Kịch bản tiêu thụ'],
+          ['profiles', 'Hồ sơ xe'],
+          ['measurements', 'Phép đo theo chuyến']
+        ].map(([key, label]) => (
+          <button
+            type="button"
+            className={tab === key ? 'is-active' : ''}
+            aria-pressed={tab === key}
+            key={key}
+            onClick={() => setTab(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {tab === 'overview' && (
+        <section className="energy-panel">
+          <header>
+            <div>
+              <h2>Đo → thẩm định → hiệu chỉnh → kiểm chứng</h2>
+              <p>
+                Các chuyến về sau chỉ dùng kiểm chứng. Hồ sơ phải được tạo trước chuyến để mẫu được
+                tính vào việc đánh giá mô hình.
+              </p>
+            </div>
+            <CheckCircle2 size={24} />
+          </header>
+          <div className="energy-workflow">
+            {[
+              'Bộ đếm CAN / cân bằng bồn',
+              'Thẩm định độc lập',
+              'Hiệu chỉnh từ chuyến cũ',
+              'Đối chiếu chuyến về sau'
+            ].map((label, i) => (
+              <div key={label}>
+                <span>0{i + 1}</span>
+                <strong>{label}</strong>
+                {i < 3 && <ArrowRight size={15} />}
+              </div>
+            ))}
+          </div>
+          {profileList.items.length ? (
+            <>
+              {profilePicker}
+              <ValidationReport report={selected?.validation} />
+              {canAudit && (
+                <button
+                  className="btn btn-primary"
+                  disabled={busy || !selected}
+                  onClick={validation}
+                >
+                  <Scale size={16} />
+                  Kiểm chứng hồ sơ đang chọn
+                </button>
+              )}
+            </>
+          ) : (
+            <div className="energy-empty">
+              <Gauge size={30} />
+              <h3>Chưa có mô hình xe được kiểm chứng</h3>
+              <p>
+                Bắt đầu từ hồ sơ kỹ thuật của xe và dữ liệu tiêu thụ thực tế. Không điền kết quả mẫu
+                vào số liệu vận hành.
+              </p>
+              <button className="btn btn-primary" onClick={() => setTab('profiles')}>
+                Khai báo hồ sơ xe
+              </button>
+            </div>
+          )}
+          <Pagination {...profileList} label="hồ sơ năng lượng" />
+          <aside className="energy-source">
+            <strong>Hệ số CO₂ tại ống xả</strong>
+            <p>{overview?.factorVersion || 'Chưa tải được nguồn hệ số'}</p>
+            {overview?.factorSource && (
+              <a href={overview.factorSource} target="_blank" rel="noreferrer">
+                Xem bảng hệ số EPA
+              </a>
+            )}
+            <p>
+              Hóa đơn đổ dầu cho biết lượng mua. Để xác định lượng đã đốt, cần bộ đếm tiêu thụ hoặc
+              tồn đầu + nạp − tồn cuối − xuất chuyển.
+            </p>
+          </aside>
+        </section>
+      )}
+      {tab === 'profiles' && (
+        <section className="energy-panel">
+          <header>
+            <div>
+              <h2>Hồ sơ kỹ thuật theo xe</h2>
+              <p>
+                Nhập từ OEM, thử nghiệm hoặc nguồn đối chiếu. Mỗi lần sửa tạo một phiên bản riêng và
+                cần kiểm chứng lại.
+              </p>
+            </div>
+            <Truck size={24} />
+          </header>
+          {profilePicker}
+          <Pagination {...profileList} label="hồ sơ năng lượng" />
+          {canAudit ? (
+            <form onSubmit={saveProfile}>
+              <label>
+                Xe cần khai báo
+                <select
+                  aria-label="Xe cần khai báo"
+                  value={vehicleId}
+                  required
+                  onChange={(e) => chooseVehicle(e.target.value)}
+                >
+                  <option value="">Chọn xe</option>
+                  {vehicles.items.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.vehicleCode} · {v.plateNumber} · {v.fuelType}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Pagination {...vehicles} label="xe có thể khai báo" />
+              <div className="energy-fields">
+                {fields.map(([key, label, unit]) => (
+                  <label key={key}>
+                    {label}
+                    <span className="energy-unit-input">
+                      <input
+                        aria-label={label}
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={parameters[key] ?? ''}
+                        required
+                        onChange={(e) => setParameters((p) => ({ ...p, [key]: e.target.value }))}
+                      />
+                      <small>{unit}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <label>
+                Căn cứ hồ sơ / nguồn định mức
+                <textarea
+                  value={evidence}
+                  onChange={(e) => setEvidence(e.target.value)}
+                  minLength={10}
+                  maxLength={2000}
+                  required
+                  placeholder="Tài liệu OEM, mã biên bản thử xe, ngày kiểm định…"
+                />
+              </label>
+              <button className="btn btn-primary" disabled={busy || !vehicleId}>
+                Lưu phiên bản hồ sơ
+              </button>
+            </form>
+          ) : (
+            <p className="energy-empty">
+              Quản trị viên hoặc kiểm toán phát thải quản lý phiên bản hồ sơ.
+            </p>
+          )}
+        </section>
+      )}
+      {tab === 'scenario' && (
+        <section className="energy-panel">
+          <header>
+            <div>
+              <h2>Chạy thử điều kiện vận hành</h2>
+              <p>Kịch bản tính toán không ghi thành dữ liệu đo và không xác nhận độ chính xác.</p>
+            </div>
+            <Flame size={24} />
+          </header>
+          <form onSubmit={calculate}>
+            {profilePicker}
+            <label>
+              Khối lượng hàng (tấn)
+              <input
+                aria-label="Khối lượng hàng (tấn)"
+                type="number"
+                min="0"
+                step="any"
+                value={payloadTons}
+                onChange={(e) => {
+                  setPayloadTons(e.target.value);
+                  setEstimate(null);
+                }}
+                required
+              />
+            </label>
+            <SegmentEditor
+              rows={segments}
+              onChange={(rows) => {
+                setSegments(rows);
+                setEstimate(null);
+              }}
+            />
+            <button className="btn btn-primary" disabled={busy || !selected}>
+              <CalculatorIcon />
+              Tính kịch bản
+            </button>
+          </form>
+          {estimate && (
+            <div className="energy-result" aria-label="Kết quả kịch bản">
+              <div className="energy-validation-grid">
+                <div>
+                  <small>Động cơ chính</small>
+                  <strong>{fmt(estimate.mainEngineLiters, ' lít')}</strong>
+                </div>
+                <div>
+                  <small>Máy lạnh/phụ trợ</small>
+                  <strong>{fmt(estimate.auxiliaryLiters, ' lít')}</strong>
+                </div>
+                <div>
+                  <small>CO₂ TTW ước tính</small>
+                  <strong>{fmt(estimate.ttwCo2Kg, ' kg')}</strong>
+                </div>
+              </div>
+              <h3>Nhiên liệu gốc theo thành phần</h3>
+              <dl>
+                {[
+                  ['Chạy có tải / cản gió / dốc / đề-pa', 'tractionLiters'],
+                  ['Tiêu hao nền khi chạy', 'noLoadMovingLiters'],
+                  ['Nổ máy chờ', 'idlingLiters'],
+                  ['Khởi động lạnh', 'coldStartLiters']
+                ].map(([label, key]) => (
+                  <div key={key}>
+                    <dt>{label}</dt>
+                    <dd>{fmt(estimate.base?.[key], ' lít')}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p>
+                Hệ số hiệu chỉnh động cơ chính: {fmt(estimate.correctionFactor)} ·{' '}
+                {status[estimate.validation?.status] || 'Chưa kiểm chứng'}.
+              </p>
+              {estimate.base?.assumptions?.some((s) => s.includes('UNKNOWN')) && (
+                <p className="energy-alert">
+                  Thiếu dữ liệu dốc/gió/đề-pa ở ít nhất một đoạn; kết quả đang dùng giả định được
+                  công bố, không phải đo thực tế đầy đủ.
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+      {tab === 'measurements' && (
+        <>
+          <section className="energy-panel">
+            <header>
+              <div>
+                <h2>Ghi nhận tiêu thụ sau chuyến</h2>
+                <p>
+                  Động cơ chính và máy lạnh dùng bộ đếm riêng. Không dùng số tiền mua nhiên liệu
+                  thay cho tiêu thụ.
+                </p>
+              </div>
+              <Fuel size={24} />
+            </header>
+            <form onSubmit={submit}>
+              <div className="energy-fields">
+                {profilePicker}
+                <label>
+                  Chuyến đã hoàn tất
+                  <select
+                    aria-label="Chuyến đã hoàn tất"
+                    value={observedTrip}
+                    required
+                    onChange={(e) => chooseTrip(e.target.value)}
+                  >
+                    <option value="">Chọn chuyến</option>
+                    {fixedTripId && !trips.items.some((t) => t.id === fixedTripId) && (
+                      <option value={fixedTripId}>{fixedTripId}</option>
+                    )}
+                    {trips.items.map((t) => (
+                      <option value={t.id} key={t.id}>
+                        {t.tripCode}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <Pagination {...trips} label="chuyến hoàn tất" />
+              <div className="energy-fields">
+                <label>
+                  Phương pháp
+                  <select
+                    value={measurement.method}
+                    onChange={(e) =>
+                      setMeasurement((m) => ({
+                        ...m,
+                        method: e.target.value,
+                        refueled: '0',
+                        removed: '0'
+                      }))
+                    }
+                  >
+                    <option value="CAN_CONSUMED_COUNTER">
+                      Bộ đếm nhiên liệu đã tiêu thụ (CAN/OBD)
+                    </option>
+                    <option value="TANK_BALANCE">Cân bằng tồn bồn</option>
+                  </select>
+                </label>
+                {[
+                  ['from', 'Bắt đầu khoảng đo'],
+                  ['to', 'Kết thúc khoảng đo']
+                ].map(([key, label]) => (
+                  <label key={key}>
+                    {label}
+                    <input
+                      type="datetime-local"
+                      step="1"
+                      required
+                      value={measurement[key]}
+                      onChange={(e) => observationField(key, e.target.value)}
+                    />
+                  </label>
+                ))}
+                {[
+                  ['start', 'Chỉ số/tồn đầu'],
+                  ['end', 'Chỉ số/tồn cuối']
+                ].map(([key, label]) => (
+                  <label key={key}>
+                    {label} (lít)
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      required
+                      value={measurement[key]}
+                      onChange={(e) => observationField(key, e.target.value)}
+                    />
+                  </label>
+                ))}
+                {measurement.method === 'TANK_BALANCE' &&
+                  [
+                    ['refueled', 'Nạp thêm'],
+                    ['removed', 'Xuất/chuyển không đốt']
+                  ].map(([key, label]) => (
+                    <label key={key}>
+                      {label} (lít)
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        required
+                        value={measurement[key]}
+                        onChange={(e) => observationField(key, e.target.value)}
+                      />
+                    </label>
+                  ))}
+                {[['actualPayloadKg', 'Khối lượng hàng thực đối chiếu (kg)']].map(
+                  ([key, label]) => (
+                    <label key={key}>
+                      {label}
+                      <input
+                        type="number"
+                        step="any"
+                        min="0"
+                        value={measurement[key]}
+                        onChange={(e) => observationField(key, e.target.value)}
+                      />
+                    </label>
+                  )
+                )}
+                <label>
+                  Nguồn phiếu cân / tải trọng thực
+                  <input
+                    value={measurement.payloadEvidenceReference}
+                    onChange={(e) => observationField('payloadEvidenceReference', e.target.value)}
+                    placeholder="Cần để mẫu được dùng kiểm chứng mô hình"
+                  />
+                </label>
+                {[
+                  ['auxStart', 'Bộ đếm phụ trợ đầu'],
+                  ['auxEnd', 'Bộ đếm phụ trợ cuối']
+                ].map(([key, label]) => (
+                  <label key={key}>
+                    {label} (lít, nếu có)
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={measurement[key]}
+                      onChange={(e) => observationField(key, e.target.value)}
+                    />
+                  </label>
+                ))}
+              </div>
+              <SegmentEditor rows={segments} onChange={setSegments} />
+              <label>
+                Bằng chứng chỉ số và khoảng đo
+                <textarea
+                  value={measurement.reference}
+                  minLength={10}
+                  maxLength={2000}
+                  required
+                  onChange={(e) => observationField('reference', e.target.value)}
+                  placeholder="Mã bản ghi CAN, biên bản chốt bồn, nguồn GPS, khoảng thời gian…"
+                />
+              </label>
+              <button className="btn btn-primary" disabled={busy || !selected || !observedTrip}>
+                Nộp phép đo để thẩm định
+              </button>
+            </form>
+          </section>
+          <section className="energy-panel">
+            <h2>Danh sách phép đo</h2>
+            {observationRemote.error && <p role="alert">{observationRemote.error}</p>}
+            <div className="energy-table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Chuyến</th>
+                    <th>Tiêu thụ động cơ</th>
+                    <th>CO₂ TTW được duyệt</th>
+                    <th>Trạng thái</th>
+                    <th>Thẩm định</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {observations.items.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        {row.trip_code}
+                        <small>
+                          {row.method === 'CAN_CONSUMED_COUNTER' ? 'Bộ đếm CAN' : 'Cân bằng bồn'}
+                        </small>
+                      </td>
+                      <td>{fmt(row.actual_main_liters, ' lít')}</td>
+                      <td>{fmt(row.ttwMainCo2Kg, ' kg')}</td>
+                      <td>
+                        <span className="energy-status">{status[row.status] || row.status}</span>
+                        {!row.profile_frozen_before_trip && (
+                          <small>Không dùng kiểm chứng: hồ sơ tạo sau chuyến</small>
+                        )}
+                        {row.feature_quality !== 'READY_FOR_RETROSPECTIVE_VALIDATION' && (
+                          <small>Thiếu dữ liệu tải/dốc/đề-pa hoặc chưa khớp GPS</small>
+                        )}
+                      </td>
+                      <td>
+                        {canAudit &&
+                        row.status === 'SUBMITTED' &&
+                        row.submitted_by !== user?.username ? (
+                          <button
+                            className="btn btn-secondary"
+                            onClick={() => openReview(row.id)}
+                            disabled={busy}
+                          >
+                            Xem bằng chứng
+                          </button>
+                        ) : (
+                          row.reviewed_by || 'Chờ người thẩm định khác'
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!observations.items.length && (
+              <p className="energy-empty">
+                Chưa có phép đo phù hợp. Không suy đoán số liệu từ trạng thái hoàn tất chuyến.
+              </p>
+            )}
+            <Pagination {...observations} label="phép đo nhiên liệu" />
+          </section>
+        </>
+      )}
+      {review && (
+        <div className="energy-modal-backdrop">
+          <section
+            className="energy-review"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Thẩm định phép đo"
+          >
+            <header>
+              <h2>Đối chiếu bằng chứng tiêu thụ</h2>
+              <button
+                className="btn btn-ghost"
+                aria-label="Đóng thẩm định"
+                onClick={() => setReview(null)}
+              >
+                <X />
+              </button>
+            </header>
+            <p>
+              Người nộp: <strong>{review.submitted_by}</strong> · {status[review.status]}
+            </p>
+            <p>
+              <strong>Nguồn bằng chứng:</strong> {review.evidence_reference}
+            </p>
+            <dl>
+              <div>
+                <dt>Nhiên liệu khai báo</dt>
+                <dd>{fmt(review.actual_main_liters, ' lít')}</dd>
+              </div>
+              <div>
+                <dt>Chỉ số đầu / cuối</dt>
+                <dd>
+                  {fmt(
+                    (typeof review.measurement_json === 'string'
+                      ? JSON.parse(review.measurement_json)
+                      : review.measurement_json
+                    )?.counterOrTankStart
+                  )}{' '}
+                  /{' '}
+                  {fmt(
+                    (typeof review.measurement_json === 'string'
+                      ? JSON.parse(review.measurement_json)
+                      : review.measurement_json
+                    )?.counterOrTankEnd
+                  )}
+                </dd>
+              </div>
+              <div>
+                <dt>Khoảng đo UTC</dt>
+                <dd>
+                  {review.measured_from} → {review.measured_to}
+                </dd>
+              </div>
+            </dl>
+            <p>
+              Tải trọng đối chiếu: {fmt(review.payload_kg, ' kg')} ·{' '}
+              {(typeof review.measurement_json === 'string'
+                ? JSON.parse(review.measurement_json)
+                : review.measurement_json
+              )?.payloadEvidenceReference || 'Chưa có phiếu cân'}
+            </p>
+            <details>
+              <summary>Các đoạn chạy/chờ và điều kiện vận hành</summary>
+              <pre>
+                {JSON.stringify(
+                  typeof review.conditions_json === 'string'
+                    ? JSON.parse(review.conditions_json)
+                    : review.conditions_json,
+                  null,
+                  2
+                )}
+              </pre>
+            </details>
+            <p>
+              Kiểm tra nguồn gốc bản ghi, reset bộ đếm, nạp/xuất bồn và độ phủ thời gian. Phê duyệt
+              không phải chứng nhận cảm biến CO₂.
+            </p>
+            <label>
+              Căn cứ quyết định
+              <textarea
+                value={reviewReference}
+                minLength={10}
+                maxLength={2000}
+                onChange={(e) => setReviewReference(e.target.value)}
+              />
+            </label>
+            <div className="energy-review-actions">
+              <button
+                className="btn btn-secondary"
+                disabled={busy || reviewReference.trim().length < 10}
+                onClick={() => reviewSave(false)}
+              >
+                Từ chối
+              </button>
+              <button
+                className="btn btn-primary"
+                disabled={busy || reviewReference.trim().length < 10}
+                onClick={() => reviewSave(true)}
+              >
+                Phê duyệt sau đối chiếu
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+function CalculatorIcon() {
+  return <Gauge size={16} />;
 }
