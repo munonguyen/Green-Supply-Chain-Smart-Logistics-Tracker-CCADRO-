@@ -114,7 +114,7 @@ describe('Carbon evidence and measured validation', () => {
       )
     );
     renderHub();
-    fireEvent.click(screen.getByRole('button', { name: 'Phép đo theo chuyến' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Phép đo theo chuyến' }));
     expect(await screen.findByText('QA-TRIP')).toBeInTheDocument();
     expect(screen.getByText('25 lít')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Xem bằng chứng' })).not.toBeInTheDocument();
@@ -122,17 +122,17 @@ describe('Carbon evidence and measured validation', () => {
   it('keeps fuel-purchase and consumed-fuel meanings visible', async () => {
     renderHub();
     expect(await screen.findByText(/Hóa đơn đổ dầu cho biết lượng mua/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Kịch bản tiêu thụ' }));
     expect(screen.getByText(/Kịch bản tính toán không ghi thành dữ liệu đo/)).toBeInTheDocument();
   });
 
   it('keeps hypothetical scenario segments out of the actual trip measurement draft', async () => {
     renderHub();
-    fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Kịch bản tiêu thụ' }));
     fireEvent.change(screen.getByLabelText('Quãng đường đoạn 1'), { target: { value: '40' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Phép đo theo chuyến' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Phép đo theo chuyến' }));
     expect(screen.getByLabelText('Quãng đường đoạn 1')).toHaveValue(null);
-    fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Kịch bản tiêu thụ' }));
     expect(screen.getByLabelText('Quãng đường đoạn 1')).toHaveValue(40);
   });
   it('does not show an old estimate when inputs change while its request is pending', async () => {
@@ -153,7 +153,7 @@ describe('Carbon evidence and measured validation', () => {
         })
     );
     renderHub();
-    fireEvent.click(screen.getByRole('button', { name: 'Kịch bản tiêu thụ' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Kịch bản tiêu thụ' }));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Tính kịch bản' })).not.toBeDisabled()
     );
@@ -172,5 +172,16 @@ describe('Carbon evidence and measured validation', () => {
       resolve({ result: { mainEngineLiters: 12, totalLiters: 12, ttwCo2Kg: 32, base: {} } })
     );
     expect(screen.queryByLabelText('Kết quả kịch bản')).not.toBeInTheDocument();
+  });
+
+  it('does not present a failed profile source as an empty verified fleet', async () => {
+    api.getListPage.mockImplementation((resource) =>
+      resource === 'energyProfiles'
+        ? Promise.reject(new Error('Profile source unavailable'))
+        : Promise.resolve(page([]))
+    );
+    renderHub();
+    expect(await screen.findByText('Profile source unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Chưa có mô hình xe được kiểm chứng')).not.toBeInTheDocument();
   });
 });

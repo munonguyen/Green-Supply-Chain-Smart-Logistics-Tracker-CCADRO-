@@ -48,7 +48,7 @@ export function segmentsPayload(rows) {
     movingSeconds: numberInput(row.movingMinutes, 'thời gian chạy') * UNITS.secondsPerMinute,
     idleEngineOnSeconds: numberInput(row.idleMinutes, 'thời gian chờ') * UNITS.secondsPerMinute,
     engineOffSeconds: numberInput(row.offMinutes, 'thời gian tắt máy') * UNITS.secondsPerMinute,
-    stopStartCount: numberInput(row.stopStartCount, 'số lần đề-pa', true),
+    stopStartCount: optionalStopCount(row.stopStartCount),
     gradePercent: numberInput(row.gradePercent, 'độ dốc', true),
     headwindMetersPerSecond: numberInput(row.headwindMetersPerSecond, 'gió dọc tuyến', true),
     coldStart: row.coldStart,
@@ -81,6 +81,12 @@ function numberInput(value, label, optional = false) {
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) throw new Error(`${label} phải là số hữu hạn.`);
   return parsed;
+}
+
+function optionalStopCount(value) {
+  const count = numberInput(value, 'số lần đề-pa', true);
+  if (count != null && !Number.isInteger(count)) throw new Error('Số lần đề-pa phải là số nguyên.');
+  return count;
 }
 
 export function createScenarioRequest(profileId, payloadTons, rows) {

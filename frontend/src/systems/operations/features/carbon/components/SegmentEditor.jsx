@@ -42,7 +42,7 @@ export default function SegmentEditor({ rows, onChange }) {
                   <input
                     aria-label={`${label} đoạn ${i + 1}`}
                     type="number"
-                    step="any"
+                    step={key === 'stopStartCount' ? '1' : 'any'}
                     min={
                       key === 'gradePercent' || key === 'headwindMetersPerSecond' ? undefined : 0
                     }

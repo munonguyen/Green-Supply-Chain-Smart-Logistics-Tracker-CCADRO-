@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, ClipboardCheck, Leaf, RefreshCw, Scale, ShieldCheck, Truck } from 'lucide-react';
+import EnergyNavigation from './components/EnergyNavigation';
 import useEnergyWorkspace from './useEnergyWorkspace';
 import { fmt } from './energyModel';
 import { Metric } from './components/EnergySummary';
@@ -13,6 +14,7 @@ import EnergyMeasurements from './components/EnergyMeasurements';
 import './energy-audit.css';
 
 export default function CarbonAuditHub({ tripId: fixedTripId = null }) {
+  const panelId = useId();
   const workspace = useEnergyWorkspace(fixedTripId);
   const {
     tab,
@@ -47,10 +49,15 @@ export default function CarbonAuditHub({ tripId: fixedTripId = null }) {
           <h1>Nhiên liệu & CO₂ có căn cứ</h1>
           <p>Phân biệt tiêu thụ được đối chiếu, dự báo và sai số đã kiểm chứng.</p>
         </div>
-        <button className="btn btn-secondary" onClick={refresh} disabled={busy}>
-          <RefreshCw size={16} />
-          Cập nhật
-        </button>
+        <div className="energy-heading-actions">
+          <span className="energy-scope">
+            <ShieldCheck size={14} /> CO₂ tại ống xả · TTW
+          </span>
+          <button className="btn btn-secondary" onClick={refresh} disabled={busy}>
+            <RefreshCw size={16} />
+            Cập nhật
+          </button>
+        </div>
       </header>
       {fixedTripId && (
         <p>
@@ -101,30 +108,21 @@ export default function CarbonAuditHub({ tripId: fixedTripId = null }) {
           note="Chia theo thời gian; giữ 30% chuyến về sau"
         />
       </section>
-      <nav className="energy-tabs" aria-label="Năng lượng và kiểm chứng">
-        {[
-          ['overview', 'Bằng chứng & sai số'],
-          ['scenario', 'Kịch bản tiêu thụ'],
-          ['profiles', 'Hồ sơ xe'],
-          ['measurements', 'Phép đo theo chuyến']
-        ].map(([key, label]) => (
-          <button
-            type="button"
-            className={tab === key ? 'is-active' : ''}
-            aria-pressed={tab === key}
-            key={key}
-            onClick={() => setTab(key)}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-      {tab === 'overview' && <EnergyOverview {...workspace} profilePicker={profilePicker} />}
-      {tab === 'profiles' && <EnergyProfiles {...workspace} profilePicker={profilePicker} />}
-      {tab === 'scenario' && <EnergyScenario {...workspace} profilePicker={profilePicker} />}
-      {tab === 'measurements' && (
-        <EnergyMeasurements {...workspace} profilePicker={profilePicker} />
-      )}
+      <EnergyNavigation id={panelId} value={tab} onChange={setTab} />
+      <div
+        key={tab}
+        role="tabpanel"
+        id={`${panelId}-panel`}
+        aria-labelledby={`${panelId}-${tab}`}
+        className="energy-tab-panel"
+      >
+        {tab === 'overview' && <EnergyOverview {...workspace} profilePicker={profilePicker} />}
+        {tab === 'profiles' && <EnergyProfiles {...workspace} profilePicker={profilePicker} />}
+        {tab === 'scenario' && <EnergyScenario {...workspace} profilePicker={profilePicker} />}
+        {tab === 'measurements' && (
+          <EnergyMeasurements {...workspace} profilePicker={profilePicker} />
+        )}
+      </div>
       <EnergyReviewDialog {...workspace} />
     </main>
   );
