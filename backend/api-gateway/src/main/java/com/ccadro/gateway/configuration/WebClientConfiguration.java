@@ -11,16 +11,31 @@ import org.springframework.web.reactive.function.client.support.WebClientAdapter
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 import java.util.List;
+import java.time.Duration;
+import io.netty.channel.ChannelOption;
+import reactor.netty.http.client.HttpClient;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.cloud.client.loadbalancer.reactive.ReactorLoadBalancerExchangeFilterFunction;
 import java.util.Arrays;
 
 @Configuration
 public class WebClientConfiguration {
 
     @Bean
-    WebClient webClient(@org.springframework.beans.factory.annotation.Value("${IDENTITY_SERVICE_URL:http://localhost:8080}") String identityUrl, WebClient.Builder builder) {
-        return builder.clone()
-                .baseUrl(identityUrl + "/api/v1")
-                .build();
+    WebClient webClient(@org.springframework.beans.factory.annotation.Value("${IDENTITY_SERVICE_URL:http://localhost:8080}") String identityUrl, WebClient.Builder builder,
+                        ObjectProvider<ReactorLoadBalancerExchangeFilterFunction> loadBalancer,
+                        @org.springframework.beans.factory.annotation.Value("${EUREKA_FETCH_REGISTRY:false}") boolean discovery) {
+        HttpClient client = HttpClient.create()
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 2000)
+                .responseTimeout(Duration.ofSeconds(5));
+        WebClient.Builder configured = builder.clone()
+                .clientConnector(new ReactorClientHttpConnector(client));
+        if (discovery) {
+            configured.filter(loadBalancer.getObject());
+            return configured.baseUrl("http://identity-service/api/v1").build();
+        }
+        return configured.baseUrl(identityUrl + "/api/v1").build();
     }
 
     @Bean
