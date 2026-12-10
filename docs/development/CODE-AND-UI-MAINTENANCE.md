@@ -30,7 +30,7 @@ Hai stylesheet cũ `benchmark.css` và `carbon-audit.css` đã được bỏ sau
 
 Mỗi commit giải quyết một mục đích có thể mô tả và kiểm tra độc lập. Đợt này tách thành: cấu trúc component; sửa tính toàn vẹn của trạng thái; thiết kế UI và khả năng dùng bàn phím; dọn style không dùng; tài liệu lịch sử và kiểm chứng.
 
-Dùng tiêu đề có phạm vi cụ thể, chẳng hạn `refactor(carbon): …`, `fix(carbon): …`, `feat(carbon-ui): …`, `chore(carbon): …` và `docs(history): …`. Với thay đổi nghiệp vụ, phần mô tả commit nêu hành vi được sửa và kiểm tra liên quan. Mốc cũ được tổng hợp trong [changelog theo tháng](CHANGELOG-2026-06-12.md), lấy từ metadata Git.
+Dùng tiêu đề có phạm vi cụ thể, chẳng hạn `refactor(carbon): …`, `fix(carbon): …`, `feat(carbon-ui): …`, `chore(carbon): …` và `docs(history): …`. Với thay đổi nghiệp vụ, phần mô tả commit nêu hành vi được sửa và kiểm tra liên quan. Lịch sử đã được tái lập mốc ngày theo yêu cầu; [changelog theo tháng](CHANGELOG-2026-06-12.md) và [biên bản đối chiếu](history-rewrite/README.md) phân biệt ngày gốc với ngày được phân bổ lại.
 
 ## Kiểm tra
 

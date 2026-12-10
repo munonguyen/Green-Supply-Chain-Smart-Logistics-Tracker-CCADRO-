@@ -1,0 +1,28 @@
+{
+  "oldHead": "d91af1ef4ec4e0ba6e37483658b07100c4f18370",
+  "newHead": "586530b96696f67fdad9f629f2e510e6e0792644",
+  "tree": "617ea275958b1b10ec5cabd0aa6c041bf7cfa396",
+  "commits": 150,
+  "merges": 21,
+  "first": "2026-06-01T09:00:00+07:00",
+  "last": "2026-12-10T16:40:00+07:00",
+  "months": {
+    "2026-06": 24,
+    "2026-07": 25,
+    "2026-08": 22,
+    "2026-09": 24,
+    "2026-10": 23,
+    "2026-11": 23,
+    "2026-12": 9
+  },
+  "scope": "Reconstructed dates; not evidence of actual work dates",
+  "destination": "codex/history-jun-dec-2026",
+  "backupBranch": "backup/integrate-before-redate-20261210",
+  "backupBundleSha256": "cd6dc949eb74ba29a14f6ad39b8aca0cec519f2d202470bc4158e31ef0ad7c64",
+  "validation": {
+    "all150TreesIdentical": true,
+    "messagesAndIdentitiesPreserved": true,
+    "parentOrderAnd21MergesPreserved": true,
+    "sourceBranch": "codex/integrate-all-branches"
+  }
+}
