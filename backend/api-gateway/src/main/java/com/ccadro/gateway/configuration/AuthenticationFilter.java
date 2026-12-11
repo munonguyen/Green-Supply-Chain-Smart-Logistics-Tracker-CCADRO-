@@ -92,11 +92,13 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             .mutate()
             .headers(
                 headers -> {
-                  headers.keySet().stream()
+                  headers.headerNames().stream()
                       .filter(name -> name.toLowerCase(Locale.ROOT).startsWith("x-auth-"))
                       .toList()
                       .forEach(headers::remove);
                   headers.remove("X-Internal-Token");
+                  headers.set("X-Auth-Transport", exchange.getAttributeOrDefault("gateway.verifiedScheme", "http"));
+                  headers.set("X-Auth-Client-IP", exchange.getAttributeOrDefault(IngressProtectionFilter.PEER, ""));
                 })
             .build();
 

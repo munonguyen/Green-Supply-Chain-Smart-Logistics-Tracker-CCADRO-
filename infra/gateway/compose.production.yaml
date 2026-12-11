@@ -14,6 +14,10 @@ x-gateway: &gateway
     SPRING_PROFILES_ACTIVE: discovery,production
     SERVER_ADDRESS: 0.0.0.0
     EUREKA_SERVER_URL: http://registry-a:8761/eureka/,http://registry-b:8761/eureka/
+    # Ticket issuance, HTTP polling and websocket must reach the same single chat process.
+    CHAT_SERVICE_URL: ${CHAT_SERVICE_URL:?Fixed private chat HTTP companion required}
+    CHAT_SOCKET_URL: ${CHAT_SOCKET_URL:?Fixed private chat websocket companion required}
+    CHAT_SOCKET_HTTP_URL: ${CHAT_SOCKET_HTTP_URL:?Fixed private chat polling companion required}
     EUREKA_INSTANCE_HOSTNAME: gateway-a
     SPRING_DATA_REDIS_URL: ${GATEWAY_REDIS_URL:?Private HA Redis TLS URL from secret store required}
     GATEWAY_SECURITY_TRUSTED_PROXY_ADDRESSES: 172.30.61.10
@@ -42,7 +46,11 @@ services:
       MODSEC_REQ_BODY_LIMIT: '26214400'
       MODSEC_REQ_BODY_NOFILES_LIMIT: '10485760'
       MODSEC_RESP_BODY_ACCESS: 'Off'
-      MODSEC_AUDIT_ENGINE: 'Off'
+      MODSEC_AUDIT_ENGINE: RelevantOnly
+      MODSEC_AUDIT_LOG: /tmp/verdant-waf-audit.fifo
+      MODSEC_AUDIT_LOG_PARTS: AHZ
+      MODSEC_AUDIT_LOG_TYPE: Serial
+      MODSEC_AUDIT_LOG_FORMAT: Native
       SERVER_NAME: ${GATEWAY_PUBLIC_HOST:?TLS hostname required}
       SSL_REDIRECT_PORT: 443
       SSL_CERT_FILE: /run/tls/fullchain.pem

@@ -2,6 +2,7 @@ proxy_pass http://gateway_pool;
 proxy_http_version 1.1;
 proxy_set_header Host $host;
 proxy_set_header X-Verified-Client-IP $remote_addr;
+proxy_set_header X-Verified-Proto $scheme;
 proxy_set_header Forwarded '';
 proxy_set_header X-Forwarded-For '';
 proxy_set_header X-Forwarded-Host '';

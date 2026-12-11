@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-/** Holds the vehicle and driver rows in the same PostgreSQL transaction as the dispatch order. */
+/** Holds the vehicle and driver rows in the same short MySQL transaction as the dispatch order. */
 @Component
 @RequiredArgsConstructor
 public class DispatchReservation {

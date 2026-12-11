@@ -19,7 +19,7 @@ public class ChatSocketIoConfiguration {
         var configuration = new com.corundumstudio.socketio.Configuration();
         configuration.setHostname(host);
         configuration.setPort(port);
-        configuration.setOrigin("*");
+        configuration.setOrigin(null); // Echo only the Origin approved by the authorization listener.
         configuration.setContext("/api/v1/chat/socket.io");
         Set<String> origins = Arrays.stream(allowedOrigins.split(","))
                 .map(String::trim).filter(origin -> !origin.isEmpty()).collect(Collectors.toUnmodifiableSet());

@@ -33,9 +33,14 @@ public final class IngressProtectionFilter implements WebFilter, Ordered {
     String path = exchange.getRequest().getURI().getPath();
     String peer = clientAddress(exchange);
     exchange.getAttributes().put(PEER, peer);
+    var remote = exchange.getRequest().getRemoteAddress();
+    String socketPeer = remote != null && remote.getAddress() != null ? remote.getAddress().getHostAddress() : "";
+    String scheme = exchange.getRequest().getURI().getScheme();
+    if (trustedProxies.contains(socketPeer) && "https".equals(exchange.getRequest().getHeaders().getFirst("X-Verified-Proto"))) scheme = "https";
+    exchange.getAttributes().put("gateway.verifiedScheme", scheme == null ? "http" : scheme);
     var request = exchange.getRequest().mutate().headers(h -> {
       h.remove("Forwarded"); h.remove("X-Forwarded-For"); h.remove("X-Forwarded-Host");
-      h.remove("X-Forwarded-Proto"); h.remove("X-Real-IP"); h.remove("X-Verified-Client-IP");
+      h.remove("X-Forwarded-Proto"); h.remove("X-Real-IP"); h.remove("X-Verified-Client-IP"); h.remove("X-Verified-Proto");
     }).build();
     if (request.getURI().toASCIIString().length() > policy.getMaxUriBytes()) return reject(exchange, HttpStatus.URI_TOO_LONG);
     long cap = path.startsWith("/api/v1/payments/webhook/") ? policy.getWebhookBodyBytes()

@@ -52,9 +52,13 @@ services:
       DETECTION_PARANOIA: '1'
       MODSEC_REQ_BODY_LIMIT: '26214400'
       MODSEC_REQ_BODY_NOFILES_LIMIT: '10485760'
-      MODSEC_AUDIT_ENGINE: 'Off'
+      MODSEC_AUDIT_ENGINE: RelevantOnly
+      MODSEC_AUDIT_LOG: /tmp/verdant-waf-audit.fifo
+      MODSEC_AUDIT_LOG_PARTS: AHZ
+      MODSEC_AUDIT_LOG_TYPE: Serial
+      MODSEC_AUDIT_LOG_FORMAT: Native
       MODSEC_RESP_BODY_ACCESS: 'Off'
-      # No sensitive raw WAF matched-data/headers in logs. See runbook for sanitized audit sink.
+      # Audit H records traverse a memory-only FIFO; only numeric rule IDs reach stdout.
       ERRORLOG: /dev/null
       ACCESSLOG: /dev/null
       BACKEND: http://gateway-a:8888
@@ -114,3 +118,4 @@ networks:
     ipam:
       config:
         - subnet: 172.30.60.0/24
+          ip_range: 172.30.60.128/25

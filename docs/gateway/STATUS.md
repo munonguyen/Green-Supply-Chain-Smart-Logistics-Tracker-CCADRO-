@@ -1,53 +1,40 @@
 # Release status and acceptance
 
-**Draft; not releasable.** Blocking CVE findings require a coordinated supported Spring Boot/Cloud upgrade and regression testing. No merge or production deployment is authorized by a green fixture suite. Carbon PR #1 remains separate.
+**Draft; deployment acceptance remains incomplete.** The coordinated Boot 4/Cloud upgrade passes the local Critical/High dependency gate. Real IAM/business/chat regression and encrypted database restore now have passing evidence. Production network, operated HA, agreed recovery objectives and remote CI for the final revision still need verification. Carbon PR #1 remains separate and unmerged.
 
-| Task | Implementation / evidence | Remaining gate |
+| Task | Implemented / measured | Remaining deployment acceptance |
 |---|---|---|
-| G01 | Remote branch verified 7 ahead/0 behind integration; clean worktree; baseline verify passed | None for inspected baseline |
-| G02 | Consistent HTTP override and explicit discovery; service IDs verified; active healthy-instance filtering; static override test + two-instance fixture | Production DNS/registration/network validation |
-| G03 | Exact SSE/socket routes; ordinary HTTP deadlines; SSE bearer transport and reconnect implementation | Real Socket.IO origin/ticket/polling-affinity/reconnect E2E; one socket backend remains |
-| G04 | Infrastructure 503 vs invalid 401/denied 403; downstream exceptions preserved; revocation fails closed; query bearer disabled in production; log redaction tests | Real IAM/session revocation E2E and service-side handling of already-open streams |
-| G05 | Spoofed identity/forwarding headers stripped; exact trusted peer boundary; private management and no published service bypass | Actual deployment firewall/mTLS and downstream object-authorization E2E |
-| G06 | Atomic Redis quota; pre-auth peer/device + post-auth principal; two-client concurrency/window test and two-gateway quota/outage fixture | Account-key spraying/NAT fairness tuning and managed Redis failover |
-| G07 | Fixed and chunked edge caps; streaming gateway byte guard; ordinary/multipart controlled tests | Actual service-specific webhook/device credentials and upload catalogue verification |
-| G08 | Validated exact origins; narrow headers; deterministic security filter ordering; CORS/error tests; camera/GPS kept same-origin | Real deployment cookie policy and Socket.IO origin test |
-| G09 | Official digest-pinned CRS + TLS edge; blocking mode; SQL/XSS denial and normal Vietnamese/JSON/multipart tests | Real app false-positive tuning; sanitized rule-ID audit sink; upgraded websocket frame coverage remains application responsibility |
-| G10 | Separate per-service and Identity breakers; no mutation retry; measured open/half-open/recovery and isolation | Production budgets and traffic tuning |
-| G11 | Standalone preserved; private peer profile + two-peer demo; one-peer/all-peer warm/cold/recovery drill | Multi-host/failure-domain deployment and actual lease/partition envelope |
-| G12 | Two private gateways behind TLS edge; gateway/upstream/peer losses and Redis outage tested; production overlay supplied | Managed Redis HA/Sentinel/Cluster failover, network partition and full stack deployment |
-| G13 | Native route/breaker metrics verified privately; W3C tracing verified edge→gateway→fixture; initial dashboard/alerts and safe WAF status logs | Operated monitoring stack, sanitized CRS rule audit, representative production workload |
-| G14 | Inventory, proposed RTO/RPO, restore/rollback runbook; isolated Redis RDB restore drill | Operator agreement, encrypted backups and MySQL/MongoDB/region restore drills |
-| G15 | Gateway/Eureka + real Redis test; frontend tests/lint/build; controlled HA; resolved-inventory CVE and source secret scan; CI gates | CVE gate fails; full business E2E and remote CI approval remain mandatory. ZAP status below |
-| G16 | Policy/config/commands/HA/security/recovery docs, env example, lab scripts, CI and evidence | Review draft PR; no merge or production-ready claim |
+| G01 | Integration baseline b3470b3 fetched again; current hardening branch is based on it | Review final PR diff and checks |
+| G02 | Boot 4.0.10 / Cloud 2025.1.5 coordinated across all backend modules; explicit static/discovery routes and healthy-instance filtering | Real service registration/DNS and deployment connectivity |
+| G03 | Separate SSE and Socket.IO routes; finite ordinary deadlines; real polling, websocket and fresh-ticket reconnect pass | Keep HTTP/polling/websocket on one fixed chat companion; multiple chat processes unsupported |
+| G04 | Infrastructure 503 vs invalid 401/denied 403; revocation fail-closed; production query bearer disabled; real IAM logout revokes open socket | Already-open non-chat streams and operator session policy |
+| G05 | Identity/forwarding spoof stripping; trusted proxy attests client IP and HTTPS; cross-tenant read/spoof test passes through real IAM | Deployment firewall/mTLS and exhaustive downstream object-authorization audit |
+| G06 | Atomic shared Redis quota; separate anonymous/user/device keys; two-client concurrency and prior two-Gateway outage fixture | Managed Redis acceptance, account spraying/NAT traffic tuning |
+| G07 | Fixed/chunked edge caps, streaming Gateway byte guard and controlled multipart; real signed sandbox webhook preserves verification | Real device credential/upload catalogue validation |
+| G08 | Exact origins; independent Gateway websocket origin policy; secure Identity production cookies; cookie refresh/logout require allowed Origin | Actual browser HTTPS cookie policy in target environment |
+| G09 | Official pinned blocking CRS; SQL/XSS regression; memory-only audit FIFO emits numeric rule IDs; credential canaries absent from logs | Application-wide false-positive tuning and monitoring of audit reader; websocket frames remain application responsibility |
+| G10 | Per-service/Identity breakers; bounded transport failures; no automatic mutation retry; upstream 503 is preserved | Production deadlines, traffic/error budgets |
+| G11 | Private two-peer registry profile; prior single/all-peer warm/cold/recovery evidence | Multi-host failure domains and lease/partition envelope |
+| G12 | Two private gateways and TLS edge; Sentinel quorum/primary-partition fixture implemented and in CI | Finish local Sentinel run and target-environment HA acceptance |
+| G13 | Private native route/breaker metrics; Gateway observation names separated from Identity client; query URLs omitted from upstream spans; sanitized WAF rule events | Operated monitoring stack and representative workload |
+| G14 | AES-256-GCM MySQL/MongoDB backup/decrypt/restore to fresh namespaces; 98 tables/322 rows and 3 collections/2 documents match; 4.515 seconds local restore+verification | Offsite key custody/retention, PITR, operator RTO/RPO agreement and region recovery |
+| G15 | Full backend: 331 collected, 318 passed, 13 opt-in MySQL/warehouse tests skipped; real Redis/Mongo enabled; 21 real business checks and 11 chat checks pass; 318 dependencies: 0 Critical/High, 6 Medium; source secret scan: 0 at scan time | Final remote CI, fixture rerun after platform upgrade and remaining deployment gates |
+| G16 | Platform migration, real-stack, security, HA/DR, rollback docs and reproducible CI | Keep PR draft until required deployment assumptions are validated |
 
-## Acceptance matrix mapping
+## Acceptance mapping
 
-| Gate | Current evidence |
-|---|---|
-| A01 | Gateway build/start in static HTTP tests and discovery fixture |
-| A02 | Two healthy instances receive requests; distribution in ha-acceptance.json |
-| A03 | Actual 504 deadline, active upstream exclusion, all-upstream loss 503 |
-| A04 | Single peer plus all-peer warm/cold/recovery drill in registry-failover.json |
-| A05 | One gateway loss: new requests continue |
-| A06 | Invalid/blacklisted 401, forbidden 403 and trusted header regression tests; live spoof fixture |
-| A07 | Redis/Identity outage gives 503, no incorrect invalid-token 401 |
-| A08 | Allowed and denied preflight, header count and validation tests |
-| A09 | Shared Redis atomic concurrent quota, reset, two-gateway peer quota and spoof test |
-| A10 | Actual fixed/chunked 413 and valid multipart |
-| A11 | Controlled CRS XSS/SQL blocks and normal requests; limited fixture coverage |
-| A12 | Private routes denied; no published bypass; production network enforcement not verified |
-| A13 | Open/half-open, unrelated route isolation, no write replay |
-| A14 | SSE beyond ordinary timeout passes; real Socket.IO E2E **not verified** |
-| A15 | Frontend regression covers UI flows; real login→shipment→payment sandbox→chat E2E **not verified** |
-| A16 | Local build/metrics/trace evidence; security gate **fails CVEs**; remote CI must be inspected separately |
+A01–A13 have unit/static and controlled fixture coverage in the existing evidence. Their target deployment assumptions remain explicit above. The previous fixture run used the pre-upgrade revision; the coordinated platform needs its new fixture evidence before acceptance.
 
-All P0 release gates are not complete. Do not convert the PR from draft merely because the local isolated suite passes.
+A14 now includes real IAM + MongoDB + single-process Socket.IO polling/websocket, wrong-Origin rejection, ticket replay rejection, message fanout/idempotence, fresh-ticket reconnect and revocation of an open socket (`chat-e2e.json`). Long SSE and ordinary deadlines remain covered by the fixture.
 
-## Exact commands and limitations
+A15 now passes real login → customer shipment → recorded OSRM HTTP adapter → selected route → qualified dispatch → pre-trip checklist → driver departure → synthetic GPS → carbon missing-factor block → sandbox pending payment → invalid signature rejection → signed/duplicate callback (`business-e2e.json`). The real-stack test found and fixed a MySQL lock cycle across Shipment/Tracking; pending dispatch reservations now commit before remote trip creation and final assignment/outbox commit together. Ambiguous failures require reconciliation and explicit same-code resume; see `REAL_STACK.md`.
 
-Commands are in README.md, CI and infra/gateway scripts. `security-scan.py` intentionally exits nonzero for any critical/high advisory or source secret; currently there are critical/high inherited dependencies. The dependency inventory includes compile/runtime/provided, excludes tests and development scope, and is not an exploitability assessment or container OS scan.
+A16 full-reactor evidence is in `backend-release.json`, dependency/secret evidence in `security-summary.json`, sanitized CRS evidence in `waf-audit.json`, encrypted database restore evidence in `database-restore.json`. The inspected old remote run 48602537687 passed frontend and verify/lab, and failed the old CVE gate; do not treat it as verification of the new revision.
 
-ZAP container attempts failed during image layer registration on the 32 GB Docker vfs workspace with `no space left on device`. This is an environment failure, not a successful scan. The official 2.17.1 native archive was then verified by its GitHub asset SHA-256 and successfully used for a passive scan of two public fixture JSON endpoints; see zap-summary.json. This is limited passive coverage, not a full authenticated ZAP baseline or active business scan. Reproduce the container approach only with sufficient storage: pull the official zaproxy image, pin its resolved digest, and run a baseline against the isolated lab's localhost edge with its trusted test certificate. Never point controlled attack tests at a live external service.
+## Limits that affect interpretation
 
-Test logs initially caught a CORS mock URI setup issue, frontend CPU-contention timeout, missing SAN in generated demo TLS, and edge marking gateways unhealthy on downstream service 503. Those issues were corrected and the relevant checks rerun; do not quote early failed attempts as final passes. k6 uses strict certificate verification and now waits for serving readiness. Circuit open/half-open tests drive one named private Gateway replica because breaker state is deliberately per replica; edge round-robin codes cannot prove an individual state transition. Independent outage scenarios now wait for both serving gateways to recover between failures, rather than carrying an open Identity circuit into a registry-only test. Small fixture timings are not SLAs. Raw runtime logs and secret scan output are not committed.
+The OSRM response is an attributed replay for reproducibility, not a live truck-routing or traveled-distance proof. GPS/checklists are synthetic and no payment provider is contacted. The carbon check proves unknown factors produce `BLOCKED`; it does **not** establish accurate measured CO2, WTW/TTW completeness, empty legs, fuel evidence or ISO 14083 compliance. Do not mark the separate Carbon draft as verified.
+
+Six Medium dependency advisories remain visible without suppression; see `PLATFORM_UPGRADE.md`. The local inventory scan records its cached vulnerability database date and exactly matches the final reactor inventory. CI resolves/scans the complete backend with a fresh database. No container OS scan or exploitability assessment is claimed.
+
+The official native ZAP 2.17.1 scan in `zap-summary.json` is a limited passive check of two public fixture endpoints. Earlier Docker/ZAP and HA startup attempts hit this workspace's 32 GB `vfs` storage limit; those failures are environment failures, never successful checks. Full backend logs and credentials remain private and are not committed. Local restore/load/failover timings are not SLAs.

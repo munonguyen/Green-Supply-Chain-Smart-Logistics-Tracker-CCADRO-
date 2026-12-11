@@ -3,7 +3,7 @@ package com.ccadro.gateway.configuration;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeoutException;
-import org.springframework.boot.web.reactive.error.ErrorWebExceptionHandler;
+import org.springframework.boot.webflux.error.ErrorWebExceptionHandler;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -23,6 +23,8 @@ public final class UpstreamErrorHandler implements ErrorWebExceptionHandler, Ord
         status = HttpStatus.GATEWAY_TIMEOUT;
       else if (cause instanceof CallNotPermittedException || cause instanceof java.net.ConnectException)
         status = HttpStatus.SERVICE_UNAVAILABLE;
+      else if (cause instanceof org.springframework.cloud.gateway.filter.factory.SpringCloudCircuitBreakerFilterFactory.CircuitBreakerStatusCodeException upstream)
+        status = HttpStatus.resolve(upstream.getStatusCode().value());
     }
     if (status == null) return Mono.error(error);
     exchange.getResponse().setStatusCode(status);

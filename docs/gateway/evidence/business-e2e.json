@@ -1,0 +1,114 @@
+{
+  "passed": true,
+  "scope": "Real loopback JVMs, MySQL, MongoDB, Redis and IAM; recorded OSRM HTTP response, synthetic GPS and sandbox payment. No broker delivery, provider settlement, calibrated carbon, TLS edge or production SLA claim.",
+  "routeProvider": "OSRM recorded response replay",
+  "carbonOutcome": "BLOCKED for unknown factor",
+  "payment": "synthetic signed callback; duplicate remains PAID",
+  "checks": [
+    {
+      "scenario": "real IAM login: admin",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "real IAM login: alice",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "real IAM login: bob",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "real IAM login: driver",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "customer creates own shipment",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "cross-tenant read denied despite spoofed auth header",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "scenario": "calculate route through OSRM HTTP adapter replay",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "select official route version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "read selected route version",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "qualified vehicle and driver dispatch saga",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "read trip created by dispatch",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "departure blocked before safety checklist",
+      "status": 422,
+      "passed": true
+    },
+    {
+      "scenario": "assigned driver completes six-point pre-trip inspection",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "assigned driver starts trip",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "assigned driver submits synthetic GPS",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "customer forbidden from device ingestion",
+      "status": 403,
+      "passed": true
+    },
+    {
+      "scenario": "unknown factor fails carbon evidence gate",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "sandbox creates pending payment",
+      "status": 201,
+      "passed": true
+    },
+    {
+      "scenario": "sandbox rejects invalid webhook signature",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "scenario": "sandbox signed callback confirms payment",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "scenario": "sandbox duplicate callback is idempotent",
+      "status": 200,
+      "passed": true
+    }
+  ]
+}

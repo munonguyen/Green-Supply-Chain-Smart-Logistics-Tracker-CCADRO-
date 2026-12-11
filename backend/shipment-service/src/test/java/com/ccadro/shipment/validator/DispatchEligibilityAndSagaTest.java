@@ -99,7 +99,7 @@ class DispatchEligibilityAndSagaTest {
                 outboxEventRepository,
                 mock(com.ccadro.shipment.saga.DispatchReservation.class),
                 dispatchOrderMapper,
-                new ObjectMapper()
+                new ObjectMapper(), mock(org.springframework.transaction.PlatformTransactionManager.class)
         );
 
         UUID shipmentId = UUID.randomUUID();
@@ -130,7 +130,7 @@ class DispatchEligibilityAndSagaTest {
                 outboxEventRepository,
                 mock(com.ccadro.shipment.saga.DispatchReservation.class),
                 dispatchOrderMapper,
-                new ObjectMapper()
+                new ObjectMapper(), mock(org.springframework.transaction.PlatformTransactionManager.class)
         );
 
         UUID shipmentId = UUID.randomUUID();

@@ -109,3 +109,7 @@ management.metrics.distribution.slo.http.server.requests: 100ms,300ms,1s,3s,10s
 spring.reactor.context-propagation: auto
 
 management.endpoint.health.probes.add-additional-paths: true
+
+# Preserve existing DTO/geometry contracts during the Boot 4 Jackson transition.
+spring.http.codecs.preferred-json-mapper: jackson2
+spring.http.converters.preferred-json-mapper: jackson2

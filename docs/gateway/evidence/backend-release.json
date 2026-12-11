@@ -1,0 +1,31 @@
+{
+  "branch": "fix/gateway-production-hardening",
+  "verifiedAtUtc": "2026-12-11T01:46:28.808922+00:00",
+  "platform": {
+    "java": 17,
+    "springBoot": "4.0.10",
+    "springCloud": "2025.1.5",
+    "springdoc": "3.0.3"
+  },
+  "command": "GATEWAY_REDIS_TEST_PORT=6379 CHAT_TEST_MONGODB_URI=mongodb://127.0.0.1:27018/ccadro_chat_ci mvn -B -f backend/pom.xml verify dependency:tree",
+  "result": "BUILD SUCCESS",
+  "suites": 101,
+  "totals": {
+    "tests": 331,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 13
+  },
+  "skippedSuites": [
+    {
+      "name": "com.ccadro.asset.warehouse.WarehouseIntegrityIntegrationTest",
+      "skipped": 11
+    },
+    {
+      "name": "com.ccadro.database.MySqlIntegrationTest",
+      "skipped": 2
+    }
+  ],
+  "backendSourceSha256": "0312f6a7d62067380d8a0f0ac871c6e1b7b1c3d5c2edf45d54ae7bad71d9cd4d",
+  "scope": "Full backend reactor; real Redis and Mongo chat tests enabled. Two database-core and eleven warehouse opt-in MySQL tests skipped; real full-stack MySQL business regression is separate evidence."
+}

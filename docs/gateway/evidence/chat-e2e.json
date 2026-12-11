@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "scope": "Real IAM + MongoDB + single chat process behind Gateway; two transports, fresh-ticket reconnect and revocation. No multi-chat affinity/session-sharing claim.",
+  "checks": [
+    {
+      "scenario": "non-member cannot read conversation",
+      "passed": true
+    },
+    {
+      "scenario": "polling authenticates through Gateway",
+      "passed": true
+    },
+    {
+      "scenario": "websocket rejects unauthorized ticket/origin",
+      "passed": true
+    },
+    {
+      "scenario": "websocket rejects unauthorized ticket/origin",
+      "passed": true
+    },
+    {
+      "scenario": "websocket authenticates through Gateway",
+      "passed": true
+    },
+    {
+      "scenario": "duplicate message key is idempotent",
+      "passed": true
+    },
+    {
+      "scenario": "member receives actual Socket.IO fanout over polling",
+      "passed": true
+    },
+    {
+      "scenario": "websocket authenticates through Gateway",
+      "passed": true
+    },
+    {
+      "scenario": "reconnect obtains and consumes a fresh ticket",
+      "passed": true
+    },
+    {
+      "scenario": "real IAM revocation disconnects already-open socket",
+      "passed": true
+    },
+    {
+      "scenario": "revoked access token denied by Gateway",
+      "passed": true
+    }
+  ]
+}

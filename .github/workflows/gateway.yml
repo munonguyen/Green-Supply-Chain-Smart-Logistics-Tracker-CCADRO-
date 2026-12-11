@@ -23,6 +23,8 @@ jobs:
         run: mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am verify
       - name: Start isolated fixture and blocking CRS
         run: scripts/gateway-lab.sh up
+      - name: Verify sanitized CRS audit events
+        run: python3 infra/gateway/waf-audit-check.py
       - name: Controlled HA and resource acceptance
         run: scripts/gateway-lab.sh test
       - name: Official native ZAP passive fixture check
@@ -41,6 +43,73 @@ jobs:
       - name: Stop isolated lab
         if: always()
         run: scripts/gateway-lab.sh down
+  business-and-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      redis:
+        image: redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+        ports: ['6379:6379']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - name: Start pinned isolated databases
+        run: |
+          docker run -d --name ccadro-audit-mysql -p 127.0.0.1:3306:3306 -e MYSQL_ROOT_PASSWORD=ccadro_isolated_audit_only -e MYSQL_ROOT_HOST=% mysql@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+          docker run -d --name verdant-release-mongo -p 127.0.0.1:27018:27017 mongo@sha256:9cd8fe3671ece58fce719a18daf16aab516a971f5f5ba59bed330ae10778c20f
+          for attempt in $(seq 1 120); do
+            if docker exec -e MYSQL_PWD=ccadro_isolated_audit_only ccadro-audit-mysql mysqladmin -uroot ping --silent; then break; fi
+            sleep 1
+          done
+          docker exec -e MYSQL_PWD=ccadro_isolated_audit_only ccadro-audit-mysql mysql -uroot -e 'SELECT 1'
+      - name: Verify entire backend including real Mongo chat integration
+        env: {GATEWAY_REDIS_TEST_PORT: '6379', CHAT_TEST_MONGODB_URI: 'mongodb://127.0.0.1:27018/ccadro_chat_ci'}
+        run: mvn -B -f backend/pom.xml verify
+      - name: Install isolated fixture clients
+        run: |
+          python3 -m venv /tmp/verdant-test-python
+          /tmp/verdant-test-python/bin/pip install pymysql==1.1.2 bcrypt==5.0.0 cryptography==46.0.3
+          npm ci --ignore-scripts --prefix frontend
+      - name: Real IAM and business flow through Gateway
+        run: |
+          /tmp/verdant-test-python/bin/python infra/gateway/real-stack.py start
+          /tmp/verdant-test-python/bin/python infra/gateway/business-e2e.py
+          node infra/gateway/chat-e2e.mjs
+      - name: Stop owned JVMs and restore encrypted database backups
+        run: |
+          /tmp/verdant-test-python/bin/python infra/gateway/real-stack.py stop
+          /tmp/verdant-test-python/bin/python infra/gateway/database-restore.py --state /tmp/verdant-real-stack/previous-*.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gateway-business-recovery
+          path: |
+            docs/gateway/evidence/*e2e.json
+            docs/gateway/evidence/database-restore.json
+      - name: Stop only fixture JVMs
+        if: always()
+        run: /tmp/verdant-test-python/bin/python infra/gateway/real-stack.py stop
+  sentinel-partition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - run: mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am package -DskipTests
+      - name: Start Sentinel quorum and blocking CRS
+        run: docker compose --env-file infra/gateway/images.env -f infra/gateway/compose.yaml -f infra/gateway/redis-ha.yaml up --build -d
+      - name: Partition primary and verify replicated revocation survives promotion
+        run: python3 infra/gateway/redis-failover.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: gateway-sentinel, path: docs/gateway/evidence/redis-ha.json}
+      - name: Stop isolated quorum
+        if: always()
+        run: docker compose --env-file infra/gateway/images.env -f infra/gateway/compose.yaml -f infra/gateway/redis-ha.yaml down
   frontend:
     runs-on: ubuntu-latest
     steps:
@@ -61,7 +130,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17', cache: maven}
       - name: Resolve authoritative runtime dependency graph
-        run: mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am package dependency:tree -DskipTests > /tmp/gateway-dependencies.txt
+        run: mvn -B -f backend/pom.xml package dependency:tree -DskipTests > /tmp/gateway-dependencies.txt
       - name: Vulnerability and secret release gate
         run: python3 infra/gateway/security-scan.py /tmp/gateway-dependencies.txt
       - uses: actions/upload-artifact@v4

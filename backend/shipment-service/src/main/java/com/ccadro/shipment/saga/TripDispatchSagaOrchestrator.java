@@ -30,7 +30,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * Trip Dispatch Orchestration Saga (UC06): Quản lý giao dịch phân tán giữa 4 Microservices
- * (Shipment, Asset, Routing, Tracking) Giữ chỗ xe và tài xế cùng giao dịch PostgreSQL với lệnh điều
+ * (Shipment, Asset, Routing, Tracking) Giữ chỗ xe và tài xế cùng giao dịch MySQL với lệnh điều
  * phối.
  */
 @Service
@@ -46,6 +46,7 @@ public class TripDispatchSagaOrchestrator {
   final DispatchReservation dispatchReservation;
   final DispatchOrderMapper dispatchOrderMapper;
   final ObjectMapper objectMapper;
+  final org.springframework.transaction.PlatformTransactionManager transactionManager;
 
   @Value("${services.routing.url:http://localhost:8083}")
   String routingServiceUrl = "http://localhost:8083";
@@ -56,127 +57,123 @@ public class TripDispatchSagaOrchestrator {
   @Value("${ccadro.dispatch.strict-remote-validation:true}")
   boolean strictRemoteValidation = true;
 
-  @Transactional
+  /** Never hold database locks while another service creates rows with shared-schema foreign keys. */
+  @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
   public DispatchOrderResponse executeDispatchSaga(DispatchOrderRequest request) {
-    Shipment shipment =
-        shipmentRepository
-            .findForDispatch(request.getShipmentId())
-            .orElseThrow(() -> new AppException(ErrorCode.SHIPMENT_NOT_FOUND));
-
-    if (Boolean.TRUE.equals(shipment.getIsDeleted())) {
-      throw new AppException(ErrorCode.SHIPMENT_NOT_FOUND);
-    }
-
-    if ("DISPATCHED".equalsIgnoreCase(shipment.getStatus())
-        || dispatchOrderRepository.existsByShipmentIdAndStatusNotIn(
-            shipment.getId(), java.util.List.of("FAILED", "CANCELLED"))) {
-      throw new AppException(ErrorCode.SHIPMENT_ALREADY_DISPATCHED);
-    }
-
-    if (dispatchOrderRepository.existsByDispatchCode(request.getDispatchCode())) {
-      throw new AppException(
-          ErrorCode.INVALID_REQUEST_ARGUMENT,
-          "Mã lệnh điều phối đã tồn tại: " + request.getDispatchCode());
-    }
-
-    // Bước 1: Khởi tạo bản ghi Saga Log & Dispatch Order tạm thời
-    SagaStateLog sagaLog =
-        SagaStateLog.builder()
-            .sagaType("TRIP_DISPATCH_SAGA_UC06")
-            .shipmentId(shipment.getId())
-            .vehicleId(request.getVehicleId())
-            .driverId(request.getDriverId())
-            .currentStep("STEP_1_RESERVE_ASSET")
-            .sagaStatus("STARTED")
-            .build();
-    sagaStateLogRepository.save(sagaLog);
-
-    DispatchOrder dispatchOrder = dispatchOrderMapper.toEntity(request);
-    dispatchOrder.setStatus("PROCESSING");
-    dispatchOrder.setDispatchedAt(Instant.now());
-
+    var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
+    tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    DispatchWork work = tx.execute(status -> reserveDispatch(request));
     try {
-      UUID containerId =
-          dispatchReservation.reserve(shipment, request.getVehicleId(), request.getDriverId());
-      if (request.getContainerId() != null && !request.getContainerId().equals(containerId)) {
-        throw new AppException(
-            ErrorCode.INVALID_REQUEST_ARGUMENT, "Container không khớp phân công của vận đơn");
-      }
-      dispatchOrder.setContainerId(containerId);
-      dispatchOrderRepository.save(dispatchOrder);
-
-      sagaLog.setCurrentStep("STEP_2_LOCK_ROUTE");
-      sagaStateLogRepository.save(sagaLog);
-
-      // Bước 3: Xác minh hoặc gán phiên bản lộ trình (Routing Service)
-      UUID activeRouteVersionId = verifyActiveRoute(shipment.getId(), request.getVehicleId());
-
-      sagaLog.setCurrentStep("STEP_3_CREATE_TRIP");
-      sagaStateLogRepository.save(sagaLog);
-
-      // Bước 4: Khởi tạo chuyến xe tại Tracking Service
-      UUID tripId =
-          registerTripWithTrackingService(
-              shipment.getId(),
-              request.getVehicleId(),
-              request.getDriverId(),
-              activeRouteVersionId,
-              shipment.getCustomerId());
-
-      if (tripId == null || activeRouteVersionId == null) {
-        throw new AppException(
-            ErrorCode.INVALID_REQUEST_ARGUMENT,
-            "Cần tuyến hiệu lực và xác nhận tạo chuyến trước khi phát lệnh");
-      }
-
-      // Bước 5: Hoàn tất thành công (SUCCEEDED)
-      if (activeRouteVersionId != null) {
-        dispatchOrder.setAssignedRouteVersionId(activeRouteVersionId);
-      }
-      dispatchOrder.setTripId(tripId);
-      dispatchOrder.setStatus("ASSIGNED");
-      dispatchOrderRepository.save(dispatchOrder);
-
-      shipment.setStatus("DISPATCHED");
-      shipment.setAssignedVehicleId(request.getVehicleId());
-      shipment.setAssignedDriverId(request.getDriverId());
-      shipment.setUpdatedAt(Instant.now());
-      shipmentRepository.save(shipment);
-
-      sagaLog.setCurrentStep("COMPLETED");
-      sagaLog.setSagaStatus("SUCCEEDED");
-      sagaStateLogRepository.save(sagaLog);
-
-      // Lưu sự kiện vào Transactional Outbox (Chống lỗi Dual-Write)
-      saveOutboxEvent(
-          "DISPATCH_ORDER",
-          dispatchOrder.getId(),
-          "SHIPMENT_DISPATCHED",
-          "ccadro.shipment.dispatched",
-          Map.of(
-              "dispatchCode", dispatchOrder.getDispatchCode(),
-              "shipmentId", shipment.getId(),
-              "vehicleId", request.getVehicleId(),
-              "driverId", request.getDriverId()));
-
-      return dispatchOrderMapper.toResponse(dispatchOrder);
-
-    } catch (Exception ex) {
-      log.error(
-          "Saga TRIP_DISPATCH_SAGA_UC06 thất bại tại bước {}: {}",
-          sagaLog.getCurrentStep(),
-          ex.getMessage());
-      if (ex instanceof AppException appException) {
-        throw appException;
-      }
-      throw new AppException(
-          ErrorCode.INVALID_REQUEST_ARGUMENT, "Lỗi điều phối Saga: " + ex.getMessage());
+      UUID route = verifyActiveRoute(request.getShipmentId(), request.getVehicleId());
+      if (route == null) throw new AppException(ErrorCode.ROUTE_NOT_FOUND);
+      if (request.getAssignedRouteVersionId() != null && !request.getAssignedRouteVersionId().equals(route)
+          || work.order().getAssignedRouteVersionId() != null && !work.order().getAssignedRouteVersionId().equals(route))
+        throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Active route changed; reconcile the pending assignment");
+      final UUID verifiedRoute = route;
+      tx.executeWithoutResult(status -> {
+        work.order().setAssignedRouteVersionId(verifiedRoute);
+        dispatchOrderRepository.save(work.order());
+        work.saga().setCurrentStep("STEP_3_CREATE_TRIP");
+        sagaStateLogRepository.save(work.saga());
+      });
+      UUID trip = registerTripWithTrackingService(request.getShipmentId(), request.getVehicleId(),
+          request.getDriverId(), route, work.shipment().getCustomerId());
+      if (trip == null) throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT);
+      return tx.execute(status -> completeDispatch(request, work, trip));
+    } catch (RuntimeException failure) {
+      // A timeout cannot prove that Tracking rolled back. Keep assets reserved and the same
+      // dispatch code resumable; never free them or create another trip automatically.
+      tx.executeWithoutResult(status -> {
+        var saga = sagaStateLogRepository.findById(work.saga().getId()).orElseThrow();
+        saga.setSagaStatus("RECOVERY_REQUIRED");
+        saga.setFailureReason("Remote dispatch step unresolved; resume the same dispatch code after reconciliation");
+        saga.setUpdatedAt(Instant.now());
+        sagaStateLogRepository.save(saga);
+      });
+      throw failure;
     }
+  }
+
+  private record DispatchWork(Shipment shipment, DispatchOrder order, SagaStateLog saga) {}
+
+  private DispatchWork reserveDispatch(DispatchOrderRequest request) {
+    Shipment shipment = shipmentRepository.findForDispatch(request.getShipmentId())
+        .orElseThrow(() -> new AppException(ErrorCode.SHIPMENT_NOT_FOUND));
+    if (Boolean.TRUE.equals(shipment.getIsDeleted())) throw new AppException(ErrorCode.SHIPMENT_NOT_FOUND);
+    var previous = dispatchOrderRepository.findByDispatchCode(request.getDispatchCode());
+    if (previous.isPresent() && "PROCESSING".equals(previous.get().getStatus())) {
+      var order = previous.get();
+      if (!shipment.getId().equals(order.getShipmentId())
+          || !request.getVehicleId().equals(order.getVehicleId()) || !request.getDriverId().equals(order.getDriverId())
+          || request.getContainerId() != null && !request.getContainerId().equals(order.getContainerId()))
+        throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Retry must retain the original dispatch assignment");
+      var saga = sagaStateLogRepository.findFirstByShipmentIdOrderByCreatedAtDesc(shipment.getId()).orElseThrow();
+      if (!"RECOVERY_REQUIRED".equals(saga.getSagaStatus())) throw new AppException(ErrorCode.SHIPMENT_ALREADY_DISPATCHED);
+      saga.setSagaStatus("STARTED");
+      sagaStateLogRepository.save(saga);
+      return new DispatchWork(shipment, order, saga);
+    }
+    if ("DISPATCHED".equalsIgnoreCase(shipment.getStatus())
+        || dispatchOrderRepository.existsByShipmentIdAndStatusNotIn(shipment.getId(), java.util.List.of("FAILED", "CANCELLED")))
+      throw new AppException(ErrorCode.SHIPMENT_ALREADY_DISPATCHED);
+    if (dispatchOrderRepository.existsByDispatchCode(request.getDispatchCode()))
+      throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Dispatch code already exists");
+    UUID container = dispatchReservation.reserve(shipment, request.getVehicleId(), request.getDriverId());
+    if (request.getContainerId() != null && !request.getContainerId().equals(container))
+      throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Container does not match shipment assignment");
+    DispatchOrder order = dispatchOrderMapper.toEntity(request);
+    order.setContainerId(container);
+    // Trust only the active route obtained from Routing, not the caller's requested UUID.
+    order.setAssignedRouteVersionId(null);
+    order.setStatus("PROCESSING");
+    order.setDispatchedAt(Instant.now());
+    dispatchOrderRepository.save(order);
+    var saga = SagaStateLog.builder().sagaType("TRIP_DISPATCH_SAGA_UC06")
+        .shipmentId(shipment.getId()).vehicleId(request.getVehicleId()).driverId(request.getDriverId())
+        .currentStep("STEP_2_LOCK_ROUTE").sagaStatus("STARTED").build();
+    sagaStateLogRepository.save(saga);
+    return new DispatchWork(shipment, order, saga);
+  }
+
+  private DispatchOrderResponse completeDispatch(DispatchOrderRequest request, DispatchWork work, UUID trip) {
+    Shipment shipment = shipmentRepository.findForDispatch(request.getShipmentId()).orElseThrow();
+    DispatchOrder order = dispatchOrderRepository.findByDispatchCode(request.getDispatchCode()).orElseThrow();
+    if ("ASSIGNED".equals(order.getStatus()) && trip.equals(order.getTripId())) return dispatchOrderMapper.toResponse(order);
+    if (!"PROCESSING".equals(order.getStatus()) || Boolean.TRUE.equals(shipment.getIsDeleted()))
+      throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Dispatch state requires reconciliation");
+    order.setTripId(trip);
+    order.setStatus("ASSIGNED");
+    dispatchOrderRepository.save(order);
+    shipment.setStatus("DISPATCHED");
+    shipment.setAssignedVehicleId(request.getVehicleId());
+    shipment.setAssignedDriverId(request.getDriverId());
+    shipment.setUpdatedAt(Instant.now());
+    shipmentRepository.save(shipment);
+    var saga = sagaStateLogRepository.findById(work.saga().getId()).orElseThrow();
+    saga.setCurrentStep("COMPLETED");
+    saga.setSagaStatus("SUCCEEDED");
+    saga.setFailureReason(null);
+    sagaStateLogRepository.save(saga);
+    saveOutboxEvent("DISPATCH_ORDER", order.getId(), "SHIPMENT_DISPATCHED", "ccadro.shipment.dispatched",
+        Map.of("dispatchCode", order.getDispatchCode(), "shipmentId", shipment.getId(),
+            "vehicleId", request.getVehicleId(), "driverId", request.getDriverId()));
+    return dispatchOrderMapper.toResponse(order);
+  }
+
+  private RestClient boundedClient(String url) {
+    var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+    factory.setConnectTimeout(2000);
+    factory.setReadTimeout(5000);
+    return RestClient.builder().baseUrl(url).requestFactory(factory)
+        .messageConverters(converters -> {
+          converters.removeIf(c -> c instanceof org.springframework.http.converter.json.JacksonJsonHttpMessageConverter);
+          converters.add(new org.springframework.http.converter.json.MappingJackson2HttpMessageConverter(objectMapper));
+        }).build();
   }
 
   private UUID verifyActiveRoute(UUID shipmentId, UUID vehicleId) {
     try {
-      RestClient routingClient = RestClient.builder().baseUrl(routingServiceUrl).build();
+      RestClient routingClient = boundedClient(routingServiceUrl);
       com.ccadro.shipment.dto.ApiResponse<Map<String, Object>> resp =
           routingClient
               .get()
@@ -237,7 +234,7 @@ public class TripDispatchSagaOrchestrator {
         body.put("activeRouteVersionId", activeRouteVersionId);
       }
 
-      RestClient trackingClient = RestClient.builder().baseUrl(trackingServiceUrl).build();
+      RestClient trackingClient = boundedClient(trackingServiceUrl);
       com.ccadro.shipment.dto.ApiResponse<Map<String, Object>> response =
           trackingClient
               .post()
@@ -291,7 +288,7 @@ public class TripDispatchSagaOrchestrator {
               .build();
       outboxEventRepository.save(outboxEvent);
     } catch (Exception e) {
-      log.error("Không thể ghi Outbox Event: {}", e.getMessage());
+      throw new IllegalStateException("Dispatch outbox must commit with the completed assignment", e);
     }
   }
 }

@@ -31,7 +31,7 @@ server {
     client_max_body_size 10m;
     access_log /dev/stdout safe_gateway;
     # Error strings from nginx/ModSecurity can contain full URLs/matched values. Disable
-    # raw error/audit logs here; status metrics are safe. Ship sanitized audit events in production.
+    # raw errors here. Audit records traverse a FIFO and emit numeric rule IDs only.
     error_log /dev/null crit;
     proxy_intercept_errors on;
     error_page 502 =503 @unavailable;

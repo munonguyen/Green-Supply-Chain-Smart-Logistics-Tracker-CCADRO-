@@ -26,6 +26,10 @@ management:
     health:
       show-details: never
 
+# Preserve existing DTO/geometry contracts during the Boot 4 Jackson transition.
+spring.http.codecs.preferred-json-mapper: jackson2
+spring.http.converters.preferred-json-mapper: jackson2
+
 ---
 spring:
   config:

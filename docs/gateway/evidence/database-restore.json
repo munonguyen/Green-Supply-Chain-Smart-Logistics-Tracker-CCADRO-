@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "encryption": "AES-256-GCM; authenticated decryption verified before restore",
+  "mysqlTablesVerified": 98,
+  "mysqlRowsVerified": 322,
+  "mongoCollectionsVerified": 3,
+  "mongoDocumentsVerified": 2,
+  "restoreAndVerificationSeconds": 4.515,
+  "scope": "Stopped synthetic fixture JVMs; independent fresh MySQL schema and MongoDB namespace on one host; exact row/document fingerprints. Local key retained privately for this drill; no production backup retention, offsite key custody, point-in-time or region recovery claim."
+}

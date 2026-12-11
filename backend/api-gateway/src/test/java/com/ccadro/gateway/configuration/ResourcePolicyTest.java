@@ -16,6 +16,27 @@ import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 class ResourcePolicyTest {
+  @Test void onlyConfiguredProxyCanAttestHttpsTransport() {
+    var quotas = mock(QuotaService.class);
+    when(quotas.allow(anyString(), anyString(), anyInt())).thenReturn(Mono.just(true));
+    var filter = new IngressProtectionFilter(new GatewayPolicy(), quotas, new SimpleMeterRegistry(), List.of("192.0.2.10"));
+    for (String peer : List.of("192.0.2.10", "192.0.2.20")) {
+      var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("http://localhost/api/v1/auth/token")
+          .remoteAddress(new InetSocketAddress(peer, 1234)).header("X-Verified-Proto", "https").build());
+      StepVerifier.create(filter.filter(exchange, sanitized -> {
+        assertFalse(sanitized.getRequest().getHeaders().containsHeader("X-Verified-Proto"));
+        assertEquals(peer.equals("192.0.2.10") ? "https" : "http", sanitized.getAttribute("gateway.verifiedScheme"));
+        return Mono.empty();
+      })).verifyComplete();
+    }
+  }
+  @Test void breakerStatusExceptionPreservesUnavailableInsteadOfReturning500() {
+    var error = mock(org.springframework.cloud.gateway.filter.factory.SpringCloudCircuitBreakerFilterFactory.CircuitBreakerStatusCodeException.class);
+    when(error.getStatusCode()).thenReturn(HttpStatus.SERVICE_UNAVAILABLE);
+    var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/routing/calculate/test"));
+    StepVerifier.create(new UpstreamErrorHandler().handle(exchange, error)).verifyComplete();
+    assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exchange.getResponse().getStatusCode());
+  }
   @Test void wildcardOriginsAndInvalidLimitsAreRejectedAtStartup() {
     var policy = new GatewayPolicy(); policy.setAllowedOrigins(List.of("https://*.example.org"));
     assertThrows(IllegalArgumentException.class, policy::afterPropertiesSet);
@@ -67,6 +88,15 @@ class ResourcePolicyTest {
     verify(quotas).allow("webhook-peer","192.0.2.1",120);
     verify(quotas).allow("register-peer","192.0.2.1",5);
     verify(quotas,never()).allow(eq("auth-peer"),anyString(),anyInt());
+  }
+
+  @Test void refreshCookieRequiresAllowedOriginButBodyTokenClientsRemainUsable() {
+    var http=org.springframework.test.web.reactive.server.WebTestClient.bindToWebHandler(e->e.getResponse().setComplete())
+      .webFilter(new RefreshCookieOriginFilter(new GatewayPolicy())).configureClient().baseUrl("http://localhost").build();
+    http.post().uri("/api/v1/auth/refresh").cookie("ccadro_refresh_token","synthetic").exchange().expectStatus().isForbidden();
+    http.post().uri("/api/v1/auth/refresh").cookie("ccadro_refresh_token","synthetic").header("Origin","https://evil.example").exchange().expectStatus().isForbidden();
+    http.post().uri("/api/v1/auth/refresh").cookie("ccadro_refresh_token","synthetic").header("Origin","http://localhost:5173").exchange().expectStatus().isOk();
+    http.post().uri("/api/v1/auth/refresh").exchange().expectStatus().isOk();
   }
 
 }
