@@ -27,5 +27,18 @@
     }
   ],
   "backendSourceSha256": "0312f6a7d62067380d8a0f0ac871c6e1b7b1c3d5c2edf45d54ae7bad71d9cd4d",
-  "scope": "Full backend reactor; real Redis and Mongo chat tests enabled. Two database-core and eleven warehouse opt-in MySQL tests skipped; real full-stack MySQL business regression is separate evidence."
+  "scope": "Full backend reactor; real Redis and Mongo chat tests enabled. Two database-core and eleven warehouse opt-in MySQL tests skipped; real full-stack MySQL business regression is separate evidence.",
+  "fullReactorSourceCommit": "d8788fd1da2557fb83db51a3c54a745993f33f5b",
+  "followUpGatewayVerification": {
+    "command": "GATEWAY_REDIS_TEST_PORT=6379 mvn -B -f backend/pom.xml -pl api-gateway -am verify",
+    "result": "BUILD SUCCESS",
+    "reason": "Additional finite Redis TCP blackhole detection and bounded disconnected queues; unit plus real Sentinel partition regression",
+    "gatewaySourceSha256": "5e8fab98c56e862488458c92f55270e70c3a34c970de5fc76dfd49a6020bd64f",
+    "totals": {
+      "tests": 39,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
 }

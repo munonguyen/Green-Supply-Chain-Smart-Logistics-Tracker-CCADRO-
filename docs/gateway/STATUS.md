@@ -15,21 +15,21 @@
 | G09 | Official pinned blocking CRS; SQL/XSS regression; memory-only audit FIFO emits numeric rule IDs; credential canaries absent from logs | Application-wide false-positive tuning and monitoring of audit reader; websocket frames remain application responsibility |
 | G10 | Per-service/Identity breakers; bounded transport failures; no automatic mutation retry; upstream 503 is preserved | Production deadlines, traffic/error budgets |
 | G11 | Private two-peer registry profile; prior single/all-peer warm/cold/recovery evidence | Multi-host failure domains and lease/partition envelope |
-| G12 | Two private gateways and TLS edge; Sentinel quorum/primary-partition fixture implemented and in CI | Finish local Sentinel run and target-environment HA acceptance |
+| G12 | Two private gateways and TLS edge; authenticated Sentinel primary partition passes (5.353s, revocation retained); Gateway IP rotation passes without edge restart (5.599s) | Target-environment HA acceptance |
 | G13 | Private native route/breaker metrics; Gateway observation names separated from Identity client; query URLs omitted from upstream spans; sanitized WAF rule events | Operated monitoring stack and representative workload |
 | G14 | AES-256-GCM MySQL/MongoDB backup/decrypt/restore to fresh namespaces; 98 tables/322 rows and 3 collections/2 documents match; 4.515 seconds local restore+verification | Offsite key custody/retention, PITR, operator RTO/RPO agreement and region recovery |
-| G15 | Full backend: 331 collected, 318 passed, 13 opt-in MySQL/warehouse tests skipped; real Redis/Mongo enabled; 21 real business checks and 11 chat checks pass; 318 dependencies: 0 Critical/High, 6 Medium; source secret scan: 0 at scan time | Final remote CI, fixture rerun after platform upgrade and remaining deployment gates |
+| G15 | Full backend: 331 collected, 318 passed, 13 opt-in MySQL/warehouse tests skipped; real Redis/Mongo enabled; 21 real business checks and 11 chat checks pass; 318 dependencies: 0 Critical/High, 6 Medium; source secret scan: 0 at scan time | Final remote CI, remaining deployment gates |
 | G16 | Platform migration, real-stack, security, HA/DR, rollback docs and reproducible CI | Keep PR draft until required deployment assumptions are validated |
 
 ## Acceptance mapping
 
-A01–A13 have unit/static and controlled fixture coverage in the existing evidence. Their target deployment assumptions remain explicit above. The previous fixture run used the pre-upgrade revision; the coordinated platform needs its new fixture evidence before acceptance.
+A01–A13 have unit/static and controlled fixture coverage in the existing evidence. Their target deployment assumptions remain explicit above. The upgraded fixture passes all 32 scenarios. Both-peer registry loss preserves warm serving; cold start returns 503, then recovers 35.172 seconds after peers start. Sentinel promotion and edge DNS rotation have separate passing evidence. These local observations do not validate multi-host failure domains.
 
 A14 now includes real IAM + MongoDB + single-process Socket.IO polling/websocket, wrong-Origin rejection, ticket replay rejection, message fanout/idempotence, fresh-ticket reconnect and revocation of an open socket (`chat-e2e.json`). Long SSE and ordinary deadlines remain covered by the fixture.
 
 A15 now passes real login → customer shipment → recorded OSRM HTTP adapter → selected route → qualified dispatch → pre-trip checklist → driver departure → synthetic GPS → carbon missing-factor block → sandbox pending payment → invalid signature rejection → signed/duplicate callback (`business-e2e.json`). The real-stack test found and fixed a MySQL lock cycle across Shipment/Tracking; pending dispatch reservations now commit before remote trip creation and final assignment/outbox commit together. Ambiguous failures require reconciliation and explicit same-code resume; see `REAL_STACK.md`.
 
-A16 full-reactor evidence is in `backend-release.json`, dependency/secret evidence in `security-summary.json`, sanitized CRS evidence in `waf-audit.json`, encrypted database restore evidence in `database-restore.json`. The inspected old remote run 48602537687 passed frontend and verify/lab, and failed the old CVE gate; do not treat it as verification of the new revision.
+A16 full-reactor evidence is in `backend-release.json`, dependency/secret evidence in `security-summary.json`, sanitized CRS evidence in `waf-audit.json`, encrypted database restore evidence in `database-restore.json`. Remote run 48693567013 passed frontend, verify/lab, full business/recovery and the fresh security gate, and exposed the Redis blackhole issue. The subsequent bounded-socket fix and address-rotation check pass locally. Review the final revision's live PR checks; do not substitute older run outcomes.
 
 ## Limits that affect interpretation
 

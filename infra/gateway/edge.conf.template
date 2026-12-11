@@ -2,8 +2,10 @@
 server_tokens off;
 more_clear_headers Server;
 upstream gateway_pool {
-    server gateway-a:8888 max_fails=1 fail_timeout=2s;
-    server gateway-b:8888 max_fails=1 fail_timeout=2s;
+    zone gateway_pool 64k;
+    resolver 127.0.0.11 valid=5s ipv6=off;
+    server gateway-a:8888 resolve max_fails=1 fail_timeout=2s;
+    server gateway-b:8888 resolve max_fails=1 fail_timeout=2s;
     keepalive 16;
 }
 map $http_upgrade $connection_upgrade { default upgrade; '' ''; }

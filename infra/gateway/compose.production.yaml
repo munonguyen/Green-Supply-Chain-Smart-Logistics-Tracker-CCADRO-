@@ -43,6 +43,8 @@ services:
     ports: ['443:8443']
     environment:
       MODSEC_RULE_ENGINE: 'On'
+      ERRORLOG: /dev/null
+      ACCESSLOG: /dev/null
       MODSEC_REQ_BODY_LIMIT: '26214400'
       MODSEC_REQ_BODY_NOFILES_LIMIT: '10485760'
       MODSEC_RESP_BODY_ACCESS: 'Off'

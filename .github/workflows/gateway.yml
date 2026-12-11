@@ -32,6 +32,8 @@ jobs:
         run: python3 infra/gateway/waf-audit-check.py
       - name: Controlled HA and resource acceptance
         run: scripts/gateway-lab.sh test
+      - name: Re-resolve Gateway IP without restarting edge
+        run: python3 infra/gateway/dns-rotation.py
       - name: Official native ZAP passive fixture check
         run: |
           curl -fsSL --retry 2 https://github.com/zaproxy/zaproxy/releases/download/v2.17.1/ZAP_2.17.1_Linux.tar.gz -o /tmp/verdant-zap.tar.gz

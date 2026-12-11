@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "scope": "Local private Docker address rotation; edge is never restarted/reloaded during this drill. Not a multi-host availability SLA.",
+  "addressChanged": true,
+  "otherGatewayStopped": true,
+  "edgeRestarted": false,
+  "recoverySeconds": 5.599,
+  "statusSequence": [
+    0,
+    200
+  ]
+}

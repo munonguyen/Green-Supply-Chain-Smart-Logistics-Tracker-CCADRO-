@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "restoreSeconds": 0.564,
-  "sha256": "11580572b5cb46f0bdc15d8d8a4103e02b832b84f9223a8a84572e009a4a538e",
+  "restoreSeconds": 0.881,
+  "sha256": "253455ddd85e9de97c7a6a79578138a83e777e07de2ea31adffbf149c16b5efb",
   "scope": "isolated synthetic Redis RDB; no production HA, MySQL or MongoDB restore claim"
 }
