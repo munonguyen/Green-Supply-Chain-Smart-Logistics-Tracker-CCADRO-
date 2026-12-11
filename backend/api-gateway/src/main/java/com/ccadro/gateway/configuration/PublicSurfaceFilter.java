@@ -54,6 +54,6 @@ public class PublicSurfaceFilter implements WebFilter, Ordered {
 
     @Override
     public int getOrder() {
-        return Ordered.HIGHEST_PRECEDENCE;
+        return Ordered.HIGHEST_PRECEDENCE + 20;
     }
 }

@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "scenario": "partition original primary from all lab peers; promote replica",
+  "masterChanged": true,
+  "acknowledgedReplicas": 2,
+  "recoverySeconds": 6.217,
+  "statusSequence": [
+    {
+      "authorized": 200,
+      "revoked": [
+        401,
+        401
+      ]
+    },
+    {
+      "authorized": 200,
+      "revoked": [
+        401,
+        401
+      ]
+    }
+  ],
+  "revocationStillDenied": true,
+  "scope": "local Sentinel quorum; no multi-region, TLS or loss-free async-replication claim"
+}

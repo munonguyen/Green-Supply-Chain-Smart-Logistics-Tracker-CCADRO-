@@ -40,6 +40,14 @@ public class AuthController {
     private static final String REFRESH_COOKIE_NAME = "ccadro_refresh_token";
     private static final long REFRESH_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 3600L;
 
+    @org.springframework.beans.factory.annotation.Value("${ccadro.security.secure-cookies:false}")
+    @lombok.experimental.NonFinal
+    boolean requireSecureCookies;
+
+    private boolean secureCookie(HttpServletRequest request) {
+        return requireSecureCookies || request.isSecure() || "https".equals(request.getHeader("X-Auth-Transport"));
+    }
+
     AuthenticationService authenticationService;
     com.ccadro.identity.repository.UserRepository chatUsers;
 
@@ -68,7 +76,7 @@ public class AuthController {
                 // ignore previous session cleanup failure
             }
         }
-        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, httpRequest.isSecure());
+        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, secureCookie(httpRequest));
         return ApiResponse.success(result);
     }
 
@@ -95,7 +103,7 @@ public class AuthController {
         if (previousAccessToken != null && !previousAccessToken.isBlank()) {
             authenticationService.blacklistPreviousAccessTokenOnRotation(previousAccessToken, "TOKEN_REFRESH_ROTATED");
         }
-        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, httpRequest.isSecure());
+        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, secureCookie(httpRequest));
         return ApiResponse.success(result);
     }
 
@@ -152,7 +160,7 @@ public class AuthController {
                 .token(accessToken)
                 .refreshToken(refreshToken)
                 .build());
-        attachRefreshCookie(httpResponse, "", 0, httpRequest.isSecure());
+        attachRefreshCookie(httpResponse, "", 0, secureCookie(httpRequest));
         return ApiResponse.success(null);
     }
 
@@ -165,7 +173,7 @@ public class AuthController {
             HttpServletResponse httpResponse) {
         String username = resolveCallerUsername(authUsername, authorizationHeader);
         authenticationService.revokeAllSessionsForUser(username, "USER_LOGOUT_ALL");
-        attachRefreshCookie(httpResponse, "", 0, httpRequest.isSecure());
+        attachRefreshCookie(httpResponse, "", 0, secureCookie(httpRequest));
         return ApiResponse.success(null);
     }
 
@@ -205,7 +213,7 @@ public class AuthController {
             HttpServletResponse httpResponse) {
         AuthenticationResponse result = authenticationService.registerCustomer(
                 request, userAgent, extractClientIp(httpRequest));
-        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, httpRequest.isSecure());
+        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, secureCookie(httpRequest));
         return ApiResponse.success(result);
     }
 
@@ -255,10 +263,8 @@ public class AuthController {
 
     private String extractClientIp(HttpServletRequest request) {
         if (request == null) return null;
-        String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
+        String verified = request.getHeader("X-Auth-Client-IP");
+        if (verified != null && !verified.isBlank()) return verified;
         return request.getRemoteAddr();
     }
 }

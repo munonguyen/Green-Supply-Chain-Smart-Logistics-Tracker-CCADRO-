@@ -56,6 +56,8 @@ class ObservabilityContractTest {
     assertFalse(text.contains("abc.def.ghi"));
     assertFalse(text.contains("buyer@example.invalid"));
     assertFalse(text.contains("secret"));
+    assertFalse(SafeJsonEncoder.redact("GET /stream?token=stream-secret&ticket=ticket-secret").contains("stream-secret"));
+    assertFalse(SafeJsonEncoder.redact("Cookie: SESSION=cookie-secret").contains("cookie-secret"));
     assertEquals(
         "event=log.payload.suppressed reason=sensitive_document_payload",
         SafeJsonEncoder.redact("contractPdfBase64=SENSITIVE_DOCUMENT"));

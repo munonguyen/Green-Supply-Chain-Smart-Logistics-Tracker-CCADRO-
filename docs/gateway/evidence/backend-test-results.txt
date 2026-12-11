@@ -1,0 +1,21 @@
+Command: GATEWAY_REDIS_TEST_PORT=6379 mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am verify
+
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.946 s -- in com.ccadro.observability.FinancialKafkaPolicyTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.531 s -- in com.ccadro.observability.ObservabilityContractTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.291 s -- in com.ccadro.discovery.json.JsonContractTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.041 s -- in com.ccadro.discovery.EurekaRegistryIntegrationTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.599 s -- in com.ccadro.gateway.json.JsonContractTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.923 s -- in com.ccadro.gateway.configuration.WebClientTargetTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.832 s -- in com.ccadro.gateway.configuration.RedisQuotaIntegrationTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.955 s -- in com.ccadro.gateway.configuration.PublicSurfaceFilterTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.157 s -- in com.ccadro.gateway.configuration.ResourcePolicyTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.110 s -- in com.ccadro.gateway.configuration.SwaggerAggregationTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.368 s -- in com.ccadro.gateway.configuration.AuthenticationFilterTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.836 s -- in com.ccadro.gateway.configuration.ChatRouteTest
+[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0
+[INFO] observability-core ................................. SUCCESS [  4.660 s]
+[INFO] eureka-server ...................................... SUCCESS [ 10.378 s]
+[INFO] api-gateway ........................................ SUCCESS [ 23.771 s]
+[INFO] BUILD SUCCESS

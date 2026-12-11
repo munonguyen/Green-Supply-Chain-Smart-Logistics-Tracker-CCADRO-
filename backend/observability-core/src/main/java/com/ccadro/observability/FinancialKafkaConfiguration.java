@@ -12,7 +12,7 @@ import org.springframework.util.backoff.FixedBackOff;
 
 /** At least once. A DB/inbox commit or confirmed DLT publication must precede offset commit. */
 @org.springframework.boot.autoconfigure.AutoConfiguration(
-    after = org.springframework.boot.autoconfigure.kafka.KafkaAutoConfiguration.class)
+    afterName = "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration")
 @org.springframework.boot.autoconfigure.condition.ConditionalOnClass(KafkaTemplate.class)
 @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(
     name = "ccadro.observability.financial-kafka-enabled",

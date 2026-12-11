@@ -1,0 +1,7 @@
+Command: npm test -- --maxWorkers=2 --minWorkers=2; npm run lint; npm run build
+
+ Test Files  58 passed (58)
+      Tests  262 passed (262)
+   Duration  51.75s (transform 6.79s, setup 2.82s, collect 26.24s, tests 37.97s, environment 23.80s, prepare 3.62s)
+Lint: passed
+Production build: passed

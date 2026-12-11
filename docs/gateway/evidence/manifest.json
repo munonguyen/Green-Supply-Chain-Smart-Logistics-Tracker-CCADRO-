@@ -1,0 +1,13 @@
+{
+  "implementationCommit": "92f6e6f505e3fa38d5525d61585e18b2859f7146",
+  "atUtc": "2026-12-10T17:18:54.299878+00:00",
+  "gatewayJarSha256": "3cee6677fa8be7381cd15e4263b6700562b41fcb6838850e786d0a0073f48ef9",
+  "backendTestsPassed": 40,
+  "backendTestsSkipped": 0,
+  "frontendTestsPassed": 262,
+  "runtimeCasesPassed": 32,
+  "wafMode": "On",
+  "scope": "isolated mock upstreams; real Gateway/Eureka/Redis/CRS; not production business E2E",
+  "releaseGate": "BLOCKED_CVE_AND_UNVERIFIED_PRODUCTION_GATES",
+  "remoteCI": "not claimed passed"
+}

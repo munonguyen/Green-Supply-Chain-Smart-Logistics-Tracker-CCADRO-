@@ -7,7 +7,7 @@ import java.util.concurrent.*;
 import org.apache.kafka.clients.admin.*;
 import org.apache.kafka.clients.consumer.OffsetAndMetadata;
 import org.apache.kafka.common.TopicPartition;
-import org.springframework.boot.autoconfigure.kafka.KafkaProperties;
+import org.springframework.boot.kafka.autoconfigure.KafkaProperties;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
@@ -26,7 +26,7 @@ public class KafkaOffsets {
       Map.of("status", "WARMING_UP", "partitions", List.of());
 
   public KafkaOffsets(KafkaProperties properties, Environment env) {
-    var config = new HashMap<String, Object>(properties.buildAdminProperties(null));
+    var config = new HashMap<String, Object>(properties.buildAdminProperties());
     config.put(AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, 1500);
     config.put(AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, 2000);
     admin = Admin.create(config);

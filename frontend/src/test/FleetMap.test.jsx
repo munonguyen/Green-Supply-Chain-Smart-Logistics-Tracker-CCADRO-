@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RealTimeFleetMap3D from '../shared/map/RealTimeFleetMap3D';
 import { gpsPosition, reconcileFleet } from '../shared/map/fleetTelemetry';
 
+vi.mock('../utils/AuthenticatedEventSource', () => ({ AuthenticatedEventSource: class { constructor(...args) { return new window.EventSource(...args); } } }));
 const mocks = vi.hoisted(() => ({ api: { getLiveFleetTelemetry: vi.fn() }, lines: vi.fn(), map: vi.fn() }));
 vi.mock('../services/api', () => ({ api: mocks.api, gatewayUrl: (path) => path }));
 vi.mock('../shared/map/MapView', () => ({ default: (props) => { mocks.map(props); return <div data-testid="map">{props.children}</div>; } }));

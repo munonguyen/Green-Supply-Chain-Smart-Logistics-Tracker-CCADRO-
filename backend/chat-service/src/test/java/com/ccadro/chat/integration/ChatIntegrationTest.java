@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.MediaType;
@@ -56,8 +56,8 @@ class ChatIntegrationTest {
         identity.start();
         try (ServerSocket free = new ServerSocket(0)) { socketPort = free.getLocalPort(); }
         registry.add("ccadro.identity-url", () -> "http://127.0.0.1:" + identity.getAddress().getPort());
-        registry.add("spring.data.mongodb.uri", () -> System.getenv("CHAT_TEST_MONGODB_URI"));
-        registry.add("spring.data.mongodb.database", () -> DB);
+        registry.add("spring.mongodb.uri", () -> System.getenv("CHAT_TEST_MONGODB_URI"));
+        registry.add("spring.mongodb.database", () -> DB);
         registry.add("ccadro.socket.port", () -> socketPort);
     }
     @AfterAll static void stop() { identity.stop(0); }

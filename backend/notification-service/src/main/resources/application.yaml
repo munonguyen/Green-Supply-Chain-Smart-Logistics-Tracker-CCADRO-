@@ -154,3 +154,7 @@ ccadro.observability.financial-kafka-enabled: true
 spring.kafka.producer.properties.max.block.ms: 3000
 spring.kafka.producer.properties.request.timeout.ms: 5000
 spring.kafka.producer.properties.delivery.timeout.ms: 15000
+
+# Preserve existing DTO/geometry contracts during the Boot 4 Jackson transition.
+spring.http.codecs.preferred-json-mapper: jackson2
+spring.http.converters.preferred-json-mapper: jackson2

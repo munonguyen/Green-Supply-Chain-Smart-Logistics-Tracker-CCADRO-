@@ -1,0 +1,62 @@
+{
+  "scannerImage": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
+  "inventoryComponents": 321,
+  "inventorySha256": "4fc2a3c77fe6a4796be99f23d45f9252a9764406afe75d39c28549b5050805c2",
+  "scope": "Resolved full backend compile/runtime/provided dependencies; inventory scan, not exploit validation or full image scan",
+  "secretsDetected": 0,
+  "vulnerabilitiesBySeverity": {
+    "MEDIUM": 6
+  },
+  "findings": [
+    {
+      "VulnerabilityID": "CVE-2025-53864",
+      "PkgName": "com.nimbusds:nimbus-jose-jwt",
+      "InstalledVersion": "9.37.3",
+      "FixedVersion": "10.0.2, 9.37.4",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2026-118259",
+      "PkgName": "io.opentelemetry:opentelemetry-api",
+      "InstalledVersion": "1.55.0",
+      "FixedVersion": "1.67.0",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2026-45292",
+      "PkgName": "io.opentelemetry:opentelemetry-api",
+      "InstalledVersion": "1.55.0",
+      "FixedVersion": "1.62.0",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2026-45292",
+      "PkgName": "io.opentelemetry:opentelemetry-extension-trace-propagators",
+      "InstalledVersion": "1.55.0",
+      "FixedVersion": "1.62.0",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2026-64607",
+      "PkgName": "org.apache.httpcomponents.client5:httpclient5",
+      "InstalledVersion": "5.5.2",
+      "FixedVersion": "5.6.3",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2020-13956",
+      "PkgName": "org.apache.httpcomponents:httpclient",
+      "InstalledVersion": "4.5.3",
+      "FixedVersion": "4.5.13, 5.0.3",
+      "Severity": "MEDIUM"
+    }
+  ],
+  "vulnerabilityDatabase": {
+    "Version": 2,
+    "NextUpdate": "2026-12-12T01:20:18.653126191Z",
+    "UpdatedAt": "2026-12-11T01:20:18.653126441Z",
+    "DownloadedAt": "2026-12-11T02:05:33.229024609Z"
+  },
+  "offlineDatabase": false,
+  "inventoryMatchesFinalReactor": true
+}

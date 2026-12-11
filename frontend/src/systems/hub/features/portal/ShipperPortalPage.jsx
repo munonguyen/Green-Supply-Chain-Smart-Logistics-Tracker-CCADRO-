@@ -1,3 +1,4 @@
+import { AuthenticatedEventSource } from '../../../../utils/AuthenticatedEventSource.js';
 import { ReceiptForm } from '@/systems/operations/features/warehouses/WarehousePage';
 import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
@@ -1268,7 +1269,7 @@ export default function ShipperPortalPage() {
 
         let es = null;
         try {
-            es = new window.EventSource(
+            es = new AuthenticatedEventSource(
                 api.getHubShipperStreamUrl({
                     hubCode: selectedHubCode,
                     token

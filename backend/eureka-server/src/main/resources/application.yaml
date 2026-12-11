@@ -25,3 +25,21 @@ management:
   endpoint:
     health:
       show-details: never
+
+# Preserve existing DTO/geometry contracts during the Boot 4 Jackson transition.
+spring.http.codecs.preferred-json-mapper: jackson2
+spring.http.converters.preferred-json-mapper: jackson2
+
+---
+spring:
+  config:
+    activate:
+      on-profile: peer
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_PEER_URLS}
+  instance:
+    instance-id: ${EUREKA_INSTANCE_HOSTNAME}:${server.port}

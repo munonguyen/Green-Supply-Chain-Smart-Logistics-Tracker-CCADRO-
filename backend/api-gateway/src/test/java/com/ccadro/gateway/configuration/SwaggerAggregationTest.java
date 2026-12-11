@@ -6,7 +6,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -14,12 +14,13 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
+@SpringBootTest(properties="gateway.security.rate-limit-enabled=false", webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SwaggerAggregationTest {
 
     static HttpServer mockChat;
 
-    @MockBean
+    @MockitoBean
     IdentityService identityService;
 
     @Autowired

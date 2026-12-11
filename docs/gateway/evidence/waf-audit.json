@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "controlledAttackStatus": 403,
+  "ruleIds": [
+    942100,
+    949110
+  ],
+  "credentialCanariesAbsentFromLogs": true,
+  "rawAuditSink": "FIFO, not regular file",
+  "scope": "Official blocking CRS; numeric rule metadata only. No raw header/body/URL audit output. Monitor reader/process health and tune false positives against the actual application."
+}

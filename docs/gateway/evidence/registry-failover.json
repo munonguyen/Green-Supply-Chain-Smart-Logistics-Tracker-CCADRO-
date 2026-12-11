@@ -1,0 +1,14 @@
+{
+  "warmCacheWithBothPeersDown": {
+    "status": 200
+  },
+  "coldStartWithBothPeersDown": {
+    "status": 503,
+    "secondsToServingResponse": 12.07
+  },
+  "recovered": {
+    "status": 200,
+    "secondsAfterPeerStart": 35.172
+  },
+  "passed": true
+}

@@ -41,7 +41,11 @@ class PayosServiceTest {
     properties.setPayosCancelUrl("https://example.com/cancel");
     var manager = mock(PlatformTransactionManager.class);
     when(manager.getTransaction(any())).thenAnswer(i -> new SimpleTransactionStatus());
-    var builder = RestClient.builder().baseUrl("https://api-merchant.payos.vn");
+    var builder = RestClient.builder().baseUrl("https://api-merchant.payos.vn")
+        .messageConverters(converters -> {
+          converters.removeIf(c -> c instanceof org.springframework.http.converter.json.JacksonJsonHttpMessageConverter);
+          converters.add(new org.springframework.http.converter.json.MappingJackson2HttpMessageConverter(json));
+        });
     server = MockRestServiceServer.bindTo(builder).build();
     service =
         new PayosService(

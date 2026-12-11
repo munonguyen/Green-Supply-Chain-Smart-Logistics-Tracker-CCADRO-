@@ -8,8 +8,8 @@ import org.springframework.context.annotation.*;
 
 @AutoConfiguration(
     afterName = {
-      "org.springframework.boot.actuate.autoconfigure.tracing.MicrometerTracingAutoConfiguration",
-      "org.springframework.boot.actuate.autoconfigure.tracing.OpenTelemetryAutoConfiguration"
+      "org.springframework.boot.micrometer.tracing.autoconfigure.MicrometerTracingAutoConfiguration",
+      "org.springframework.boot.micrometer.tracing.opentelemetry.autoconfigure.OpenTelemetryTracingAutoConfiguration"
     })
 public class ObservabilityAutoConfiguration {
   @Bean

@@ -4,9 +4,10 @@ server:
 spring:
   application:
     name: chat-service
+  mongodb:
+    uri: ${CHAT_MONGODB_URI:mongodb://localhost:27017/ccadro_chat}
   data:
     mongodb:
-      uri: ${CHAT_MONGODB_URI:mongodb://localhost:27017/ccadro_chat}
       auto-index-creation: true
 management:
   endpoints:
@@ -71,3 +72,7 @@ management.metrics.distribution.slo.http.server.requests: 100ms,300ms,1s,3s,10s
 spring.reactor.context-propagation: auto
 
 management.endpoint.health.probes.add-additional-paths: true
+
+# Preserve existing DTO/geometry contracts during the Boot 4 Jackson transition.
+spring.http.codecs.preferred-json-mapper: jackson2
+spring.http.converters.preferred-json-mapper: jackson2
