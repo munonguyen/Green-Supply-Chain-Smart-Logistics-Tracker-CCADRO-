@@ -3,9 +3,13 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { beforeEach, it, expect, vi } from 'vitest';
 import TripLedgerPanel from '../systems/operations/features/carbon/TripLedgerPanel';
 import { api } from '../services/api';
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { role: 'ESG_AUDITOR' } }) }));
+import { useAuth } from '../context/AuthContext';
+vi.mock('../context/AuthContext', () => ({
+  useAuth: vi.fn(() => ({ user: { role: 'ESG_AUDITOR' } }))
+}));
 vi.mock('../services/api', () => ({
   api: {
+    submitTripOperations: vi.fn(),
     getTripLedger: vi.fn(),
     getLedgerEvidence: vi.fn(),
     publishTripLedger: vi.fn(),
@@ -14,6 +18,7 @@ vi.mock('../services/api', () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  useAuth.mockReturnValue({ user: { role: 'ESG_AUDITOR' } });
   api.getLedgerEvidence.mockResolvedValue({ result: [] });
 });
 it('preserves available TTW and does not show a fabricated WTW zero', async () => {
@@ -75,4 +80,36 @@ it('refreshes the current version after an independent review', async () => {
   );
   expect(await screen.findByRole('status')).toHaveTextContent('Đã duyệt độc lập');
   expect(api.getTripLedger).toHaveBeenCalledTimes(2);
+});
+
+it('preserves second-precision meter boundaries when dispatch submits operation evidence', async () => {
+  useAuth.mockReturnValue({ user: { role: 'DISPATCHER' } });
+  api.getTripLedger.mockResolvedValue({ result: { status: 'BLOCKED' } });
+  api.submitTripOperations.mockResolvedValue({ result: { status: 'SUBMITTED' } });
+  render(<TripLedgerPanel tripId="trip" />);
+  await screen.findByText('Chưa có sổ đã công bố');
+  fireEvent.click(screen.getByText('Nộp chặng có tải, chạy rỗng và chờ'));
+  fireEvent.change(screen.getByLabelText('Bắt đầu'), { target: { value: '2026-01-02T12:00:15' } });
+  fireEvent.change(screen.getByLabelText('Kết thúc'), { target: { value: '2026-01-02T12:01:16' } });
+  fireEvent.change(screen.getByLabelText('Quãng đường (km)'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('Tải thực tế (tấn)'), { target: { value: '10' } });
+  fireEvent.change(screen.getByLabelText('Chứng từ chặng'), {
+    target: { value: 'Weighbridge and GPS records' }
+  });
+  fireEvent.change(screen.getByLabelText('Căn cứ toàn bộ chu kỳ'), {
+    target: { value: 'Reconciled single-shipment interval' }
+  });
+  fireEvent.click(screen.getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Nộp chứng từ chặng' }));
+  await waitFor(() =>
+    expect(api.submitTripOperations).toHaveBeenCalledWith(
+      'trip',
+      expect.objectContaining({
+        from: new Date('2026-01-02T12:00:15').toISOString(),
+        to: new Date('2026-01-02T12:01:16').toISOString(),
+        legs: [expect.objectContaining({ distanceKm: 1, payloadTons: 10 })]
+      })
+    )
+  );
+  expect(await screen.findByRole('status')).toHaveTextContent('cần người khác duyệt');
 });

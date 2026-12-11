@@ -9,7 +9,7 @@ Môi trường cô lập, JDK 17, MySQL 8.4, Redis 7 và dữ liệu tổng hợ
 | Carbon Service | 31/31 PASS; gồm 20 test MySQL với transaction proxy và HTTP contracts |
 | Gateway | 40/40 PASS, gồm Redis thật và phân quyền sổ mới |
 | Frontend ESLint | PASS |
-| Frontend Vitest | 265/265 PASS, 59 files |
+| Frontend Vitest | 266/266 PASS, 59 files |
 | Frontend production build | PASS; cảnh báo bundle lớn có sẵn |
 | Ứng dụng Carbon đóng gói + MySQL qua HTTP | 13/13 PASS; evidence JSON đi kèm |
 

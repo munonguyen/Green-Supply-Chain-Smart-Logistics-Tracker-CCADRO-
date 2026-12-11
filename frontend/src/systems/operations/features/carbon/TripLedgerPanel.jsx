@@ -227,6 +227,7 @@ export default function TripLedgerPanel({ tripId, onChange }) {
                     Bắt đầu
                     <input
                       type="datetime-local"
+                      step="1"
                       value={leg.from}
                       onChange={(e) => updateLeg(index, 'from', e.target.value)}
                       required
@@ -236,6 +237,7 @@ export default function TripLedgerPanel({ tripId, onChange }) {
                     Kết thúc
                     <input
                       type="datetime-local"
+                      step="1"
                       value={leg.to}
                       onChange={(e) => updateLeg(index, 'to', e.target.value)}
                       required
