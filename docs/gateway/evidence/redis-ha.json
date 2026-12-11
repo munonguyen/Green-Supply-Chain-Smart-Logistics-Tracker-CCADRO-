@@ -2,8 +2,8 @@
   "passed": true,
   "scenario": "partition original primary from all lab peers; promote replica",
   "masterChanged": true,
-  "acknowledgedReplicas": 2,
-  "recoverySeconds": 5.353,
+  "acknowledgedReplicas": 1,
+  "recoverySeconds": 4.866,
   "statusSequence": [
     200
   ],

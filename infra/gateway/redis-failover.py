@@ -8,6 +8,13 @@ def run(*args):return subprocess.check_output(C+list(args),text=True,stderr=subp
 def redis(service,*args):return run('exec','-T',service,'redis-cli','--no-auth-warning','-a',PASSWORD,*args)
 def master():
  return json.loads(run('exec','-T','sentinel-a','redis-cli','--no-auth-warning','-a',PASSWORD,'-p','26379','--json','SENTINEL','get-master-addr-by-name','verdant-cache'))
+# Compose -d returns before the demo SAN certificate replaces the image's initial cert.
+# Wait for nginx to serve with its current certificate before exporting that public CA.
+for _ in range(60):
+ ready=subprocess.run(['docker','exec','verdant-gateway-lab-edge-1','curl','--cacert','/etc/nginx/conf/server.crt','-fsS','https://localhost:8443/healthz'],capture_output=True,timeout=5)
+ if ready.returncode==0:break
+ time.sleep(.5)
+else:raise RuntimeError('TLS edge did not become ready before Sentinel drill')
 cert='/tmp/verdant-redis-ha-ca.crt';subprocess.run(['docker','cp','verdant-gateway-lab-edge-1:/etc/nginx/conf/server.crt',cert],check=True,capture_output=True)
 ctx=ssl.create_default_context(cafile=cert)
 token='header.'+base64.urlsafe_b64encode(b'{"jti":"sentinel-drill-revoked"}').decode().rstrip('=')+'.signature'
@@ -20,6 +27,7 @@ def await_code(expected,bearer,seconds=60):
  start=time.monotonic();codes=[]
  while time.monotonic()-start<seconds:
   try:code=request(bearer)
+  except ssl.SSLError as error:raise RuntimeError('TLS fixture bootstrap failed: '+type(error).__name__) from error
   except (OSError,http.client.HTTPException):code=0
   codes.append(code)
   if code==expected:return round(time.monotonic()-start,3),codes
