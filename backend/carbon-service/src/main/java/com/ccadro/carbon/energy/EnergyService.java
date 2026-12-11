@@ -310,6 +310,10 @@ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,CAST(? AS JSON),CAST(? AS JSON),?,?)
       UUID id, EnergyDtos.Review request, String actor, String scope) {
     auditRole(scope);
     actor(actor);
+    // All reviewers/publishers lock trip before observation to avoid a cross-workflow deadlock.
+    var initial = jdbc.queryForList("SELECT trip_id FROM trip_energy_observation WHERE id=?", id);
+    require(!initial.isEmpty(), "Không tìm thấy phép đo");
+    jdbc.queryForList("SELECT id FROM trip WHERE id=? FOR UPDATE", initial.get(0).get("trip_id"));
     var rows = jdbc.queryForList("SELECT * FROM trip_energy_observation WHERE id=? FOR UPDATE", id);
     require(!rows.isEmpty(), "Không tìm thấy phép đo");
     var row = rows.get(0);
@@ -320,8 +324,6 @@ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,CAST(? AS JSON),CAST(? AS JSON),?,?)
     require(
         request.evidenceReference() != null && request.evidenceReference().strip().length() >= 10,
         "Cần ghi căn cứ đối chiếu bộ đếm/chứng từ");
-    // Lock the trip to serialize two concurrent approvals for the same trip, including corrections.
-    jdbc.queryForList("SELECT id FROM trip WHERE id=? FOR UPDATE", row.get("trip_id"));
     if (request.approve())
       jdbc.update(
           "UPDATE trip_energy_observation SET status='SUPERSEDED' WHERE trip_id=? AND"

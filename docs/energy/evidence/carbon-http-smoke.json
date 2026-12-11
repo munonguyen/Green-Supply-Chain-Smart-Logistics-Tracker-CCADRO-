@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "checks": [
+    "ePOD stores declared delivery distance",
+    "ePOD leaves return interval open and creates no model accounting",
+    "duplicate ePOD is rejected",
+    "tank balance equals 100 litres including refill and removal",
+    "100 litres counts loaded and empty interval exactly once",
+    "same-input retry returns same run",
+    "main accounting API uses approved energy ledger",
+    "historical snapshot recomputes without live factor lookup",
+    "report export uses authenticated actor and JSON snapshot",
+    "report content is retrievable with matching hash",
+    "withdrawal blocks current totals but retains historical output",
+    "withdrawn-factor history remains reproducible"
+  ],
+  "checkCount": 12,
+  "scope": "Carbon packaged JVM + MySQL; direct loopback trusted test headers; Tracking completion simulated by isolated fixture SQL. Not a real IAM/Gateway/device/fleet/accuracy test.",
+  "tripId": "aef0b946-fc4c-4b2a-9167-2dc03485b79b",
+  "runId": "83b48f02-9854-4272-9f75-2756771df797"
+}

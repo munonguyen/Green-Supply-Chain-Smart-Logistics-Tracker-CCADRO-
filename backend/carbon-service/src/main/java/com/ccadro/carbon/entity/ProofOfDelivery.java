@@ -46,10 +46,10 @@ public class ProofOfDelivery {
     BigDecimal actualDistanceKm;
 
     @Column(name = "distance_source", nullable = false, length = 30)
-    String distanceSource = "GPS_ACTUAL";
+    String distanceSource = "DELIVERY_DECLARED";
 
     @Column(name = "is_quality_approved", nullable = false)
-    Boolean isQualityApproved = true;
+    Boolean isQualityApproved = false;
 
     @Column(name = "notes", columnDefinition = "text")
     String notes;

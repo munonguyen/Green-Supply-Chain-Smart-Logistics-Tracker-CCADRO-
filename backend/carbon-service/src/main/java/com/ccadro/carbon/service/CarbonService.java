@@ -50,8 +50,8 @@ public class CarbonService {
 
     // --- 2. Electronic Proof of Delivery (ePOD - UC11) ---
     @Transactional
-    public PodResponse submitPodAndCalculateEmissions(PodSubmissionRequest request) {
-        return podService.submitPodAndCalculateEmissions(request);
+    public PodResponse submitDelivery(PodSubmissionRequest request, String actor, String scope) {
+        return podService.submitDelivery(request, actor, scope);
     }
 
     // --- 3. GLEC v3 Emission Accounting (UC12) ---
@@ -96,9 +96,9 @@ public class CarbonService {
     }
 
     // --- 5. ESG Audit Report Export (UC14) ---
-    @Transactional
-    public CarbonReportExport exportAuditReport(String reportName, String exportFormat, String exportedBy) {
-        return carbonReportService.exportAuditReport(reportName, exportFormat, exportedBy);
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public CarbonReportExport exportAuditReport(String reportName, String exportFormat, String exportedBy, String scope) {
+        return carbonReportService.exportAuditReport(reportName, exportFormat, exportedBy, scope);
     }
 
     public List<CarbonReportExport> getAllReportExports() {

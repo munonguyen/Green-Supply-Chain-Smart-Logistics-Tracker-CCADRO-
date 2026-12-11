@@ -21,6 +21,7 @@ public class EmissionCalculationResponse {
   BigDecimal cargoPayloadTons;
   BigDecimal totalDistanceKm;
   BigDecimal emptyRunningDistanceKm;
+  BigDecimal ttwCo2Kg;
   BigDecimal ttwCo2eKg;
   BigDecimal wttCo2eKg;
   BigDecimal wtwCo2eKg;

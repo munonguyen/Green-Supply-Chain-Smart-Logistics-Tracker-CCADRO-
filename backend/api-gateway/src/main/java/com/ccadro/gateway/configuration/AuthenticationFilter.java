@@ -346,6 +346,16 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
       if (verb.equals("GET")) return isOps || isSafety || roles.contains("DRIVER");
       return isOps || isSafety;
     }
+    if (verb.equals("GET") && path.startsWith(apiPrefix + "/carbon/trips/"))
+      return isOps || isAuditor || isSafety;
+    if (path.equals(apiPrefix + "/carbon/calculate")) return isOps || isAuditor;
+    if (path.startsWith(apiPrefix + "/carbon/ledger")) {
+      if (verb.equals("GET")) return isOps || isAuditor || isSafety;
+      if (path.endsWith("/operations") || path.endsWith("/electricity")) return isOps;
+      return roles.contains("ADMIN") || isAuditor;
+    }
+    if (path.equals(apiPrefix + "/carbon/reports/export"))
+      return roles.contains("ADMIN") || isAuditor;
     if (path.startsWith(apiPrefix + "/carbon/energy")) {
       if (verb.equals("GET")) return isOps || isAuditor || isSafety;
       if (path.endsWith("/estimate")) return isOps || isAuditor || isSafety;

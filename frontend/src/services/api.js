@@ -799,14 +799,29 @@ export const api = {
       body: JSON.stringify(payload)
     }),
   getCarbonBenchmarks: () => fetchJson('/api/v1/carbon/benchmarks'),
+  submitTripOperations: (tripId, data) => fetchJson(`/api/v1/carbon/ledger/trips/${encodeURIComponent(tripId)}/operations`, {method:'POST',body:JSON.stringify(data)}),
+  getTripLedger: (tripId, options = {}) =>
+    fetchJson(`/api/v1/carbon/ledger/trips/${encodeURIComponent(tripId)}`, options),
+  getLedgerEvidence: (tripId, options = {}) =>
+    fetchJson(`/api/v1/carbon/ledger/evidence?tripId=${encodeURIComponent(tripId)}`, options),
+  publishTripLedger: (tripId, data) =>
+    fetchJson(`/api/v1/carbon/ledger/trips/${encodeURIComponent(tripId)}/publish`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+  reviewLedgerEvidence: (id, data) =>
+    fetchJson(`/api/v1/carbon/ledger/evidence/${encodeURIComponent(id)}/review`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
   getTripCarbon: (tripId) => fetchJson(`/api/v1/carbon/trips/${encodeURIComponent(tripId)}`),
   calculateTripCarbon: (payload) =>
-    fetchJson('/api/v1/carbon/emissions/calculate', {
+    fetchJson('/api/v1/carbon/calculate', {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
   evaluateTripBenchmark: (tripId) =>
-    fetchJson(`/api/v1/carbon/trips/${encodeURIComponent(tripId)}/benchmark/evaluate`, {
+    fetchJson(`/api/v1/carbon/benchmarks/evaluate/${encodeURIComponent(tripId)}`, {
       method: 'POST'
     }),
 

@@ -35,6 +35,23 @@ public class EmissionAccountingService {
   CarbonMapper carbonMapper;
   CcadroProperties ccadroProperties;
 
+  @lombok.experimental.NonFinal @org.springframework.beans.factory.annotation.Autowired
+  org.springframework.beans.factory.ObjectProvider<com.ccadro.carbon.ledger.MeasuredLedgerService>
+      ledgerProvider;
+
+  private EmissionCalculationResponse measuredAccounting(UUID tripId) {
+    var ledger = ledgerProvider == null ? null : ledgerProvider.getIfAvailable();
+    return ledger == null
+        ? EmissionCalculationResponse.builder()
+            .tripId(tripId)
+            .calculationType("POST_TRIP_ACCOUNTING")
+            .calculationMethod("RECONCILED_ENERGY_V1")
+            .calculationStatus("BLOCKED")
+            .blockedReason("No reconciled-energy ledger available")
+            .build()
+        : ledger.accounting(tripId);
+  }
+
   public List<EmissionFactor> getAllFactors() {
     return emissionFactorRepository.findAll();
   }
@@ -48,7 +65,19 @@ public class EmissionAccountingService {
   }
 
   public List<EmissionCalculationResponse> getTripCalculationResponses(UUID tripId) {
-    return carbonMapper.toResponseList(emissionCalculationRepository.findByTripId(tripId));
+    var history =
+        new ArrayList<>(
+            carbonMapper.toResponseList(emissionCalculationRepository.findByTripId(tripId)));
+    // Legacy rows remain evidence of historical estimates, never current measured accounting.
+    history.forEach(
+        c -> {
+          if ("POST_TRIP_ACCOUNTING".equals(c.getCalculationType())) {
+            c.setCalculationType("POST_TRIP_ESTIMATE");
+            c.setDataQualityTier("TIER_2_MODELED_LEGACY");
+          }
+        });
+    history.add(0, measuredAccounting(tripId));
+    return history;
   }
 
   @Transactional
@@ -59,8 +88,11 @@ public class EmissionAccountingService {
             : "POST_TRIP_ACCOUNTING";
 
     if ("POST_TRIP".equals(calcType)) calcType = "POST_TRIP_ACCOUNTING";
-    if (!java.util.Set.of("PLANNING", "POST_TRIP_ACCOUNTING").contains(calcType))
+    if ("POST_TRIP_ACCOUNTING".equals(calcType)) return measuredAccounting(request.getTripId());
+    if (!java.util.Set.of("PLANNING", "POST_TRIP_ESTIMATE").contains(calcType))
       throw new IllegalArgumentException("Loại tính toán không được hỗ trợ");
+    if (request.getEmptyRunningDistanceKm() == null)
+      throw new IllegalArgumentException("Declare empty distance explicitly; unknown is not zero");
     if (request.getCargoPayloadTons() == null
         || request.getCargoPayloadTons().signum() < 0
         || request.getTotalDistanceKm() == null
@@ -79,11 +111,17 @@ public class EmissionAccountingService {
 
     Optional<EmissionFactor> factorOpt =
         resolveEmissionFactor(request.getFuelType(), request.getEuroStandard());
-    if (factorOpt.isEmpty() || factorOpt.filter(f -> f.getDefaultTonneKmFactor() != null
-        && f.getDefaultTonneKmFactor().signum() >= 0
-        && (request.getEmptyRunningDistanceKm() == null
-            || request.getEmptyRunningDistanceKm().signum() == 0
-            || (f.getEmptyFactorKgPerKm() != null && f.getEmptyFactorKgPerKm().signum() >= 0))).isEmpty()) {
+    if (factorOpt.isEmpty()
+        || factorOpt
+            .filter(
+                f ->
+                    f.getDefaultTonneKmFactor() != null
+                        && f.getDefaultTonneKmFactor().signum() >= 0
+                        && (request.getEmptyRunningDistanceKm() == null
+                            || request.getEmptyRunningDistanceKm().signum() == 0
+                            || (f.getEmptyFactorKgPerKm() != null
+                                && f.getEmptyFactorKgPerKm().signum() >= 0)))
+            .isEmpty()) {
       EmissionCalculation blocked = new EmissionCalculation();
       blocked.setTripId(request.getTripId());
       blocked.setCalculationType(calcType);
@@ -129,9 +167,7 @@ public class EmissionAccountingService {
             ? request.getEmptyRunningDistanceKm()
             : BigDecimal.ZERO;
     BigDecimal emptyFactor =
-        factor.getEmptyFactorKgPerKm() != null
-            ? factor.getEmptyFactorKgPerKm()
-            : BigDecimal.ZERO;
+        factor.getEmptyFactorKgPerKm() != null ? factor.getEmptyFactorKgPerKm() : BigDecimal.ZERO;
     BigDecimal emptyCo2Kg = emptyKm.multiply(emptyFactor);
 
     BigDecimal totalWtw = loadedCo2Kg.add(emptyCo2Kg).setScale(4, RoundingMode.HALF_UP);
@@ -166,7 +202,7 @@ public class EmissionAccountingService {
     calculation.setWtwCo2eKg("WTW".equals(factor.getAccountingBoundary()) ? totalWtw : null);
     calculation.setAccountingBoundary(factor.getAccountingBoundary());
     calculation.setDataQualityTier("TIER_2_MODELED");
-    calculation.setFactorVersion(ccadroProperties.getCarbon().getFactorVersion());
+    calculation.setFactorVersion("LEGACY_FACTOR_ID:" + factor.getId());
     calculation.setCalculationStatus("CALCULATED");
     calculation.setIsDafApplied(applyDaf);
     calculation.setVersionNumber(nextVersion);
@@ -195,20 +231,23 @@ public class EmissionAccountingService {
   @Transactional
   public EmissionCalculation calculatePlanningCarbon(
       UUID tripId, BigDecimal payloadTons, BigDecimal distanceKm, String factorCode) {
-    if (payloadTons == null || payloadTons.signum() <= 0 || distanceKm == null || distanceKm.signum() <= 0)
+    if (payloadTons == null
+        || payloadTons.signum() <= 0
+        || distanceKm == null
+        || distanceKm.signum() <= 0)
       throw new IllegalArgumentException("Positive payload and distance required");
     EmissionFactor factor =
         emissionFactorRepository
             .findByFactorCode(factorCode)
             .filter(EmissionFactor::isActive)
-            .filter(f -> f.getDefaultTonneKmFactor() != null && f.getDefaultTonneKmFactor().signum() >= 0)
+            .filter(
+                f ->
+                    f.getDefaultTonneKmFactor() != null
+                        && f.getDefaultTonneKmFactor().signum() >= 0)
             .orElseThrow(
                 () -> new IllegalArgumentException("Không tìm thấy đúng hệ số được yêu cầu"));
 
-    BigDecimal tonneKmFactor =
-        factor != null
-            ? factor.getDefaultTonneKmFactor()
-            : BigDecimal.valueOf(ccadroProperties.getCarbon().getDefaultTonneKmFactor());
+    BigDecimal tonneKmFactor = factor.getDefaultTonneKmFactor();
 
     BigDecimal tonneKm = payloadTons.multiply(distanceKm);
     BigDecimal totalWtw = tonneKm.multiply(tonneKmFactor).setScale(4, RoundingMode.HALF_UP);
@@ -229,19 +268,20 @@ public class EmissionAccountingService {
   public Optional<EmissionFactor> resolveEmissionFactor(String fuelType, String euroStandard) {
     String cleanFuel = fuelType != null ? fuelType.trim() : "";
     String cleanEuro = euroStandard != null ? euroStandard.trim() : "";
-    if (cleanFuel.isEmpty() || cleanEuro.isEmpty()
-        || "UNKNOWN".equalsIgnoreCase(cleanFuel) || "BLOCKED".equalsIgnoreCase(cleanFuel)) {
+    if (cleanFuel.isEmpty()
+        || cleanEuro.isEmpty()
+        || "UNKNOWN".equalsIgnoreCase(cleanFuel)
+        || "BLOCKED".equalsIgnoreCase(cleanFuel)) {
       return Optional.empty();
     }
     List<EmissionFactor> allFactors = emissionFactorRepository.findAll();
-    boolean hasFuelFilter = !cleanFuel.isEmpty();
-    boolean hasEuroFilter = !cleanEuro.isEmpty();
 
-    List<EmissionFactor> matched = allFactors.stream()
-        .filter(EmissionFactor::isActive)
-        .filter(f -> cleanFuel.equalsIgnoreCase(f.getFuelType()))
-        .filter(f -> cleanEuro.equalsIgnoreCase(f.getEuroStandard()))
-        .toList();
+    List<EmissionFactor> matched =
+        allFactors.stream()
+            .filter(EmissionFactor::isActive)
+            .filter(f -> cleanFuel.equalsIgnoreCase(f.getFuelType()))
+            .filter(f -> cleanEuro.equalsIgnoreCase(f.getEuroStandard()))
+            .toList();
     // Ambiguous vehicle factors must not be selected arbitrarily.
     return matched.size() == 1 ? Optional.of(matched.get(0)) : Optional.empty();
   }
