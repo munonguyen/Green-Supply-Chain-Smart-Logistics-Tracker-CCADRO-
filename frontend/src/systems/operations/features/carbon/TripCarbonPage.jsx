@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../../../../services/api';
 import CarbonAuditHub from './CarbonAuditHub';
+import TripLedgerPanel from './TripLedgerPanel';
 export default function TripCarbonPage() {
   const { tripId } = useParams();
   const [history, setHistory] = useState([]);
   const [error, setError] = useState('');
+  const [ledgerRevision, setLedgerRevision] = useState(0);
   useEffect(() => {
     let active = true;
     api
@@ -19,13 +21,18 @@ export default function TripCarbonPage() {
     return () => {
       active = false;
     };
-  }, [tripId]);
+  }, [tripId, ledgerRevision]);
   return (
     <>
       <CarbonAuditHub tripId={tripId} />
+      <TripLedgerPanel
+        key={tripId}
+        tripId={tripId}
+        onChange={() => setLedgerRevision((v) => v + 1)}
+      />
       <section className="page-body energy-page">
         <div className="energy-panel">
-          <h2>Lịch sử tính toán theo hệ số hoạt động</h2>
+          <h2>Trạng thái quyết toán và lịch sử ước tính</h2>
           <p>
             Phép tính cự ly × tải trọng × hệ số là ước tính. Không thay thế phép đo tiêu thụ và
             không tự xác nhận kiểm toán.
@@ -37,7 +44,7 @@ export default function TripCarbonPage() {
                 <tr>
                   <th>Phiên bản</th>
                   <th>Phương pháp</th>
-                  <th>Kết quả ước tính</th>
+                  <th>CO₂e tổng trong phạm vi</th>
                   <th>Phạm vi</th>
                   <th>Trạng thái</th>
                 </tr>

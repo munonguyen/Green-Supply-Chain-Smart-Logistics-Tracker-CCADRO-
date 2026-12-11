@@ -58,7 +58,8 @@ try:
         'longitude': 106.75, 'latitude': 10.83}, 'bob', (403,))
     emission, _ = call('unknown factor fails carbon evidence gate', '/carbon/calculate', 'POST', {
         'tripId': tid, 'calculationType': 'PLANNING', 'cargoPayloadTons': 5,
-        'totalDistanceKm': 20, 'fuelType': 'UNKNOWN', 'euroStandard': 'UNKNOWN'})
+        'totalDistanceKm': 20, 'emptyRunningDistanceKm': 3,  # Explicit synthetic planning assumption
+        'fuelType': 'UNKNOWN', 'euroStandard': 'UNKNOWN'})
     assert emission.get('calculationStatus') == 'BLOCKED', 'Missing factor must never produce a verified footprint'
     payment, _ = call('sandbox creates pending payment', '/payments', 'POST', {
         'shipmentCode': code, 'customerId': 'QA-A', 'paymentMethod': 'VIETQR_NAPAS',

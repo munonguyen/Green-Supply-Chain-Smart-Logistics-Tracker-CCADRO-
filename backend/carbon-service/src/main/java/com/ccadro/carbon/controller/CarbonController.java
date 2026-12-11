@@ -42,17 +42,18 @@ public class CarbonController {
     }
 
     @PostMapping("/pod")
-    @Operation(summary = "Submit electronic Proof of Delivery (ePOD) & trigger GLEC v3 post-trip accounting (UC11, UC12, BRULE-11)")
-    public ApiResponse<PodResponse> submitPod(@Valid @RequestBody PodSubmissionRequest request) {
-        return ApiResponse.success("Xác nhận biên bản giao hàng ePOD và hoàn tất kế toán phát thải GLEC v3",
-                carbonService.submitPodAndCalculateEmissions(request));
+    @Operation(summary = "Record delivery evidence; trip closure and energy reconciliation are separate")
+    public ApiResponse<PodResponse> submitPod(@Valid @RequestBody PodSubmissionRequest request,
+            @RequestHeader("X-Auth-Username") String actor, @RequestHeader("X-Auth-Scope") String scope) {
+        return ApiResponse.success("Đã ghi nhận ePOD; cần kết thúc toàn bộ chuyến và đối soát năng lượng riêng",
+                carbonService.submitDelivery(request, actor, scope));
     }
 
     @PostMapping("/calculate")
-    @Operation(summary = "Calculate or recalculate trip carbon emissions per GLEC v3 with immutable versioning (UC12, BRULE-06, 11, 12, 13, 14)")
+    @Operation(summary = "Read reconciled post-trip accounting or calculate explicitly labelled distance estimates")
     public ApiResponse<EmissionCalculationResponse> calculateEmissions(
             @Valid @RequestBody EmissionCalculationRequest request) {
-        return ApiResponse.success("Tính toán phát thải khí nhà kính chuẩn GLEC v3 thành công",
+        return ApiResponse.success("Đã kiểm tra trạng thái quyết toán hoặc tính ước tính theo yêu cầu",
                 carbonService.calculateGlecV3Emissions(request));
     }
 
@@ -84,13 +85,14 @@ public class CarbonController {
     }
 
     @PostMapping("/reports/export")
-    @Operation(summary = "Export ESG carbon audit report with SHA-256 tamper-proof hash (UC14)")
+    @Operation(summary = "Export immutable reconciled-energy WTW snapshot with SHA-256 content hash")
     public ApiResponse<CarbonReportExport> exportReport(
             @RequestParam(required = false) String reportName,
-            @RequestParam(required = false, defaultValue = "CSV") String exportFormat,
-            @RequestParam(required = false, defaultValue = "SUSTAINABILITY_MANAGER") String exportedBy) {
-        return ApiResponse.success("Kết xuất báo cáo kiểm toán phát thải ESG thành công",
-                carbonService.exportAuditReport(reportName, exportFormat, exportedBy));
+            @RequestParam(required = false, defaultValue = "JSON") String exportFormat,
+            @RequestHeader("X-Auth-Username") String exportedBy,
+            @RequestHeader("X-Auth-Scope") String scope) {
+        return ApiResponse.success("Kết xuất snapshot JSON từ sổ WTW hiện hành",
+                carbonService.exportAuditReport(reportName, exportFormat, exportedBy, scope));
     }
 
     @GetMapping("/reports")

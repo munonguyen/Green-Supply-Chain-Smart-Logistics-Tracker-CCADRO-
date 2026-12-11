@@ -29,6 +29,10 @@ export default function EnergyMeasurements({
     <>
       <section className="energy-panel">
         <h2>Danh sách phép đo</h2>
+        <p>
+          CO₂ TTW ở bảng này là tham khảo theo bộ hệ số Energy. Quyết toán dùng hệ số phù hợp nhiên
+          liệu và phạm vi đã được duyệt trong sổ carbon của chuyến.
+        </p>
         {observationRemote.error && <p role="alert">{observationRemote.error}</p>}
         <div className="energy-table-scroll">
           <table>
@@ -36,7 +40,7 @@ export default function EnergyMeasurements({
               <tr>
                 <th>Chuyến</th>
                 <th>Tiêu thụ động cơ</th>
-                <th>CO₂ TTW được duyệt</th>
+                <th>CO₂ TTW tham khảo</th>
                 <th>Trạng thái</th>
                 <th>Thẩm định</th>
               </tr>

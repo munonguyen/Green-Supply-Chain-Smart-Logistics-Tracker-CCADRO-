@@ -19,13 +19,11 @@ public class EmissionCalculationRequest {
   UUID tripId;
 
   @NotBlank(message = "calculationType must not be blank")
-  String calculationType; // PLANNING or POST_TRIP
+  String calculationType; // PLANNING, POST_TRIP_ESTIMATE, POST_TRIP_ACCOUNTING
 
-  @NotNull(message = "cargoPayloadTons must not be null")
   @DecimalMin(value = "0.01")
   BigDecimal cargoPayloadTons;
 
-  @NotNull(message = "totalDistanceKm must not be null")
   @DecimalMin(value = "0.01")
   BigDecimal totalDistanceKm;
 

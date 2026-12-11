@@ -29,7 +29,7 @@ public class CarbonReportExport {
     String reportName;
 
     @Column(name = "export_format", nullable = false, length = 20)
-    String exportFormat = "CSV";
+    String exportFormat = "JSON";
 
     @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(name = "filter_params_json", columnDefinition = "json")
@@ -38,7 +38,7 @@ public class CarbonReportExport {
     @Column(name = "total_shipments_count", nullable = false)
     Integer totalShipmentsCount = 0;
 
-    @Column(name = "total_co2e_kg", nullable = false, precision = 14, scale = 4)
+    @Column(name = "total_co2e_kg", nullable = false, precision = 20, scale = 8)
     BigDecimal totalCo2eKg = BigDecimal.ZERO;
 
     @Column(name = "file_hash", length = 128)

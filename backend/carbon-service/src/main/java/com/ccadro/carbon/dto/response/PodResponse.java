@@ -21,5 +21,7 @@ public class PodResponse {
     String signatureUrl;
     String photoEvidenceUrl;
     BigDecimal actualDistanceKm;
+    String distanceSource;
+    Boolean isQualityApproved;
 }
 

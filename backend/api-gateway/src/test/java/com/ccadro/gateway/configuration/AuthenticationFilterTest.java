@@ -42,6 +42,46 @@ class AuthenticationFilterTest {
   }
 
   @Test
+  void measuredLedgerEvidenceIsRestrictedToOperationsAndAuditRoles() {
+    for (String role : new String[] {"ROLE_DRIVER", "ROLE_CUSTOMER"}) {
+      for (String path :
+          new String[] {"/api/v1/carbon/ledger/trips/test", "/api/v1/carbon/trips/test"}) {
+        assertEquals(
+            Boolean.FALSE,
+            org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+                filter, "isAuthorized", path, HttpMethod.GET, role, "COMPANY-A"));
+      }
+    }
+    assertEquals(
+        Boolean.TRUE,
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+            filter,
+            "isAuthorized",
+            "/api/v1/carbon/ledger/trips/test/operations",
+            HttpMethod.POST,
+            "ROLE_DISPATCHER",
+            null));
+    assertEquals(
+        Boolean.FALSE,
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+            filter,
+            "isAuthorized",
+            "/api/v1/carbon/ledger/trips/test/publish",
+            HttpMethod.POST,
+            "ROLE_DISPATCHER",
+            null));
+    assertEquals(
+        Boolean.TRUE,
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+            filter,
+            "isAuthorized",
+            "/api/v1/carbon/ledger/trips/test/publish",
+            HttpMethod.POST,
+            "ROLE_ESG_AUDITOR",
+            null));
+  }
+
+  @Test
   void operationsDashboardOnlyAllowsDispatchReaders() {
     for (String role : new String[] {"ROLE_OPERATOR", "ROLE_DISPATCHER"}) {
       Boolean allowed =

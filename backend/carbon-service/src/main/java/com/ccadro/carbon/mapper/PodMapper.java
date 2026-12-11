@@ -13,7 +13,7 @@ public interface PodMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "deliveryTime", ignore = true)
-    @Mapping(target = "distanceSource", constant = "GPS_ACTUAL")
+    @Mapping(target = "distanceSource", constant = "DELIVERY_DECLARED")
     ProofOfDelivery toEntity(PodSubmissionRequest request);
 
     PodResponse toResponse(ProofOfDelivery entity);

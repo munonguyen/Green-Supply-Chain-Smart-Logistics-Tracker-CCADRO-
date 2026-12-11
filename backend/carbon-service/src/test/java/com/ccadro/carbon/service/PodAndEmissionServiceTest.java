@@ -71,9 +71,9 @@ class PodAndEmissionServiceTest {
               return resp;
             });
 
-    // 1. Existing v1 PLANNING calculation must be SUPERSEDED by v2 POST_TRIP_ACCOUNTING without DAF
+    // A successful new estimate supersedes the previous estimate of the same type; no GPS DAF.
     EmissionCalculation priorAccounting = new EmissionCalculation();
-    priorAccounting.setCalculationType("POST_TRIP_ACCOUNTING");
+    priorAccounting.setCalculationType("POST_TRIP_ESTIMATE");
     priorAccounting.setCalculationStatus("CALCULATED");
     priorAccounting.setVersionNumber(1);
     when(emissionCalculationRepository.findByTripId(tripId)).thenReturn(List.of(priorAccounting));
@@ -82,9 +82,10 @@ class PodAndEmissionServiceTest {
         accountingService.calculateGlecV3Emissions(
             EmissionCalculationRequest.builder()
                 .tripId(tripId)
-                .calculationType("POST_TRIP_ACCOUNTING")
+                .calculationType("POST_TRIP_ESTIMATE")
                 .cargoPayloadTons(BigDecimal.valueOf(10))
                 .totalDistanceKm(BigDecimal.valueOf(100))
+                .emptyRunningDistanceKm(BigDecimal.ZERO)
                 .fuelType("DIESEL")
                 .euroStandard("EURO_5")
                 .build());
@@ -103,6 +104,8 @@ class PodAndEmissionServiceTest {
                 .tripId(tripId)
                 .cargoPayloadTons(BigDecimal.valueOf(10))
                 .totalDistanceKm(BigDecimal.valueOf(100))
+                .emptyRunningDistanceKm(BigDecimal.ZERO)
+                .calculationType("POST_TRIP_ESTIMATE")
                 .fuelType("UNKNOWN")
                 .build());
     assertEquals("BLOCKED", blocked.getCalculationStatus());
@@ -121,9 +124,14 @@ class PodAndEmissionServiceTest {
   }
 
   @Test
-  void submitPod_shouldBlockDuplicatesAndUseExplicitPayloadFuelInAccounting() {
-    EmissionAccountingService accountingService = mock(EmissionAccountingService.class);
-    PodService podService = new PodService(proofOfDeliveryRepository, podMapper, accountingService);
+  void submitPod_recordsDeliveryWithoutClosingTripOrInventingCarbon() {
+    var jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+    PodService podService =
+        new PodService(
+            proofOfDeliveryRepository,
+            podMapper,
+            new com.ccadro.carbon.validate.CarbonComplianceValidator(proofOfDeliveryRepository),
+            jdbc);
 
     UUID tripId = UUID.randomUUID();
     UUID shipmentId = UUID.randomUUID();
@@ -138,6 +146,10 @@ class PodAndEmissionServiceTest {
             .euroStandard("ZERO_EMISSION")
             .build();
 
+    when(jdbc.queryForList(anyString(), eq(tripId)))
+        .thenReturn(
+            List.of(
+                java.util.Map.of("shipment_id", shipmentId.toString(), "status", "IN_TRANSIT")));
     when(proofOfDeliveryRepository.findByTripId(tripId)).thenReturn(Optional.empty());
     when(podMapper.toEntity(any()))
         .thenAnswer(
@@ -153,21 +165,20 @@ class PodAndEmissionServiceTest {
     when(proofOfDeliveryRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     when(podMapper.toResponse(any())).thenReturn(new PodResponse());
 
-    podService.submitPodAndCalculateEmissions(req);
+    podService.submitDelivery(req, "dispatcher", "ROLE_DISPATCHER");
 
-    ArgumentCaptor<EmissionCalculationRequest> calcCaptor =
-        ArgumentCaptor.forClass(EmissionCalculationRequest.class);
-    verify(accountingService).calculateGlecV3Emissions(calcCaptor.capture());
-    assertEquals(BigDecimal.valueOf(16.8), calcCaptor.getValue().getCargoPayloadTons());
-    assertEquals("ELECTRIC", calcCaptor.getValue().getFuelType());
-    assertEquals("ZERO_EMISSION", calcCaptor.getValue().getEuroStandard());
-    assertEquals(BigDecimal.valueOf(42.5), calcCaptor.getValue().getTotalDistanceKm());
+    verifyNoInteractions(emissionCalculationRepository, emissionFactorRepository);
+    ArgumentCaptor<ProofOfDelivery> evidence = ArgumentCaptor.forClass(ProofOfDelivery.class);
+    verify(proofOfDeliveryRepository).save(evidence.capture());
+    assertEquals("DELIVERY_DECLARED", evidence.getValue().getDistanceSource());
 
     // Duplicate ePOD must throw POD_ALREADY_SUBMITTED
     when(proofOfDeliveryRepository.findByTripId(tripId))
         .thenReturn(Optional.of(new ProofOfDelivery()));
     AppException dupEx =
-        assertThrows(AppException.class, () -> podService.submitPodAndCalculateEmissions(req));
+        assertThrows(
+            AppException.class,
+            () -> podService.submitDelivery(req, "dispatcher", "ROLE_DISPATCHER"));
     assertEquals(ErrorCode.POD_ALREADY_SUBMITTED, dupEx.getErrorCode());
   }
 }
