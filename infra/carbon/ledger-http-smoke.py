@@ -94,6 +94,8 @@ check('same-input retry returns same run', run['id'] == retry['id'])
 accounting = api('/calculate', {'tripId':trip,'calculationType':'POST_TRIP_ACCOUNTING'})
 check('main accounting API uses approved energy ledger', accounting['calculationMethod'] == 'RECONCILED_ENERGY_V1' and accounting['totalCo2eKg'] == 400)
 check('historical snapshot recomputes without live factor lookup', api('/ledger/runs/' + run['id'] + '/replay')['reproducible'])
+estimate = api('/calculate', {'tripId':trip,'calculationType':'PLANNING','cargoPayloadTons':5,'totalDistanceKm':20,'emptyRunningDistanceKm':3,'fuelType':'UNKNOWN','euroStandard':'UNKNOWN'})
+check('explicit planning empty distance preserves missing-factor block', estimate['calculationStatus'] == 'BLOCKED' and estimate.get('totalCo2eKg') is None)
 metadata = api('/reports/export?exportedBy=spoofed-actor', {})
 check('report export uses authenticated actor and JSON snapshot', metadata['exportedBy'] == 'smoke-auditor' and metadata['exportFormat'] == 'JSON')
 params = metadata['filterParamsJson']

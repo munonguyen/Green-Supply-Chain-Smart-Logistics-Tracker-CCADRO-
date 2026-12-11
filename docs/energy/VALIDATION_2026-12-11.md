@@ -11,7 +11,7 @@ Môi trường cô lập, JDK 17, MySQL 8.4, Redis 7 và dữ liệu tổng hợ
 | Frontend ESLint | PASS |
 | Frontend Vitest | 265/265 PASS, 59 files |
 | Frontend production build | PASS; cảnh báo bundle lớn có sẵn |
-| Ứng dụng Carbon đóng gói + MySQL qua HTTP | 12/12 PASS; evidence JSON đi kèm |
+| Ứng dụng Carbon đóng gói + MySQL qua HTTP | 13/13 PASS; evidence JSON đi kèm |
 
 Hai test bị bỏ qua thuộc database-core vì không cấu hình bộ fixture `MYSQL_TEST_URL` của module đó. Không có test Carbon/MySQL nào bị bỏ qua. Kiểm tra này chỉ chạy các module bị ảnh hưởng và dependency của chúng, không thay thế toàn bộ kiểm thử tích hợp của mọi microservice.
 

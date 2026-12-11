@@ -71,7 +71,7 @@ class PodAndEmissionServiceTest {
               return resp;
             });
 
-    // 1. Existing v1 PLANNING calculation must be SUPERSEDED by v2 POST_TRIP_ESTIMATE without DAF
+    // A successful new estimate supersedes the previous estimate of the same type; no GPS DAF.
     EmissionCalculation priorAccounting = new EmissionCalculation();
     priorAccounting.setCalculationType("POST_TRIP_ESTIMATE");
     priorAccounting.setCalculationStatus("CALCULATED");
