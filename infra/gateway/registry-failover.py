@@ -11,7 +11,7 @@ def edge():
   c.request('GET','/api/v1/shipments',headers={'Authorization':'Bearer demo-token'});r=c.getresponse();r.read();return r.status
  finally:c.close()
 def command(*args):subprocess.run(C+list(args),check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-def cold():
+def cold(host='gateway-a'):
  code="""import urllib.request,urllib.error
 op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 try:
@@ -19,7 +19,15 @@ try:
 except urllib.error.HTTPError as e: print(e.code)
 except Exception: print(0)
 """
- return int(subprocess.check_output(C+['exec','-T','mock-b','python','-c',code],text=True).strip())
+ code=code.replace('http://gateway-a:8888', 'http://'+host+':8888')
+ return int(subprocess.check_output(C+['exec','-T','mock-b','python','-c',code],text=True,timeout=12).strip())
+# The previous acceptance scenario intentionally stopped Redis. Warm both replicas before
+# isolating the registry, so this measures one failure rather than overlapping recoveries.
+start=time.monotonic()
+while time.monotonic()-start<90:
+ if [cold('gateway-a'),cold('gateway-b')]==[200,200]:break
+ time.sleep(1)
+else:raise RuntimeError('Both gateways must serve before registry isolation')
 try:
  command('stop','-t','2','registry-a','registry-b')
  results['warmCacheWithBothPeersDown']={'status':edge()}

@@ -6,6 +6,9 @@ on:
     branches: ['codex/integrate-all-branches']
 permissions:
   contents: read
+concurrency:
+  group: gateway-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 jobs:
   verify-and-lab:
     runs-on: ubuntu-latest
@@ -16,6 +19,8 @@ jobs:
         ports: ['6379:6379']
     steps:
       - uses: actions/checkout@v4
+      - name: Clear inherited generated evidence
+        run: python3 -c "from pathlib import Path; [p.unlink() for p in Path('docs/gateway/evidence').glob('*.json')]"
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17', cache: maven}
       - name: Verify gateway and registry with real Redis quota test
@@ -52,6 +57,8 @@ jobs:
         ports: ['6379:6379']
     steps:
       - uses: actions/checkout@v4
+      - name: Clear inherited generated evidence
+        run: python3 -c "from pathlib import Path; [p.unlink() for p in Path('docs/gateway/evidence').glob('*.json')]"
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17', cache: maven}
       - uses: actions/setup-node@v4
@@ -97,6 +104,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Clear inherited generated evidence
+        run: python3 -c "from pathlib import Path; [p.unlink() for p in Path('docs/gateway/evidence').glob('*.json')]"
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17', cache: maven}
       - run: mvn -B -f backend/pom.xml -pl api-gateway,eureka-server -am package -DskipTests
@@ -127,6 +136,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Clear inherited generated evidence
+        run: python3 -c "from pathlib import Path; [p.unlink() for p in Path('docs/gateway/evidence').glob('*.json')]"
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17', cache: maven}
       - name: Resolve authoritative runtime dependency graph

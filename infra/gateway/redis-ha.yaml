@@ -23,6 +23,8 @@ services:
       - |
         cat > /tmp/sentinel.conf <<'CONF'
         port 26379
+        requirepass isolated-fixture-only
+        sentinel sentinel-pass isolated-fixture-only
         sentinel resolve-hostnames yes
         sentinel announce-hostnames yes
         sentinel monitor verdant-cache 172.30.60.20 6379 2
@@ -41,6 +43,7 @@ services:
       SPRING_DATA_REDIS_SENTINEL_MASTER: verdant-cache
       SPRING_DATA_REDIS_SENTINEL_NODES: sentinel-a:26379,sentinel-b:26379,sentinel-c:26379
       SPRING_DATA_REDIS_PASSWORD: isolated-fixture-only
+      SPRING_DATA_REDIS_SENTINEL_PASSWORD: isolated-fixture-only
   gateway-b:
     environment:
       <<: *sentinel-client
