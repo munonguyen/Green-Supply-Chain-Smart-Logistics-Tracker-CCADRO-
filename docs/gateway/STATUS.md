@@ -18,7 +18,7 @@
 | G12 | Two private gateways and TLS edge; authenticated Sentinel primary partition passes (5.353s, revocation retained); Gateway IP rotation passes without edge restart (5.599s) | Target-environment HA acceptance |
 | G13 | Private native route/breaker metrics; Gateway observation names separated from Identity client; query URLs omitted from upstream spans; sanitized WAF rule events | Operated monitoring stack and representative workload |
 | G14 | AES-256-GCM MySQL/MongoDB backup/decrypt/restore to fresh namespaces; 98 tables/322 rows and 3 collections/2 documents match; 4.515 seconds local restore+verification | Offsite key custody/retention, PITR, operator RTO/RPO agreement and region recovery |
-| G15 | Full backend: 331 collected, 318 passed, 13 opt-in MySQL/warehouse tests skipped; real Redis/Mongo enabled; 21 real business checks and 11 chat checks pass; 318 dependencies: 0 Critical/High, 6 Medium; source secret scan: 0 at scan time | Final remote CI, remaining deployment gates |
+| G15 | Full backend: 331 collected, 318 passed, 13 opt-in MySQL/warehouse tests skipped; real Redis/Mongo enabled; 21 real business checks and 11 chat checks pass; 321 dependencies: 0 Critical/High, 6 Medium; source secret scan: 0 at scan time | Final remote CI, remaining deployment gates |
 | G16 | Platform migration, real-stack, security, HA/DR, rollback docs and reproducible CI | Keep PR draft until required deployment assumptions are validated |
 
 ## Acceptance mapping
@@ -35,6 +35,6 @@ A16 full-reactor evidence is in `backend-release.json`, dependency/secret eviden
 
 The OSRM response is an attributed replay for reproducibility, not a live truck-routing or traveled-distance proof. GPS/checklists are synthetic and no payment provider is contacted. The carbon check proves unknown factors produce `BLOCKED`; it does **not** establish accurate measured CO2, WTW/TTW completeness, empty legs, fuel evidence or ISO 14083 compliance. Do not mark the separate Carbon draft as verified.
 
-Six Medium dependency advisories remain visible without suppression; see `PLATFORM_UPGRADE.md`. The local inventory scan records its cached vulnerability database date and exactly matches the final reactor inventory. CI resolves/scans the complete backend with a fresh database. No container OS scan or exploitability assessment is claimed.
+Six Medium dependency advisories remain visible without suppression; see `PLATFORM_UPGRADE.md`. The final local inventory scan downloaded the 2026-12-11 database, includes classified native Netty jars, and records its exact resolved-inventory hash. CI resolves/scans the complete backend with a fresh database. No container OS scan or exploitability assessment is claimed.
 
 The official native ZAP 2.17.1 scan in `zap-summary.json` is a limited passive check of two public fixture endpoints. Earlier Docker/ZAP and HA startup attempts hit this workspace's 32 GB `vfs` storage limit; those failures are environment failures, never successful checks. Full backend logs and credentials remain private and are not committed. Local restore/load/failover timings are not SLAs.

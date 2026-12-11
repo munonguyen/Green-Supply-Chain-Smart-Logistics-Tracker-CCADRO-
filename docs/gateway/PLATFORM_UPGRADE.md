@@ -15,7 +15,7 @@ This is a coordinated backend upgrade, not a standalone Gateway jar swap. Roll b
 
 ## Security evidence and limits
 
-`evidence/security-summary.json` scans the resolved compile/runtime/provided graph across the entire backend, excludes test dependencies and records the scanner image and vulnerability database timestamp. The local run explicitly reused the still-current cached database; CI downloads the current database and independently fails on Critical/High or detected source secrets. An inventory scan is neither exploitability validation nor a container OS scan.
+`evidence/security-summary.json` scans the resolved compile/runtime/provided graph across the entire backend, excludes test dependencies and records the scanner image and vulnerability database timestamp. The final local run downloaded the current database and includes classified native Netty artifacts; CI downloads the current database and independently fails on Critical/High or detected source secrets. An inventory scan is neither exploitability validation nor a container OS scan.
 
 Six Medium findings remain in the measured inventory: Nimbus JOSE 9.37.3, OpenTelemetry 1.55.0 and Apache HttpClient 4/5 dependencies. They are visible in the evidence; no blanket ignore list or VEX suppression is applied. They require their own compatibility checks before further overrides.
 

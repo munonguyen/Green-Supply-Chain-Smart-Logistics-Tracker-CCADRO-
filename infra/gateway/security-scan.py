@@ -5,7 +5,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[2]
 IMAGE='aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36'
 p=argparse.ArgumentParser();p.add_argument('dependency_log',type=pathlib.Path);p.add_argument('--output',type=pathlib.Path,default=ROOT/'docs/gateway/evidence');p.add_argument('--cache-dir',type=pathlib.Path);p.add_argument('--offline-db',action='store_true');args=p.parse_args();args.output.mkdir(exist_ok=True,parents=True)
 components={}
-for group,name,version,scope in re.findall(r'([\w.-]+):([\w.-]+):jar:([^:\s]+):(compile|runtime|provided)',args.dependency_log.read_text()):
+for group,name,version,scope in re.findall(r'([\w.-]+):([\w.-]+):jar:(?:[^:\s]+:)?([^:\s]+):(compile|runtime|provided)',args.dependency_log.read_text()):
  if group=='com.ccadro':continue
  ref=f'pkg:maven/{group}/{name}@{version}'
  components[ref]={'type':'library','group':group,'name':name,'version':version,'purl':ref,'bom-ref':ref}

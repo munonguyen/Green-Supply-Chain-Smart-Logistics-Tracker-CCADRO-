@@ -1,6 +1,7 @@
 {
   "scannerImage": "aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36",
-  "inventoryComponents": 318,
+  "inventoryComponents": 321,
+  "inventorySha256": "4fc2a3c77fe6a4796be99f23d45f9252a9764406afe75d39c28549b5050805c2",
   "scope": "Resolved full backend compile/runtime/provided dependencies; inventory scan, not exploit validation or full image scan",
   "secretsDetected": 0,
   "vulnerabilitiesBySeverity": {
@@ -52,11 +53,10 @@
   ],
   "vulnerabilityDatabase": {
     "Version": 2,
-    "NextUpdate": "2026-12-11T13:11:34.736251513Z",
-    "UpdatedAt": "2026-12-10T13:11:34.736251804Z",
-    "DownloadedAt": "2026-12-10T16:50:14.307817021Z"
+    "NextUpdate": "2026-12-12T01:20:18.653126191Z",
+    "UpdatedAt": "2026-12-11T01:20:18.653126441Z",
+    "DownloadedAt": "2026-12-11T02:05:33.229024609Z"
   },
-  "offlineDatabase": true,
-  "inventorySha256": "70dfd2748a2bfdc20d8cd4e8bcd6756efc15dc26453ff189532a2d5876fbd025",
+  "offlineDatabase": false,
   "inventoryMatchesFinalReactor": true
 }

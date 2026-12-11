@@ -1,7 +1,6 @@
 name: Gateway release gates
 on:
-  push:
-    branches: ['fix/gateway-production-hardening']
+  workflow_dispatch:
   pull_request:
     branches: ['codex/integrate-all-branches']
 permissions:
