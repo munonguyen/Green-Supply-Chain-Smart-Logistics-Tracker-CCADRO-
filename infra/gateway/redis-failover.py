@@ -23,30 +23,44 @@ def request(bearer):
  try:
   c.request('GET','/api/v1/shipments',headers={'Authorization':'Bearer '+bearer});r=c.getresponse();r.read();return r.status
  finally:c.close()
+def status(bearer):
+ try:return request(bearer)
+ except ssl.SSLError as error:raise RuntimeError('TLS fixture bootstrap failed: '+type(error).__name__) from error
+ except (OSError,http.client.HTTPException):return 0
+
 def await_code(expected,bearer,seconds=60):
  start=time.monotonic();codes=[]
  while time.monotonic()-start<seconds:
-  try:code=request(bearer)
-  except ssl.SSLError as error:raise RuntimeError('TLS fixture bootstrap failed: '+type(error).__name__) from error
-  except (OSError,http.client.HTTPException):code=0
-  codes.append(code)
+  code=status(bearer);codes.append(code)
   if code==expected:return round(time.monotonic()-start,3),codes
   time.sleep(.5)
  raise RuntimeError('No bounded recovery: '+str(codes))
+
+def await_consistent(seconds=60):
+ start=time.monotonic();checks=[];stable=0
+ while time.monotonic()-start<seconds:
+  good=status('demo-token');denied=[status(token),status(token)]
+  checks.append({'authorized':good,'revoked':denied});results['recoveryChecks']=checks
+  if 200 in denied:raise AssertionError('Revoked token was accepted after acknowledged replication')
+  stable=stable+1 if good==200 and denied==[401,401] else 0
+  # Require repeated allow/deny outcomes; one healthy response cannot prove stable recovery.
+  if stable>=2:return checks
+  time.sleep(1)
+ raise RuntimeError('Replicas did not both recover safely: '+str(checks))
 results={'passed':False,'stage':'warmup'};partitioned=False
 try:
  elapsed,codes=await_code(200,'demo-token',180)
- # Seed after a replica is synchronized; require acknowledgement, rather than inventing RPO=0.
+ # Require both replicas to acknowledge the seeded revocation before the controlled partition.
  start=time.monotonic()
  while time.monotonic()-start<30:
   try:
-   reply=subprocess.check_output(C+['exec','-T','cache-master','redis-cli','--no-auth-warning','-a',PASSWORD],input='SET ccadro:auth:bl:jti:sentinel-drill-revoked 1 EX 600\nWAIT 1 5000\n',text=True,stderr=subprocess.DEVNULL,timeout=12).splitlines()
+   reply=subprocess.check_output(C+['exec','-T','cache-master','redis-cli','--no-auth-warning','-a',PASSWORD],input='SET ccadro:auth:bl:jti:sentinel-drill-revoked 1 EX 600\nWAIT 2 5000\n',text=True,stderr=subprocess.DEVNULL,timeout=12).splitlines()
    acknowledged=int(reply[-1])
-   if acknowledged>=1:break
+   if acknowledged>=2:break
   except subprocess.CalledProcessError:pass
   time.sleep(.5)
- else:raise RuntimeError('No synchronized replica')
- assert request(token)==401
+ else:raise RuntimeError('Two synchronized replicas are required before partition')
+ await_consistent()
  results['stage']='partition-primary'
  original=master();subprocess.run(['docker','network','disconnect','verdant-gateway-lab_private','verdant-gateway-lab-cache-master-1'],check=True,capture_output=True);partitioned=True
  started=time.monotonic()
@@ -54,10 +68,9 @@ try:
   if master()!=original:break
   time.sleep(.5)
  else:raise RuntimeError('Sentinel did not promote another primary')
- _,codes=await_code(200,'demo-token')
+ codes=await_consistent()
  elapsed=round(time.monotonic()-started,3)
  new=master();assert new!=original
- assert request(token)==401,'Replicated revocation must survive promotion'
  results={'passed':True,'scenario':'partition original primary from all lab peers; promote replica','masterChanged':True,'acknowledgedReplicas':acknowledged,'recoverySeconds':elapsed,'statusSequence':codes,'revocationStillDenied':True,'scope':'local Sentinel quorum; no multi-region, TLS or loss-free async-replication claim'}
 except Exception as error:
  results['errorType']=type(error).__name__
