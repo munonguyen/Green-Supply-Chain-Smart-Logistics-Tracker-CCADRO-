@@ -1,4 +1,4 @@
-> **Current source baseline:** use `develop` and the domain portals under `frontend/src/systems/*`. `main` is the older monolith snapshot. Branch `codex/integrate-all-branches` reconciles all 53 captured remote branch tips. See [branch integration and verification](docs/integration/BRANCH_INTEGRATION.md) and run `python3 scripts/verify-branch-integration.py` on the integration checkout.
+> **Nhánh đang phát triển:** `simplify/core-roles-keep-services` / PR #5, giữ toàn bộ microservices chính và bốn vai trò. Dữ liệu nghiệp vụ, GPS và Chat đều dùng MySQL; Redis giữ vai trò cache/quota và Kafka chuyển sự kiện. Xem [SQL, quy trình ghi và bản đồ nhánh](docs/simplification/MYSQL_ONLY_VI.md). Các nhánh `main`, `develop`, PR #3/#4 là mốc cũ hoặc phương án khác, không ghép migration V008 của chúng vào nhánh này.
 
 > **Quy trình CO₂ đã sửa:** ePOD tách đóng cả chuyến; diesel dùng lít tiêu thụ khai báo và hệ số có nguồn, báo cáo một kết quả hiện hành/chuyến. Cần migration V008 trước JAR mới. Xem [luồng, phạm vi và kiểm thử](docs/simplification/SIMPLE_CARBON_FIXES_VI.md).
 
@@ -24,9 +24,9 @@ Hạ tầng: [Eureka theo dõi từng service](docs/EUREKA_MONITORING.md). Quy �
 
 CCADRO is an academic MVP implementing an end-to-end **Modular Monolith** for green logistics optimization, multi-criteria route planning, real-time GPS deviation alerting, dynamic incident rerouting, and authoritative GLEC v3 carbon accounting.
 
-## MongoDB Chat Service
+## MySQL Chat Service
 
-Chat mới dùng MongoDB qua Gateway, hỗ trợ DM/nhóm, lịch sử, read receipts, reactions và pin/mute. GPS và nghiệp vụ khác vẫn dùng MySQL 8.4 Spatial. Xem [hướng dẫn chạy, API và cutover chat cũ](docs/CHAT_SERVICE_MONGODB.md). Tài liệu monolith bên dưới là mô tả cũ; cấu hình khởi động hiện có trong `scripts/dev-start.sh`.
+Chat dùng MySQL qua Gateway, hỗ trợ DM/nhóm, lịch sử, read receipts, reactions và pin/mute. GPS và các nghiệp vụ khác cũng dùng MySQL 8.4 Spatial. Xem [SQL và cách chuyển lịch sử Chat cũ](docs/simplification/MYSQL_ONLY_VI.md). Tài liệu monolith bên dưới là mô tả cũ; cấu hình khởi động hiện có trong `scripts/dev-start.sh`.
 
 ---
 

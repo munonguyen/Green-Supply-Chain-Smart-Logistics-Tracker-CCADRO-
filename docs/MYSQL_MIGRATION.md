@@ -1,12 +1,12 @@
 # MySQL 8.4 LTS
 
-The relational services now use MySQL 8.4, Connector/J and Hibernate MySQL Spatial. MongoDB remains the chat store; Redis and Kafka retain their existing responsibilities. Original PostgreSQL migrations remain immutable historical files in `backend/db/migration`; Flyway uses **`backend/db/mysql`**.
+The relational services now use MySQL 8.4, Connector/J and Hibernate MySQL Spatial. Chat also uses MySQL from V009; see [SQL cutover](simplification/MYSQL_ONLY_VI.md). Redis and Kafka retain their existing responsibilities. Original PostgreSQL migrations remain immutable historical files in `backend/db/migration`; Flyway uses **`backend/db/mysql`**.
 
 ## New installation
 
 Requirements: Java 17, Maven, Docker Compose v2 with `--wait`, Node 20+, Python 3.
 
-1. Run `./scripts/setup.sh`. It creates local credentials in the ignored `.env`, starts MySQL/Redis/Kafka/MongoDB and runs MySQL migrations. Secrets are generated once; there is no default production administrator password.
+1. Run `./scripts/setup.sh`. It creates local credentials in the ignored `.env`, starts MySQL/Redis/Kafka and runs MySQL migrations. Secrets are generated once; there is no default production administrator password.
 2. Install database utilities: `python3 -m pip install -r scripts/database/requirements.txt`.
 3. Export the local configuration (`set -a; source .env; set +a`) and run `python3 scripts/database/bootstrap-admin.py --email YOUR_EMAIL`. The password prompt does not echo. This command refuses to modify an installation that already has users.
 4. Run `make start`. Optional synthetic fixtures: `make seed`. Test account resets remain explicitly opt-in and separate from startup.
@@ -63,7 +63,7 @@ MySQL contains-LIKE queries are not automatically index seeks. This change does 
 
 The migration copied **83 source business tables / 1,087 rows** into a MySQL schema containing those tables plus the three new financial observability tables. Counts, exact typed row checksums, spatial WKB and foreign-key relationships matched. Original source data stayed intact. A separate MySQL QA database was used for destructive rollback tests and synthetic company/contract fixtures.
 
-Real Connector/J tests cover UUID binding, 2040 timestamps with microseconds, money above JavaScript's safe integer range, duplicate no-op counts and WGS84 axis/meter behavior. A fresh empty database completed all four MySQL migrations with Flyway 11.20.2. After cutover, all 12 configured application endpoints reported live/ready, and 31 gateway API checks returned HTTP 200. The backend suites completed 283 tests with zero failures/errors/skips, including real MySQL and MongoDB checks; frontend suites completed 240 tests, followed by 15 affected checks after UI formatting. Six sequential warm filtered shipment-page requests took 50.5–95.1 ms in this small local dataset; this is not a load-test claim.
+Real Connector/J tests cover UUID binding, 2040 timestamps with microseconds, money above JavaScript's safe integer range, duplicate no-op counts and WGS84 axis/meter behavior. A fresh empty database completed all four MySQL migrations with Flyway 11.20.2. After cutover, all 12 configured application endpoints reported live/ready, and 31 gateway API checks returned HTTP 200. Historical validation before the V009 Chat cutover: the backend suites completed 283 tests with zero failures/errors/skips, including real MySQL and MongoDB checks; frontend suites completed 240 tests, followed by 15 affected checks after UI formatting. Six sequential warm filtered shipment-page requests took 50.5–95.1 ms in this small local dataset; this is not a load-test claim.
 
 Current payment/Kafka/trace integration observations are documented in `PAYMENT_OBSERVABILITY.md`.
 

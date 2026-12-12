@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "scope": "Real loopback JVMs, MySQL, MongoDB, Redis and IAM; recorded OSRM HTTP response, synthetic GPS and sandbox payment. No broker delivery, provider settlement, calibrated carbon, TLS edge or production SLA claim.",
+  "scope": "Real loopback JVMs, MySQL, Redis and IAM; recorded OSRM HTTP response, synthetic GPS and sandbox payment. No broker delivery, provider settlement, calibrated carbon, TLS edge or production SLA claim.",
   "routeProvider": "OSRM recorded response replay",
   "carbonOutcome": "BLOCKED for unknown factor",
   "payment": "synthetic signed callback; duplicate remains PAID",

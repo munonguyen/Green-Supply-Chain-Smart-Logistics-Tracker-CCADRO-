@@ -42,7 +42,7 @@ springdoc:
         url: /services/payments/v3/api-docs
       - name: 10. Hub & Last-Mile Shipper Service (Port 8089)
         url: /services/hub-shipper/v3/api-docs
-      - name: 11. MongoDB Chat Service (Port 8090)
+      - name: 11. MySQL Chat Service (Port 8090)
         url: /services/chat/v3/api-docs
 
 spring:

@@ -1,3 +1,5 @@
+> **Tài liệu lịch sử trước V009.** Nhánh hiện tại đã chuyển Chat sang MySQL. Dùng [hướng dẫn MySQL hiện hành](simplification/MYSQL_ONLY_VI.md); không chạy cấu hình Mongo bên dưới cho JAR mới.
+
 # Chat Service MongoDB
 
 Cấu trúc package và hướng dẫn đặt breakpoint: [Chat Service README](../backend/chat-service/README.md). Controller, service, repository, entity, DTO, mapper, client, security và configuration được tách theo trách nhiệm; API và collection Mongo giữ nguyên sau refactor.
