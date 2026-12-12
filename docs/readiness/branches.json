@@ -1,0 +1,435 @@
+{
+  "generatedAtUtc": "2026-12-12T18:20:19.527656+00:00",
+  "auditHead": "854af40a00c733805ba8ae565d46b027095ef8ab",
+  "remoteBranchCount": 61,
+  "scope": "Fetched ref snapshot, not a live GitHub permissions or behavior test. Dates on the historical reconstructed branch are not proof of actual work.",
+  "branches": [
+    {
+      "branch": "backup/integrate-before-redate-20261210",
+      "sha": "d91af1ef4ec4e0ba6e37483658b07100c4f18370",
+      "category": "preserved-backup",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "codex/history-jun-dec-2026",
+      "sha": "72f7cc3f9127b1f0cf18f987ebaa8ddbac157965",
+      "category": "reconstructed-dates-not-project-evidence",
+      "ancestorOfAuditHead": true,
+      "commonAncestor": "72f7cc3f9127b1f0cf18f987ebaa8ddbac157965"
+    },
+    {
+      "branch": "codex/integrate-all-branches",
+      "sha": "b3470b385dcfff03484bfa406829d3ef12e2a2a7",
+      "category": "historical-baseline",
+      "ancestorOfAuditHead": true,
+      "commonAncestor": "b3470b385dcfff03484bfa406829d3ef12e2a2a7"
+    },
+    {
+      "branch": "complete/api-gateway",
+      "sha": "544ebdb67f78c5f707f71bc3f4f89fa8a48f10ec",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/asset-service",
+      "sha": "202de1025a46cfd4dd56198018cd11ba7b000e83",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/carbon-service",
+      "sha": "2a4b6be14ed41b0b5812e722d61274d7628a9bad",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/chat-service",
+      "sha": "8dcb6ca14dd1329e81768661a29a9d2bd150e819",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/eureka-server",
+      "sha": "01d37f6efae764fab86321149d6642e19b53b97f",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/frontend",
+      "sha": "ad5e897db77ec0baca90c8b820530a045cfb3937",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/hub-shipper-service",
+      "sha": "fcb34de927981a9e2bde3ffc2debf8ddbf6780fe",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/identity-service",
+      "sha": "8e681f9fde0eda5e5c3f088ebc9b9e9582e197cd",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/incident-service",
+      "sha": "b743ba92f751608a432c81ede27db6444bee052e",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/infra",
+      "sha": "61543108bba19b69b0d894fd0704c421313ba0e4",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/notification-service",
+      "sha": "bb9f67064c3368e564ac8aee504a524f7087a06b",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/payment-service",
+      "sha": "9367532f9dfbd0a5cfb9cd6a74ce48f7131ee425",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/routing-service",
+      "sha": "728eb41eecc6931b27d5a10e48a6ecd52728342f",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/shipment-service",
+      "sha": "5f8557710551db7460e251591d7add2afa35e60b",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "complete/tracking-service",
+      "sha": "6b4dcae92899eaf99157d0fad928974656a730ae",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "develop",
+      "sha": "f4b1dca5535c8983c691dd9ccf7164f99e8b4448",
+      "category": "historical-baseline",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/api-gateway",
+      "sha": "544ebdb67f78c5f707f71bc3f4f89fa8a48f10ec",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/asset-service",
+      "sha": "202de1025a46cfd4dd56198018cd11ba7b000e83",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/carbon-service",
+      "sha": "2a4b6be14ed41b0b5812e722d61274d7628a9bad",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/chat-service",
+      "sha": "8dcb6ca14dd1329e81768661a29a9d2bd150e819",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/core-4-roles-rbac-and-fleet-backend",
+      "sha": "fadf3848502105765f1b6040a10573a42d283bb1",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/db-migrations-and-docs",
+      "sha": "355147b8b0eee0652cf9c0b498c195a0e070638c",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/enterprise-portals-and-e2e-tests",
+      "sha": "5f1252cfef782eb418088c404a93032576e4c659",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/env-setup-brd-v4",
+      "sha": "ff7d173c17f907bdb110785f274898351a6c630d",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/eureka-server",
+      "sha": "01d37f6efae764fab86321149d6642e19b53b97f",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/frontend",
+      "sha": "ad5e897db77ec0baca90c8b820530a045cfb3937",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/frontend-shared-ui-and-cross-role-bus",
+      "sha": "7be34afa7009d628771b3954768dc5c31e5bb681",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/hub-shipper-service",
+      "sha": "fcb34de927981a9e2bde3ffc2debf8ddbf6780fe",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/identity-service",
+      "sha": "8e681f9fde0eda5e5c3f088ebc9b9e9582e197cd",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/incident-service",
+      "sha": "b743ba92f751608a432c81ede27db6444bee052e",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/infra-setup",
+      "sha": "61543108bba19b69b0d894fd0704c421313ba0e4",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/notification-service",
+      "sha": "bb9f67064c3368e564ac8aee504a524f7087a06b",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/payment-service",
+      "sha": "9367532f9dfbd0a5cfb9cd6a74ce48f7131ee425",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/routing-service",
+      "sha": "728eb41eecc6931b27d5a10e48a6ecd52728342f",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/shipment-service",
+      "sha": "5f8557710551db7460e251591d7add2afa35e60b",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/spx-last-mile-hub-and-shipper",
+      "sha": "80a57725c11f239d01273805081b73c2b1ba607f",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "feature/tracking-service",
+      "sha": "6b4dcae92899eaf99157d0fad928974656a730ae",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "fix/carbon-measurement-ledger",
+      "sha": "bd79bea4d3fa514af4637a9d465b3201f6f2b8b8",
+      "category": "alternative-do-not-combine",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": "8d8edfb64efdd2eaa36e2fc9ce933bf592e5bcf5"
+    },
+    {
+      "branch": "fix/gateway-production-hardening",
+      "sha": "8d8edfb64efdd2eaa36e2fc9ce933bf592e5bcf5",
+      "category": "active-foundation",
+      "ancestorOfAuditHead": true,
+      "commonAncestor": "8d8edfb64efdd2eaa36e2fc9ce933bf592e5bcf5"
+    },
+    {
+      "branch": "fix/logistics-carbon-integrity",
+      "sha": "6b203b6e733637bbdc2e809098133efec523eaa7",
+      "category": "historical-baseline",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": "b3470b385dcfff03484bfa406829d3ef12e2a2a7"
+    },
+    {
+      "branch": "initial/api-gateway",
+      "sha": "891300125e32d0f1e0a7e67c25b05ae03a301047",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/asset-service",
+      "sha": "e2fd9c02bf4560ae84f17c858590ed61255b2da5",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/carbon-service",
+      "sha": "e524846be69b02b920eea485f50dfc83dadc226f",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/chat-service",
+      "sha": "13ab1e74c9b4ceb58be744ba9ac678ba81b1d188",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/eureka-server",
+      "sha": "9575eab4ad0110d1547d2d04348591ae09a3161c",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/frontend",
+      "sha": "5c75fbf52f474ec5b042e3f40906b9f682c5c99e",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/hub-shipper-service",
+      "sha": "ab2dcfb68c7e8029b6fd8036186b3999d384b58b",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/identity-service",
+      "sha": "a02ed9b0a347169b50d1fcfaf0142f229ef6f9bc",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/incident-service",
+      "sha": "d4676a19f956d49be5f12673d34132b8b3ce5712",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/infra",
+      "sha": "4b841f2fd5f3b670d2c7be4baeb5e991cb232337",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/notification-service",
+      "sha": "401397fb596f8d3a30e2fea6af497c17de25a26d",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/payment-service",
+      "sha": "4c308432ff632ab0b5b334c877ffbcb1aef87504",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/routing-service",
+      "sha": "6ae10c98c242757093de9b932d85f9beda4ab036",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/shipment-service",
+      "sha": "b5a3474f0d7209d8c75f47806989de44be27848b",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "initial/tracking-service",
+      "sha": "710ad1330dc05ee10b11cdaf71a9eaf6d8cd1798",
+      "category": "historical-feature-snapshot",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "main",
+      "sha": "88a5fcfb3070de03baeb89c9d6ebe1c392fd70b2",
+      "category": "historical-baseline",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": null
+    },
+    {
+      "branch": "simplify/core-roles-keep-services",
+      "sha": "854af40a00c733805ba8ae565d46b027095ef8ab",
+      "category": "active-application",
+      "ancestorOfAuditHead": true,
+      "commonAncestor": "854af40a00c733805ba8ae565d46b027095ef8ab"
+    },
+    {
+      "branch": "simplify/intern-logistics-mvp",
+      "sha": "dd5dd3dfba8cc01f903db9a2ca3d08c27e337a0b",
+      "category": "alternative-do-not-combine",
+      "ancestorOfAuditHead": false,
+      "commonAncestor": "b3470b385dcfff03484bfa406829d3ef12e2a2a7"
+    }
+  ]
+}

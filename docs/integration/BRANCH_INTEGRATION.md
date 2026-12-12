@@ -1,3 +1,5 @@
+> **Tài liệu lịch sử, không phải biên bản nghiệm thu bản hiện hành.** Xem [đánh giá mới](../readiness/SYSTEM_REVIEW_VI.md) và [lộ trình tháng 6–12](../readiness/ROADMAP_JUNE_DECEMBER_2026_VI.md). Các trạng thái “hoàn tất”, monolith/PostGIS/Mongo hoặc WTW trong nội dung cũ không thay thế bằng chứng MySQL/TTW hiện hành.
+
 # Hợp nhất nhánh và xác định đúng giao diện hiện tại
 
 Bản nền đúng là `develop` tại `f4b1dca5535c8983c691dd9ccf7164f99e8b4448` (24/11/2026). `main` tại `88a5fcf` còn là monolith ban đầu ngày 22/10/2026. Các ảnh và đánh giá của nhánh local `codex/operations-3d` trước đó xuất phát từ nền `main`; chúng không đại diện cho giao diện hiện tại trên `develop`.
