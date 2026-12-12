@@ -112,6 +112,11 @@ try:
     month=closed['endTime'][:7]
     report=call('monthly report','/carbon/summary?month='+month)
     check('fuel correction replaces old result without double count',report['tripCount']==1 and round(float(report['totalCo2Kg']),4)==round(float(updated['ttwCo2Kg']),4))
+    own=call('customer reads own monthly fuel report','/carbon/my-summary?month='+month,actor='alice')
+    check('own customer total matches its trip',own['tripCount']==1 and float(own['totalCo2Kg'])==float(report['totalCo2Kg']))
+    other=call('other customer report ignores forged customer query','/carbon/my-summary?month='+month+'&customerId=QA-A',actor='bob')
+    check('other customer summary excludes this shipment',other['tripCount']==0)
+    call('staff cannot impersonate a customer report','/carbon/my-summary?month='+month,expected=(403,))
     export=call('persist report snapshot','/carbon/reports/export?month='+month,'POST')
     check('report distinguishes CO2 from CO2e',export['totalCo2eKg'] is None and export['totalCo2Kg'] is not None and json.loads(export['filterParamsJson'])['scope']=='TTW_CO2')
     with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:

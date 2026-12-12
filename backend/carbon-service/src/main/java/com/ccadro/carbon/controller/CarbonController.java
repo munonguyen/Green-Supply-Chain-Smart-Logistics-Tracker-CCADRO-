@@ -112,7 +112,8 @@ public class CarbonController {
   }
 
   @PostMapping("/reports/export")
-  @Operation(summary = "Export a declared CO2 TTW estimate snapshot with a content hash; no certification")
+  @Operation(
+      summary = "Export a declared CO2 TTW estimate snapshot with a content hash; no certification")
   public ApiResponse<CarbonReportExport> exportReport(
       @RequestParam(required = false) String reportName,
       @RequestParam(required = false, defaultValue = "CSV") String exportFormat,
@@ -123,6 +124,14 @@ public class CarbonController {
     return ApiResponse.success(
         "Kết xuất báo cáo kiểm toán phát thải ESG thành công",
         carbonService.exportAuditReport(reportName, exportFormat, exportedBy, month));
+  }
+
+  @GetMapping("/my-summary")
+  public ApiResponse<java.util.Map<String, Object>> ownSummary(
+      @RequestParam(required = false) String month,
+      @RequestHeader("X-Auth-Username") String actor,
+      @RequestHeader("X-Auth-Scope") String scope) {
+    return ApiResponse.success(reporting.summary(month, access.customerTrips(actor, scope)));
   }
 
   @GetMapping("/summary")

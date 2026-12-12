@@ -40,6 +40,8 @@ Luồng Energy nâng cao được giữ riêng. OPERATOR có thể thẩm địn
 
 Khoang lái có mục Chuyến xe: chọn chuyến thật, checklist, người nhận, đóng chu kỳ, nhiên liệu/căn cứ. Không cần container demo để mở luồng này. Khi đóng chuyến thành công nhưng Carbon lỗi, thông báo cho phép gửi lại nhiên liệu; không đóng lại hoặc giả thành công.
 
+Portal khách dùng `/carbon/my-summary`, xác định phạm vi bằng username đã xác thực; tham số customerId từ client không đổi được chủ dữ liệu. Portal thật không hiển thị mức giảm/chứng nhận từ các chỉ số mô hình cũ.
+
 `/reports/carbon`: tổng theo tháng và các chuyến/phương pháp/hệ số. Tháng không có kết quả được ghi “Chưa có kết quả nhiên liệu hợp lệ”, không mô tả cả đội xe phát thải 0. `/trips/:id/carbon` hiển thị kết quả hiện hành và lịch sử.
 
 ## Cập nhật dữ liệu trước khi chạy JAR
@@ -69,7 +71,7 @@ Script cần MySQL thử loopback trong container `ccadro-audit-mysql` (hoặc `
 ## Kết quả cục bộ
 
 - Reactor 7 app/thư viện: 258 trường hợp, 244 pass, 14 opt-in skip (Asset/MySQL 11, database-core/MySQL 2, Gateway/Redis 1). Tracking đã chạy lại sau khi thêm trạng thái DELIVERED cho GPS/fleet. Không failure/error.
-- 76/76 checkpoint HTTP trên 7 JVM thật, gồm cả bàn giao container, giữ/giải phóng nguồn lực đúng mốc, GPS chặng rỗng về, sai quyền và sửa nguồn bị BLOCKED.
-- Frontend: 270/270 test, lint và build pass. CI kiểm tra lại trên commit cuối.
+- 81/81 checkpoint HTTP trên 7 JVM thật, gồm cả bàn giao container, giữ/giải phóng nguồn lực đúng mốc, GPS chặng rỗng về, sai quyền và sửa nguồn bị BLOCKED.
+- Frontend: 271/271 test, lint và build pass. CI kiểm tra lại trên commit cuối.
 - SQL upgrade V007 → V008 trên fixture audit cũ: giữ nguyên ID/phiên bản/trạng thái/số phát thải đã có. Không phải thao tác lên dữ liệu vận hành.
 - Bằng chứng JSON được tạo lại và upload theo lượt CI, không commit một file pass cũ để kế thừa kết quả.

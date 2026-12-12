@@ -21,6 +21,10 @@ public class CarbonReportService {
   private final ObjectMapper json;
 
   public Map<String, Object> summary(String month) {
+    return summary(month, null);
+  }
+
+  public Map<String, Object> summary(String month, Set<UUID> allowedTrips) {
     YearMonth period = null;
     if (month != null && !month.isBlank()) {
       try {
@@ -36,6 +40,7 @@ public class CarbonReportService {
     var rows = new ArrayList<Map<String, Object>>();
     BigDecimal total = BigDecimal.ZERO;
     for (var row : latest.values()) {
+      if (allowedTrips != null && !allowedTrips.contains(row.getTripId())) continue;
       if (!"CALCULATED".equals(row.getCalculationStatus())
           || !"FUEL_DECLARED".equals(row.getCalculationMethod())
           || row.getTtwCo2Kg() == null

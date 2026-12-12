@@ -798,6 +798,7 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+  getOwnCarbonSummary: (month = '') => fetchJson(`/api/v1/carbon/my-summary${month ? `?month=${encodeURIComponent(month)}` : ''}`),
   getCarbonSummary: (month = '') => fetchJson(`/api/v1/carbon/summary${month ? `?month=${encodeURIComponent(month)}` : ''}`),
   getCarbonBenchmarks: () => fetchJson('/api/v1/carbon/benchmarks'),
   getTripCarbon: (tripId) => fetchJson(`/api/v1/carbon/trips/${encodeURIComponent(tripId)}`),

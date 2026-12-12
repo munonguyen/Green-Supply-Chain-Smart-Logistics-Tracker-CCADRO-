@@ -42,6 +42,19 @@ WHERE t.id=? AND NOT t.is_deleted AND NOT s.is_deleted
     throw error(HttpStatus.FORBIDDEN, "Chỉ truy cập dữ liệu thuộc đơn/chuyến được giao");
   }
 
+  public Set<UUID> customerTrips(String actor, String scope) {
+    if (!has(scope, "CUSTOMER") || actor == null)
+      throw error(HttpStatus.FORBIDDEN, "Chỉ khách hàng được xem báo cáo riêng");
+    var ids = new HashSet<UUID>();
+    for (var row :
+        jdbc.queryForList(
+            "SELECT t.id FROM trip t JOIN shipment s ON s.id=t.shipment_id JOIN users u ON"
+                + " u.customer_id=s.customer_id WHERE u.username=? AND NOT u.is_deleted AND NOT"
+                + " t.is_deleted AND NOT s.is_deleted",
+            actor)) ids.add(UUID.fromString(row.get("id").toString()));
+    return ids;
+  }
+
   public void staff(String scope) {
     if (!has(scope, "ADMIN")
         && !has(scope, "OPERATOR")

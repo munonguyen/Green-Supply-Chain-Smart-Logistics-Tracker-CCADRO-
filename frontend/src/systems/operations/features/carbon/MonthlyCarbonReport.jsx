@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../../../../services/api';
-export default function MonthlyCarbonReport() {
+export default function MonthlyCarbonReport({ own = false }) {
   const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
   const [data, setData] = useState(null),
     [error, setError] = useState('');
@@ -14,8 +14,7 @@ export default function MonthlyCarbonReport() {
         active = false;
       };
     }
-    api
-      .getCarbonSummary(month)
+    (own ? api.getOwnCarbonSummary(month) : api.getCarbonSummary(month))
       .then((r) => {
         if (active) {
           if (!r.result) throw new Error('Chưa nhận được báo cáo');
@@ -28,7 +27,7 @@ export default function MonthlyCarbonReport() {
     return () => {
       active = false;
     };
-  }, [month]);
+  }, [month, own]);
   return (
     <section className="page-body energy-page">
       <h1>Báo cáo CO₂ theo tháng</h1>

@@ -28,16 +28,14 @@ it('closes the whole trip then submits only declared fuel, without fake GPS or p
     .mockResolvedValue(
       ok({ ...trip, status: 'COMPLETED', declaredDistanceKm: 120, emptyRunningDistanceKm: 20 })
     );
-  const calculate = vi
-    .spyOn(api, 'calculateTripCarbon')
-    .mockResolvedValue(
-      ok({
-        calculationStatus: 'CALCULATED',
-        ttwCo2Kg: 269.7197,
-        factorVersion: 'EPA_TEST',
-        factorSource: 'https://example.invalid/factor'
-      })
-    );
+  const calculate = vi.spyOn(api, 'calculateTripCarbon').mockResolvedValue(
+    ok({
+      calculationStatus: 'CALCULATED',
+      ttwCo2Kg: 269.7197,
+      factorVersion: 'EPA_TEST',
+      factorSource: 'https://example.invalid/factor'
+    })
+  );
   render(<DriverTripWorkflow />);
   await fill();
   fireEvent.click(screen.getByRole('button', { name: 'Kết thúc cả chuyến và tính CO₂' }));
@@ -109,4 +107,15 @@ it('distinguishes an empty month from a zero-emission fleet', async () => {
     expect(screen.getByText('Chưa có kết quả nhiên liệu hợp lệ trong tháng')).toBeInTheDocument()
   );
   expect(screen.queryByText(/0 kg/)).not.toBeInTheDocument();
+});
+
+it('customer report uses its server-scoped endpoint rather than the fleet aggregate', async () => {
+  const fleet = vi.spyOn(api, 'getCarbonSummary');
+  const own = vi
+    .spyOn(api, 'getOwnCarbonSummary')
+    .mockResolvedValue(ok({ tripCount: 0, rows: [] }));
+  render(<MonthlyCarbonReport own />);
+  await screen.findByText('Chưa có kết quả nhiên liệu hợp lệ trong tháng');
+  expect(own).toHaveBeenCalled();
+  expect(fleet).not.toHaveBeenCalled();
 });
