@@ -47,6 +47,7 @@ export default function CarbonAuditHub({ tripId: fixedTripId = null }) {
             <Leaf size={15} /> VERDANT / FUEL & CARBON EVIDENCE
           </span>
           <h1>Nhiên liệu & CO₂ có căn cứ</h1>
+          <Link to="/reports/carbon">Báo cáo CO₂ từ nhiên liệu khai báo theo tháng</Link>
           <p>Phân biệt tiêu thụ được đối chiếu, dự báo và sai số đã kiểm chứng.</p>
         </div>
         <div className="energy-heading-actions">

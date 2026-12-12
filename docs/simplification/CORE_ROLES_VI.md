@@ -48,7 +48,7 @@ Demo luồng: khách tạo đơn → điều hành chọn xe/tài xế/lộ trì
 
 Các nghiệp vụ nâng cao như phân quyền động, hồ sơ HSE/ESG riêng, tuyển dụng nhiều bước, tổ chức hub nhiều cấp, payment settlement, tối ưu nhiều mục tiêu và đo IoT để ngoài mục tiêu nghiệm thu intern. Thay đổi này thu gọn cấp quyền tài khoản trung tâm; chưa xóa hoặc tắt toàn bộ các nghiệp vụ nâng cao trong mã cũ.
 
-Carbon tiếp tục là một service riêng. Nhãn và phương pháp phải theo dữ liệu thực sự có: dữ liệu khai báo là ước tính; không tuyên bố đo CO₂e chính xác, WTW hay đạt ISO/GLEC từ riêng kiểm thử phần mềm. Thay đổi này không sửa phép tính carbon.
+Carbon tiếp tục là một service riêng. Nhãn và phương pháp phải theo dữ liệu thực sự có: dữ liệu khai báo là ước tính; không tuyên bố đo CO₂e chính xác, WTW hay đạt ISO/GLEC từ riêng kiểm thử phần mềm. Phần sửa carbon tiếp theo dùng ước tính diesel từ nhiên liệu khai báo; xem [quy trình mới](SIMPLE_CARBON_FIXES_VI.md).
 
 ## Kiểm tra
 

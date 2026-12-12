@@ -766,8 +766,8 @@ export const api = {
     }),
   startTrip: (tripId) =>
     fetchJson(`/api/v1/tracking/trips/${encodeURIComponent(tripId)}/start`, { method: 'PUT' }),
-  completeTrip: (tripId) =>
-    fetchJson(`/api/v1/tracking/trips/${encodeURIComponent(tripId)}/complete`, { method: 'PUT' }),
+  completeTrip: (tripId, data) =>
+    fetchJson(`/api/v1/tracking/trips/${encodeURIComponent(tripId)}/complete`, { method: 'PUT', body: JSON.stringify(data) }),
   getTrip: (tripId) => fetchJson(`/api/v1/tracking/trips/${tripId}`),
   getTripTelemetry: (tripId) => fetchJson(`/api/v1/tracking/trips/${tripId}/telemetry`),
   getTripAlerts: (tripId) => fetchJson(`/api/v1/tracking/trips/${tripId}/alerts`),
@@ -798,10 +798,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+  getCarbonSummary: (month = '') => fetchJson(`/api/v1/carbon/summary${month ? `?month=${encodeURIComponent(month)}` : ''}`),
   getCarbonBenchmarks: () => fetchJson('/api/v1/carbon/benchmarks'),
   getTripCarbon: (tripId) => fetchJson(`/api/v1/carbon/trips/${encodeURIComponent(tripId)}`),
   calculateTripCarbon: (payload) =>
-    fetchJson('/api/v1/carbon/emissions/calculate', {
+    fetchJson('/api/v1/carbon/calculate', {
       method: 'POST',
       body: JSON.stringify(payload)
     }),

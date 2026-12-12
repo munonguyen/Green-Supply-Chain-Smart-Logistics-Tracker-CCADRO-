@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../../../../services/api';
-import CarbonAuditHub from './CarbonAuditHub';
+import DriverTripWorkflow from '../../../../shared/components/DriverTripWorkflow';
 export default function TripCarbonPage() {
   const { tripId } = useParams();
   const [history, setHistory] = useState([]);
@@ -22,13 +22,14 @@ export default function TripCarbonPage() {
   }, [tripId]);
   return (
     <>
-      <CarbonAuditHub tripId={tripId} />
+      <DriverTripWorkflow key={tripId} tripId={tripId} allowStart={false} />
+      <Link to="/reports/carbon">Báo cáo CO₂ theo tháng</Link>
       <section className="page-body energy-page">
         <div className="energy-panel">
-          <h2>Lịch sử tính toán theo hệ số hoạt động</h2>
+          <h2>Lịch sử ước tính phát thải</h2>
           <p>
-            Phép tính cự ly × tải trọng × hệ số là ước tính. Không thay thế phép đo tiêu thụ và
-            không tự xác nhận kiểm toán.
+            Sau chuyến dùng lít tiêu thụ khai báo × hệ số CO₂ TTW. Planning theo cự ly/tải trọng là
+            mô hình riêng. Các kết quả đều có phạm vi rõ, chưa tự xác nhận đo kiểm thực địa.
           </p>
           {error && <p role="alert">{error}</p>}
           <div className="energy-table-scroll">
@@ -48,9 +49,9 @@ export default function TripCarbonPage() {
                     <td>{c.versionNumber}</td>
                     <td>{c.calculationMethod}</td>
                     <td>
-                      {c.totalCo2eKg == null
+                      {(c.ttwCo2Kg ?? c.totalCo2eKg) == null
                         ? 'Chưa đủ dữ liệu'
-                        : `${Number(c.totalCo2eKg).toLocaleString('vi-VN')} kg`}
+                        : `${Number(c.ttwCo2Kg ?? c.totalCo2eKg).toLocaleString('vi-VN')} kg`}
                     </td>
                     <td>
                       {c.accountingBoundary === 'UNSPECIFIED'

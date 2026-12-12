@@ -18,15 +18,20 @@ import org.springframework.web.bind.annotation.*;
     isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
 public class PagedListController {
   private final EntityManager em;
+  private final com.ccadro.carbon.service.TripCarbonAccess access;
 
   @GetMapping("/carbon/benchmarks/page")
-  public PageEnvelope<PageResult<CarbonBenchmark>> benchmarks(@ModelAttribute PageInput input) {
+  public PageEnvelope<PageResult<CarbonBenchmark>> benchmarks(
+      @ModelAttribute PageInput input, @RequestHeader("X-Auth-Scope") String scope) {
+    access.staff(scope);
     return PageEnvelope.of(
         JpaPages.query(em, CarbonBenchmark.class, input, Map.of(), "benchmarkName", false));
   }
 
   @GetMapping("/carbon/reports/page")
-  public PageEnvelope<PageResult<CarbonReportExport>> reports(@ModelAttribute PageInput input) {
+  public PageEnvelope<PageResult<CarbonReportExport>> reports(
+      @ModelAttribute PageInput input, @RequestHeader("X-Auth-Scope") String scope) {
+    access.staff(scope);
     return PageEnvelope.of(
         JpaPages.query(em, CarbonReportExport.class, input, Map.of(), "exportedAt", false));
   }

@@ -575,7 +575,7 @@ SELECT v.report_json,EXISTS(SELECT 1 FROM trip_energy_observation corrected
   }
 
   private static void auditRole(String scope) {
-    requireRoles(scope, Set.of("ADMIN", "ESG_AUDITOR"));
+    requireRoles(scope, Set.of("ADMIN", "OPERATOR", "ESG_AUDITOR"));
   }
 
   private static void actor(String actor) {

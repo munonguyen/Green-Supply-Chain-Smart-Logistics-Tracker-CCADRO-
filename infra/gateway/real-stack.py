@@ -50,7 +50,7 @@ def prepare():
  run=uuid.uuid4().hex[:8];name='gateway_release_e2e_'+run
  config={'database':name,'mongoDatabase':name,'password':secrets.token_urlsafe(24),'jwt':secrets.token_hex(64),'internal':secrets.token_hex(32),'webhook':secrets.token_hex(32),'users':{},'pids':{}}
  secret=os.environ.get('E2E_MYSQL_ROOT_PASSWORD','ccadro_isolated_audit_only')
- command=['docker','exec','-i','-e','MYSQL_PWD='+secret,'ccadro-audit-mysql','mysql','-uroot']
+ command=['docker','exec','-i','-e','MYSQL_PWD='+secret,os.environ.get('E2E_MYSQL_CONTAINER','ccadro-audit-mysql'),'mysql','-uroot']
  subprocess.run(command,input=('CREATE DATABASE `'+name+'` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;').encode(),check=True,capture_output=True)
  for file in sorted((ROOT/'backend/db/mysql').glob('V*.sql')):subprocess.run(command+[name],input=file.read_bytes(),check=True,capture_output=True)
  with db(config) as conn,conn.cursor() as cur:
