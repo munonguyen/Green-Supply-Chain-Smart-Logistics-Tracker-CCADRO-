@@ -1,0 +1,31 @@
+server:
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${SERVER_PORT:8091}
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    hikari:
+      transaction-isolation: TRANSACTION_READ_COMMITTED
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+        type.preferred_instant_jdbc_type: TIMESTAMP
+  flyway:
+    clean-disabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+app:
+  service-name: logistics
+  internal-jwt-secret: ${INTERNAL_JWT_SECRET:}
+  demo-enabled: ${APP_DEMO_ENABLED:false}
+services:
+  identity: ${IDENTITY_URL:http://127.0.0.1:8088}

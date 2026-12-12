@@ -1,159 +1,123 @@
-> **Current source baseline:** use `develop` and the domain portals under `frontend/src/systems/*`. `main` is the older monolith snapshot. Branch `codex/integrate-all-branches` reconciles all 53 captured remote branch tips. See [branch integration and verification](docs/integration/BRANCH_INTEGRATION.md) and run `python3 scripts/verify-branch-integration.py` on the integration checkout.
+# Verdant — MVP microservices cho quản lý vận tải
 
+Bản nhỏ cho một lập trình viên, **giữ microservices**: ba service Spring Boot, một frontend React và một MySQL với ba schema riêng. Phạm vi là vận tải hàng khô bằng xe tải diesel, một đơn cho mỗi chuyến.
 
-Cơ sở dữ liệu quan hệ hiện dùng **MySQL 8.4 LTS**. Xem [cách cài mới, chuyển dữ liệu và quay lui có đối soát](docs/MYSQL_MIGRATION.md) và [luồng thanh toán, Kafka, health/metrics/traces](docs/PAYMENT_OBSERVABILITY.md). PostgreSQL migrations được giữ làm lịch sử; startup dùng `backend/db/mysql`.
+**Tạo đơn → phân công xe/tài xế → bắt đầu → giao hàng → hoàn tất cả chu kỳ → khai nhiên liệu → duyệt → xem CO₂ TTW tham khảo.**
 
-# Verdant
+Nhánh thay thế: `simplify/intern-logistics-mvp`. Bản đầy đủ và các PR Gateway/carbon trước được giữ riêng. MVP dùng schema mới `verdant_identity`, `verdant_logistics`, `verdant_carbon`; không tự chuyển hay xóa dữ liệu của hệ thống cũ.
 
-Verdant is the product name for the Verdant Freight logistics platform.
+## Chạy bằng Docker
 
-### Mở Verdant trên laptop và điện thoại
-
-- Khi phát triển trên mạng LAN, đặt `FRONTEND_HOST=0.0.0.0` trong tệp `.env` tại thư mục gốc, chạy `scripts/dev-start.sh` và mở `http://<IP-LAN-của-máy-chạy-Verdant>:5173` từ thiết bị cùng mạng. Để trống `VITE_API_URL` để trình duyệt gửi yêu cầu đến cùng địa chỉ với giao diện. Thêm chính origin vừa mở (gồm giao thức, IP và cổng) vào `CCADRO_CORS_ALLOWED_ORIGINS` trước khi khởi động các dịch vụ. Vite chuyển tiếp yêu cầu API và WebSocket qua `API_GATEWAY_URL`.
-- Bản Docker của frontend dùng Nginx. Đặt `API_GATEWAY_URL` khi chạy container nếu gateway trong mạng Docker có địa chỉ khác `http://api-gateway:8888`. Thêm origin công khai của frontend vào cùng danh sách CORS của gateway và các dịch vụ. Đặt HTTPS ở điểm truy cập của người dùng để dùng định vị và camera trên điện thoại.
-- Nếu triển khai frontend tĩnh trên tên miền riêng, đặt `VITE_API_URL` thành URL công khai của gateway khi build và cấu hình `CCADRO_CORS_ALLOWED_ORIGINS` với origin của frontend.
-
-Phân trang và độ trễ: [API, phạm vi áp dụng và kết quả đo QA](docs/performance/pagination.md).
-
-Hạ tầng: [Eureka theo dõi từng service](docs/EUREKA_MONITORING.md). Quy ước backend: [MapStruct theo từng service](docs/MAPSTRUCT_BACKEND.md).
-
-
-CCADRO is an academic MVP implementing an end-to-end **Modular Monolith** for green logistics optimization, multi-criteria route planning, real-time GPS deviation alerting, dynamic incident rerouting, and authoritative GLEC v3 carbon accounting.
-
-## MongoDB Chat Service
-
-Chat mới dùng MongoDB qua Gateway, hỗ trợ DM/nhóm, lịch sử, read receipts, reactions và pin/mute. GPS và nghiệp vụ khác vẫn dùng MySQL 8.4 Spatial. Xem [hướng dẫn chạy, API và cutover chat cũ](docs/CHAT_SERVICE_MONGODB.md). Tài liệu monolith bên dưới là mô tả cũ; cấu hình khởi động hiện có trong `scripts/dev-start.sh`.
-
----
-
-## ⚡ 5-Minute Quick Start
-
-No local MySQL or Redis installation is required. Everything runs seamlessly in Docker.
-
-### 1. Clone & Bootstrap
+Cần Docker Desktop hoặc Docker Engine + Compose. Dùng Python 3 để tạo cấu hình cục bộ một lần:
 
 ```bash
-git clone https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
-cd Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-
-
-# Copy environment template
-cp .env.example .env
-
-# Run one-command automated setup
-make setup
+python3 scripts/setup.py
+docker compose up -d --build --wait
 ```
 
-### 2. Start Application Services
+Nếu không dùng Python, sao chép `.env.example` thành `.env`, điền các mật khẩu và khóa `INTERNAL_JWT_SECRET` ít nhất 32 byte UTF-8. `APP_INITIAL_PASSWORD` cần ít nhất 12 ký tự, tối đa 72 byte UTF-8.
+
+Mở **http://localhost:8088**. Khi `APP_DEMO_ENABLED=true` và DB trống:
+
+| Đăng nhập | Vai trò |
+|---|---|
+| `operator` | Điều phối |
+| `driver` | Tài xế demo |
+| `customer` | Khách hàng demo |
+
+Mật khẩu nằm ở `APP_INITIAL_PASSWORD` trong `.env`; không có mật khẩu cố định trong mã. Chỉ tạo tài khoản mẫu khi DB trống. Đổi `.env` không đổi mật khẩu đã lưu. Script tạo `.env` không ghi đè tệp đã tồn tại.
 
 ```bash
-make start
+docker compose down  # Dừng các service, giữ dữ liệu MySQL
 ```
 
-### 3. Verify System Capabilities
+## Chạy để phát triển
+
+Cần JDK 17, Maven 3.9+, Node **22.12+** (khuyến nghị Node 24), MySQL 8.4 và Python 3 cho script chạy cục bộ.
+
+1. Chuẩn bị `.env`, chạy MySQL và build:
 
 ```bash
-make smoke
+docker compose up -d mysql
+mvn -B -f backend/pom.xml package
 ```
 
----
+2. Mỗi terminal chạy một service. Script chỉ nạp mật khẩu DB tương ứng từ `.env`:
 
-## 🌐 Local Endpoints
+```bash
+python3 scripts/run-service.py identity
+python3 scripts/run-service.py logistics
+python3 scripts/run-service.py carbon
+```
 
-| Component | URL | Description |
-|---|---|---|
-| **Frontend Web Console** | [http://localhost:5173](http://localhost:5173) | Interactive Leaflet tracking & dispatch console |
-| **Backend REST API** | [http://localhost:8080](http://localhost:8080) | Spring Boot 3 modular monolith root |
-| **Swagger / OpenAPI** | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | Interactive API documentation |
-| **Spring Actuator** | [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health) | System health & liveness status |
-| **CCADRO Diagnostics** | [http://localhost:8080/api/v1/health](http://localhost:8080/api/v1/health) | MySQL version & active modules health |
+3. Mở terminal frontend:
 
----
+```bash
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
 
-## 🏗️ Repository Architecture
+Frontend: http://localhost:5173. Gateway: http://localhost:8088. Logistics dùng cổng 8091, Carbon 8092 khi chạy bằng script, mặc định loopback. Trong Docker chỉ Gateway xuất cổng HTTP ra máy chủ; hai service nghiệp vụ nằm trong mạng riêng.
+
+Vite chuyển `/api` sang Gateway. Trình duyệt dùng HttpOnly cookie và CSRF của Spring Security. Gateway gửi JWT nội bộ ngắn hạn, có chữ ký, issuer và audience đúng service. Không tin danh tính client tự gửi bằng `X-Auth-*`. Các lời gọi nội bộ có timeout và không tự gửi lại thao tác ghi.
+
+## Phạm vi còn lại
+
+- **Khách:** tạo/xem đơn của mình; hủy khi còn mới; xem trạng thái và CO₂ tham khảo đã duyệt.
+- **Điều phối:** quản lý xe/tài khoản; phân công thủ công; duyệt nhiên liệu; xuất CSV.
+- **Tài xế:** chỉ thao tác chuyến được giao; ghi người nhận; kết thúc cả chặng có tải/rỗng; nộp nhiên liệu và bản điều chỉnh.
+- Kiểm tra sức chở, xe/tài xế đang bận, quyền theo chủ đơn/chuyến và thứ tự trạng thái.
+
+Để sau MVP: thanh toán, hợp đồng, kho/hub, chat, tuyển dụng, Pareto, GPS trực tiếp, IoT, xe điện, phân bổ nhiều đơn, quyền động, hash/replay và HA/DR. [Phạm vi cụ thể](docs/mvp/PHAM_VI_MVP.md).
+
+## CO₂ được tính thế nào?
 
 ```text
-CCADRO/
-│
-├── backend/                  # Java 17 + Spring Boot 3.3.4 (Modular Monolith)
-│   ├── src/main/java/com/ccadro/
-│   │   ├── shared/           # Cross-cutting: security, config, CORS, OpenAPI, errors
-│   │   ├── asset/            # Fleet management: Vehicle (V001), Driver (D001)
-│   │   ├── shipment/         # Consignments & spatial coordinates (SH001)
-│   │   ├── routing/          # UC05 Green Multi-Criteria Routing & Adapters
-│   │   ├── tracking/         # UC09/UC10 Real-time GPS stream, buffer deviations
-│   │   ├── carbon/           # UC12/UC13 GLEC v3 carbon accounting & benchmarks
-│   │   └── exception/        # Domain business rule exceptions
-│   ├── src/main/resources/db/migration/  # Flyway SQL migrations (V001..V008)
-│   └── pom.xml
-│
-├── frontend/                 # React 18 + Vite + Leaflet Maps
-│   ├── src/
-│   │   ├── components/map/   # MapView, RoutePolyline, VehicleMarker, DeviationMarker
-│   │   ├── pages/            # Dashboard, Shipments, Planning, Tracking, Carbon
-│   │   └── services/api.js   # REST API client
-│   └── package.json
-│
-├── infrastructure/
-│   ├── docker/               # docker-compose.yml (MySQL 8.4 Spatial + Redis)
-│   └── postgres/init/        # 01-init-postgis.sh
-│
-├── tools/
-│   └── gps-simulator/        # simulate.py (normal, deviation, traffic)
-│
-├── scripts/
-│   ├── setup.sh              # One-command bootstrap
-│   ├── dev-start.sh          # Background service runner with health wait
-│   ├── dev-stop.sh           # Clean shutdown script
-│   ├── reset-db.sh           # Clean schema reset & Flyway re-migration
-│   ├── seed-data.sh          # Baseline demo entity seeder
-│   ├── smoke-test.sh         # End-to-end verification suite
-│   └── simulate-trip.sh      # GPS simulator runner
-│
-├── docs/
-│   └── requirements/core/    # Core specifications (UC05, UC09, UC10, UC12, UC13)
-│
-├── Makefile                  # Standardized team build commands
-├── AGENTS.md                 # Rules & architectural boundaries for AI agents
-├── .env.example              # Development environment defaults
-└── README.md
+Lít tiêu thụ = tồn đầu + nạp vào − tồn cuối − tháo/chuyển ra
+CO₂ TTW tham khảo = lít tiêu thụ × hệ số diesel tham khảo
 ```
 
----
+Hệ số: EPA 2025, 10,21 kg CO₂/US gallon; 1 US gallon = 3,785411784 lít. Nguồn và phiên bản được lưu cùng kết quả. Nhiên liệu toàn chu kỳ đã gồm chạy rỗng nên không cộng thêm kg/km.
 
-## 🛠️ Developer Command Reference
+**Đây là CO₂ TTW tham khảo, không phải CO₂e WTW, đo khí thải trực tiếp hoặc chứng nhận ISO/GLEC.** Chưa kiểm chứng hệ số cho từng lô nhiên liệu Việt Nam hay độ chính xác thực địa. Thiếu/chưa duyệt nhiên liệu là chưa có kết quả, không coi là 0. Bản sửa phải duyệt lại; lịch sử cũ không cộng vào báo cáo hiện hành.
 
-| Command | Action |
-|---|---|
-| `make setup` | Starts Docker containers, runs DB migrations, installs npm packages |
-| `make start` | Starts backend and frontend in background and monitors health |
-| `make stop` | Shuts down backend and frontend dev processes |
-| `make test` | Runs backend unit/integration tests and frontend vitest suite |
-| `make seed` | Populates demo entities (`V001`, `D001`, `SH001`, `EF001`) |
-| `make reset-db` | Drops schema and reapplies all Flyway migrations |
-| `make smoke` | Runs comprehensive 8-step smoke test |
-| `make simulate-normal` | Simulates on-route GPS telemetry (A -> B -> C -> D) |
-| `make simulate-deviation` | Simulates 300m off-route GPS deviation triggering UC09 RED alert |
-| `make simulate-traffic` | Simulates traffic congestion / road closure triggering UC10 |
+## Cấu trúc
 
----
+| Service | Trách nhiệm | Schema |
+|---|---|---|
+| `identity-gateway` | Đăng nhập, tài khoản, ba vai trò, proxy API và giao diện đóng gói | `verdant_identity` |
+| `logistics-service` | Xe, đơn, phân công, trạng thái và quãng đường chuyến | `verdant_logistics` |
+| `carbon-service` | Nhiên liệu, duyệt, CO₂ TTW tham khảo và báo cáo | `verdant_carbon` |
+| `common` | Thư viện DTO HTTP, lỗi API và JWT; **không chạy riêng** | Không có |
 
-## 🛰️ GPS Simulator Usage
+Mỗi service có JAR, migration và tài khoản DB riêng. Không dùng entity JPA hoặc join xuyên schema. Bốn bảng nghiệp vụ: `app_account`, `vehicle`, `shipment`, `fuel_entry`; mỗi schema có bảng lịch sử Flyway riêng.
 
-You can feed real-time GPS telemetry into CCADRO to trigger monitoring events:
+Frontend ở `frontend/src/pages`, biểu mẫu nhỏ ở `components`, HTTP ở `api.js`. Không cần Redis, MongoDB, Kafka hoặc Eureka. Địa chỉ service dùng biến môi trường và Docker DNS.
+
+## Kiểm tra
 
 ```bash
-# Normal trip along Cat Lai Port -> VSIP 1 corridor
-./scripts/simulate-trip.sh normal
-
-# 300m off-path deviation (triggers UC09 RED alert)
-./scripts/simulate-trip.sh deviation
-
-# Traffic gridlock / road closure (triggers UC10 reroute proposal)
-./scripts/simulate-trip.sh traffic
+mvn -B -f backend/pom.xml verify
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
 ```
 
----
+Để chạy ba JVM và kiểm tra HTTP/MySQL thật trên **MySQL thử cục bộ**:
 
-## 🛡️ AI Agent Guidelines
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r scripts/test-requirements.txt
+MVP_TEST_MYSQL_PASSWORD='mật-khẩu-root-mysql-thử' \
+  .venv/bin/python scripts/test_stack.py
+```
 
-See [AGENTS.md](AGENTS.md) for architectural invariants, package visibility boundaries, and business rules enforced by Spring Modulith and ArchUnit.
+Runner chỉ nhận MySQL loopback, tạo ba schema/tài khoản thử tên ngẫu nhiên rồi dừng đúng các JVM và xóa đúng dữ liệu thử nó tạo. Không dùng schema vận hành. Runner kiểm tra quyền DB riêng, Carbon tắt thì Logistics vẫn phục vụ, và khởi động lại Carbon còn dữ liệu. CI chạy bộ này và build/khởi động Docker cả ba service.
+
+`scripts/smoke.py` thử ứng dụng Docker qua Gateway, tạo dữ liệu Synthetic; chỉ dùng ở demo. Đây không phải kiểm chứng độ chính xác thực địa.
+
+- [Thiết kế và API](docs/mvp/THIET_KE.md)
+- [Kịch bản demo và tự giải thích](docs/mvp/DEMO.md)
+- [BRD đầy đủ ban đầu — phạm vi rộng hơn MVP](docs/reference/ORIGINAL_BRD.docx)
+
+Bản phục vụ học tập/demo, chưa nghiệm thu vận hành thực tế. Khi dùng HTTPS cần bật `SESSION_COOKIE_SECURE=true`; tắt dữ liệu demo và chuẩn bị quy trình tài khoản/backup phù hợp.

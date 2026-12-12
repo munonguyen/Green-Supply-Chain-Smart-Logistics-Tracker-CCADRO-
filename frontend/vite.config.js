@@ -1,39 +1,10 @@
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
-import path from 'path';
-import { BRAND_ICON, BRAND_NAME } from './src/config/brand.js';
-import { fileURLToPath } from 'url';
-
-const gatewayTarget = process.env.API_GATEWAY_URL || 'http://127.0.0.1:8888';
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-
+import { defineConfig } from "vite";
 export default defineConfig({
-  plugins: [react()],
-  define: {
-    'import.meta.env.VITE_BRAND_NAME': JSON.stringify(BRAND_NAME),
-    'import.meta.env.VITE_BRAND_ICON': JSON.stringify(BRAND_ICON)
-  },
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src')
-    }
-  },
   server: {
+    host: "127.0.0.1",
     port: 5173,
-    host: true,
-    proxy: {
-      '/api': {
-        target: gatewayTarget,
-        ws: true
-      },
-      '/actuator': {
-        target: gatewayTarget
-      }
-    }
+    strictPort: true,
+    proxy: { "/api": process.env.API_URL || "http://127.0.0.1:8088" },
   },
-  test: {
-    globals: true,
-    environment: 'jsdom',
-    setupFiles: './src/test/setup.js'
-  }
+  test: { environment: "jsdom", setupFiles: "./src/test/setup.js" },
 });

@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title id="title">Verdant</title>
-  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13" fill="#104335" stroke="#42816A" stroke-width="1.5"/>
-  <path fill="#C7EDA4" d="M9 17h12l13 29h-9z"/>
-  <path fill="#F3F9EF" d="M27 47l14-30h14L40 47z"/>
-  <path fill="#85CA9E" d="M46 17h9L40 47h-9z"/>
-</svg>
