@@ -29,7 +29,8 @@ export API_GATEWAY_URL=${API_GATEWAY_URL:-http://127.0.0.1:${GATEWAY_PORT:-8888}
 export CHAT_SOCKET_URL=${CHAT_SOCKET_URL:-ws://127.0.0.1:${CHAT_SOCKET_PORT:-8091}}
 export CHAT_SOCKET_HTTP_URL=${CHAT_SOCKET_HTTP_URL:-http://127.0.0.1:${CHAT_SOCKET_PORT:-8091}}
 # Preflight every port before starting anything.
-declare -A requested_ports=() An occupied unrelated port is an error.
+declare -A requested_ports=()
+# An occupied unrelated port is an error.
 for item in "${SERVICES[@]}" "frontend:${FRONTEND_PORT:-5173}" "chat-socket:${CHAT_SOCKET_PORT:-8091}" "gateway-management:${CCADRO_GATEWAY_MANAGEMENT_PORT:-9888}"; do
   svc=${item%%:*}; port=${item##*:}; owner=$svc
   [[ $svc != chat-socket ]] || owner=chat-service
