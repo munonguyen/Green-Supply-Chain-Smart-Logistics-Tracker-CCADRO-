@@ -4380,8 +4380,8 @@ export default function CustomerPortalPage() {
                       Tùy Chọn Điểm Bắt Đầu &amp; Điểm Tới Trên Bản Đồ Vệ Tinh 3D
                     </h2>
                     <p style={{ fontSize: '0.8rem', opacity: 0.8, margin: 0 }}>
-                      Khảo sát lộ trình tim đường cao tốc thực tế, các trạm kiểm soát liên tỉnh, tốc
-                      độ xe chạy và hạch toán giảm phát thải GLEC v3.0 tức thì.
+                      Xem tuyến và trạng thái vận chuyển hiện có trên máy chủ. Kết quả CO₂ TTW
+                      được báo cáo riêng từ nhiên liệu khai báo sau chuyến.
                     </p>
                   </div>
 
@@ -7015,8 +7015,8 @@ export default function CustomerPortalPage() {
                     Đặt Thuê Xe Vận Chuyển Xanh &amp; Khởi Tạo Vận Đơn Real-Time
                   </h2>
                   <p style={{ fontSize: '0.82rem', opacity: 0.78, margin: 0 }}>
-                    Hệ thống sẽ điều xe thực tế mang biển số riêng cho doanh nghiệp bạn, tự động
-                    kích hoạt luồng GPS 3D và hạch toán giảm phát thải GLEC v3.0.
+                    Lưu yêu cầu vận chuyển để Điều hành xác nhận tuyến, xe và tài xế. Theo dõi
+                    trạng thái từ máy chủ; CO₂ có sau khi kết thúc chuyến và khai nhiên liệu.
                   </p>
                 </div>
 
