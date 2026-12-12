@@ -40,7 +40,7 @@ async function connect(value, transport, origin = 'http://localhost:5173', accep
   if (!accepted) socket.disconnect();
   return socket;
 }
-const result = { passed: false, scope: 'Real IAM + MongoDB + single chat process behind Gateway; two transports, fresh-ticket reconnect and revocation. No multi-chat affinity/session-sharing claim.' };
+const result = { passed: false, scope: 'Real IAM + MySQL + single chat process behind Gateway; two transports, fresh-ticket reconnect and revocation. No multi-chat affinity/session-sharing claim.' };
 try {
   for (const actor of ['alice', 'bob', 'driver']) {
     const response = await fetch(base + '/api/v1/auth/token', { method: 'POST',

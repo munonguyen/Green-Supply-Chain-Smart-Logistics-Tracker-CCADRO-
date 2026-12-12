@@ -1,94 +1,127 @@
 package com.ccadro.carbon.service;
 
-import com.ccadro.carbon.entity.CarbonReportExport;
-import com.ccadro.carbon.entity.EmissionCalculation;
-import com.ccadro.carbon.repository.CarbonReportExportRepository;
-import com.ccadro.carbon.repository.EmissionCalculationRepository;
+import com.ccadro.carbon.entity.*;
+import com.ccadro.carbon.repository.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.Instant;
-import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
-import lombok.AccessLevel;
+import java.time.*;
+import java.util.*;
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Kết xuất báo cáo kiểm toán phát thải ESG kèm mã băm SHA-256 chống chỉnh sửa (UC14). */
 @Service
-@Transactional(readOnly = true)
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Transactional(readOnly = true)
 public class CarbonReportService {
+  private final CarbonReportExportRepository reports;
+  private final EmissionCalculationRepository calculations;
+  private final ObjectMapper json;
 
-  CarbonReportExportRepository carbonReportExportRepository;
-  EmissionCalculationRepository emissionCalculationRepository;
+  public Map<String, Object> summary(String month) {
+    return summary(month, null);
+  }
+
+  public Map<String, Object> summary(String month, Set<UUID> allowedTrips) {
+    YearMonth period = null;
+    if (month != null && !month.isBlank()) {
+      try {
+        period = YearMonth.parse(month);
+      } catch (Exception e) {
+        throw new IllegalArgumentException("Tháng phải có dạng YYYY-MM");
+      }
+    }
+    var latest = new HashMap<UUID, EmissionCalculation>();
+    for (var row : calculations.findAll())
+      if ("POST_TRIP_ACCOUNTING".equals(row.getCalculationType()))
+        latest.merge(row.getTripId(), row, (a, b) -> version(a) > version(b) ? a : b);
+    var rows = new ArrayList<Map<String, Object>>();
+    BigDecimal total = BigDecimal.ZERO;
+    for (var row : latest.values()) {
+      if (allowedTrips != null && !allowedTrips.contains(row.getTripId())) continue;
+      if (!"CALCULATED".equals(row.getCalculationStatus())
+          || !"FUEL_DECLARED".equals(row.getCalculationMethod())
+          || row.getTtwCo2Kg() == null
+          || row.getActivityEndedAt() == null) continue;
+      if (period != null
+          && !period.equals(YearMonth.from(row.getActivityEndedAt().atZone(ZoneOffset.UTC))))
+        continue;
+      rows.add(
+          Map.of(
+              "tripId",
+              row.getTripId(),
+              "version",
+              row.getVersionNumber(),
+              "completedAt",
+              row.getActivityEndedAt().toString(),
+              "liters",
+              row.getFuelConsumedLiters(),
+              "ttwCo2Kg",
+              row.getTtwCo2Kg(),
+              "factorKgCo2PerLiter",
+              row.getFactorKgCo2PerLiter(),
+              "factorSource",
+              row.getFactorSource(),
+              "factorVersion",
+              row.getFactorVersion()));
+      total = total.add(row.getTtwCo2Kg());
+    }
+    rows.sort(Comparator.comparing(r -> r.get("tripId").toString()));
+    return Map.of(
+        "scope",
+        "TTW_CO2",
+        "label",
+        "Ước tính CO₂ từ nhiên liệu khai báo",
+        "month",
+        period == null ? "ALL" : period.toString(),
+        "timeZone",
+        "UTC",
+        "tripCount",
+        rows.size(),
+        "totalCo2Kg",
+        total,
+        "rows",
+        rows,
+        "certification",
+        "NOT_ASSERTED");
+  }
 
   @Transactional
   public CarbonReportExport exportAuditReport(
-      String reportName, String exportFormat, String exportedBy) {
-    List<EmissionCalculation> activeCalcs =
-        emissionCalculationRepository.findAll().stream()
-            .filter(c -> "CALCULATED".equalsIgnoreCase(c.getCalculationStatus()))
-            .filter(
-                c ->
-                    "POST_TRIP_ACCOUNTING".equals(c.getCalculationType())
-                        && "WTW".equals(c.getAccountingBoundary())
-                        && c.getWtwCo2eKg() != null)
-            .toList();
-
-    if (activeCalcs.isEmpty())
-      throw new org.springframework.web.server.ResponseStatusException(
-          org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY,
-          "Chưa có quyết toán WTW với phạm vi hệ số xác minh; không xuất báo cáo 0 giả");
-    BigDecimal totalCo2 =
-        activeCalcs.stream()
-            .map(EmissionCalculation::getTotalCo2eKg)
-            .filter(Objects::nonNull)
-            .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-    String payloadToHash =
-        reportName + "|" + activeCalcs.size() + "|" + totalCo2 + "|" + Instant.now();
-
-    CarbonReportExport export = new CarbonReportExport();
-    export.setReportName(
-        reportName != null && !reportName.isBlank()
-            ? reportName
-            : "CCADRO-ESG-GLEC-V3-AUDIT-REPORT");
-    export.setExportFormat(
-        exportFormat != null && !exportFormat.isBlank() ? exportFormat.toUpperCase() : "CSV");
-    export.setFilterParamsJson(
-        "{\"status\":\"CALCULATED\",\"boundary\":\"WTW\",\"certification\":\"NOT_ASSERTED\"}");
-    export.setTotalShipmentsCount(activeCalcs.size());
-    export.setTotalCo2eKg(totalCo2);
-    export.setFileHash(sha256Hex(payloadToHash));
-    export.setExportedBy(
-        exportedBy != null && !exportedBy.isBlank() ? exportedBy : "SUSTAINABILITY_MANAGER");
-    export.setExportedAt(Instant.now());
-
-    return carbonReportExportRepository.save(export);
+      String name, String format, String actor, String month) {
+    var snapshot = summary(month);
+    if (((Number) snapshot.get("tripCount")).intValue() == 0)
+      throw new IllegalArgumentException(
+          "Chưa có kết quả nhiên liệu hợp lệ để xuất; không xuất số 0 giả");
+    var out = new CarbonReportExport();
+    out.setReportName(name == null || name.isBlank() ? "Ước tính CO₂ TTW" : name);
+    out.setExportFormat(format == null ? "CSV" : format.toUpperCase(Locale.ROOT));
+    out.setExportedBy(actor);
+    out.setExportedAt(Instant.now());
+    out.setTotalShipmentsCount(((Number) snapshot.get("tripCount")).intValue());
+    out.setTotalCo2eKg(null);
+    out.setTotalCo2Kg((BigDecimal) snapshot.get("totalCo2Kg"));
+    try {
+      String payload = json.writeValueAsString(snapshot);
+      out.setFilterParamsJson(payload);
+      out.setFileHash(
+          HexFormat.of()
+              .formatHex(
+                  MessageDigest.getInstance("SHA-256")
+                      .digest(payload.getBytes(StandardCharsets.UTF_8))));
+    } catch (Exception e) {
+      throw new IllegalStateException("Không tạo được báo cáo", e);
+    }
+    return reports.save(out);
   }
 
   public List<CarbonReportExport> getAllReportExports() {
-    return carbonReportExportRepository.findAll();
+    return reports.findAll();
   }
 
-  private String sha256Hex(String input) {
-    try {
-      MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      byte[] encoded = digest.digest(input.getBytes(StandardCharsets.UTF_8));
-      StringBuilder hexString = new StringBuilder(2 * encoded.length);
-      for (byte b : encoded) {
-        String hex = Integer.toHexString(0xff & b);
-        if (hex.length() == 1) hexString.append('0');
-        hexString.append(hex);
-      }
-      return hexString.toString();
-    } catch (Exception e) {
-      return UUID.randomUUID().toString().replace("-", "");
-    }
+  private int version(EmissionCalculation r) {
+    return r.getVersionNumber() == null ? 0 : r.getVersionNumber();
   }
 }

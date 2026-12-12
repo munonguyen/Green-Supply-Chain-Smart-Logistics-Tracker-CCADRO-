@@ -1,3 +1,5 @@
+import { pendingBooking, submitShipmentBooking } from '../../../../services/shipmentBooking';
+import MonthlyCarbonReport from '../../../operations/features/carbon/MonthlyCarbonReport';
 import { AuthenticatedEventSource } from '../../../../utils/AuthenticatedEventSource.js';
 import Pagination from '../../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
@@ -97,7 +99,6 @@ import {
   isNotificationUnreadForViewer,
   loadStoredRoleNotifications,
   markNotificationReadForViewer,
-  publishCrossRoleNotification,
   subscribeRoleNotifications
 } from '../../../../utils/roleNotificationSync';
 import { CountingNumber } from '../../../../shared/effects/CountingNumber';
@@ -870,8 +871,8 @@ const SIDEBAR_SECTIONS = [
     items: [
       {
         id: 'carbon',
-        label: 'Sổ Cái CO2e & Chứng Nhận ISO 14083',
-        shortLabel: 'Sổ Cái CO2e',
+        label: 'Báo cáo CO₂ tham khảo',
+        shortLabel: 'CO₂ khai báo',
         icon: FileCheck2,
         badge: null
       },
@@ -942,6 +943,9 @@ export default function CustomerPortalPage() {
   const [containerTypeFilter, setContainerTypeFilter] = useState('ALL');
   const [containerSearch, setContainerSearch] = useState('');
   const [bookingSuccess, setBookingSuccess] = useState(null);
+  const [bookingError, setBookingError] = useState('');
+  const [bookingBusy, setBookingBusy] = useState(false);
+  const bookingLock = useRef(false);
   const [followVehicle, setFollowVehicle] = useState(false);
   const [showNotifPanel, setShowNotifPanel] = useState(false);
   const [openSettings, setOpenSettings] = useState(false);
@@ -961,7 +965,7 @@ export default function CustomerPortalPage() {
     pickupDate: new Date().toISOString().slice(0, 10),
     pickupTime: '08:30',
     preferredPaymentMethod: 'VIETQR_NAPAS',
-    notes: 'Ưu tiên lộ trình xanh tránh ùn tắc cầu Phú Mỹ, duy trì nhiệt độ thùng đông lạnh -18°C, giám sát Khóa Seal Hải quan GPS.'
+    notes: ''
   });
 
   // Payment & Billing Service states (Port 8088)
@@ -2604,223 +2608,53 @@ export default function CustomerPortalPage() {
 
   const handleCreateShipment = async (e) => {
     e.preventDefault();
-    const nowSeq = Date.now().toString().slice(-3);
-    const newCode = `SH-${new Date().getFullYear()}-${nowSeq}`;
-    const originLabel = `${bookingQuote.originNode.label}, ${bookingQuote.originNode.area}`;
-    const destLabel = `${bookingQuote.destNode.label}, ${bookingQuote.destNode.area}`;
-
-    const fleetModel =
-      STANDARD_FLEET_CATALOG.find((f) => f.powertrainId === bookingForm.powertrainId) ||
-      STANDARD_FLEET_CATALOG[0];
-    const licensePlate =
-      fleetModel.licensePlate ||
-      (bookingForm.powertrainId === 'ev' ? '51C-888.99' : '51D-686.88');
-
-    const containerConfig =
-      SMART_CONTAINER_CATALOG.find((c) => c.typeId === bookingForm.containerTypeId) ||
-      SMART_CONTAINER_CATALOG[0];
-
-    const containerCode = generateContainerIsoCode(
-      bookingForm.containerTypeId === '40_REEFER' ? 'TCKU' : 'MSKU'
-    );
-    const eSealNumber = generateESealNumber();
-    const isReefer = bookingForm.containerTypeId === '40_REEFER';
-
-    const newOrder = {
-      id: `cust-ship-${Date.now()}`,
-      shipmentCode: newCode,
-      customerId: user?.customerId || 'DOANH_NGHIEP_B2B',
-      customerName: user?.companyName || user?.fullName || 'Doanh Nghiệp Đối Tác B2B',
-      createdByUsername: user?.username || 'customer',
-      originId: bookingForm.originId,
-      destinationId: bookingForm.destinationId,
-      originName: originLabel,
-      destinationName: destLabel,
-      originCoords: bookingQuote.originCoords,
-      destCoords: bookingQuote.destCoords,
-      waypoints: bookingQuote.previewWaypoints,
-      cargoType: bookingForm.cargoType,
-      cargoWeightTons: Number(bookingForm.cargoWeightTons),
-      containerCode,
-      containerTypeId: bookingForm.containerTypeId,
-      containerTypeLabel: containerConfig.label,
-      isoType: containerConfig.isoType,
-      containerOwner: isReefer ? 'Tân Cảng Sài Gòn (SNP Logistics)' : 'Maersk Line A/S',
-      tareWeightKg: containerConfig.tareWeightKg || 4480,
-      maxPayloadKg: containerConfig.maxPayloadKg || 29520,
-      cubicCapacityM3: containerConfig.cubicCapacityM3 || 67.9,
-      eSealNumber,
-      eSealStatus: 'LOCKED_SECURE',
-      eSealIntegrityPct: 100,
-      shockG: 0.24,
-      supplyAirTempC: isReefer ? -18.4 : 26.5,
-      returnAirTempC: isReefer ? -17.9 : 27.1,
-      humidityPct: isReefer ? 88 : 55,
-      solarPowerWatts: 42,
-      iotUnitModel: containerConfig.telematicsUnit,
-      cellularNetwork: '4G LTE-M / 18 GNSS Sats (Roaming)',
-      distanceKm: bookingQuote.distanceKm,
-      powertrainId: bookingForm.powertrainId,
-      vehicleType: bookingQuote.powertrain.name,
-      licensePlate,
-      driverName: fleetModel.driverName || 'Nguyễn Văn Tài',
-      driverPhone: fleetModel.driverPhone || '0903 812 456',
-      driverLicense: fleetModel.driverLicense || 'GPLX Hạng FC • 9 năm kinh nghiệm',
-      driverSafetyScore: 4.95,
-      status: 'IN_TRANSIT',
-      statusLabel: 'Đang di chuyển trên hành lang xanh 3D',
-      currentLocation: `Cổng xuất bến ${bookingQuote.originNode.label}`,
-      speedKmh: 52,
-      initialEtaMinutes: bookingQuote.etaMinutes,
-      etaMinutes: bookingQuote.etaMinutes,
-      temperatureC: isReefer ? -18.0 : 18.5,
-      baselineCo2Kg: bookingQuote.baselineCo2Kg,
-      actualCo2Kg: bookingQuote.actualCo2Kg,
-      co2SavedKg: bookingQuote.savedCo2Kg,
-      co2ReductionPct: bookingQuote.reductionPct,
-      wttCo2Kg: bookingQuote.wttCo2Kg,
-      ttwCo2Kg: bookingQuote.ttwCo2Kg,
-      energyConsumed: bookingQuote.energyConsumed,
-      energyUnit: bookingQuote.energyUnit,
-      estimatedCostVnd: bookingQuote.estimatedCostVnd,
-      progress: 0.0,
-      traveledKm: 0.0,
-      remainingKm: bookingQuote.distanceKm,
-      corridorState: 'ON_CORRIDOR (Bám sát tim đường lộ trình thực tế)',
-      certificateHash: `0x${Math.random().toString(16).slice(2, 18)}${Math.random()
-        .toString(16)
-        .slice(2, 18)}`,
-      pickupDate: bookingForm.pickupDate,
-      pickupTime: bookingForm.pickupTime,
-      notes: bookingForm.notes,
-      paretoMode: bookingForm.paretoModeId,
-      createdAt: new Date().toLocaleString('vi-VN')
-    };
-
-    try {
-      await Promise.allSettled([
-        api.createShipment({
-          shipmentCode: newCode,
-          customerId: user?.customerId || '00000000-0000-0000-0000-000000000001',
-          originName: originLabel,
-          originAddress: originLabel,
-          originLatitude: bookingQuote.originCoords[0],
-          originLongitude: bookingQuote.originCoords[1],
-          destinationName: destLabel,
-          destinationAddress: destLabel,
-          destinationLatitude: bookingQuote.destCoords[0],
-          destinationLongitude: bookingQuote.destCoords[1],
-          cargoWeightTons: Number(bookingForm.cargoWeightTons),
-          cargoDescription: bookingForm.cargoType || 'Container hàng hóa xuất nhập khẩu',
-          priorityWeightCo2: 0.5,
-          priorityWeightTime: 0.3,
-          priorityWeightDistance: 0.2
-        }),
-        api
-          .createContainer({
-            containerCode: containerCode,
-            containerType:
-              bookingForm.containerTypeId === '40_REEFER'
-                ? 'REEFER_40FT'
-                : bookingForm.containerTypeId === '20_STD'
-                  ? 'DRY_20FT'
-                  : 'DRY_40FT',
-            isoType: newOrder.isoType || '45R1',
-            ownerName: newOrder.containerOwner || 'CCADRO Smart Fleet',
-            tareWeightTons: Number(((newOrder.tareWeightKg || 4000) / 1000).toFixed(2)),
-            maxPayloadTons: Number(((newOrder.maxPayloadKg || 28600) / 1000).toFixed(2)),
-            isReefer,
-            eSealNumber: newOrder.eSealNumber,
-            telematicsModel: newOrder.iotUnitModel
-          })
-          .then(() =>
-            api.assignContainerTrip(containerCode, {
-              assignedShipmentCode: newCode,
-              driverName: newOrder.driverName,
-              driverPhone: newOrder.driverPhone,
-              driverLicense: newOrder.driverLicense,
-              driverSafetyScore: newOrder.driverSafetyScore,
-              vehicleLicensePlate: licensePlate,
-              vehicleTypeLabel: newOrder.vehicleType,
-              originName: originLabel,
-              destinationName: destLabel
-            })
-          )
-      ]);
-      setDbSyncState('LIVE_DB');
-    } catch (_) {
-      // Local sync
+    if (bookingLock.current) return;
+    setBookingError('');
+    setBookingSuccess(null);
+    if (!serverLists || !user?.username || !user?.customerId) {
+      setBookingError('Đăng nhập tài khoản khách đã liên kết doanh nghiệp để lưu vận đơn trên máy chủ.');
+      return;
     }
-
-    const updated = [newOrder, ...allShipments];
-    setAllShipments(updated);
-    saveStoredUserShipments(updated);
-    publishCrossRoleNotification({
-      eventType: 'CUSTOMER_BOOKING_CREATED',
-      severity: 'INFO',
-      senderRole: 'CUSTOMER',
-      senderUsername: user?.username,
-      senderName: user?.companyName || user?.fullName || 'Chủ hàng B2B',
-      targetRoles: ['OPERATOR', 'ADMIN'],
-      title: `Đơn đặt xe xanh mới ${newCode} (${Number(bookingForm.cargoWeightTons)} tấn)`,
-      message: `${user?.companyName || 'Khách hàng B2B'} vừa khởi tạo vận đơn tuyến ${originLabel} → ${destLabel} kèm container ${containerCode}.`
-    });
-
-    const chosenMethod = bookingForm.preferredPaymentMethod || 'VIETQR_NAPAS';
-    const isNet30Order = chosenMethod === 'GREEN_CREDIT_NET30';
-    const { payment: issuedPayment } = await createCustomerPayment({
-      shipmentCode: newCode,
-      customerId: user?.customerId || 'DOANH_NGHIEP_B2B',
-      customerName: user?.companyName || user?.fullName || 'Doanh Nghiệp Đối Tác B2B',
-      createdByUsername: user?.username || 'customer',
-      originName: originLabel,
-      destinationName: destLabel,
-      containerCode,
-      vehicleType: newOrder.vehicleType,
-      powertrainType: (bookingForm.powertrainId || 'ev').toUpperCase(),
-      paymentMethod: chosenMethod,
-      baseFreightVnd: newOrder.estimatedCostVnd || 1850000,
-      co2SavedKg: newOrder.co2SavedKg || 0,
-      payerName: user?.companyName || user?.fullName,
-      notes: isNet30Order
-        ? 'Hợp đồng công nợ Xanh Net-30 tạo tự động khi đặt vận đơn'
-        : `Hóa đơn chờ thanh toán ${chosenMethod} cho vận đơn ${newCode}`,
-      instantConfirm: false
-    });
-    await createCustomerContract({
-      contractType: 'SPOT_TRIP',
-      shipmentCode: newCode,
-      customerId: user?.customerId || 'DOANH_NGHIEP_B2B',
-      customerName: user?.companyName || user?.fullName || 'Doanh Nghiệp Đối Tác B2B',
-      corridorScope: `${originLabel} → ${destLabel} (${bookingQuote.distanceKm} km)`,
-      containerCode,
-      eSealNumber,
-      vehicleType: newOrder.vehicleType,
-      licensePlate,
-      minCo2ReductionKg: newOrder.co2SavedKg || 0,
-      contractValueVnd: newOrder.estimatedCostVnd || 1850000,
-      paymentTerms: isNet30Order ? 'NET30' : 'PREPAID',
-      signedByCustomerUser: user?.username || 'customer',
-      autoSign: false,
-      notes: `Hợp đồng chuyến điện tử tự động cho vận đơn ${newCode}`
-    });
-    await Promise.all([syncPaymentsFromDb(), syncContractsFromDb()]);
-
-    setSelectedCode(newCode);
-    setBookingSuccess(
-      `Đã đặt thuê xe & khởi tạo vận đơn ${newCode} thành công! Hóa đơn ${issuedPayment?.invoiceNumber || ''} đã được đồng bộ sang Payment Service.`
-    );
-    setActiveTab('tracking');
-    if (!isNet30Order && issuedPayment) {
-      setPaymentModalState({
-        isOpen: true,
-        targetOrder: newOrder,
-        targetPayment: issuedPayment
+    bookingLock.current = true;
+    setBookingBusy(true);
+    try {
+      const saved = await submitShipmentBooking(user.username, {
+        shipmentCode: `SH-${new Date().getFullYear()}-${crypto.randomUUID().slice(0, 12)}`,
+        customerId: user.customerId,
+        originName: `${bookingQuote.originNode.label}, ${bookingQuote.originNode.area}`,
+        originAddress: bookingQuote.originNode.label,
+        originLatitude: bookingQuote.originCoords[0],
+        originLongitude: bookingQuote.originCoords[1],
+        destinationName: `${bookingQuote.destNode.label}, ${bookingQuote.destNode.area}`,
+        destinationAddress: bookingQuote.destNode.label,
+        destinationLatitude: bookingQuote.destCoords[0],
+        destinationLongitude: bookingQuote.destCoords[1],
+        cargoWeightTons: Number(bookingForm.cargoWeightTons),
+        cargoType: bookingForm.cargoType || 'Hàng khô',
+        pickupTimePlanned: new Date(`${bookingForm.pickupDate}T${bookingForm.pickupTime}`).toISOString(),
+        notes: bookingForm.notes || '',
+        requestedPowertrain: bookingForm.powertrainId,
+        containerTypeRequired: bookingForm.containerTypeId === '40_REEFER' ? 'REEFER_40FT' : bookingForm.containerTypeId === '20_STD' ? 'DRY_20FT' : 'DRY_40FT'
       });
+      setSelectedCode(saved.shipmentCode);
+      orderRemote.reload();
+      setBookingSuccess(`Máy chủ đã lưu vận đơn ${saved.shipmentCode}. Trạng thái: chờ điều phối. Điều hành sẽ phân công xe và tài xế.`);
+      // Booking does not create containers, payments, contracts, telemetry or carbon.
+    } catch (failure) {
+      let retry = false;
+      try { retry = Boolean(pendingBooking(user.username)); } catch { retry = true; }
+      setBookingError(`${failure.message || 'Không kết nối được máy chủ'}. ${retry ? 'Chưa xác nhận được kết quả. Bấm gửi lại để kiểm tra đúng yêu cầu trước; hệ thống không tạo đơn mới.' : 'Dữ liệu chưa được lưu. Kiểm tra thông tin rồi gửi lại.'}`);
+    } finally {
+      bookingLock.current = false;
+      setBookingBusy(false);
     }
   };
 
   const handleCompleteOrderEpod = async (shipmentCode) => {
+    if (serverLists) {
+      setBookingError('Xác nhận giao hàng do tài xế được phân công thực hiện trên máy chủ. Báo cáo CO₂ có sau khi kết thúc cả chuyến và khai nhiên liệu.');
+      return;
+    }
     setAllShipments((prev) => {
       const updated = prev.map((s) => {
         if (s.shipmentCode !== shipmentCode) return s;
@@ -3776,7 +3610,7 @@ export default function CustomerPortalPage() {
                 }}
               />
               <span>
-                Đang giám sát <strong style={{ color: isDark ? '#e2e8f0' : '#0f172a' }}>{userOwnShipments.length}</strong> vận đơn chuẩn GLEC v3
+                Đang giám sát <strong style={{ color: isDark ? '#e2e8f0' : '#0f172a' }}>{userOwnShipments.length}</strong> vận đơn đang lưu trên máy chủ
               </span>
             </div>
           </div>
@@ -3784,7 +3618,8 @@ export default function CustomerPortalPage() {
 
         {/* ── Main Content Body ── */}
         <main className="page-body" style={{ flex: 1, position: 'relative' }}>
-          {import.meta.env.VITE_DEMO_MODE !== 'true' && <CompanyRegistrationPanel/>}
+          {import.meta.env.VITE_DEMO_MODE !== 'true' && activeTab === 'profile' && <CompanyRegistrationPanel/>}
+          {bookingError && <p role="alert">{bookingError}</p>}
           {bookingSuccess && (
             <div
               style={{
@@ -3853,11 +3688,12 @@ export default function CustomerPortalPage() {
                 color: '#38bdf8'
               },
               {
-                label: 'Tổng CO2e Thực Tế Đã Giảm',
+                label: serverLists ? 'CO₂ từ nhiên liệu khai báo' : 'CO₂ minh họa',
                 value: kpiStats.totalSavedCo2,
+                text: serverLists ? 'Xem báo cáo CO₂' : null,
                 decimals: 1,
-                unit: 'kg CO2e',
-                sub:
+                unit: serverLists ? '' : 'kg CO₂ minh họa',
+                sub: serverLists ? 'Chưa công bố mức giảm hoặc CO₂e WTW' :
                   kpiStats.totalSavedCo2 === 0
                     ? 'Sẽ cộng dồn ngay khi đặt chuyến'
                     : 'Hạch toán theo chuẩn GLEC v3 WTW',
@@ -3865,14 +3701,14 @@ export default function CustomerPortalPage() {
                 color: '#34d399'
               },
               {
-                label: 'Chứng Nhận Số ISO 14083',
-                value: kpiStats.totalOrders,
+                label: 'Vận đơn đã giao',
+                value: kpiStats.completedCount,
                 decimals: 0,
-                unit: 'chứng chỉ',
+                unit: 'đơn',
                 sub:
                   kpiStats.completedCount > 0
                     ? `${kpiStats.completedCount} đơn đã ký ePOD hoàn tất`
-                    : 'Cấp tự động theo từng vận đơn',
+                    : 'ePOD không phải chứng nhận ISO',
                 icon: FileCheck2,
                 color: '#f59e0b'
               }
@@ -3904,11 +3740,11 @@ export default function CustomerPortalPage() {
                         margin: '4px 0'
                       }}
                     >
-                      <CountingNumber
+                      {kpi.text || <CountingNumber
                         value={kpi.value}
                         decimals={kpi.decimals}
                         startOnView={false}
-                      />{' '}
+                      />}{' '}
                       <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>{kpi.unit}</span>
                     </div>
                     <div style={{ fontSize: '0.74rem', opacity: 0.72 }}>{kpi.sub}</div>
@@ -3979,7 +3815,7 @@ export default function CustomerPortalPage() {
                   <p style={{ fontSize: '0.85rem', opacity: 0.84, margin: 0, maxWidth: 760 }}>
                     {kpiStats.totalOrders === 0
                       ? 'Tài khoản của bạn mới được khởi tạo và hiện chưa có đơn thuê vận chuyển nào. Mọi chỉ số, sơ đồ thống kê và bản đồ 3D sẽ cập nhật theo thời gian thực ngay khi bạn đặt chuyến xe đầu tiên.'
-                      : `Doanh nghiệp của bạn đang có ${kpiStats.totalOrders} vận đơn thực tế (${kpiStats.inTransitCount} chuyến đang lưu thông, tổng lượng phát thải cắt giảm đạt ${kpiStats.totalSavedCo2} kg CO2e).`}
+                      : `Doanh nghiệp của bạn đang có ${kpiStats.totalOrders} vận đơn thực tế (${kpiStats.inTransitCount} chuyến đang lưu thông, CO₂ được xem ở báo cáo nhiên liệu khai báo).`}
                   </p>
                 </div>
 
@@ -4544,8 +4380,8 @@ export default function CustomerPortalPage() {
                       Tùy Chọn Điểm Bắt Đầu &amp; Điểm Tới Trên Bản Đồ Vệ Tinh 3D
                     </h2>
                     <p style={{ fontSize: '0.8rem', opacity: 0.8, margin: 0 }}>
-                      Khảo sát lộ trình tim đường cao tốc thực tế, các trạm kiểm soát liên tỉnh, tốc
-                      độ xe chạy và hạch toán giảm phát thải GLEC v3.0 tức thì.
+                      Xem tuyến và trạng thái vận chuyển hiện có trên máy chủ. Kết quả CO₂ TTW
+                      được báo cáo riêng từ nhiên liệu khai báo sau chuyến.
                     </p>
                   </div>
 
@@ -7179,8 +7015,8 @@ export default function CustomerPortalPage() {
                     Đặt Thuê Xe Vận Chuyển Xanh &amp; Khởi Tạo Vận Đơn Real-Time
                   </h2>
                   <p style={{ fontSize: '0.82rem', opacity: 0.78, margin: 0 }}>
-                    Hệ thống sẽ điều xe thực tế mang biển số riêng cho doanh nghiệp bạn, tự động
-                    kích hoạt luồng GPS 3D và hạch toán giảm phát thải GLEC v3.0.
+                    Lưu yêu cầu vận chuyển để Điều hành xác nhận tuyến, xe và tài xế. Theo dõi
+                    trạng thái từ máy chủ; CO₂ có sau khi kết thúc chuyến và khai nhiên liệu.
                   </p>
                 </div>
 
@@ -7341,6 +7177,7 @@ export default function CustomerPortalPage() {
                   </div>
 
                   {/* Pareto Optimization Mode Selection */}
+                  {!serverLists && (
                   <div style={{ marginBottom: 14 }}>
                     <label
                       style={{
@@ -7398,12 +7235,13 @@ export default function CustomerPortalPage() {
                       })}
                     </div>
                   </div>
+                  )}
 
                   {/* Smart Container Hardware & Telematics Selection */}
                   <div style={{ marginBottom: 14 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                       <label style={{ fontSize: '0.78rem', fontWeight: 700 }}>
-                        Quy Cách Vỏ Container Thông Minh (Smart Container IoT Hardware)
+                        Loại container yêu cầu (chờ Điều hành xác nhận)
                       </label>
                       <span style={{ fontSize: '0.68rem', color: '#10b981', fontWeight: 700 }}>
                         ● Chuẩn ISO 6346 &amp; Hải Quan
@@ -7479,6 +7317,7 @@ export default function CustomerPortalPage() {
                     </div>
 
                     {/* Hardware IoT & E-Seal Add-ons */}
+                    {!serverLists && (
                     <div
                       style={{
                         marginTop: 10,
@@ -7534,6 +7373,7 @@ export default function CustomerPortalPage() {
                         </label>
                       )}
                     </div>
+                    )}
                   </div>
 
                   {/* Cargo & Weight */}
@@ -7613,7 +7453,7 @@ export default function CustomerPortalPage() {
                         marginBottom: 6
                       }}
                     >
-                      Chọn Cấu Hình Phương Tiện Đặt Thuê
+                      Loại xe yêu cầu (chờ Điều hành xác nhận)
                     </label>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                       {POWERTRAINS.slice(0, 2).map((pt) => {
@@ -7716,6 +7556,7 @@ export default function CustomerPortalPage() {
                     </div>
                   </div>
 
+                  {serverLists ? <p>Đơn được gửi để Điều hành xác nhận và phân công. Hợp đồng và thanh toán được xử lý tại các tab riêng; tạo đơn chưa phát sinh thu tiền.</p> : (
                   <div style={{ marginBottom: 14 }}>
                     <label
                       style={{
@@ -7753,19 +7594,21 @@ export default function CustomerPortalPage() {
                       ))}
                     </select>
                   </div>
+                  )}
 
                   <button
                     type="submit"
+                    disabled={bookingBusy}
                     className="lp-btn lp-btn--primary"
                     style={{ width: '100%', justifyContent: 'center' }}
                   >
-                    <CheckCircle2 size={17} /> Xác Nhận Đặt Thuê Xe &amp; Tạo Vận Đơn{' '}
+                    <CheckCircle2 size={17} /> {bookingBusy ? 'Đang chờ máy chủ…' : 'Tạo vận đơn / Gửi lại yêu cầu chờ'}{' '}
                     <ArrowRight size={16} />
                   </button>
                 </form>
               </div>
 
-              {/* Right: Live 3D Route Preview & Detailed Quote */}
+              {/* Route and quote are planning assumptions, not measured carbon. */}
               <div
                 style={{
                   padding: 24,
@@ -7838,6 +7681,7 @@ export default function CustomerPortalPage() {
                   </MapView>
                 </div>
 
+                {serverLists ? <p>Chưa có kết quả CO₂ sau chuyến. Kết quả chỉ được tính từ nhiên liệu tiêu thụ khai báo sau khi kết thúc cả chu kỳ, tại tab báo cáo CO₂ TTW. Tuyến trên bản đồ là dự kiến; xe và tài xế do Điều hành phân công.</p> : <>
                 <div
                   style={{
                     padding: 15,
@@ -7848,7 +7692,7 @@ export default function CustomerPortalPage() {
                   }}
                 >
                   <div style={{ fontSize: '0.76rem', color: '#a7f3d0' }}>
-                    Phát thải CO2e cắt giảm so với mốc Diesel:
+                    Dự báo tham khảo so với kịch bản Diesel (chưa đo thực tế):
                   </div>
                   <div
                     style={{
@@ -7868,24 +7712,25 @@ export default function CustomerPortalPage() {
                   </div>
                 </div>
 
-                {/* Transparent Financial & Carbon Breakdown */}
+                <p>Thông số mô hình trước chuyến, không phải CO₂e WTW đã kiểm chứng. Kết quả sau chuyến chỉ dùng nhiên liệu khai báo trong báo cáo CO₂ TTW.</p>
+                {/* Planning model breakdown */}
                 <div style={{ display: 'grid', gap: 6, fontSize: '0.78rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#94a3b8' }}>Sản lượng vận tải:</span>
-                    <strong>{bookingQuote.tonneKm} tấn·km</strong>
+                    <strong>{bookingQuote.tonneKm} tấn·km (dự báo)</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>Mốc Diesel chuẩn (108.0 g/tkm):</span>
+                    <span style={{ color: '#94a3b8' }}>Giả định mô hình Diesel (108.0 g/tkm):</span>
                     <span>{bookingQuote.baselineCo2Kg} kg CO2e</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ color: '#94a3b8' }}>
-                      Thực tế WTW ({bookingQuote.actualIntensityG} g/tkm):
+                      Mô hình dự báo ({bookingQuote.actualIntensityG} g/tkm):
                     </span>
                     <strong style={{ color: '#34d399' }}>{bookingQuote.actualCo2Kg} kg CO2e</strong>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ color: '#94a3b8' }}>Năng lượng tiêu hao:</span>
+                    <span style={{ color: '#94a3b8' }}>Năng lượng mô hình dự báo:</span>
                     <strong>
                       {bookingQuote.energyConsumed} {bookingQuote.energyUnit}
                     </strong>
@@ -7897,6 +7742,7 @@ export default function CustomerPortalPage() {
                     </strong>
                   </div>
                 </div>
+                </>}
               </div>
             </div>
           )}
@@ -8531,7 +8377,8 @@ export default function CustomerPortalPage() {
           {/* ══════════════════════════════════════════════════════════════════
               TAB 7: CARBON LEDGER & ISO 14083 CERTIFICATES
           ══════════════════════════════════════════════════════════════════ */}
-          {activeTab === 'carbon' && (
+          {activeTab === 'carbon' && serverLists && <MonthlyCarbonReport own />}
+          {activeTab === 'carbon' && !serverLists && (
             <div
               style={{
                 padding: 24,
@@ -8542,11 +8389,10 @@ export default function CustomerPortalPage() {
             >
               <div style={{ marginBottom: 18 }}>
                 <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 4px' }}>
-                  Sổ Cái Kiểm Toán Phát Thải Scope 3 &amp; Chứng Nhận Số ePOD (ISO 14083)
+                  Dữ liệu carbon minh họa — chưa phải chứng nhận
                 </h2>
                 <p style={{ fontSize: '0.82rem', opacity: 0.78, margin: 0 }}>
-                  Chứng nhận phát thải chỉ được sinh tự động dựa trên các vận đơn thực tế của doanh
-                  nghiệp bạn.
+                  Dữ liệu demo để minh họa giao diện, không phải phép đo CO₂, mức giảm đã xác minh hoặc chứng nhận ISO/GLEC.
                 </p>
               </div>
 

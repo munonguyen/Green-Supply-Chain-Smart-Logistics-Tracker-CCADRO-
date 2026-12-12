@@ -2,64 +2,169 @@ package com.ccadro.chat.repository;
 
 import com.ccadro.chat.entity.Message;
 import com.ccadro.chat.util.MessageCursor;
-import java.util.List;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.data.mongodb.core.query.Update;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.sql.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class MessageRepository {
-    private final MongoTemplate mongo;
+  private final JdbcTemplate db;
+  private final ObjectMapper json;
 
-    public MessageRepository(MongoTemplate mongo) { this.mongo = mongo; }
+  public MessageRepository(JdbcTemplate db, ObjectMapper json) {
+    this.db = db;
+    this.json = json;
+  }
 
-    public Message findLatest(String conversationId) {
-        return mongo.findOne(Query.query(Criteria.where("conversationId").is(conversationId))
-                .with(Sort.by(Sort.Direction.DESC, "createdAt", "_id")).limit(1), Message.class);
+  private Message map(ResultSet r, int row) throws SQLException {
+    var m = new Message();
+    m.setId(r.getString("id"));
+    m.setConversationId(r.getString("conversation_id"));
+    m.setSenderUsername(r.getString("sender_username"));
+    m.setSenderName(r.getString("sender_name"));
+    m.setSenderRole(r.getString("sender_role"));
+    m.setMessageText(r.getString("message_text"));
+    m.setMessageType(r.getString("message_type"));
+    m.setCreatedAt(r.getTimestamp("created_at").toInstant());
+    try {
+      m.setMetadata(
+          json.readValue(r.getString("metadata"), new TypeReference<Map<String, Object>>() {}));
+    } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+      throw new SQLException("Invalid message metadata", ex);
     }
+    m.setReadBy(
+        new HashSet<>(
+            db.queryForList(
+                "SELECT username FROM chat_message_read WHERE message_id=?",
+                String.class,
+                m.getId())));
+    db.query(
+        "SELECT emoji,username FROM chat_reaction WHERE message_id=?",
+        (org.springframework.jdbc.core.RowCallbackHandler)
+            reaction ->
+                m.getReactions()
+                    .computeIfAbsent(reaction.getString("emoji"), ignored -> new HashSet<>())
+                    .add(reaction.getString("username")),
+        m.getId());
+    return m;
+  }
 
-    public long countUnread(String conversationId, String username) {
-        return mongo.count(Query.query(Criteria.where("conversationId").is(conversationId)
-                .and("readBy").ne(username)), Message.class);
+  private Message one(String sql, Object... args) {
+    var rows = db.query(sql, this::map, args);
+    return rows.isEmpty() ? null : rows.get(0);
+  }
+
+  public Message findLatest(String id) {
+    return one(
+        "SELECT * FROM chat_message WHERE conversation_id=? ORDER BY created_at DESC,id DESC LIMIT"
+            + " 1",
+        id);
+  }
+
+  public long countUnread(String id, String user) {
+    return db.queryForObject(
+        "SELECT COUNT(*) FROM chat_message m WHERE conversation_id=? AND NOT EXISTS (SELECT 1 FROM"
+            + " chat_message_read r WHERE r.message_id=m.id AND r.username=?)",
+        Long.class,
+        id,
+        user);
+  }
+
+  public List<Message> findPage(String id, MessageCursor.Position cursor, int limit) {
+    if (cursor == null)
+      return db.query(
+          "SELECT * FROM chat_message WHERE conversation_id=? ORDER BY created_at DESC,id DESC"
+              + " LIMIT ?",
+          this::map,
+          id,
+          limit + 1);
+    return db.query(
+        "SELECT * FROM chat_message WHERE conversation_id=? AND (created_at<? OR (created_at=? AND"
+            + " id<?)) ORDER BY created_at DESC,id DESC LIMIT ?",
+        this::map,
+        id,
+        Timestamp.from(cursor.createdAt()),
+        Timestamp.from(cursor.createdAt()),
+        cursor.messageId(),
+        limit + 1);
+  }
+
+  @Transactional
+  public Message insert(Message m) {
+    m.setCreatedAt(m.getCreatedAt().truncatedTo(ChronoUnit.MICROS));
+    String metadata;
+    try {
+      metadata = json.writeValueAsString(m.getMetadata());
+    } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+      throw new IllegalArgumentException("Invalid message metadata", ex);
     }
+    db.update(
+        "INSERT INTO"
+            + " chat_message(id,conversation_id,sender_username,sender_name,sender_role,message_text,message_type,metadata,created_at)"
+            + " VALUES (?,?,?,?,?,?,?,?,?)",
+        m.getId(),
+        m.getConversationId(),
+        m.getSenderUsername(),
+        m.getSenderName(),
+        m.getSenderRole(),
+        m.getMessageText(),
+        m.getMessageType(),
+        metadata,
+        Timestamp.from(m.getCreatedAt()));
+    for (String user : m.getReadBy())
+      db.update("INSERT INTO chat_message_read(message_id,username) VALUES (?,?)", m.getId(), user);
+    return m;
+  }
 
-    /** Read limit + 1 to detect another page without another count query. */
-    public List<Message> findPage(String conversationId, MessageCursor.Position cursor, int limit) {
-        Criteria criteria = Criteria.where("conversationId").is(conversationId);
-        if (cursor != null) {
-            criteria = new Criteria().andOperator(criteria, new Criteria().orOperator(
-                    Criteria.where("createdAt").lt(cursor.createdAt()),
-                    Criteria.where("createdAt").is(cursor.createdAt()).and("_id").lt(cursor.messageId())));
-        }
-        return mongo.find(Query.query(criteria).with(Sort.by(Sort.Direction.DESC, "createdAt", "_id"))
-                .limit(limit + 1), Message.class);
-    }
+  public Message findById(String id) {
+    return one("SELECT * FROM chat_message WHERE id=?", id);
+  }
 
-    public Message insert(Message message) { return mongo.insert(message); }
-    public Message findById(String id) { return mongo.findById(id, Message.class); }
+  public Message findByIdAndConversation(String id, String room) {
+    return one("SELECT * FROM chat_message WHERE id=? AND conversation_id=?", id, room);
+  }
 
-    public Message findByIdAndConversation(String messageId, String conversationId) {
-        return mongo.findOne(Query.query(Criteria.where("_id").is(messageId)
-                .and("conversationId").is(conversationId)), Message.class);
-    }
+  @Transactional
+  public long markReadThrough(String room, String user, Message through) {
+    return db.update(
+        "INSERT INTO chat_message_read(message_id,username) SELECT id,? FROM chat_message WHERE"
+            + " conversation_id=? AND (created_at<? OR (created_at=? AND id<=?)) ON DUPLICATE KEY"
+            + " UPDATE username=VALUES(username)",
+        user,
+        room,
+        Timestamp.from(through.getCreatedAt()),
+        Timestamp.from(through.getCreatedAt()),
+        through.getId());
+  }
 
-    public long markReadThrough(String conversationId, String username, Message through) {
-        var boundary = new Criteria().orOperator(Criteria.where("createdAt").lt(through.getCreatedAt()),
-                Criteria.where("createdAt").is(through.getCreatedAt()).and("_id").lte(through.getId()));
-        return mongo.updateMulti(Query.query(new Criteria().andOperator(
-                        Criteria.where("conversationId").is(conversationId), boundary)),
-                new Update().addToSet("readBy", username), Message.class).getModifiedCount();
-    }
-
-    public boolean updateReaction(String conversationId, String messageId, String username,
-            String emoji, boolean active) {
-        var update = new Update();
-        if (active) update.addToSet("reactions." + emoji, username);
-        else update.pull("reactions." + emoji, username);
-        return mongo.updateFirst(Query.query(Criteria.where("_id").is(messageId)
-                .and("conversationId").is(conversationId)), update, Message.class).getMatchedCount() > 0;
-    }
+  @Transactional
+  public boolean updateReaction(
+      String room, String message, String user, String emoji, boolean active) {
+    // Lock the message so existence and reaction changes form one transaction.
+    if (db.queryForList(
+            "SELECT id FROM chat_message WHERE id=? AND conversation_id=? FOR UPDATE",
+            String.class,
+            message,
+            room)
+        .isEmpty()) return false;
+    if (active)
+      db.update(
+          "INSERT INTO chat_reaction(message_id,username,emoji) VALUES (?,?,?) ON DUPLICATE KEY"
+              + " UPDATE username=VALUES(username)",
+          message,
+          user,
+          emoji);
+    else
+      db.update(
+          "DELETE FROM chat_reaction WHERE message_id=? AND username=? AND emoji=?",
+          message,
+          user,
+          emoji);
+    return true;
+  }
 }

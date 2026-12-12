@@ -21,7 +21,7 @@ export default function useEnergyWorkspace(fixedTripId = null) {
   const canSubmit = roleNames.some((role) =>
     ['ADMIN', 'OPERATOR', 'DISPATCHER', 'DRIVER'].includes(role)
   );
-  const canAudit = roleNames.some((r) => ['ADMIN', 'ESG_AUDITOR'].includes(r));
+  const canAudit = roleNames.some((r) => ['ADMIN', 'OPERATOR', 'ESG_AUDITOR'].includes(r));
   const [tab, setTab] = useState(fixedTripId ? 'measurements' : 'overview');
   const [overview, setOverview] = useState(null);
   const [error, setError] = useState('');

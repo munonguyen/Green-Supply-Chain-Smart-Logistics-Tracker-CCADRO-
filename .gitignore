@@ -63,3 +63,6 @@ extracted_*.txt
 # Python database utilities
 __pycache__/
 *.py[cod]
+
+# Generated local/CI workflow evidence is uploaded as an artifact, not inherited as a pass.
+/docs/simplification/evidence/*.json

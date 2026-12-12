@@ -1,6 +1,6 @@
 {
   "passed": true,
-  "scope": "Real IAM + MongoDB + single chat process behind Gateway; two transports, fresh-ticket reconnect and revocation. No multi-chat affinity/session-sharing claim.",
+  "scope": "Real IAM + MySQL + single chat process behind Gateway; two transports, fresh-ticket reconnect and revocation. No multi-chat affinity/session-sharing claim.",
   "checks": [
     {
       "scenario": "non-member cannot read conversation",

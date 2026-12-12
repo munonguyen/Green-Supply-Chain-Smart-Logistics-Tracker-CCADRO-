@@ -18,8 +18,10 @@ export function scopedProfile(profile, hub, shipper) {
   if (profile === 'OPERATOR') return shipper?.trim() ? 'HUB_SHIPPER' : 'HUB_MANAGER';
   return profile;
 }
+// Account administration assigns the actual role code, not a specialist hidden behind a group.
+export function isCoreRole(role) {
+  return Object.hasOwn(businessRoleLabels, role);
+}
 export function profileChoices(catalogue, group) {
-  const available = catalogue.filter(row => (row.businessRole || businessRole(row.name)) === group).map(row => row.name);
-  // Prefer the existing specialist default to an unrestricted central operator when creating accounts.
-  return [...new Set([...(profiles[group] || []).filter(name => available.includes(name)), ...available])];
+  return isCoreRole(group) && catalogue.some(row => row.name === group) ? [group] : [];
 }

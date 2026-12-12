@@ -27,16 +27,6 @@ jobs:
           --health-timeout 5s
           --health-retries 30
 
-      mongodb:
-        image: mongo:7.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-
       redis:
         image: redis:7-alpine
         ports:
@@ -60,7 +50,9 @@ jobs:
 
       - name: Build and Test Spring Boot Backend
         env:
-          CHAT_TEST_MONGODB_URI: mongodb://localhost:27017/ccadro_chat_ci
+          CHAT_TEST_MYSQL_URL: jdbc:mysql://localhost:3306/ccadro_ci?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=true
+          CHAT_TEST_MYSQL_USER: ccadro
+          CHAT_TEST_MYSQL_PASSWORD: ci_isolated_only
           MYSQL_PASSWORD: ci_isolated_only
           MYSQL_TEST_URL: jdbc:mysql://localhost:3306/ccadro_ci?connectionTimeZone=UTC&useAffectedRows=true&treatMysqlDatetimeAsTimestamp=true
           MYSQL_TEST_USER: ccadro

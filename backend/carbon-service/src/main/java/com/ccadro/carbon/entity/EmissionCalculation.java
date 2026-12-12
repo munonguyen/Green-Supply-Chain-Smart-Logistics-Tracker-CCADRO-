@@ -78,4 +78,22 @@ public class EmissionCalculation {
 
   @Column(name = "calculated_at", nullable = false)
   private Instant calculatedAt = Instant.now();
+
+  @Column(name = "fuel_consumed_liters", precision = 12, scale = 3)
+  private BigDecimal fuelConsumedLiters;
+
+  @Column(name = "fuel_evidence_reference", length = 500)
+  private String fuelEvidenceReference;
+
+  @Column(name = "ttw_co2_kg", precision = 14, scale = 4)
+  private BigDecimal ttwCo2Kg;
+
+  @Column(name = "factor_kg_co2_per_liter", precision = 15, scale = 10)
+  private BigDecimal factorKgCo2PerLiter;
+
+  @Column(name = "factor_source", length = 500)
+  private String factorSource;
+
+  @Column(name = "activity_ended_at")
+  private Instant activityEndedAt;
 }

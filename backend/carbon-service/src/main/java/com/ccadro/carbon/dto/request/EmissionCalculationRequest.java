@@ -21,11 +21,9 @@ public class EmissionCalculationRequest {
   @NotBlank(message = "calculationType must not be blank")
   String calculationType; // PLANNING or POST_TRIP
 
-  @NotNull(message = "cargoPayloadTons must not be null")
   @DecimalMin(value = "0.01")
   BigDecimal cargoPayloadTons;
 
-  @NotNull(message = "totalDistanceKm must not be null")
   @DecimalMin(value = "0.01")
   BigDecimal totalDistanceKm;
 
@@ -33,4 +31,12 @@ public class EmissionCalculationRequest {
   String distanceSource;
   String fuelType;
   String euroStandard;
+
+  @jakarta.validation.constraints.Positive
+  @jakarta.validation.constraints.DecimalMax("100000")
+  @jakarta.validation.constraints.Digits(integer = 6, fraction = 3)
+  BigDecimal fuelConsumedLiters;
+
+  @jakarta.validation.constraints.Size(max = 500)
+  String fuelEvidenceReference;
 }

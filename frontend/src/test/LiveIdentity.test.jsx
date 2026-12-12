@@ -64,3 +64,15 @@ it('keeps the server OPERATOR role and its operations workspace when the profile
   expect(logged.user.permissions).toEqual(['SHIPMENT_DISPATCH']);
   expect(JSON.parse(window.localStorage.getItem('ccadro_user')).role).toBe('OPERATOR');
 });
+
+it('rejects specialist assignments before sending create or update requests', async () => {
+  const create = vi.spyOn(api, 'createUser');
+  const update = vi.spyOn(api, 'updateUser');
+  const { result } = hook();
+  await waitFor(() => expect(result.current.accounts).toHaveLength(1));
+  await expect(result.current.createAccount({ username: 'new', fullName: 'New User', role: 'DISPATCHER' })).rejects.toThrow('ADMIN, OPERATOR, DRIVER');
+  await expect(result.current.updateAccount('server-only', { role: 'ESG_AUDITOR' })).rejects.toThrow('ADMIN, OPERATOR, DRIVER');
+  expect(create).not.toHaveBeenCalled();
+  expect(update).not.toHaveBeenCalled();
+  expect(result.current.accounts[0].role).toBe('DISPATCHER');
+});

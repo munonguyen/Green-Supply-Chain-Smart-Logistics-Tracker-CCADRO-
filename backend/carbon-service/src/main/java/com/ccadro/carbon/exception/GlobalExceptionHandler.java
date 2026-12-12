@@ -17,6 +17,19 @@ public class GlobalExceptionHandler {
 
   private static final String MIN_ATTRIBUTE = "min";
 
+  @ExceptionHandler({
+    org.springframework.dao.PessimisticLockingFailureException.class,
+    org.springframework.dao.DataIntegrityViolationException.class
+  })
+  public ResponseEntity<ApiResponse<Object>> conflict(Exception error) {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(
+            ApiResponse.builder()
+                .code(409)
+                .message("Dữ liệu đã thay đổi; tải lại trước khi gửi tiếp")
+                .build());
+  }
+
   @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
   public ResponseEntity<ApiResponse<Object>> handleStatus(
       org.springframework.web.server.ResponseStatusException ex) {

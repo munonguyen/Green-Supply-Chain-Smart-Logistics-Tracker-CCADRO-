@@ -5,7 +5,7 @@ import GovernanceAndSafetyPage from '../systems/admin/features/governance/Govern
 import { api } from '../services/api';
 vi.mock('../context/AuthContext', () => ({
  useAuth: () => ({user:{username:'admin',role:'ADMIN'},accounts:[],companies:[],identityRoles:[],identityPermissions:[]}),
- ENTERPRISE_ROLES:{DISPATCHER:{department:'Ops',permissions:[]}},ALL_SYSTEM_PERMISSIONS:[]
+ ENTERPRISE_ROLES:{OPERATOR:{department:'Ops',permissions:[]}},ALL_SYSTEM_PERMISSIONS:[]
 }));
 vi.mock('../context/ThemeContext',()=>({useTheme:()=>({isDark:false})}));
 afterEach(()=>vi.restoreAllMocks());

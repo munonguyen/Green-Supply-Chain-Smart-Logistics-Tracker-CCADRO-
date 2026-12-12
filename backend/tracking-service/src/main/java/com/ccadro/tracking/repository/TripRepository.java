@@ -65,7 +65,7 @@ public interface TripRepository extends JpaRepository<Trip, UUID> {
                         END DESC, c1.updated_at DESC
                LIMIT 1) AS c ON TRUE
             WHERE COALESCE(t.is_deleted, FALSE) = FALSE
-              AND t.status IN ('SCHEDULED', 'EN_ROUTE', 'DELAYED', 'IN_TRANSIT')
+              AND t.status IN ('SCHEDULED', 'EN_ROUTE', 'DELAYED', 'IN_TRANSIT', 'DELIVERED')
             ORDER BY CASE WHEN t.updated_at IS NULL THEN 1 ELSE 0
                      END DESC, t.updated_at DESC
             """, nativeQuery = true)

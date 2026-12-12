@@ -1,3 +1,4 @@
+import MonthlyCarbonReport from '../systems/operations/features/carbon/MonthlyCarbonReport';
 import ObservabilityPage from '../systems/admin/features/observability/ObservabilityPage';
 import React from 'react';
 import WarehousePage from '../systems/operations/features/warehouses/WarehousePage';
@@ -104,6 +105,7 @@ export default function App() {
                 </RequireRole>
               }
             />
+            <Route path="/reports/carbon" element={<RequireRole allowedRoles={['ADMIN','OPERATOR','DISPATCHER','ESG_AUDITOR']}><ConsoleLayout><MonthlyCarbonReport /></ConsoleLayout></RequireRole>} />
             <Route path="/dashboard" element={<Navigate to="/portal" replace />} />
 
             <Route

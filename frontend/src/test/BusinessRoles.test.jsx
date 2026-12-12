@@ -6,20 +6,35 @@ import { businessRole, scopedProfile } from '../config/businessRoles';
 
 const names = ['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR', 'SHIPPER',
   'HUB_MANAGER', 'HUB_AUDITOR', 'DRIVER', 'HUB_SHIPPER', 'CUSTOMER'];
-it('shows four business groups and saves the selected specialist only after confirmation', () => {
+const catalogue = names.map(name => ({ name, businessRole: businessRole(name) }));
+it('offers exactly four real roles and saves OPERATOR only after confirmation', () => {
   const save = vi.fn();
-  render(<AccountRolePicker confirm value="DRIVER" catalogue={names.map(name => ({ name, businessRole: businessRole(name) }))} onChange={save} />);
-  const groups = screen.getByRole('combobox', { name: 'Vai trò nghiệp vụ' });
-  expect(within(groups).getAllByRole('option')).toHaveLength(4);
-  fireEvent.change(groups, { target: { value: 'OPERATOR' } });
-  const profiles = screen.getByRole('combobox', { name: 'Phạm vi công việc' });
-  expect(profiles).toHaveValue('DISPATCHER');
-  fireEvent.change(profiles, { target: { value: 'HUB_AUDITOR' } });
+  render(<AccountRolePicker confirm value="DRIVER" catalogue={catalogue} onChange={save} />);
+  const roles = screen.getByRole('combobox', { name: 'Vai trò nghiệp vụ' });
+  expect(within(roles).getAllByRole('option').map(option => option.value)).toEqual(['ADMIN', 'OPERATOR', 'DRIVER', 'CUSTOMER']);
+  expect(screen.queryByRole('combobox', { name: 'Phạm vi công việc' })).not.toBeInTheDocument();
+  fireEvent.change(roles, { target: { value: 'OPERATOR' } });
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Lưu phân quyền' }));
-  expect(save).toHaveBeenCalledWith('HUB_AUDITOR');
+  expect(save).toHaveBeenCalledWith('OPERATOR');
 });
-it('keeps hub, line-haul and warehouse assignments distinct', () => {
+it('preserves a legacy auditor until an admin explicitly saves a new role', () => {
+  const save = vi.fn();
+  render(<AccountRolePicker confirm value="ESG_AUDITOR" catalogue={catalogue} onChange={save} />);
+  const roles = screen.getByRole('combobox', { name: 'Vai trò nghiệp vụ' });
+  expect(roles).toHaveValue('ESG_AUDITOR');
+  expect(screen.getByRole('option', { name: 'Vai trò cũ: ESG_AUDITOR' })).toBeDisabled();
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.change(roles, { target: { value: 'OPERATOR' } });
+  expect(save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu phân quyền' }));
+  expect(save).toHaveBeenCalledWith('OPERATOR');
+});
+it('does not invent roles absent from the server catalogue', () => {
+  render(<AccountRolePicker value="DRIVER" catalogue={[{ name: 'DRIVER' }, { name: 'DISPATCHER', businessRole: 'OPERATOR' }]} onChange={vi.fn()} />);
+  expect(screen.queryByRole('option', { name: 'Điều hành' })).not.toBeInTheDocument();
+});
+it('keeps existing hub, line-haul and warehouse assignments distinct', () => {
   expect(scopedProfile('OPERATOR', 'H1')).toBe('HUB_MANAGER');
   expect(scopedProfile('DRIVER', 'H1', 'S1')).toBe('HUB_SHIPPER');
   expect(scopedProfile('DRIVER')).toBe('DRIVER');

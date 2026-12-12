@@ -1,0 +1,78 @@
+name: Core roles and logistics carbon checks
+on:
+  push:
+    branches: ['simplify/core-roles-keep-services']
+  pull_request:
+    branches: ['fix/gateway-production-hardening']
+permissions:
+  contents: read
+concurrency:
+  group: core-roles-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  identity-and-gateway:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+      mysql:
+        image: mysql:8.4
+        env: {MYSQL_ROOT_PASSWORD: ci_isolated_carbon_only, MYSQL_ROOT_HOST: '%'}
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd "MYSQL_PWD=ci_isolated_carbon_only mysql -h127.0.0.1 -uroot -Nse 'SELECT 1'"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Apply all SQL migrations to isolated test schema
+        run: |
+          docker exec -e MYSQL_PWD=ci_isolated_carbon_only ${{ job.services.mysql.id }} mysql -uroot -e "CREATE DATABASE warehouse_fix_sql_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin"
+          for migration in backend/db/mysql/V*.sql; do
+            docker exec -i -e MYSQL_PWD=ci_isolated_carbon_only ${{ job.services.mysql.id }} mysql -uroot warehouse_fix_sql_ci < "$migration"
+          done
+      - name: Verify all services with real SQL chat, roles and carbon calculation
+        env:
+          GATEWAY_REDIS_TEST_PORT: '6379'
+          CHAT_TEST_MYSQL_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=true
+          MYSQL_TEST_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&useAffectedRows=true
+          MYSQL_TEST_USER: root
+          MYSQL_TEST_PASSWORD: ci_isolated_carbon_only
+          WAREHOUSE_TEST_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&useAffectedRows=true
+          WAREHOUSE_TEST_USER: root
+          WAREHOUSE_TEST_PASSWORD: ci_isolated_carbon_only
+          CHAT_TEST_MYSQL_USER: root
+          CHAT_TEST_MYSQL_PASSWORD: ci_isolated_carbon_only
+        run: mvn -B -f backend/pom.xml verify
+      - name: Exercise real IAM, delivery, empty return, declared fuel and monthly reports
+        env:
+          E2E_MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+          E2E_MYSQL_ROOT_PASSWORD: ci_isolated_carbon_only
+        run: |
+          python3 -m venv /tmp/simple-carbon-python
+          /tmp/simple-carbon-python/bin/pip install -r scripts/workflow-test-requirements.txt
+          python3 -c "from pathlib import Path; [p.unlink() for p in Path('docs/simplification/evidence').glob('*.json')]"
+          /tmp/simple-carbon-python/bin/python scripts/verify-chat-sql-import.py
+          /tmp/simple-carbon-python/bin/python scripts/verify-simple-carbon.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-role-tests
+          path: |
+            backend/*/target/surefire-reports/*.xml
+            docs/simplification/evidence/*.json
+            /tmp/verdant-simple-carbon-*/*.log
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint && npm test && npm run build
+        working-directory: frontend

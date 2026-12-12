@@ -33,4 +33,11 @@ public class EmissionCalculationResponse {
   Boolean isDafApplied;
   Integer versionNumber;
   Instant createdAt;
+
+  BigDecimal fuelConsumedLiters;
+  String fuelEvidenceReference;
+  BigDecimal ttwCo2Kg;
+  BigDecimal factorKgCo2PerLiter;
+  String factorSource;
+  Instant activityEndedAt;
 }

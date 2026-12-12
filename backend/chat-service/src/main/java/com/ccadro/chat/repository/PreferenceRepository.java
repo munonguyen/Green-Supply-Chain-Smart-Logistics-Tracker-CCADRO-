@@ -2,26 +2,41 @@ package com.ccadro.chat.repository;
 
 import com.ccadro.chat.entity.Preference;
 import java.util.List;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.query.Criteria;
-import org.springframework.data.mongodb.core.query.Query;
-import org.springframework.data.mongodb.core.query.Update;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class PreferenceRepository {
-    private final MongoTemplate mongo;
+  private final JdbcTemplate db;
 
-    public PreferenceRepository(MongoTemplate mongo) { this.mongo = mongo; }
+  public PreferenceRepository(JdbcTemplate db) {
+    this.db = db;
+  }
 
-    public List<Preference> findByUsername(String username) {
-        return mongo.find(Query.query(Criteria.where("username").is(username)).limit(200), Preference.class);
-    }
+  public List<Preference> findByUsername(String user) {
+    return db.query(
+        "SELECT * FROM chat_preference WHERE username=? ORDER BY conversation_id LIMIT 200",
+        (r, n) ->
+            new Preference(
+                r.getString("id"),
+                r.getString("username"),
+                r.getString("conversation_id"),
+                r.getBoolean("pinned"),
+                r.getBoolean("muted")),
+        user);
+  }
 
-    public void upsert(String id, String username, String conversationId, Boolean pinned, Boolean muted) {
-        Update update = new Update().setOnInsert("username", username).setOnInsert("conversationId", conversationId);
-        if (pinned != null) update.set("pinned", pinned);
-        if (muted != null) update.set("muted", muted);
-        mongo.upsert(Query.query(Criteria.where("_id").is(id)), update, Preference.class);
-    }
+  public void upsert(String id, String user, String room, Boolean pinned, Boolean muted) {
+    db.update(
+        "INSERT INTO chat_preference(id,username,conversation_id,pinned,muted) VALUES"
+            + " (?,?,?,COALESCE(?,FALSE),COALESCE(?,FALSE)) ON DUPLICATE KEY UPDATE"
+            + " pinned=COALESCE(?,pinned),muted=COALESCE(?,muted)",
+        id,
+        user,
+        room,
+        pinned,
+        muted,
+        pinned,
+        muted);
+  }
 }
