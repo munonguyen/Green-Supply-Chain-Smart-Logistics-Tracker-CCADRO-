@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -22,10 +23,20 @@ run=uuid.uuid4().hex[:8]
 password=secrets.token_urlsafe(24);key=secrets.token_urlsafe(32)
 names=['identity','logistics','carbon']
 modules={'identity':'identity-gateway','logistics':'logistics-service','carbon':'carbon-service'}
-ports={'identity':18088,'logistics':18091,'carbon':18092}
+# Reserve free ports per run so overlapping local checks cannot hit each other's apps.
+reserved_ports={22,8000,8001,8080,8081,8082,8083,8085,9222,31460,50002}
+reservations={}
+for name in names:
+    while True:
+        listener=socket.socket();listener.bind(('127.0.0.1',0))
+        if listener.getsockname()[1] not in reserved_ports:
+            reservations[name]=listener;break
+        listener.close()
+ports={name:listener.getsockname()[1] for name,listener in reservations.items()}
+urls={name:f'http://127.0.0.1:{ports[name]}' for name in names}
 credentials={};processes={};logs={};environments={}
 java=str(Path(os.environ['JAVA_HOME'])/'bin/java') if os.environ.get('JAVA_HOME') else 'java'
-logdir=Path(os.environ.get('MVP_TEST_LOG_DIR','/tmp/verdant-mvp-tests'));logdir.mkdir(parents=True,exist_ok=True)
+logdir=Path(os.environ.get('MVP_TEST_LOG_DIR','/tmp/verdant-mvp-tests'))/run;logdir.mkdir(parents=True,exist_ok=True)
 def wait_health(name):
     for _ in range(90):
         if processes[name].poll() is not None:raise RuntimeError(f'{name} exited; read {logdir/name}.log')
@@ -36,6 +47,7 @@ def wait_health(name):
         time.sleep(1)
     raise RuntimeError(f'{name} health timeout')
 def start(name,jars):
+    reservations[name].close()
     logs[name]=open(logdir/(name+'.log'),'a')
     processes[name]=subprocess.Popen([java,'-Xmx256m','-jar',str(jars/name)],env=environments[name],stdout=logs[name],stderr=logs[name])
 try:
@@ -52,7 +64,7 @@ try:
         for name,module in modules.items():
             shutil.copy2(root/f'backend/{module}/target/{module}-1.0.0-SNAPSHOT.jar',jars/name)
             db,user,secret=credentials[name]
-            environments[name]={**os.environ,'DB_URL':f'jdbc:mysql://{host}:{port}/{db}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&treatMysqlDatetimeAsTimestamp=true','DB_USER':user,'DB_PASSWORD':secret,'INTERNAL_JWT_SECRET':key,'APP_INITIAL_PASSWORD':password,'APP_DEMO_ENABLED':'true','SERVER_PORT':str(ports[name]),'IDENTITY_URL':'http://127.0.0.1:18088','LOGISTICS_URL':'http://127.0.0.1:18091','CARBON_URL':'http://127.0.0.1:18092'}
+            environments[name]={**os.environ,'DB_URL':f'jdbc:mysql://{host}:{port}/{db}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&treatMysqlDatetimeAsTimestamp=true','DB_USER':user,'DB_PASSWORD':secret,'INTERNAL_JWT_SECRET':key,'APP_INITIAL_PASSWORD':password,'APP_DEMO_ENABLED':'true','SERVER_PORT':str(ports[name]),'IDENTITY_URL':urls['identity'],'LOGISTICS_URL':urls['logistics'],'CARBON_URL':urls['carbon']}
             start(name,jars)
         for name in names:wait_health(name)
         # Each application's DB account must be denied access to another service's schema.
@@ -66,15 +78,19 @@ try:
                 else:raise AssertionError('Logistics unexpectedly accessed Identity data')
         finally:own.close()
         print('Private database permissions: PASS',flush=True)
-        env={**os.environ,'MVP_TEST_URL':'http://127.0.0.1:18088','MVP_TEST_PASSWORD':password,'MVP_LOGISTICS_TEST_URL':'http://127.0.0.1:18091','MVP_CARBON_TEST_URL':'http://127.0.0.1:18092'}
+        env={**os.environ,'MVP_TEST_URL':urls['identity'],'MVP_TEST_PASSWORD':password,'MVP_LOGISTICS_TEST_URL':urls['logistics'],'MVP_CARBON_TEST_URL':urls['carbon']}
         subprocess.run([os.environ.get('PYTHON','python3'),str(root/'scripts/integration_tests.py')],env=env,check=True)
-        client=ApiClient('http://127.0.0.1:18088','operator',password)
+        client=ApiClient(urls['identity'],'operator',password)
+        before_restart=client.call('/api/reports/co2')
+        assert before_restart, 'Persistence check requires approved report rows'
         processes['carbon'].terminate();processes['carbon'].wait(timeout=10);logs['carbon'].close()
         client.call('/api/shipments');client.call('/api/reports/co2',expected=503)
         print('Carbon outage leaves Logistics available and returns 503 for Carbon: PASS',flush=True)
-        start('carbon',jars);wait_health('carbon');client.call('/api/reports/co2')
+        start('carbon',jars);wait_health('carbon')
+        assert client.call('/api/reports/co2')==before_restart, 'Carbon report changed after restart'
         print('Carbon restart retains approved records in its own database: PASS',flush=True)
 finally:
+    for listener in reservations.values():listener.close()
     for process in processes.values():
         if process.poll() is None:
             process.terminate()

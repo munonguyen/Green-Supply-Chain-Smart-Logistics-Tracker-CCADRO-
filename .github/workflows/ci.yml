@@ -41,7 +41,7 @@ jobs:
           name: backend-tests
           path: |
             backend/*/target/surefire-reports/*.xml
-            /tmp/verdant-mvp-tests/*.log
+            /tmp/verdant-mvp-tests/**/*.log
   frontend-and-app:
     runs-on: ubuntu-latest
     timeout-minutes: 20
