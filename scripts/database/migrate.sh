@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-if [[ -f .env ]]; then set -a; source .env; set +a; fi
+source scripts/lib/dev-env.sh
 : "${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}"
 export MYSQL_PASSWORD="${MYSQL_MIGRATION_PASSWORD:-${MYSQL_ROOT_PASSWORD:?Set a schema migration credential}}"
 mvn -N -f backend/pom.xml flyway:migrate \

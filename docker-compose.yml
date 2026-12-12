@@ -1,9 +1,10 @@
 services:
   mysql:
     image: mysql:8.4
-    container_name: ccadro-mysql
+    container_name: ${MYSQL_CONTAINER_NAME:-ccadro-mysql}
     restart: unless-stopped
     environment:
+      MYSQL_ROOT_HOST: ${MYSQL_ROOT_HOST:-%}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-ccadro}
       MYSQL_USER: ${MYSQL_USER:-ccadro}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run scripts/setup.sh to generate local credentials}
@@ -29,7 +30,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: ccadro-redis
+    container_name: ${REDIS_CONTAINER_NAME:-ccadro-redis}
     restart: unless-stopped
     ports:
       - "${INFRA_BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
@@ -46,7 +47,7 @@ services:
 
   kafka:
     image: apache/kafka:3.7.1
-    container_name: ccadro-kafka
+    container_name: ${KAFKA_CONTAINER_NAME:-ccadro-kafka}
     restart: unless-stopped
     ports:
       - "${INFRA_BIND_ADDRESS:-127.0.0.1}:${KAFKA_PORT:-9092}:9092"
@@ -70,9 +71,9 @@ volumes:
   mysql-data:
     name: ${MYSQL_VOLUME_NAME:-ccadro-mysql-data}
   redis-data:
-    name: ccadro-redis-data
+    name: ${REDIS_VOLUME_NAME:-ccadro-redis-data}
 
 networks:
   ccadro-network:
-    name: ccadro-network
+    name: ${NETWORK_NAME:-ccadro-network}
     driver: bridge
