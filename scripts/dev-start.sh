@@ -62,7 +62,7 @@ for item in "${SERVICES[@]}"; do
   fi
   health="http://127.0.0.1:$port/readyz"
   [[ $svc != eureka-server ]] || health="http://127.0.0.1:$port/actuator/health"
-  [[ $svc != api-gateway ]] || health="http://127.0.0.1:${CCADRO_GATEWAY_MANAGEMENT_PORT:-9888}/readyz"
+  [[ $svc != api-gateway ]] || health="http://127.0.0.1:${CCADRO_GATEWAY_MANAGEMENT_PORT:-9888}/actuator/health/readiness"
   ready=false
   for ((attempt=0;attempt<${CCADRO_START_ATTEMPTS:-90};attempt++)); do
     python3 scripts/dev-process.py status "$svc" || break
