@@ -39,6 +39,34 @@ try:
         username=label.lower()+'_'+uuid.uuid4().hex[:8]
         call('create '+role+' through IAM','/users','POST',{'username':username,'password':config['password'],'email':username+'@example.invalid','roles':[role]},'admin')
         config['users'][label]=username;tokens[label],_,_=stack.login(config,label)
+    booking={'shipmentCode':'BOOK-'+uuid.uuid4().hex[:10],'customerId':'QA-A','originName':'Synthetic HCM','originLatitude':10.83,'originLongitude':106.75,'destinationName':'Synthetic Dong Nai','destinationLatitude':10.95,'destinationLongitude':106.82,'cargoWeightTons':5,'cargoType':'Synthetic dry cargo','isHazardous':False,'pickupTimePlanned':'2027-01-01T02:00:00Z','deliveryDeadline':'2027-01-02T02:00:00Z','notes':'Synthetic booking notes','requestedPowertrain':'euro5','containerTypeRequired':'DRY_40FT'}
+    key=uuid.uuid4().hex
+    def book(payload=booking,request_key=key,actor='alice'):
+        return stack.request(18888,'/api/v1/shipments','POST',payload,tokens[actor],{'Idempotency-Key':request_key})
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        replies=list(pool.map(lambda _:book(),range(12)))
+    ids={r[1].get('result',{}).get('id') for r in replies}
+    check('12 concurrent booking retries create one shipment',all(r[0]==200 for r in replies) and len(ids)==1 and None not in ids,{'statuses':[r[0] for r in replies],'distinctIds':len(ids)})
+    persisted=replies[0][1]['result']
+    check('booking details round-trip through API',all(persisted.get(k)==booking[k] for k in ['cargoType','isHazardous','pickupTimePlanned','deliveryDeadline','notes','requestedPowertrain','containerTypeRequired']))
+    with stack.db(config) as connection,connection.cursor() as cur:
+        cur.execute('SELECT cargo_type,booking_notes,requested_powertrain,container_type_required FROM shipment WHERE id=%s',(persisted['id'],))
+        check('cargo and booking preferences actually persisted in SQL',cur.fetchone()==tuple(booking[k] for k in ['cargoType','notes','requestedPowertrain','containerTypeRequired']))
+    reply=book({**booking,'cargoWeightTons':6})
+    check('same request key with changed payload conflicts',reply[0]==409,{'http':reply[0]})
+    for invalid in [{'originLatitude':91},{'cargoWeightTons':5.123},{'originName':'x'*201}]:
+        reply=book({**booking,**invalid},uuid.uuid4().hex)
+        check('invalid booking values rejected before SQL write '+next(iter(invalid)),reply[0] in (400,422),{'http':reply[0]})
+    rollback_key=uuid.uuid4().hex
+    reply=book(booking,rollback_key)
+    check('duplicate shipment code fails without new request record',reply[0] not in (200,201),{'http':reply[0]})
+    with stack.db(config) as connection,connection.cursor() as cur:
+        cur.execute('SELECT COUNT(*) FROM shipment_booking_request WHERE request_key=%s',(rollback_key,))
+        check('failed shipment creation rolls back request claim',cur.fetchone()[0]==0)
+        cur.execute('SELECT COUNT(*) FROM shipment WHERE shipment_code=%s',(booking['shipmentCode'],))
+        check('exactly one matching SQL shipment persisted',cur.fetchone()[0]==1)
+    reply=book({**booking,'shipmentCode':'RETRY-'+uuid.uuid4().hex[:10]},rollback_key)
+    check('rolled-back key accepts corrected booking',reply[0]==200,{'http':reply[0]})
     code='SIMPLE-'+uuid.uuid4().hex[:8]
     ship=call('customer creates own shipment','/shipments','POST',{'shipmentCode':code,'customerId':'QA-A','originName':'Synthetic HCM','originLatitude':10.83,'originLongitude':106.75,'destinationName':'Synthetic Dong Nai','destinationLatitude':10.95,'destinationLongitude':106.82,'cargoWeightTons':5,'cargoVolumeM3':10},'alice')
     sid=ship['id']

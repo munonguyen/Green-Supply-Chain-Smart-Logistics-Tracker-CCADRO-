@@ -1142,7 +1142,7 @@ export default function DriverTerminalPage() {
         <CcadroLogo size={44} showText subtitle="Khoang lái" />
         <h1>Khoang lái tài xế</h1>
         <p role="status">{dbStatus === 'CONNECTING' ? 'Đang tải hồ sơ…' : myDriverProfile
-          ? 'Chưa có container hoặc chuyến được phân công.'
+          ? 'Xem chuyến được phân công ở bên dưới. Chưa có container liên kết.'
           : 'Chưa đọc được hồ sơ tài xế liên kết với tài khoản. Hãy kiểm tra kết nối hoặc liên hệ quản trị nhân sự.'}</p>
         <div className="lv-actions">
           <button type="button" className="lv-primary" onClick={loadFromBackend}><RefreshCw size={16}/> Tải lại</button>

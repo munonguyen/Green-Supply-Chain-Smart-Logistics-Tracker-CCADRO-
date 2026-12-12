@@ -703,9 +703,10 @@ export const api = {
   restoreShipment: (id) =>
     fetchJson(`/api/v1/shipments/${encodeURIComponent(id)}/restore`, { method: 'POST' }),
   getShipmentById: (id) => fetchJson(`/api/v1/shipments/${id}`),
-  createShipment: (data) =>
+  createShipment: (data, requestKey) =>
     fetchJson('/api/v1/shipments', {
       method: 'POST',
+      ...(requestKey ? { headers: { 'Idempotency-Key': requestKey } } : {}),
       body: JSON.stringify(data)
     }),
   getShipmentDispatchOrder: (shipmentId) =>

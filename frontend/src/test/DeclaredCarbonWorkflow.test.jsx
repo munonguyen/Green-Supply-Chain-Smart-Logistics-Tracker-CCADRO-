@@ -119,3 +119,26 @@ it('customer report uses its server-scoped endpoint rather than the fleet aggreg
   expect(own).toHaveBeenCalled();
   expect(fleet).not.toHaveBeenCalled();
 });
+
+it('loads the current saved fuel result after reopening a completed trip', async () => {
+  api.getTrip.mockResolvedValue(ok({ ...trip, status: 'COMPLETED', declaredDistanceKm: 60, emptyRunningDistanceKm: 30 }));
+  vi.spyOn(api, 'getTripCarbon').mockResolvedValue(ok([
+    { calculationType: 'POST_TRIP_ACCOUNTING', versionNumber: 1, calculationStatus: 'SUPERSEDED', ttwCo2Kg: 53.9439 },
+    { calculationType: 'POST_TRIP_ACCOUNTING', versionNumber: 2, calculationStatus: 'CALCULATED', ttwCo2Kg: 48.5495, fuelConsumedLiters: 18, fuelEvidenceReference: 'Căn cứ đã lưu cả chu kỳ' }
+  ]));
+  render(<DriverTripWorkflow />);
+  expect(await screen.findByText('48,55 kg CO₂ TTW')).toBeInTheDocument();
+  expect(screen.getByLabelText('Nhiên liệu đã tiêu thụ (lít)')).toHaveValue(18);
+  expect(screen.getByLabelText('Căn cứ lượng tiêu thụ')).toHaveValue('Căn cứ đã lưu cả chu kỳ');
+  expect(screen.queryByText('53,944 kg CO₂ TTW')).not.toBeInTheDocument();
+});
+it('does not revive a superseded carbon value when the newest result is blocked', async () => {
+  api.getTrip.mockResolvedValue(ok({ ...trip, status: 'COMPLETED' }));
+  vi.spyOn(api, 'getTripCarbon').mockResolvedValue(ok([
+    { calculationType: 'POST_TRIP_ACCOUNTING', versionNumber: 1, calculationStatus: 'SUPERSEDED', ttwCo2Kg: 53.9439 },
+    { calculationType: 'POST_TRIP_ACCOUNTING', versionNumber: 2, calculationStatus: 'BLOCKED' }
+  ]));
+  render(<DriverTripWorkflow />);
+  await screen.findByText(/Kết quả hiện hành chưa tính được/);
+  expect(screen.queryByText('53,944 kg CO₂ TTW')).not.toBeInTheDocument();
+});

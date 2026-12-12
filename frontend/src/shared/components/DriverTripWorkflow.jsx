@@ -73,6 +73,21 @@ export default function DriverTripWorkflow({ tripId = null, allowStart = true })
             setTrip(t);
             setKm(t.declaredDistanceKm ?? '');
             setEmptyKm(t.emptyRunningDistanceKm ?? '');
+            if (t.status === 'COMPLETED') {
+              api.getTripCarbon(selected).then((response) => {
+                if (!active) return;
+                const rows = unwrap(response);
+                const current = rows.filter((r) => r.calculationType === 'POST_TRIP_ACCOUNTING')
+                  .sort((a, b) => b.versionNumber - a.versionNumber)[0];
+                if (current?.calculationStatus === 'CALCULATED') {
+                  setCarbon(current);
+                  setLiters(String(current.fuelConsumedLiters ?? ''));
+                  setReference(current.fuelEvidenceReference ?? '');
+                } else if (current) setNotice('Kết quả hiện hành chưa tính được. Kiểm tra dữ liệu trước khi gửi lại.');
+              }).catch((failure) => {
+                if (active) setError(`Không tải được kết quả CO₂ đã lưu: ${failure.message}`);
+              });
+            }
           }
         })
         .catch((e) => {
