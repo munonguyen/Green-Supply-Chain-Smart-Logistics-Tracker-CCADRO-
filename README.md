@@ -1,5 +1,7 @@
 > **Current source baseline:** use `develop` and the domain portals under `frontend/src/systems/*`. `main` is the older monolith snapshot. Branch `codex/integrate-all-branches` reconciles all 53 captured remote branch tips. See [branch integration and verification](docs/integration/BRANCH_INTEGRATION.md) and run `python3 scripts/verify-branch-integration.py` on the integration checkout.
 
+> **Phạm vi intern đang thu gọn:** giữ cấu trúc microservices hiện có, cấp tài khoản trung tâm bằng bốn vai trò ADMIN, OPERATOR, DRIVER, CUSTOMER. Xem [phạm vi và cách chuyển tài khoản cũ](docs/simplification/CORE_ROLES_VI.md).
+
 
 Cơ sở dữ liệu quan hệ hiện dùng **MySQL 8.4 LTS**. Xem [cách cài mới, chuyển dữ liệu và quay lui có đối soát](docs/MYSQL_MIGRATION.md) và [luồng thanh toán, Kafka, health/metrics/traces](docs/PAYMENT_OBSERVABILITY.md). PostgreSQL migrations được giữ làm lịch sử; startup dùng `backend/db/mysql`.
 

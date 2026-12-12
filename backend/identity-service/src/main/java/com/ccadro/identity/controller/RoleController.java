@@ -25,19 +25,19 @@ public class RoleController {
     RoleService roleService;
 
     @PostMapping
-    @Operation(summary = "Tạo mới Role", description = "Đăng ký vai trò mới và gán danh mục Permissions")
+    @Operation(summary = "Danh mục vai trò cố định", description = "Không hỗ trợ tạo hoặc sửa vai trò; cấp một trong bốn vai trò cho tài khoản")
     public ApiResponse<RoleResponse> create(@RequestBody @Valid RoleRequest request) {
         return ApiResponse.success(roleService.create(request));
     }
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách Roles", description = "Tra cứu toàn bộ vai trò và permissions đi kèm")
+    @Operation(summary = "Lấy danh sách Roles", description = "Tra cứu bốn vai trò cấp cho tài khoản mới và quyền đi kèm")
     public ApiResponse<List<RoleResponse>> getAll() {
         return ApiResponse.success(roleService.getAll());
     }
 
     @GetMapping("/business")
-    @Operation(summary = "Bốn vai trò nghiệp vụ và các hồ sơ phân quyền tương ứng")
+    @Operation(summary = "Bốn vai trò cố định, mỗi nhóm có một lựa chọn")
     public ApiResponse<Map<BusinessRole, List<RoleResponse>>> businessCatalogue() {
         return ApiResponse.success(roleService.businessCatalogue());
     }

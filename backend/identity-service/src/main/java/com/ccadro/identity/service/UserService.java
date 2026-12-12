@@ -96,8 +96,8 @@ public class UserService {
         }
         String raw = requested.iterator().next();
         String profile = raw == null ? "" : raw.trim().toUpperCase(Locale.ROOT);
-        if (BusinessRole.forProfile(profile) == null) {
-            throw new AppException(ErrorCode.ROLE_NOT_FOUND, "Phạm vi nghiệp vụ không hợp lệ: " + profile);
+        if (!BusinessRole.isCoreProfile(profile)) {
+            throw new AppException(ErrorCode.ROLE_NOT_FOUND, "Chỉ cấp một trong bốn vai trò ADMIN, OPERATOR, DRIVER, CUSTOMER.");
         }
         return new HashSet<>(Set.of(roleRepository.findById(profile)
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND))));

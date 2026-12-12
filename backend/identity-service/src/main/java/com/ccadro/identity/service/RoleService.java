@@ -2,82 +2,51 @@ package com.ccadro.identity.service;
 
 import com.ccadro.identity.dto.request.RoleRequest;
 import com.ccadro.identity.dto.response.RoleResponse;
-import com.ccadro.identity.entity.Permission;
-import com.ccadro.identity.entity.Role;
+import com.ccadro.identity.entity.BusinessRole;
 import com.ccadro.identity.exception.AppException;
 import com.ccadro.identity.exception.ErrorCode;
 import com.ccadro.identity.mapper.RoleMapper;
-import com.ccadro.identity.repository.PermissionRepository;
 import com.ccadro.identity.repository.RoleRepository;
-import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.Map;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import com.ccadro.identity.entity.BusinessRole;
+import java.util.Map;
 
+/** Four assignable roles. Existing specialist accounts are not silently granted broader access. */
 @Service
 @RequiredArgsConstructor
-@Slf4j
-@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class RoleService {
-    RoleRepository roleRepository;
-    PermissionRepository permissionRepository;
-    RoleMapper roleMapper;
+    private final RoleRepository roleRepository;
+    private final RoleMapper roleMapper;
 
     public RoleResponse create(RoleRequest request) {
-        String normalizedName = request.getName().trim().toUpperCase(Locale.ROOT);
-        if (BusinessRole.forProfile(normalizedName) == null) {
-            throw new AppException(
-                    ErrorCode.INVALID_REQUEST_ARGUMENT,
-                    "Không có hồ sơ phân quyền tương ứng với " + normalizedName
-            );
-        }
-
-        Role role = roleMapper.toEntity(request);
-        role.setName(normalizedName);
-        role.setSystemFixed(true);
-
-        if (request.getPermissions() != null && !request.getPermissions().isEmpty()) {
-            List<Permission> permissions = permissionRepository.findAllById(request.getPermissions());
-            role.setPermissions(new HashSet<>(permissions));
-        }
-
-        role = roleRepository.save(role);
-        return roleMapper.toResponse(role);
+        throw fixedRoles();
     }
 
     public List<RoleResponse> getAll() {
         return roleRepository.findAll().stream()
+                .filter(role -> BusinessRole.isCoreProfile(role.getName()))
                 .map(roleMapper::toResponse)
                 .toList();
     }
 
     public Map<BusinessRole, List<RoleResponse>> businessCatalogue() {
         var groups = new EnumMap<BusinessRole, List<RoleResponse>>(BusinessRole.class);
-        for (BusinessRole group : BusinessRole.values()) groups.put(group, new ArrayList<>());
-        for (RoleResponse profile : getAll()) {
-            if (profile.getBusinessRole() != null) groups.get(profile.getBusinessRole()).add(profile);
+        List<RoleResponse> roles = getAll();
+        for (BusinessRole role : BusinessRole.values()) {
+            groups.put(role, roles.stream().filter(row -> row.getName().equals(role.name())).toList());
         }
         return groups;
     }
 
     public void delete(String role) {
-        String normalizedName = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
-        if (BusinessRole.forProfile(normalizedName) != null) {
-            throw new AppException(
-                    ErrorCode.UNAUTHORIZED,
-                    "Không thể xóa vai trò cố định của hệ thống: " + normalizedName
-            );
-        }
-        roleRepository.deleteById(normalizedName);
+        throw fixedRoles();
+    }
+
+    private AppException fixedRoles() {
+        return new AppException(ErrorCode.UNAUTHORIZED,
+                "Hệ thống dùng bốn vai trò cố định ADMIN, OPERATOR, DRIVER, CUSTOMER; không sửa danh mục vai trò.");
     }
 }
-
