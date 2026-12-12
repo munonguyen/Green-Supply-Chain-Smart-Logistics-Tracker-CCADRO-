@@ -62,6 +62,10 @@ public class CarbonBenchmarkService {
                         ErrorCode.EMISSION_CALCULATION_FAILED,
                         "Chưa có kết quả kế toán phát thải hợp lệ cho chuyến đi: " + tripId));
 
+    if (activeCalc.getTotalCo2eKg() == null)
+      throw new IllegalArgumentException(
+          "CO₂ TTW không thể đối chuẩn trực tiếp với CO₂e của hành lang");
+
     CarbonBenchmark corridor =
         carbonBenchmarkRepository.findAll().stream()
             .findFirst()
@@ -85,7 +89,7 @@ public class CarbonBenchmarkService {
     // BRULE-15: Không ẩn giấu kết quả âm hoặc bất lợi
     String comparability =
         "INCONCLUSIVE"; // Corridor/boundary match is not established by choosing the first catalog
-                        // row.
+    // row.
     String notes =
         "Chỉ tham khảo hệ số danh mục; chưa đối chiếu cùng hành lang, đơn vị và phạm vi phát thải.";
 

@@ -3,245 +3,258 @@ package com.ccadro.carbon.service;
 import com.ccadro.carbon.configuration.CcadroProperties;
 import com.ccadro.carbon.dto.request.EmissionCalculationRequest;
 import com.ccadro.carbon.dto.response.EmissionCalculationResponse;
-import com.ccadro.carbon.entity.EmissionCalculation;
-import com.ccadro.carbon.entity.EmissionFactor;
+import com.ccadro.carbon.entity.*;
 import com.ccadro.carbon.mapper.CarbonMapper;
-import com.ccadro.carbon.repository.EmissionCalculationRepository;
-import com.ccadro.carbon.repository.EmissionFactorRepository;
-import java.math.BigDecimal;
-import java.math.RoundingMode;
+import com.ccadro.carbon.repository.*;
+import com.ccadro.energy.FuelFactors;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.math.*;
 import java.time.Instant;
 import java.util.*;
-import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Kế toán phát thải khí nhà kính chuẩn GLEC v3 / ISO 14083 (UC12): - Tách biệt PLANNING (dự báo) và
- * POST_TRIP_ACCOUNTING (sau chuyến) (BRULE-06). - Quãng đường GPS_ACTUAL không nhân DAF (BRULE-11).
- * - Lưu vết Lineage hệ số phát thải (BRULE-12). - Trạng thái BLOCKED khi thiếu hệ số hợp lệ
- * (BRULE-13). - Bất biến kiểm toán với versionNumber tăng dần và đánh dấu SUPERSEDED (BRULE-14).
+ * Planning is a distance estimate; completed diesel trips use explicitly declared whole-trip fuel.
  */
 @Service
-@Transactional(readOnly = true)
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+@Transactional(readOnly = true)
 public class EmissionAccountingService {
-
-  EmissionFactorRepository emissionFactorRepository;
-  EmissionCalculationRepository emissionCalculationRepository;
-  CarbonMapper carbonMapper;
-  CcadroProperties ccadroProperties;
+  private final EmissionFactorRepository factors;
+  private final EmissionCalculationRepository calculations;
+  private final CarbonMapper mapper;
+  private final CcadroProperties properties;
+  private final TripCarbonAccess access;
+  private final ObjectMapper json;
 
   public List<EmissionFactor> getAllFactors() {
-    return emissionFactorRepository.findAll();
+    return factors.findAll();
   }
 
   public Optional<EmissionFactor> getFactorByCode(String code) {
-    return emissionFactorRepository.findByFactorCode(code);
+    return factors.findByFactorCode(code);
   }
 
-  public List<EmissionCalculation> getTripCalculations(UUID tripId) {
-    return emissionCalculationRepository.findByTripId(tripId);
+  public List<EmissionCalculation> getTripCalculations(UUID id) {
+    return calculations.findByTripId(id);
   }
 
-  public List<EmissionCalculationResponse> getTripCalculationResponses(UUID tripId) {
-    return carbonMapper.toResponseList(emissionCalculationRepository.findByTripId(tripId));
+  public List<EmissionCalculationResponse> getTripCalculationResponses(UUID id) {
+    return mapper.toResponseList(getTripCalculations(id));
   }
 
   @Transactional
-  public EmissionCalculationResponse calculateGlecV3Emissions(EmissionCalculationRequest request) {
-    String calcType =
-        (request.getCalculationType() != null && !request.getCalculationType().isBlank())
-            ? request.getCalculationType().trim().toUpperCase()
-            : "POST_TRIP_ACCOUNTING";
-
-    if ("POST_TRIP".equals(calcType)) calcType = "POST_TRIP_ACCOUNTING";
-    if (!java.util.Set.of("PLANNING", "POST_TRIP_ACCOUNTING").contains(calcType))
-      throw new IllegalArgumentException("Loại tính toán không được hỗ trợ");
-    if (request.getCargoPayloadTons() == null
-        || request.getCargoPayloadTons().signum() < 0
-        || request.getTotalDistanceKm() == null
-        || request.getTotalDistanceKm().signum() <= 0
-        || request.getEmptyRunningDistanceKm() != null
-            && request.getEmptyRunningDistanceKm().signum() < 0)
-      throw new IllegalArgumentException("Cự ly/tải trọng không hợp lệ");
-    List<EmissionCalculation> existingRecords =
-        emissionCalculationRepository.findByTripId(request.getTripId());
-    int nextVersion =
-        existingRecords.stream()
-                .mapToInt(r -> r.getVersionNumber() != null ? r.getVersionNumber() : 1)
+  public EmissionCalculationResponse calculateGlecV3Emissions(
+      EmissionCalculationRequest request, String actor, String scope) {
+    access.lock(request.getTripId());
+    var trip = access.context(request.getTripId(), actor, scope, true);
+    String type =
+        Objects.toString(request.getCalculationType(), "").strip().toUpperCase(Locale.ROOT);
+    if ("POST_TRIP".equals(type)) type = "POST_TRIP_ACCOUNTING";
+    require(
+        Set.of("PLANNING", "POST_TRIP_ACCOUNTING").contains(type),
+        "Loại tính toán không được hỗ trợ");
+    var previous = calculations.findByTripId(request.getTripId());
+    var result = new EmissionCalculation();
+    result.setTripId(request.getTripId());
+    result.setCalculationType(type);
+    result.setVersionNumber(
+        previous.stream()
+                .mapToInt(e -> e.getVersionNumber() == null ? 1 : e.getVersionNumber())
                 .max()
                 .orElse(0)
-            + 1;
-
-    Optional<EmissionFactor> factorOpt =
-        resolveEmissionFactor(request.getFuelType(), request.getEuroStandard());
-    if (factorOpt.isEmpty()) {
-      EmissionCalculation blocked = new EmissionCalculation();
-      blocked.setTripId(request.getTripId());
-      blocked.setCalculationType(calcType);
-      blocked.setCalculationMethod("GLEC_V3");
-      blocked.setCargoPayloadTons(request.getCargoPayloadTons());
-      blocked.setTotalDistanceKm(request.getTotalDistanceKm());
-      blocked.setEmptyRunningDistanceKm(
-          request.getEmptyRunningDistanceKm() != null
-              ? request.getEmptyRunningDistanceKm()
-              : BigDecimal.ZERO);
-      blocked.setTotalCo2eKg(null);
-      blocked.setTtwCo2eKg(null);
-      blocked.setWttCo2eKg(null);
-      blocked.setWtwCo2eKg(null);
-      blocked.setCalculationStatus("BLOCKED");
-      blocked.setBlockedReason(
-          "BRULE-13: Không tìm thấy hệ số phát thải hợp lệ cho nhiên liệu "
-              + request.getFuelType()
-              + " / tiêu chuẩn "
-              + request.getEuroStandard());
-      blocked.setVersionNumber(nextVersion);
-      blocked.setCalculatedAt(Instant.now());
-      return carbonMapper.toResponse(emissionCalculationRepository.save(blocked));
+            + 1);
+    result.setCalculatedAt(Instant.now());
+    if ("POST_TRIP_ACCOUNTING".equals(type)) declaredFuel(request, trip, result);
+    else {
+      access.staff(scope);
+      planning(request, result);
     }
-
-    EmissionFactor factor = factorOpt.get();
-
-    boolean applyDaf =
-        "PLANNING".equalsIgnoreCase(calcType)
-            && "GREAT_CIRCLE".equalsIgnoreCase(request.getDistanceSource());
-    BigDecimal dafMultiplier =
-        applyDaf
-            ? BigDecimal.valueOf(ccadroProperties.getCarbon().getDistanceAdjustmentFactor())
-            : BigDecimal.ONE;
-
-    BigDecimal effectiveDistanceKm =
-        request.getTotalDistanceKm().multiply(dafMultiplier).setScale(3, RoundingMode.HALF_UP);
-    BigDecimal tonneKm = request.getCargoPayloadTons().multiply(effectiveDistanceKm);
-    BigDecimal loadedCo2Kg = tonneKm.multiply(factor.getDefaultTonneKmFactor());
-
-    BigDecimal emptyKm =
-        request.getEmptyRunningDistanceKm() != null
-            ? request.getEmptyRunningDistanceKm()
-            : BigDecimal.ZERO;
-    BigDecimal emptyFactor =
-        factor.getEmptyFactorKgPerKm() != null
-            ? factor.getEmptyFactorKgPerKm()
-            : BigDecimal.valueOf(0.55);
-    BigDecimal emptyCo2Kg = emptyKm.multiply(emptyFactor);
-
-    BigDecimal totalWtw = loadedCo2Kg.add(emptyCo2Kg).setScale(4, RoundingMode.HALF_UP);
-    BigDecimal totalTtw = null, totalWtt = null;
-    boolean hasSplit =
-        emptyKm.signum() == 0
-            && "WTW".equals(factor.getAccountingBoundary())
-            && factor.getTtwKgPerTonneKm() != null
-            && factor.getWttKgPerTonneKm() != null
-            && factor.getTtwKgPerTonneKm().signum() >= 0
-            && factor.getWttKgPerTonneKm().signum() >= 0
-            && factor
-                    .getTtwKgPerTonneKm()
-                    .add(factor.getWttKgPerTonneKm())
-                    .compareTo(factor.getDefaultTonneKmFactor())
-                == 0;
-    if (hasSplit) {
-      totalTtw = tonneKm.multiply(factor.getTtwKgPerTonneKm()).setScale(4, RoundingMode.HALF_UP);
-      totalWtt = totalWtw.subtract(totalTtw);
-    }
-
-    EmissionCalculation calculation = new EmissionCalculation();
-    calculation.setTripId(request.getTripId());
-    calculation.setCalculationType(calcType);
-    calculation.setCalculationMethod("DISTANCE_FACTOR_ESTIMATE");
-    calculation.setCargoPayloadTons(request.getCargoPayloadTons());
-    calculation.setTotalDistanceKm(effectiveDistanceKm);
-    calculation.setEmptyRunningDistanceKm(emptyKm);
-    calculation.setTotalCo2eKg(totalWtw);
-    calculation.setTtwCo2eKg(totalTtw);
-    calculation.setWttCo2eKg(totalWtt);
-    calculation.setWtwCo2eKg("WTW".equals(factor.getAccountingBoundary()) ? totalWtw : null);
-    calculation.setAccountingBoundary(factor.getAccountingBoundary());
-    calculation.setDataQualityTier("TIER_2_MODELED");
-    calculation.setFactorVersion(ccadroProperties.getCarbon().getFactorVersion());
-    calculation.setCalculationStatus("CALCULATED");
-    calculation.setIsDafApplied(applyDaf);
-    calculation.setVersionNumber(nextVersion);
-    calculation.setDetailsJson(
-        String.format(
-            Locale.ROOT,
-            "{\"factorCode\":\"%s\",\"source\":\"%s\",\"tonneKm\":%.3f,\"emptyKm\":%.3f,\"dafApplied\":%b}",
-            factor.getFactorCode(),
-            factor.getSourceReference(),
-            tonneKm,
-            emptyKm,
-            applyDaf));
-    calculation.setCalculatedAt(Instant.now());
-
-    for (EmissionCalculation old : existingRecords) {
-      if (calcType.equalsIgnoreCase(old.getCalculationType())
-          && "CALCULATED".equalsIgnoreCase(old.getCalculationStatus())) {
+    // A blocked accepted revision also invalidates the previous result for this calculation type.
+    for (var old : previous)
+      if (type.equals(old.getCalculationType()) && "CALCULATED".equals(old.getCalculationStatus()))
         old.setCalculationStatus("SUPERSEDED");
-      }
-    }
-    emissionCalculationRepository.saveAll(existingRecords);
-
-    return carbonMapper.toResponse(emissionCalculationRepository.save(calculation));
+    calculations.saveAll(previous);
+    return mapper.toResponse(calculations.saveAndFlush(result));
   }
 
-  @Transactional
-  public EmissionCalculation calculatePlanningCarbon(
-      UUID tripId, BigDecimal payloadTons, BigDecimal distanceKm, String factorCode) {
-    EmissionFactor factor =
-        emissionFactorRepository
-            .findByFactorCode(factorCode)
-            .orElseThrow(
-                () -> new IllegalArgumentException("Không tìm thấy đúng hệ số được yêu cầu"));
-
-    BigDecimal tonneKmFactor =
-        factor != null
-            ? factor.getDefaultTonneKmFactor()
-            : BigDecimal.valueOf(ccadroProperties.getCarbon().getDefaultTonneKmFactor());
-
-    BigDecimal tonneKm = payloadTons.multiply(distanceKm);
-    BigDecimal totalWtw = tonneKm.multiply(tonneKmFactor).setScale(4, RoundingMode.HALF_UP);
-    BigDecimal totalTtw = null, totalWtt = null;
-
-    EmissionCalculation calculation =
-        carbonMapper.toPlanningEntity(tripId, payloadTons, distanceKm, totalWtw);
-    calculation.setTtwCo2eKg(totalTtw);
-    calculation.setWttCo2eKg(totalWtt);
-    calculation.setWtwCo2eKg(
-        factor != null && "WTW".equals(factor.getAccountingBoundary()) ? totalWtw : null);
-    calculation.setAccountingBoundary(
-        factor == null ? "UNSPECIFIED" : factor.getAccountingBoundary());
-    calculation.setCalculationMethod("DISTANCE_FACTOR_ESTIMATE");
-    return emissionCalculationRepository.save(calculation);
+  private void declaredFuel(
+      EmissionCalculationRequest r, Map<String, Object> trip, EmissionCalculation out) {
+    if (!"COMPLETED".equals(trip.get("status")))
+      throw TripCarbonAccess.error(
+          HttpStatus.CONFLICT, "Kết thúc cả chuyến trước khi khai nhiên liệu");
+    BigDecimal km = decimal(trip.get("declared_distance_km")),
+        empty = decimal(trip.get("empty_running_distance_km")),
+        payload = decimal(trip.get("cargo_weight_tons"));
+    require(
+        km != null
+            && km.signum() > 0
+            && empty != null
+            && empty.signum() >= 0
+            && empty.compareTo(km) <= 0,
+        "Chuyến thiếu km toàn chu kỳ/km rỗng đã khai");
+    same(r.getTotalDistanceKm(), km, "Km không khớp số đã khai khi kết thúc chuyến");
+    same(r.getEmptyRunningDistanceKm(), empty, "Km rỗng không khớp chuyến");
+    same(r.getCargoPayloadTons(), payload, "Tải hàng không khớp vận đơn");
+    String fuel = Objects.toString(trip.get("fuel_type"), "");
+    require(
+        r.getFuelType() == null
+            || r.getFuelType().isBlank()
+            || fuel.equalsIgnoreCase(r.getFuelType()),
+        "Nhiên liệu không khớp xe được giao");
+    require(
+        r.getFuelConsumedLiters() != null && r.getFuelConsumedLiters().signum() > 0,
+        "Nhập lít đã tiêu thụ, không dùng lượng dầu đã mua");
+    require(
+        r.getFuelEvidenceReference() != null && r.getFuelEvidenceReference().strip().length() >= 10,
+        "Ghi căn cứ lượng tiêu thụ cho toàn chu kỳ, gồm chạy rỗng và chờ");
+    require(trip.get("end_time") instanceof java.sql.Timestamp, "Chuyến thiếu thời điểm kết thúc");
+    out.setActivityEndedAt(((java.sql.Timestamp) trip.get("end_time")).toInstant());
+    out.setCargoPayloadTons(payload);
+    out.setTotalDistanceKm(km);
+    out.setEmptyRunningDistanceKm(empty);
+    out.setFuelConsumedLiters(r.getFuelConsumedLiters());
+    out.setFuelEvidenceReference(r.getFuelEvidenceReference().strip());
+    out.setCalculationMethod("FUEL_DECLARED");
+    out.setDataQualityTier("DECLARED_INPUT");
+    out.setAccountingBoundary("TTW_CO2");
+    if (!"DIESEL".equalsIgnoreCase(fuel)) {
+      blocked(out, "MVP chưa có hệ số CO₂ TTW phù hợp nhiên liệu xe này");
+      return;
+    }
+    BigDecimal factor =
+        new BigDecimal("10.21").divide(new BigDecimal("3.785411784"), 10, RoundingMode.HALF_UP);
+    out.setFactorKgCo2PerLiter(factor);
+    out.setFactorVersion(FuelFactors.VERSION);
+    out.setFactorSource(FuelFactors.SOURCE);
+    out.setTtwCo2Kg(r.getFuelConsumedLiters().multiply(factor).setScale(4, RoundingMode.HALF_UP));
+    out.setCalculationStatus("CALCULATED");
+    out.setDetailsJson(
+        encode(
+            Map.of(
+                "label",
+                "Ước tính CO₂ từ nhiên liệu khai báo",
+                "fuelScope",
+                "WHOLE_TRIP_INCLUDING_EMPTY_IDLE_AUXILIARY",
+                "factorUnit",
+                "kg CO2/L",
+                "co2DirectlyMeasured",
+                false,
+                "countryBlendValidated",
+                false,
+                "certification",
+                "NOT_ASSERTED")));
   }
 
-  public Optional<EmissionFactor> resolveEmissionFactor(String fuelType, String euroStandard) {
-    String cleanFuel = fuelType != null ? fuelType.trim() : "";
-    String cleanEuro = euroStandard != null ? euroStandard.trim() : "";
-    if ("UNKNOWN".equalsIgnoreCase(cleanFuel) || "BLOCKED".equalsIgnoreCase(cleanFuel)) {
-      return Optional.empty();
+  private void planning(EmissionCalculationRequest r, EmissionCalculation out) {
+    require(
+        r.getCargoPayloadTons() != null
+            && r.getCargoPayloadTons().signum() > 0
+            && r.getTotalDistanceKm() != null
+            && r.getTotalDistanceKm().signum() > 0,
+        "Cần tải hàng và tổng km dương");
+    BigDecimal empty =
+        r.getEmptyRunningDistanceKm() == null ? BigDecimal.ZERO : r.getEmptyRunningDistanceKm();
+    require(
+        empty.signum() >= 0 && empty.compareTo(r.getTotalDistanceKm()) <= 0,
+        "Km rỗng phải nằm trong tổng km");
+    out.setCargoPayloadTons(r.getCargoPayloadTons());
+    out.setTotalDistanceKm(r.getTotalDistanceKm());
+    out.setEmptyRunningDistanceKm(empty);
+    out.setCalculationMethod("DISTANCE_FACTOR_ESTIMATE");
+    out.setDataQualityTier("TIER_2_MODELED");
+    out.setAccountingBoundary("UNSPECIFIED");
+    var optional = resolveEmissionFactor(r.getFuelType(), r.getEuroStandard());
+    if (optional.isEmpty()) {
+      blocked(out, "Thiếu hệ số duy nhất, hợp lệ cho nhiên liệu/Euro đã khai");
+      return;
     }
-    List<EmissionFactor> allFactors = emissionFactorRepository.findAll();
-    boolean hasFuelFilter = !cleanFuel.isEmpty();
-    boolean hasEuroFilter = !cleanEuro.isEmpty();
+    var f = optional.get();
+    boolean daf = "GREAT_CIRCLE".equalsIgnoreCase(r.getDistanceSource());
+    BigDecimal multiplier =
+        daf
+            ? BigDecimal.valueOf(properties.getCarbon().getDistanceAdjustmentFactor())
+            : BigDecimal.ONE;
+    BigDecimal loadedKm = r.getTotalDistanceKm().subtract(empty).multiply(multiplier);
+    BigDecimal tonneKm = r.getCargoPayloadTons().multiply(loadedKm);
+    BigDecimal kg =
+        tonneKm
+            .multiply(f.getDefaultTonneKmFactor())
+            .add(empty.multiply(multiplier).multiply(f.getEmptyFactorKgPerKm()))
+            .setScale(4, RoundingMode.HALF_UP);
+    out.setTotalDistanceKm(r.getTotalDistanceKm().multiply(multiplier));
+    out.setEmptyRunningDistanceKm(empty.multiply(multiplier));
+    out.setTotalCo2eKg(kg);
+    out.setAccountingBoundary(f.getAccountingBoundary());
+    if ("WTW".equals(f.getAccountingBoundary())) out.setWtwCo2eKg(kg);
+    out.setFactorVersion(properties.getCarbon().getFactorVersion());
+    out.setFactorSource(f.getSourceReference());
+    out.setIsDafApplied(daf);
+    out.setCalculationStatus("CALCULATED");
+    out.setDetailsJson(
+        encode(
+            Map.of(
+                "factorCode",
+                f.getFactorCode(),
+                "source",
+                f.getSourceReference(),
+                "tonneKm",
+                tonneKm,
+                "emptyKm",
+                empty,
+                "dafApplied",
+                daf)));
+  }
 
-    Optional<EmissionFactor> matched =
-        allFactors.stream()
+  public Optional<EmissionFactor> resolveEmissionFactor(String fuel, String euro) {
+    if (fuel == null || fuel.isBlank() || euro == null || euro.isBlank()) return Optional.empty();
+    var matches =
+        factors.findAll().stream()
             .filter(EmissionFactor::isActive)
-            .filter(f -> !hasFuelFilter || cleanFuel.equalsIgnoreCase(f.getFuelType()))
-            .filter(f -> !hasEuroFilter || cleanEuro.equalsIgnoreCase(f.getEuroStandard()))
-            .findFirst();
-    if (matched.isPresent()) {
-      return matched;
+            .filter(
+                f ->
+                    fuel.strip().equalsIgnoreCase(f.getFuelType())
+                        && euro.strip().equalsIgnoreCase(f.getEuroStandard()))
+            .filter(this::validFactor)
+            .toList();
+    return matches.size() == 1 ? Optional.of(matches.get(0)) : Optional.empty();
+  }
+
+  private boolean validFactor(EmissionFactor f) {
+    return f.getDefaultTonneKmFactor() != null
+        && f.getDefaultTonneKmFactor().signum() > 0
+        && f.getEmptyFactorKgPerKm() != null
+        && f.getEmptyFactorKgPerKm().signum() >= 0
+        && f.getSourceReference() != null
+        && !f.getSourceReference().isBlank();
+  }
+
+  private void blocked(EmissionCalculation out, String reason) {
+    out.setCalculationStatus("BLOCKED");
+    out.setBlockedReason(reason);
+    out.setFactorVersion(null);
+  }
+
+  private static BigDecimal decimal(Object n) {
+    return n == null ? null : new BigDecimal(n.toString());
+  }
+
+  private static void same(BigDecimal supplied, BigDecimal actual, String message) {
+    require(supplied == null || supplied.compareTo(actual) == 0, message);
+  }
+
+  private static void require(boolean ok, String message) {
+    if (!ok) throw new IllegalArgumentException(message);
+  }
+
+  private String encode(Object value) {
+    try {
+      return json.writeValueAsString(value);
+    } catch (Exception e) {
+      throw new IllegalStateException("Không lưu được nguồn tính", e);
     }
-    // Only fall back to default active factor when caller did not constrain fuel/standard
-    // (BRULE-13)
-    if (!hasFuelFilter && !hasEuroFilter) {
-      return allFactors.stream().filter(EmissionFactor::isActive).findFirst();
-    }
-    return Optional.empty();
   }
 }

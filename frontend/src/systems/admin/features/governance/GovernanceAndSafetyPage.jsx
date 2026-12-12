@@ -30,6 +30,7 @@ import UserCompanyDetailModal from '../../shared/UserCompanyDetailModal';
 import AdminCompaniesTab from '../organization/AdminCompaniesTab';
 import AdminBranchesTab from '../organization/AdminBranchesTab';
 import AccountRolePicker from './AccountRolePicker';
+import { isCoreRole } from '../../../../config/businessRoles';
 import AdminStaffByRoleTab from '../organization/AdminStaffByRoleTab';
 import AdminApplicationsTab from '../recruitment/AdminApplicationsTab';
 import {
@@ -61,7 +62,7 @@ export default function GovernanceAndSafetyPage({
   const isAdminUser = user?.role === 'ADMIN';
   const permissionsCatalog = demoIdentity ? ALL_SYSTEM_PERMISSIONS : identityPermissions.map((p) => ({ code: p.name, label: p.description || p.name }));
   const catalogue = demoIdentity ? Object.keys(ENTERPRISE_ROLES).map(name => ({ name })) : identityRoles;
-  const centralProfiles = catalogue.filter(profile => !profile.name.startsWith('HUB_'));
+  const centralProfiles = catalogue.filter(profile => isCoreRole(profile.name));
   const [activeTab, setActiveTab] = useState(
     !isAdminUser && defaultTab === 'RBAC' ? 'PRETRIP' : defaultTab
   ); // 'RBAC' | 'PRETRIP' | 'INCIDENT'
@@ -106,10 +107,10 @@ export default function GovernanceAndSafetyPage({
     phone: '',
     jobTitle: '',
     companyId: '',
-    department: ENTERPRISE_ROLES.DISPATCHER.department,
+    department: ENTERPRISE_ROLES.OPERATOR.department,
     customerId: '',
-    role: 'DISPATCHER',
-    permissions: [...ENTERPRISE_ROLES.DISPATCHER.permissions]
+    role: 'OPERATOR',
+    permissions: [...ENTERPRISE_ROLES.OPERATOR.permissions]
   });
   const [provisionStatus, setProvisionStatus] = useState(null);
 
@@ -207,7 +208,7 @@ export default function GovernanceAndSafetyPage({
   );
 
   const handleSelectRoleInForm = (roleKey) => {
-    const tpl = ENTERPRISE_ROLES[roleKey] || ENTERPRISE_ROLES.DISPATCHER;
+    const tpl = ENTERPRISE_ROLES[roleKey] || ENTERPRISE_ROLES.OPERATOR;
     setNewUserForm((prev) => ({
       ...prev,
       role: roleKey,
@@ -215,16 +216,6 @@ export default function GovernanceAndSafetyPage({
       department: tpl.department,
       permissions: [...tpl.permissions]
     }));
-  };
-
-  const handleToggleFormPermission = (permCode) => {
-    setNewUserForm((prev) => {
-      const exists = prev.permissions.includes(permCode);
-      const nextPerms = exists
-        ? prev.permissions.filter((p) => p !== permCode)
-        : [...prev.permissions, permCode];
-      return { ...prev, permissions: nextPerms };
-    });
   };
 
   const handleProvisionUser = async (e) => {
@@ -841,7 +832,7 @@ export default function GovernanceAndSafetyPage({
                                 </span>
                               ) : (
                                 <AccountRolePicker key={acc.username + acc.role} value={acc.role} confirm
-                                  catalogue={acc.assignedHubCode || acc.role.startsWith('HUB_') ? catalogue.filter(row => row.name === acc.role) : centralProfiles.filter(row => row.name !== 'SHIPPER')}
+                                  catalogue={centralProfiles}
                                   disabled={!isAdmin || Boolean(acc.assignedHubCode) || acc.role.startsWith('HUB_')}
                                   onChange={profile => handleChangeAccountRole(acc.username, profile)} />
                               )}
@@ -1439,8 +1430,8 @@ export default function GovernanceAndSafetyPage({
                           <input
                             type="checkbox"
                             checked={isChecked}
-                            disabled={!demoIdentity}
-                            onChange={() => handleToggleFormPermission(perm.code)}
+                            disabled
+                            readOnly
                             style={{ marginTop: 2, accentColor: '#10b981' }}
                           />
                           <div>

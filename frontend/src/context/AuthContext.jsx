@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { businessRoleLabels, scopedProfile } from '../config/businessRoles';
+import { businessRoleLabels, isCoreRole, scopedProfile } from '../config/businessRoles';
 import { api } from '../services/api';
 import { useLiveIdentity } from '../hooks/useLiveIdentity';
 
@@ -1689,16 +1689,16 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Dành riêng cho ADMIN: Tạo tài khoản cho các Role nội bộ (DISPATCHER, SAFETY_MANAGER, DRIVER, ESG_AUDITOR, ADMIN)
-   * hoặc tạo tài khoản đối tác B2B và gán quyền chi tiết.
+   * ADMIN cấp một trong bốn vai trò cố định. Quyền được kế thừa từ vai trò.
    */
   const adminCreateAccount = async (payload) => {
+    if (!isCoreRole(payload.role)) throw new Error('Chọn ADMIN, OPERATOR, DRIVER hoặc CUSTOMER.');
     if (!demoIdentity) return liveIdentity.createAccount(payload);
     const cleanUsername = (payload.username || '').trim().toLowerCase();
     const cleanEmail = (payload.email || `${cleanUsername}@ccadro.com`).trim().toLowerCase();
     const password = payload.password || '';
     const fullName = (payload.fullName || '').trim();
-    const roleKey = ENTERPRISE_ROLES[payload.role] ? payload.role : 'DISPATCHER';
+    const roleKey = payload.role;
     const roleTemplate = ENTERPRISE_ROLES[roleKey];
 
     if (cleanUsername.length < 3) {
@@ -1718,10 +1718,7 @@ export function AuthProvider({ children }) {
       throw new Error(`Tài khoản "${cleanUsername}" hoặc email "${cleanEmail}" đã tồn tại.`);
     }
 
-    const assignedPermissions =
-      Array.isArray(payload.permissions) && payload.permissions.length > 0
-        ? payload.permissions
-        : [...roleTemplate.permissions];
+    const assignedPermissions = [...roleTemplate.permissions];
 
     const isCustomer = roleKey === 'CUSTOMER';
     const isShipper = roleKey === 'SHIPPER' || SHIPPER_PORTAL_ROLES.includes(roleKey);
@@ -1819,6 +1816,7 @@ export function AuthProvider({ children }) {
    * Dành cho ADMIN: Cập nhật Vai trò (Role), Thông tin chi tiết User, Công ty, Quyền hoặc Trạng thái.
    */
   const adminUpdateAccount = async (usernameToUpdate, changes) => {
+    if (changes.role && !isCoreRole(changes.role)) throw new Error('Chọn ADMIN, OPERATOR, DRIVER hoặc CUSTOMER.');
     if (!demoIdentity) return liveIdentity.updateAccount(usernameToUpdate, changes);
     const normalized = (usernameToUpdate || '').toLowerCase();
     const currentAccounts = loadSystemAccounts();

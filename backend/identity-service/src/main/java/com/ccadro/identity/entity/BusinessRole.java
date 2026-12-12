@@ -17,6 +17,15 @@ public enum BusinessRole {
 
     public Set<String> profiles() { return profiles; }
 
+    /** New central accounts use one of these four roles. Legacy profiles keep their old grants. */
+    public static boolean isCoreProfile(String profile) {
+        if (profile == null) return false;
+        for (BusinessRole role : values()) {
+            if (role.name().equals(profile)) return true;
+        }
+        return false;
+    }
+
     public static BusinessRole forProfile(String profile) {
         if (profile == null) return null;
         for (BusinessRole role : values()) {

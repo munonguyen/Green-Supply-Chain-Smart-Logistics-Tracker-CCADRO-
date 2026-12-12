@@ -1,3 +1,4 @@
+import MonthlyCarbonReport from '../../../operations/features/carbon/MonthlyCarbonReport';
 import { AuthenticatedEventSource } from '../../../../utils/AuthenticatedEventSource.js';
 import Pagination from '../../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
@@ -870,8 +871,8 @@ const SIDEBAR_SECTIONS = [
     items: [
       {
         id: 'carbon',
-        label: 'Sổ Cái CO2e & Chứng Nhận ISO 14083',
-        shortLabel: 'Sổ Cái CO2e',
+        label: 'Báo cáo CO₂ tham khảo',
+        shortLabel: 'CO₂ khai báo',
         icon: FileCheck2,
         badge: null
       },
@@ -3853,11 +3854,12 @@ export default function CustomerPortalPage() {
                 color: '#38bdf8'
               },
               {
-                label: 'Tổng CO2e Thực Tế Đã Giảm',
+                label: serverLists ? 'CO₂ từ nhiên liệu khai báo' : 'CO₂ minh họa',
                 value: kpiStats.totalSavedCo2,
+                text: serverLists ? 'Xem báo cáo CO₂' : null,
                 decimals: 1,
-                unit: 'kg CO2e',
-                sub:
+                unit: serverLists ? '' : 'kg CO₂ minh họa',
+                sub: serverLists ? 'Chưa công bố mức giảm hoặc CO₂e WTW' :
                   kpiStats.totalSavedCo2 === 0
                     ? 'Sẽ cộng dồn ngay khi đặt chuyến'
                     : 'Hạch toán theo chuẩn GLEC v3 WTW',
@@ -3865,14 +3867,14 @@ export default function CustomerPortalPage() {
                 color: '#34d399'
               },
               {
-                label: 'Chứng Nhận Số ISO 14083',
-                value: kpiStats.totalOrders,
+                label: 'Vận đơn đã giao',
+                value: kpiStats.completedCount,
                 decimals: 0,
-                unit: 'chứng chỉ',
+                unit: 'đơn',
                 sub:
                   kpiStats.completedCount > 0
                     ? `${kpiStats.completedCount} đơn đã ký ePOD hoàn tất`
-                    : 'Cấp tự động theo từng vận đơn',
+                    : 'ePOD không phải chứng nhận ISO',
                 icon: FileCheck2,
                 color: '#f59e0b'
               }
@@ -3904,11 +3906,11 @@ export default function CustomerPortalPage() {
                         margin: '4px 0'
                       }}
                     >
-                      <CountingNumber
+                      {kpi.text || <CountingNumber
                         value={kpi.value}
                         decimals={kpi.decimals}
                         startOnView={false}
-                      />{' '}
+                      />}{' '}
                       <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>{kpi.unit}</span>
                     </div>
                     <div style={{ fontSize: '0.74rem', opacity: 0.72 }}>{kpi.sub}</div>
@@ -3979,7 +3981,7 @@ export default function CustomerPortalPage() {
                   <p style={{ fontSize: '0.85rem', opacity: 0.84, margin: 0, maxWidth: 760 }}>
                     {kpiStats.totalOrders === 0
                       ? 'Tài khoản của bạn mới được khởi tạo và hiện chưa có đơn thuê vận chuyển nào. Mọi chỉ số, sơ đồ thống kê và bản đồ 3D sẽ cập nhật theo thời gian thực ngay khi bạn đặt chuyến xe đầu tiên.'
-                      : `Doanh nghiệp của bạn đang có ${kpiStats.totalOrders} vận đơn thực tế (${kpiStats.inTransitCount} chuyến đang lưu thông, tổng lượng phát thải cắt giảm đạt ${kpiStats.totalSavedCo2} kg CO2e).`}
+                      : `Doanh nghiệp của bạn đang có ${kpiStats.totalOrders} vận đơn thực tế (${kpiStats.inTransitCount} chuyến đang lưu thông, CO₂ được xem ở báo cáo nhiên liệu khai báo).`}
                   </p>
                 </div>
 
@@ -8531,7 +8533,8 @@ export default function CustomerPortalPage() {
           {/* ══════════════════════════════════════════════════════════════════
               TAB 7: CARBON LEDGER & ISO 14083 CERTIFICATES
           ══════════════════════════════════════════════════════════════════ */}
-          {activeTab === 'carbon' && (
+          {activeTab === 'carbon' && serverLists && <MonthlyCarbonReport own />}
+          {activeTab === 'carbon' && !serverLists && (
             <div
               style={{
                 padding: 24,
@@ -8542,11 +8545,10 @@ export default function CustomerPortalPage() {
             >
               <div style={{ marginBottom: 18 }}>
                 <h2 style={{ fontSize: '1.2rem', fontWeight: 800, margin: '0 0 4px' }}>
-                  Sổ Cái Kiểm Toán Phát Thải Scope 3 &amp; Chứng Nhận Số ePOD (ISO 14083)
+                  Dữ liệu carbon minh họa — chưa phải chứng nhận
                 </h2>
                 <p style={{ fontSize: '0.82rem', opacity: 0.78, margin: 0 }}>
-                  Chứng nhận phát thải chỉ được sinh tự động dựa trên các vận đơn thực tế của doanh
-                  nghiệp bạn.
+                  Dữ liệu demo để minh họa giao diện, không phải phép đo CO₂, mức giảm đã xác minh hoặc chứng nhận ISO/GLEC.
                 </p>
               </div>
 

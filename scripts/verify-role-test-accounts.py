@@ -10,8 +10,7 @@ base = os.environ.get('CCADRO_TEST_GATEWAY', 'http://127.0.0.1:8888').rstrip('/'
 parsed = urllib.parse.urlparse(base)
 if parsed.hostname not in ('127.0.0.1', 'localhost', '::1') or parsed.username or parsed.password:
     raise SystemExit('Only loopback development/test gateways are supported.')
-roles = ('ADMIN', 'OPERATOR', 'DISPATCHER', 'DRIVER', 'SAFETY_MANAGER', 'ESG_AUDITOR',
-         'CUSTOMER', 'SHIPPER', 'HUB_MANAGER', 'HUB_SHIPPER', 'HUB_AUDITOR')
+roles = ('ADMIN', 'OPERATOR', 'DRIVER', 'CUSTOMER')
 
 
 def request(path, body=None, token=None):
@@ -38,10 +37,9 @@ for role in roles:
         me_status, me = request('/api/v1/users/me', token=token)
         profile = me.get('result', {})
         group = next((r.get('businessRole') for r in profile.get('roles', []) if r['name'] == role), None)
-        expected_group = role if role in ('ADMIN', 'DRIVER', 'CUSTOMER') else 'DRIVER' if role == 'HUB_SHIPPER' else 'OPERATOR'
+        expected_group = role
         allowed = {
-            'ADMIN': '/roles', 'OPERATOR': '/assets/containers', 'DISPATCHER': '/shipments',
-            'SAFETY_MANAGER': '/assets/containers', 'ESG_AUDITOR': '/carbon/benchmarks',
+            'ADMIN': '/roles', 'OPERATOR': '/shipments',
             'DRIVER': '/tracking/trips', 'CUSTOMER': '/shipments/customer/' + urllib.parse.quote(profile.get('customerId') or '', safe=''),
         }.get(role, '/hub-shipper/workspace')
         flow_status, _ = request('/api/v1' + allowed, token=token)

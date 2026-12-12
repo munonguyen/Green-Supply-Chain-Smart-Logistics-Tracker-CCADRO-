@@ -1,3 +1,4 @@
+import DriverTripWorkflow from '../../../../shared/components/DriverTripWorkflow';
 import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -320,7 +321,7 @@ export default function DriverTerminalPage() {
       );
       if (byShipment) return byShipment;
     }
-    return null;
+    return backendTrips.find(t => t.status !== 'COMPLETED') || backendTrips[0] || null;
   }, [backendTrips, activeLiveSnapshot, activeContainer?.assignedShipmentId]);
 
   const activeTripId =
@@ -947,47 +948,17 @@ export default function DriverTerminalPage() {
         );
         setDbStatus('LIVE_DB');
       } else {
-        setContainers((prev) =>
-          prev.map((c) =>
-            c.containerCode === activeContainer.containerCode
-              ? {
-                  ...c,
-                  status: 'DELIVERED',
-                  progressPct: 100,
-                  speedKmh: 0,
-                  etaMinutes: 0,
-                  eSealStatus: 'UNLOCKED_AUTHORIZED',
-                  epodRecipient: epodRecipient.trim(),
-                  epodSignature: sigToken,
-                  epodNotes: epodNotes.trim(),
-                  completedAt: new Date().toISOString()
-                }
-              : c
-          )
-        );
+        throw new Error('Máy chủ chưa xác nhận chứng từ container');
       }
 
-      let carbonSaved = false;
       if (activeTripId && activeShipmentId) {
-        const traveledKm =
-          activeLiveSnapshot?.traveledDistanceKm ||
-          Number((((Number(activeContainer.progressPct) || 100) / 100) * (routeData.distanceKm || 27.3)).toFixed(2)) ||
-          1.0;
-        try {
-          await api.submitCarbonPod({
-            tripId: activeTripId,
-            shipmentId: activeShipmentId,
-            recipientName: epodRecipient.trim(),
-            signatureUrl: canvasDataUrl || sigToken,
-            actualDistanceKm: traveledKm > 0 ? traveledKm : 1.0,
-            cargoPayloadTons: activeContainer.maxPayloadTons || 14.0,
-            fuelType: activeLiveSnapshot?.fuelType || 'ELECTRIC',
-            euroStandard: activeLiveSnapshot?.euroStandard || 'EURO_6'
-          });
-          carbonSaved = true;
-        } catch {
-          await api.completeTrip(activeTripId).catch(() => null);
-        }
+        await api.submitCarbonPod({
+          tripId: activeTripId,
+          shipmentId: activeShipmentId,
+          recipientName: epodRecipient.trim(),
+          signatureUrl: canvasDataUrl || sigToken
+        });
+        await loadFromBackend();
       }
 
       setLastSyncTime(new Date().toLocaleTimeString('vi-VN'));
@@ -1004,35 +975,11 @@ export default function DriverTerminalPage() {
       });
       showToast(
         'success',
-        carbonSaved
-          ? `Hoàn tất bàn giao ePOD Container ${activeContainer.containerCode} & đã xác nhận hạch toán phát thải Carbon chuẩn GLEC v3!`
-          : `Hoàn tất bàn giao ePOD Container ${activeContainer.containerCode} & mở khóa niêm phong Seal điện tử!`
+        'Đã ghi nhận giao hàng. Kết thúc cả chuyến và khai nhiên liệu ở mục Chuyến xe.'
       );
     } catch (err) {
-      setContainers((prev) =>
-        prev.map((c) =>
-          c.containerCode === activeContainer.containerCode
-            ? {
-                ...c,
-                status: 'DELIVERED',
-                progressPct: 100,
-                speedKmh: 0,
-                etaMinutes: 0,
-                eSealStatus: 'UNLOCKED_AUTHORIZED',
-                epodRecipient: epodRecipient.trim(),
-                epodSignature: sigToken,
-                epodNotes: epodNotes.trim(),
-                completedAt: new Date().toISOString()
-              }
-            : c
-        )
-      );
-      showToast(
-        'warning',
-        `Lỗi kết nối khi nộp chứng từ ePOD (${err?.message || 'Ngoại tuyến'}) — đã lưu trạng thái tạm trên thiết bị.`
-      );
-    } finally {
-      setSubmittingEpod(false);
+      showToast('error', `Chưa hoàn tất ghi nhận giao hàng: ${err.message || 'Lỗi máy chủ'}. Tải lại để đối chiếu trạng thái đã lưu.`);
+      await loadFromBackend();
     }
   };
 
@@ -1189,7 +1136,7 @@ export default function DriverTerminalPage() {
   const hosContinuousPct = Math.min(100, Math.round((hosContinuousMin / hosContinuousLimitMin) * 100));
   const hosDailyPct = Math.min(100, Math.round((hosDailyMin / hosDailyLimitMin) * 100));
 
-  if (!myDriverProfile || (!activeContainer && !activeTrip)) {
+  if (!myDriverProfile || !activeContainer) {
     return <main className="lv-driver-wait">
       <section className="lv-driver-wait-card">
         <CcadroLogo size={44} showText subtitle="Khoang lái" />
@@ -1203,6 +1150,7 @@ export default function DriverTerminalPage() {
           <button type="button" className="lv-secondary" onClick={logout}>Đăng xuất</button>
         </div>
       </section>
+      {myDriverProfile && <DriverTripWorkflow />}
       <MessengerWorkspaceModal
         isOpen={activeTab === 'chat'}
         onClose={() => selectDriverTab('overview')}
@@ -1799,6 +1747,7 @@ export default function DriverTerminalPage() {
             3. WORKSPACE BODY (MATCHING ADMIN PAGE-BODY ARCHITECTURE)
         ════════════════════════════════════════════════════════════════════════ */}
         <div className="page-body" style={{ position: 'relative' }}>
+          <DriverTripWorkflow />
           {banner && (
             <div
               style={{
