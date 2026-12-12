@@ -1,163 +1,92 @@
-> **Nhánh đang phát triển:** `simplify/core-roles-keep-services` / PR #5, giữ toàn bộ microservices chính và bốn vai trò. Dữ liệu nghiệp vụ, GPS và Chat đều dùng MySQL; Redis giữ vai trò cache/quota và Kafka chuyển sự kiện. Xem [SQL, quy trình ghi và bản đồ nhánh](docs/simplification/MYSQL_ONLY_VI.md). Các nhánh `main`, `develop`, PR #3/#4 là mốc cũ hoặc phương án khác, không ghép migration V008 của chúng vào nhánh này.
+# Verdant — quản lý chuyến xe và ước tính CO₂
 
-> **Quy trình CO₂ đã sửa:** ePOD tách đóng cả chuyến; diesel dùng lít tiêu thụ khai báo và hệ số có nguồn, báo cáo một kết quả hiện hành/chuyến. Cần migration V008 trước JAR mới. Xem [luồng, phạm vi và kiểm thử](docs/simplification/SIMPLE_CARBON_FIXES_VI.md).
+MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring Boot 4 và MySQL 8.4. Giữ 11 service nghiệp vụ, API Gateway và Eureka; bốn vai trò trung tâm: **ADMIN, OPERATOR, DRIVER, CUSTOMER**.
 
-> **Phạm vi intern đang thu gọn:** giữ cấu trúc microservices hiện có, cấp tài khoản trung tâm bằng bốn vai trò ADMIN, OPERATOR, DRIVER, CUSTOMER. Xem [phạm vi và cách chuyển tài khoản cũ](docs/simplification/CORE_ROLES_VI.md).
+**Luồng chính đã được kiểm thử:** tạo vận đơn → chọn tuyến → phân công xe/tài xế → checklist/xuất phát → giao hàng → kết thúc cả chu kỳ → khai nhiên liệu diesel → ước tính CO₂ TTW → báo cáo tháng. Đây chưa phải hệ thống hoàn chỉnh toàn bộ BRD hoặc vận hành production.
 
+- [Đánh giá toàn hệ thống, bằng chứng và phần còn thiếu](docs/readiness/SYSTEM_REVIEW_VI.md)
+- [Lộ trình tham chiếu tháng 6–12/2026](docs/readiness/ROADMAP_JUNE_DECEMBER_2026_VI.md)
+- [Nhánh, commit và thứ tự review](docs/readiness/BRANCHES_AND_COMMITS_VI.md)
+- [MySQL, migration và cách đọc bảng](docs/simplification/MYSQL_ONLY_VI.md)
 
-Cơ sở dữ liệu quan hệ hiện dùng **MySQL 8.4 LTS**. Xem [cách cài mới, chuyển dữ liệu và quay lui có đối soát](docs/MYSQL_MIGRATION.md) và [luồng thanh toán, Kafka, health/metrics/traces](docs/PAYMENT_OBSERVABILITY.md). PostgreSQL migrations được giữ làm lịch sử; startup dùng `backend/db/mysql`.
+## Chọn đúng nhánh
 
-# Verdant
-
-Verdant is the product name for the Verdant Freight logistics platform.
-
-### Mở Verdant trên laptop và điện thoại
-
-- Khi phát triển trên mạng LAN, đặt `FRONTEND_HOST=0.0.0.0` trong tệp `.env` tại thư mục gốc, chạy `scripts/dev-start.sh` và mở `http://<IP-LAN-của-máy-chạy-Verdant>:5173` từ thiết bị cùng mạng. Để trống `VITE_API_URL` để trình duyệt gửi yêu cầu đến cùng địa chỉ với giao diện. Thêm chính origin vừa mở (gồm giao thức, IP và cổng) vào `CCADRO_CORS_ALLOWED_ORIGINS` trước khi khởi động các dịch vụ. Vite chuyển tiếp yêu cầu API và WebSocket qua `API_GATEWAY_URL`.
-- Bản Docker của frontend dùng Nginx. Đặt `API_GATEWAY_URL` khi chạy container nếu gateway trong mạng Docker có địa chỉ khác `http://api-gateway:8888`. Thêm origin công khai của frontend vào cùng danh sách CORS của gateway và các dịch vụ. Đặt HTTPS ở điểm truy cập của người dùng để dùng định vị và camera trên điện thoại.
-- Nếu triển khai frontend tĩnh trên tên miền riêng, đặt `VITE_API_URL` thành URL công khai của gateway khi build và cấu hình `CCADRO_CORS_ALLOWED_ORIGINS` với origin của frontend.
-
-Phân trang và độ trễ: [API, phạm vi áp dụng và kết quả đo QA](docs/performance/pagination.md).
-
-Hạ tầng: [Eureka theo dõi từng service](docs/EUREKA_MONITORING.md). Quy ước backend: [MapStruct theo từng service](docs/MAPSTRUCT_BACKEND.md).
-
-
-CCADRO is an academic MVP implementing an end-to-end **Modular Monolith** for green logistics optimization, multi-criteria route planning, real-time GPS deviation alerting, dynamic incident rerouting, and authoritative GLEC v3 carbon accounting.
-
-## MySQL Chat Service
-
-Chat dùng MySQL qua Gateway, hỗ trợ DM/nhóm, lịch sử, read receipts, reactions và pin/mute. GPS và các nghiệp vụ khác cũng dùng MySQL 8.4 Spatial. Xem [SQL và cách chuyển lịch sử Chat cũ](docs/simplification/MYSQL_ONLY_VI.md). Tài liệu monolith bên dưới là mô tả cũ; cấu hình khởi động hiện có trong `scripts/dev-start.sh`.
-
----
-
-## ⚡ 5-Minute Quick Start
-
-No local MySQL or Redis installation is required. Everything runs seamlessly in Docker.
-
-### 1. Clone & Bootstrap
+`main`/`develop` là các mốc cũ. Các sửa MySQL và CO₂ hiện ở `simplify/core-roles-keep-services` (PR #5); sửa setup/đánh giá/lộ trình ở `chore/project-readiness-and-setup`, kế thừa PR #5. Chọn nhánh này khi làm theo README:
 
 ```bash
-git clone https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
+git clone --branch chore/project-readiness-and-setup https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
 cd Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-
+```
 
-# Copy environment template
-cp .env.example .env
+Không ghép V008 ledger của PR #3 với V008 đơn giản của PR #5. Một phần lịch sử cũ đã được tái lập ngày trước đợt này; [bảng đối chiếu và giới hạn](docs/development/history-rewrite/README.md) được giữ nguyên. Lộ trình từ tháng 6 là kế hoạch tham chiếu, không phải chứng cứ đã làm việc vào tháng đó.
 
-# Run one-command automated setup
+## Cài mới
+
+Linux/WSL2, Bash 4+, Java 17, Maven 3.9+, Node 22 LTS/npm, Python 3 có venv, Docker Engine/Compose v2 và curl. Windows dùng WSL2; chưa xác minh chạy native Windows/macOS. Cần đủ RAM cho 13 JVM và ba container; cần chừa dung lượng cho image/build. Startup báo lỗi khi cổng bận, không chiếm hoặc giết process khác.
+
+```bash
 make setup
 ```
 
-### 2. Start Application Services
+Lệnh tạo `.env` và secret ngẫu nhiên nếu chưa có, chờ MySQL/Redis/Kafka, chạy Flyway V001–V011, cài Python tools vào `.venv`, đóng gói JAR và build frontend. Không tự seed dữ liệu giả, tạo mật khẩu mặc định hoặc bật sandbox thanh toán thành giao dịch thật.
+
+Tạo Admin đầu tiên trên DB **chưa có user**. Nạp `.env` rồi nhập mật khẩu khi được hỏi:
 
 ```bash
+set -a; source .env; set +a
+.venv/bin/python scripts/database/bootstrap-admin.py --email your-email@example.com
 make start
 ```
 
-### 3. Verify System Capabilities
+Sau đó đăng nhập, tạo tài khoản qua Admin và cấp đúng bốn vai trò. Khách cần liên kết doanh nghiệp; tài xế cần hồ sơ đủ điều kiện trước phân công. Xem [quyền và chuyển tài khoản cũ](docs/simplification/CORE_ROLES_VI.md).
+
+## Các địa chỉ mặc định
+
+| Thành phần | Cổng | Mục đích |
+|---|---:|---|
+| React/Vite | 5173 | Giao diện người dùng |
+| API Gateway | 8888 | API chung `/api/v1/**` |
+| Identity | 8080 | Tài khoản/doanh nghiệp |
+| Asset | 8081 | Xe, tài xế, container, kiểm tra/kho |
+| Shipment | 8082 | Vận đơn và phân công |
+| Routing | 8083 | Phương án/chốt tuyến |
+| Tracking | 8084 | Chuyến, GPS, trạng thái |
+| Carbon | 8085 | ePOD, ước tính CO₂, báo cáo |
+| Incident | 8086 | Sự cố/điểm vi phạm |
+| Notification | 8087 | Thông báo/email/outbox |
+| Payment | 8088 | Thanh toán/hợp đồng |
+| Hub/Shipper | 8089 | Bưu cục/chặng cuối |
+| Chat | 8090 / 8091 | REST / Socket.IO |
+| Eureka | 8761 | Registry kỹ thuật |
+| Gateway management | 9888 | `/livez`, `/readyz`, không phải API công khai |
+
+Cloud/shared máy có thể dành riêng các cổng trên: đổi `*_PORT` và URL liên quan trong cấu hình trước khi chạy. CI dùng cổng 18xxx và frontend 15173 để tránh xung đột. Khi đổi cấu hình, dừng process thuộc project rồi khởi động lại. Có thể dùng `CCADRO_ENV_FILE=.env.my-test.test`; tên container, network và volume có biến override trong `.env.example`. Mặc định giữ tên volume cũ để không che dữ liệu đã có.
+
+## Kiểm tra và dừng
 
 ```bash
-make smoke
+make test-tools       # PID ownership, smoke/simulator không báo thành công giả
+make test             # Backend + frontend; test tích hợp SQL cần bật biến riêng
+make smoke           # Read-only startup smoke; cần SMOKE_TOKEN của phiên đăng nhập hiện hành
+make stop            # Chỉ dừng process có record thuộc đúng project
 ```
 
----
+`SMOKE_TOKEN` được nạp vào environment riêng trước `make smoke`, không commit token. Thiếu token/backend/DB/frontend sẽ trả lỗi; smoke không tự tạo đơn, tính tuyến hoặc gửi GPS. [Runner nghiệp vụ và SQL](docs/simplification/MYSQL_ONLY_VI.md) kiểm tra luồng đầy đủ trên dữ liệu thử riêng. `make verify-setup` là kiểm tra cài mới có tạo container/schema/Admin **tổng hợp** tên riêng; chỉ chạy trên máy thử với các cổng yêu cầu đang trống.
 
-## 🌐 Local Endpoints
+Dùng `scripts/dev-stop.sh --all` để dừng cả Compose của cấu hình đang chọn. Lệnh này không xóa volume. `make reset-db` là thao tác phá dữ liệu, yêu cầu `CCADRO_ALLOW_DATABASE_RESET=true` rõ ràng; không dùng cho dữ liệu cần giữ.
 
-| Component | URL | Description |
-|---|---|---|
-| **Frontend Web Console** | [http://localhost:5173](http://localhost:5173) | Interactive Leaflet tracking & dispatch console |
-| **Backend REST API** | [http://localhost:8080](http://localhost:8080) | Spring Boot 3 modular monolith root |
-| **Swagger / OpenAPI** | [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html) | Interactive API documentation |
-| **Spring Actuator** | [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health) | System health & liveness status |
-| **CCADRO Diagnostics** | [http://localhost:8080/api/v1/health](http://localhost:8080/api/v1/health) | MySQL version & active modules health |
-
----
-
-## 🏗️ Repository Architecture
-
-```text
-CCADRO/
-│
-├── backend/                  # Java 17 + Spring Boot 3.3.4 (Modular Monolith)
-│   ├── src/main/java/com/ccadro/
-│   │   ├── shared/           # Cross-cutting: security, config, CORS, OpenAPI, errors
-│   │   ├── asset/            # Fleet management: Vehicle (V001), Driver (D001)
-│   │   ├── shipment/         # Consignments & spatial coordinates (SH001)
-│   │   ├── routing/          # UC05 Green Multi-Criteria Routing & Adapters
-│   │   ├── tracking/         # UC09/UC10 Real-time GPS stream, buffer deviations
-│   │   ├── carbon/           # UC12/UC13 GLEC v3 carbon accounting & benchmarks
-│   │   └── exception/        # Domain business rule exceptions
-│   ├── src/main/resources/db/migration/  # Flyway SQL migrations (V001..V008)
-│   └── pom.xml
-│
-├── frontend/                 # React 18 + Vite + Leaflet Maps
-│   ├── src/
-│   │   ├── components/map/   # MapView, RoutePolyline, VehicleMarker, DeviationMarker
-│   │   ├── pages/            # Dashboard, Shipments, Planning, Tracking, Carbon
-│   │   └── services/api.js   # REST API client
-│   └── package.json
-│
-├── infrastructure/
-│   ├── docker/               # docker-compose.yml (MySQL 8.4 Spatial + Redis)
-│   └── postgres/init/        # 01-init-postgis.sh
-│
-├── tools/
-│   └── gps-simulator/        # simulate.py (normal, deviation, traffic)
-│
-├── scripts/
-│   ├── setup.sh              # One-command bootstrap
-│   ├── dev-start.sh          # Background service runner with health wait
-│   ├── dev-stop.sh           # Clean shutdown script
-│   ├── reset-db.sh           # Clean schema reset & Flyway re-migration
-│   ├── seed-data.sh          # Baseline demo entity seeder
-│   ├── smoke-test.sh         # End-to-end verification suite
-│   └── simulate-trip.sh      # GPS simulator runner
-│
-├── docs/
-│   └── requirements/core/    # Core specifications (UC05, UC09, UC10, UC12, UC13)
-│
-├── Makefile                  # Standardized team build commands
-├── AGENTS.md                 # Rules & architectural boundaries for AI agents
-├── .env.example              # Development environment defaults
-└── README.md
-```
-
----
-
-## 🛠️ Developer Command Reference
-
-| Command | Action |
-|---|---|
-| `make setup` | Starts Docker containers, runs DB migrations, installs npm packages |
-| `make start` | Starts backend and frontend in background and monitors health |
-| `make stop` | Shuts down backend and frontend dev processes |
-| `make test` | Runs backend unit/integration tests and frontend vitest suite |
-| `make seed` | Populates demo entities (`V001`, `D001`, `SH001`, `EF001`) |
-| `make reset-db` | Drops schema and reapplies all Flyway migrations |
-| `make smoke` | Runs comprehensive 8-step smoke test |
-| `make simulate-normal` | Simulates on-route GPS telemetry (A -> B -> C -> D) |
-| `make simulate-deviation` | Simulates 300m off-route GPS deviation triggering UC09 RED alert |
-| `make simulate-traffic` | Simulates traffic congestion / road closure triggering UC10 |
-
----
-
-## 🛰️ GPS Simulator Usage
-
-You can feed real-time GPS telemetry into CCADRO to trigger monitoring events:
+## GPS và CO₂
 
 ```bash
-# Normal trip along Cat Lai Port -> VSIP 1 corridor
-./scripts/simulate-trip.sh normal
-
-# 300m off-path deviation (triggers UC09 RED alert)
-./scripts/simulate-trip.sh deviation
-
-# Traffic gridlock / road closure (triggers UC10 reroute proposal)
-./scripts/simulate-trip.sh traffic
+scripts/simulate-trip.sh normal --dry-run
 ```
 
----
+Gửi thật vào DB thử cần `SIM_TRIP_ID`, `SIM_VEHICLE_ID`, `SIM_TOKEN` của tài xế/chuyến được giao, và `BACKEND_URL` khi đổi Gateway. Server từ chối/không kết nối được làm simulator trả lỗi. Dry run không gửi dữ liệu, không chứng minh phát hiện lệch tuyến hay giao thông thật.
 
-## 🛡️ AI Agent Guidelines
+CO₂ sau chuyến diesel = lít đã tiêu thụ khai báo toàn chu kỳ × hệ số EPA có nguồn/phiên bản. Gồm chạy rỗng/chờ nếu dùng cùng lượng nhiên liệu; không cộng lần hai. Kết quả là **ước tính CO₂ TTW**, chưa phải CO₂e WTW, chứng nhận ISO/GLEC hoặc phép đo chính xác đã đối chứng ngoài thực địa.
 
-See [AGENTS.md](AGENTS.md) for architectural invariants, package visibility boundaries, and business rules enforced by Spring Modulith and ArchUnit.
+## Cấu trúc
+
+`backend/*-service`: các app nghiệp vụ độc lập; `api-gateway` và `eureka-server` là app hạ tầng. `database-core`, `energy-core`, `pagination-core`, `observability-core` là thư viện. `backend/db/mysql` là migration hiện hành; PostgreSQL cũ được lưu lịch sử. MySQL lưu nghiệp vụ/GPS/Chat, Redis dùng cache/quota/revocation, Kafka chuyển sự kiện. Hiện dùng một schema MySQL chung, không tuyên bố database-per-service.
+
+Frontend đặt portal ở `frontend/src/systems/{admin,operations,driver,customer,hub}`; hub và các tài khoản cũ giữ các đường tương thích riêng. Không dùng mô tả monolith, tài khoản `admin/123` hoặc checklist “mọi UC đã hoàn tất” trong tài liệu cũ để nghiệm thu bản hiện hành.

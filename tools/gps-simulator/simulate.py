@@ -7,6 +7,8 @@ Supports three test scenarios:
   3. traffic: Simulates heavy congestion / ROAD_CLOSED incident triggering UC10
 """
 
+import argparse
+import uuid
 import sys
 import os
 import json
@@ -16,8 +18,8 @@ import urllib.error
 from datetime import datetime, timezone
 
 BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8888/api/v1/tracking/telemetry")
-TRIP_ID = "f0000000-0000-0000-0000-000000000001"
-VEHICLE_ID = "a0000000-0000-0000-0000-000000000001"
+TRIP_ID = os.environ.get("SIM_TRIP_ID")
+VEHICLE_ID = os.environ.get("SIM_VEHICLE_ID")
 
 WAYPOINTS = {
     "A": (10.762622, 106.795677, "Cat Lai Port Departure"),
@@ -31,7 +33,7 @@ def post_telemetry(payload):
     req = urllib.request.Request(
         BACKEND_URL,
         data=data,
-        headers={"Content-Type": "application/json"}
+        headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["SIM_TOKEN"]}
     )
     try:
         with urllib.request.urlopen(req, timeout=3) as resp:
@@ -40,7 +42,11 @@ def post_telemetry(payload):
     except urllib.error.URLError as e:
         return False, str(e)
 
-def run_simulation(mode="normal"):
+def run_simulation(mode="normal", dry_run=False):
+    if not dry_run and not all([TRIP_ID, VEHICLE_ID, os.environ.get('SIM_TOKEN')]):
+        raise ValueError('Set SIM_TRIP_ID, SIM_VEHICLE_ID and SIM_TOKEN for the assigned active trip, or use --dry-run')
+    accepted = 0
+    failed = 0
     print(f"\n==================================================")
     print(f"  CCADRO GPS SIMULATOR - Mode: [{mode.upper()}]")
     print(f"==================================================")
@@ -91,22 +97,31 @@ def run_simulation(mode="normal"):
             "longitude": lng,
             "speedKmh": speed,
             "headingDegrees": heading,
-            "rawPayload": json.dumps(raw_dict)
+            "rawPayload": json.dumps(raw_dict),
+            "externalEventId": str(uuid.uuid4())
         }
 
         print(f"Step {i}/{len(steps)}: {desc}")
         print(f"  Coords: ({lat:.6f}, {lng:.6f}) | Speed: {speed} km/h | Heading: {heading}°")
 
+        if dry_run:
+            print('  [DRY RUN] No request sent.');continue
         success, response = post_telemetry(payload)
         if success:
-            print(f"  [OK] Telemetry ingested successfully by CCADRO backend.")
+            accepted += 1
+            print('  [OK] Server accepted telemetry.')
         else:
-            print(f"  [SIMULATED] Telemetry generated locally (Backend offline: {response}).")
-
+            failed += 1
+            print('  [FAILED] Server did not accept telemetry.')
         time.sleep(0.5)
+    print(f'\nFinished: {accepted} accepted, {failed} failed; dry_run={dry_run}.')
+    return 0 if failed == 0 else 1
 
-    print(f"\n[DONE] Simulation scenario '{mode}' completed successfully.\n")
 
 if __name__ == "__main__":
-    mode_arg = sys.argv[1] if len(sys.argv) > 1 else "normal"
-    run_simulation(mode_arg)
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('mode',nargs='?',default='normal',choices=['normal','deviation','traffic'])
+    parser.add_argument('--dry-run',action='store_true')
+    args=parser.parse_args()
+    try:sys.exit(run_simulation(args.mode,args.dry_run))
+    except ValueError as error:parser.error(str(error))

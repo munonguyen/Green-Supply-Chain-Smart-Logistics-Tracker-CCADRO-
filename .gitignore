@@ -66,3 +66,7 @@ __pycache__/
 
 # Generated local/CI workflow evidence is uploaded as an artifact, not inherited as a pass.
 /docs/simplification/evidence/*.json
+
+# Local Python tools and isolated setup environments
+.venv/
+.env.*.test

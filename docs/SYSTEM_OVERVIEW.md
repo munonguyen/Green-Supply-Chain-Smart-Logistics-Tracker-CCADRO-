@@ -1,3 +1,5 @@
+> **Tài liệu lịch sử, không phải biên bản nghiệm thu bản hiện hành.** Xem [đánh giá mới](readiness/SYSTEM_REVIEW_VI.md) và [lộ trình tháng 6–12](readiness/ROADMAP_JUNE_DECEMBER_2026_VI.md). Các trạng thái “hoàn tất”, monolith/PostGIS/Mongo hoặc WTW trong nội dung cũ không thay thế bằng chứng MySQL/TTW hiện hành.
+
 # TỔNG QUAN HỆ THỐNG CCADRO (BRD v4.0 BASELINE)
 > **Green Supply Chain & Smart Logistics Tracker**  
 > *Hệ thống điều vận logistics thông minh nhận thức phát thải carbon, giám sát thời gian thực & kế toán phát thải GLEC v3*

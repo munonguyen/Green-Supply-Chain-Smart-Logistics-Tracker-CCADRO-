@@ -1,4 +1,4 @@
-.PHONY: help setup start stop test reset-db seed smoke simulate-normal simulate-deviation simulate-traffic clean
+.PHONY: help setup start stop test reset-db seed smoke simulate-normal simulate-deviation simulate-traffic clean test-tools verify-setup
 
 SHELL := /bin/bash
 
@@ -12,7 +12,7 @@ help:
 	@echo "  make setup         - Full automated bootstrap (Docker, DB, npm)"
 	@echo "  make start         - Start backend, frontend, and containers"
 	@echo "  make stop          - Stop all local dev servers and services"
-	@echo "  make test          - Run backend & frontend test suites"
+	@echo "  make test          - Run backend & frontend unit suites (SQL integration is opt-in)"
 	@echo "  make seed          - Seed baseline demo data into MySQL"
 	@echo "  make reset-db      - Wipe schema and re-run Flyway migrations"
 	@echo "  make smoke         - Execute end-to-end smoke test suite"
@@ -56,5 +56,11 @@ simulate-traffic:
 	@./scripts/simulate-trip.sh traffic
 
 clean:
-	@rm -rf backend/target frontend/dist logs/*.log .pids
+	@rm -rf backend/target frontend/dist logs/*.log
 	@echo "✓ Cleaned build artifacts and runtime logs."
+
+test-tools:
+	@python3 -m unittest discover -s scripts/tests -v
+
+verify-setup:
+	@python3 scripts/verify-project-setup.py
