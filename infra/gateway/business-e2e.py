@@ -17,7 +17,7 @@ def call(label, path, method='GET', body=None, actor='admin', expected=(200,), h
     return value.get('result'), response_headers
 
 tokens = {}
-result = {'passed': False, 'scope': 'Real loopback JVMs, MySQL, MongoDB, Redis and IAM; recorded OSRM HTTP response, synthetic GPS and sandbox payment. No broker delivery, provider settlement, calibrated carbon, TLS edge or production SLA claim.'}
+result = {'passed': False, 'scope': 'Real loopback JVMs, MySQL, Redis and IAM; recorded OSRM HTTP response, synthetic GPS and sandbox payment. No broker delivery, provider settlement, calibrated carbon, TLS edge or production SLA claim.'}
 try:
     for actor in ['admin', 'alice', 'bob', 'driver']:
         tokens[actor], _, _ = stack.login(config, actor)

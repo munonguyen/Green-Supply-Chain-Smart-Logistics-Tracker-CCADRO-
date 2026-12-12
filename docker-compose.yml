@@ -44,22 +44,6 @@ services:
     networks:
       - ccadro-network
 
-  mongodb:
-    image: mongo:7.0
-    container_name: ccadro-mongodb
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:${MONGODB_PORT:-27017}:27017"
-    volumes:
-      - mongodb-chat-data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand({ping: 1}).ok ? 0 : 1)"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-    networks:
-      - ccadro-network
-
   kafka:
     image: apache/kafka:3.7.1
     container_name: ccadro-kafka
@@ -83,8 +67,6 @@ services:
       - ccadro-network
 
 volumes:
-  mongodb-chat-data:
-    name: ccadro-mongodb-chat-data
   mysql-data:
     name: ${MYSQL_VOLUME_NAME:-ccadro-mysql-data}
   redis-data:

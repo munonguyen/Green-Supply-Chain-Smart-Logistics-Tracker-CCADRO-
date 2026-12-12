@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Real Java services + isolated MySQL/Mongo fixtures on loopback; never an external deployment."""
+"""Real Java services + isolated MySQL fixtures on loopback; never an external deployment."""
 import argparse,datetime,http.client,json,os,pathlib,secrets,signal,subprocess,time,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 STATE=pathlib.Path('/tmp/verdant-real-stack/state.json')
@@ -48,7 +48,7 @@ def prepare():
  STATE.parent.mkdir(exist_ok=True);STATE.parent.chmod(0o700)
  if STATE.exists():raise RuntimeError('Existing stack state; stop it before creating a new isolated run')
  run=uuid.uuid4().hex[:8];name='gateway_release_e2e_'+run
- config={'database':name,'mongoDatabase':name,'password':secrets.token_urlsafe(24),'jwt':secrets.token_hex(64),'internal':secrets.token_hex(32),'webhook':secrets.token_hex(32),'users':{},'pids':{}}
+ config={'database':name,'password':secrets.token_urlsafe(24),'jwt':secrets.token_hex(64),'internal':secrets.token_hex(32),'webhook':secrets.token_hex(32),'users':{},'pids':{}}
  secret=os.environ.get('E2E_MYSQL_ROOT_PASSWORD','ccadro_isolated_audit_only')
  command=['docker','exec','-i','-e','MYSQL_PWD='+secret,os.environ.get('E2E_MYSQL_CONTAINER','ccadro-audit-mysql'),'mysql','-uroot']
  subprocess.run(command,input=('CREATE DATABASE `'+name+'` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;').encode(),check=True,capture_output=True)
@@ -70,7 +70,7 @@ def start():
  road_log=open(STATE.parent/'road-fixture.log','wb')
  road=subprocess.Popen(['python3',str(ROOT/'infra/gateway/road-fixture.py')],stdout=road_log,stderr=subprocess.STDOUT,start_new_session=True)
  road_log.close();config['roadPid']=road.pid
- common.update({'SERVER_ADDRESS':'127.0.0.1','DB_HOST':'127.0.0.1','DB_PORT':'3306','DB_NAME':config['database'],'DB_USER':'root','DB_PASSWORD':os.environ.get('E2E_MYSQL_ROOT_PASSWORD','ccadro_isolated_audit_only'),'JWT_SIGNER_KEY':config['jwt'],'JWT_SECRET':config['jwt'],'CCADRO_INTERNAL_TOKEN':config['internal'],'CCADRO_PAYMENT_WEBHOOK_SECRET':config['webhook'],'CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM':'false','EUREKA_CLIENT_ENABLED':'false','ROUTING_PROVIDER':'mock','SPRING_KAFKA_LISTENER_AUTO_STARTUP':'false','SPRING_KAFKA_ADMIN_AUTO_CREATE':'false','SPRING_KAFKA_BOOTSTRAP_SERVERS':'127.0.0.1:19092','SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE':'3','SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE':'1','SPRING_DATA_REDIS_DATABASE':'3','CCADRO_GATEWAY_MANAGEMENT_PORT':'19888','CHAT_MONGODB_URI':'mongodb://127.0.0.1:27018/'+config['mongoDatabase'],'CHAT_PORT':'18010','CHAT_SOCKET_PORT':'18011','CHAT_SOCKET_URL':'ws://127.0.0.1:18011','CHAT_SOCKET_HTTP_URL':'http://127.0.0.1:18011','CCADRO_SOCKET_HEARTBEAT_MS':'1000','GATEWAY_SECURITY_AUTH_REQUESTS':'20','CCADRO_PAYMENT_KAFKA_ENABLED':'false','MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED':'false'})
+ common.update({'SERVER_ADDRESS':'127.0.0.1','DB_HOST':'127.0.0.1','DB_PORT':'3306','DB_NAME':config['database'],'DB_USER':'root','DB_PASSWORD':os.environ.get('E2E_MYSQL_ROOT_PASSWORD','ccadro_isolated_audit_only'),'JWT_SIGNER_KEY':config['jwt'],'JWT_SECRET':config['jwt'],'CCADRO_INTERNAL_TOKEN':config['internal'],'CCADRO_PAYMENT_WEBHOOK_SECRET':config['webhook'],'CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM':'false','EUREKA_CLIENT_ENABLED':'false','ROUTING_PROVIDER':'mock','SPRING_KAFKA_LISTENER_AUTO_STARTUP':'false','SPRING_KAFKA_ADMIN_AUTO_CREATE':'false','SPRING_KAFKA_BOOTSTRAP_SERVERS':'127.0.0.1:19092','SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE':'3','SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE':'1','SPRING_DATA_REDIS_DATABASE':'3','CCADRO_GATEWAY_MANAGEMENT_PORT':'19888','CHAT_PORT':'18010','CHAT_SOCKET_PORT':'18011','CHAT_SOCKET_URL':'ws://127.0.0.1:18011','CHAT_SOCKET_HTTP_URL':'http://127.0.0.1:18011','CCADRO_SOCKET_HEARTBEAT_MS':'1000','GATEWAY_SECURITY_AUTH_REQUESTS':'20','CCADRO_PAYMENT_KAFKA_ENABLED':'false','MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED':'false'})
  for i,name in enumerate(SERVICES):
   url='http://127.0.0.1:'+str(18000+i);common[name.upper().replace('-','_')+'_URL']=url
   common['SERVICES_'+name.removesuffix('-service').upper().replace('-','_')+'_URL']=url

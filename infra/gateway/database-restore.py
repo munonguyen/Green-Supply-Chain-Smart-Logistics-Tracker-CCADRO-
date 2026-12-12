@@ -11,7 +11,7 @@ p.add_argument('--state', type=pathlib.Path, required=True, help='Private archiv
 args = p.parse_args()
 config = json.loads(args.state.read_text())
 source = config['database']
-if not re.fullmatch(r'gateway_release_e2e_[a-f0-9]{8}', source) or config['mongoDatabase'] != source:
+if not re.fullmatch(r'gateway_release_e2e_[a-f0-9]{8}', source):
     raise SystemExit('Only generated isolated fixture schemas are allowed')
 for pid in config['pids'].values():
     try:
@@ -53,31 +53,19 @@ def mysql_fingerprint(schema):
             tables[table] = {'rows': len(rows), 'sha256': hashlib.sha256('\n'.join(rows).encode()).hexdigest()}
     return tables
 
-def mongo_fingerprint(schema):
-    expression = 'JSON.stringify(db.getCollectionNames().sort().map(n=>[n,db.getCollection(n).find().sort({_id:1}).toArray()]))'
-    value = execute(['docker', 'exec', 'verdant-release-mongo', 'mongosh', schema, '--quiet', '--eval', expression])
-    parsed = json.loads(value)
-    return {name: {'rows': len(rows), 'sha256': hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()} for name, rows in parsed}
-
 before_mysql = mysql_fingerprint(source)
-before_mongo = mongo_fingerprint(source)
-assert before_mysql.get('shipment', {}).get('rows', 0) > 0 and before_mongo, 'Business/chat fixtures required'
+assert before_mysql.get('shipment', {}).get('rows', 0) > 0 and before_mysql.get('chat_message', {}).get('rows', 0) > 0, 'Business/chat SQL fixtures required'
 dump = execute(mysql + ['mysqldump', '-uroot', '--single-transaction', '--no-tablespaces', '--set-gtid-purged=OFF', '--column-statistics=0', source])
-mongo = execute(['docker', 'exec', 'verdant-release-mongo', 'mongodump', '--db', source, '--archive', '--quiet'])
 sql = encrypted('mysql', dump)
-archive = encrypted('mongo', mongo)
 started = time.monotonic()
 execute(mysql + ['mysql', '-uroot'], ('CREATE DATABASE `' + target + '` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;').encode())
 # mysqldump view definitions may qualify their source schema; restore must be self-contained.
 sql = sql.replace(('`' + source + '`').encode(), ('`' + target + '`').encode())
 execute(mysql + ['mysql', '-uroot', target], sql)
-execute(['docker', 'exec', '-i', 'verdant-release-mongo', 'mongorestore', '--archive', '--nsFrom', source + '.*', '--nsTo', target + '.*', '--quiet'], archive)
 assert mysql_fingerprint(target) == before_mysql, 'MySQL restored data differs'
-assert mongo_fingerprint(target) == before_mongo, 'MongoDB restored data differs'
 result = {'passed': True, 'encryption': 'AES-256-GCM; authenticated decryption verified before restore',
           'mysqlTablesVerified': len(before_mysql), 'mysqlRowsVerified': sum(v['rows'] for v in before_mysql.values()),
-          'mongoCollectionsVerified': len(before_mongo), 'mongoDocumentsVerified': sum(v['rows'] for v in before_mongo.values()),
           'restoreAndVerificationSeconds': round(time.monotonic() - started, 3),
-          'scope': 'Stopped synthetic fixture JVMs; independent fresh MySQL schema and MongoDB namespace on one host; exact row/document fingerprints. Local key retained privately for this drill; no production backup retention, offsite key custody, point-in-time or region recovery claim.'}
+          'scope': 'Stopped synthetic fixture JVMs; independent fresh MySQL schema on one host; exact row fingerprints. Local key retained privately for this drill; no production backup retention, offsite key custody, point-in-time or region recovery claim.'}
 (stack.ROOT / 'docs/gateway/evidence/database-restore.json').write_text(json.dumps(result, indent=2) + '\n')
 print(json.dumps(result))

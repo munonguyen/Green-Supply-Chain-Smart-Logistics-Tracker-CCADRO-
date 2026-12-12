@@ -82,20 +82,6 @@ fi
 echo "==> Ensuring Docker Compose services are running..."
 docker compose up -d
 
-echo "==> Waiting for MongoDB Chat storage..."
-CHAT_MONGO_READY=false
-for i in {1..30}; do
-  if docker exec ccadro-mongodb mongosh --quiet --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)' >/dev/null 2>&1; then
-    CHAT_MONGO_READY=true
-    break
-  fi
-  sleep 2
-done
-if [ "$CHAT_MONGO_READY" != true ]; then
-  echo "MongoDB unavailable; inspect docker compose logs mongodb" >&2
-  exit 1
-fi
-
 export DB_HOST=${MYSQL_HOST:-localhost}
 export DB_PORT=${MYSQL_PORT:-3306}
 export DB_NAME=${MYSQL_DATABASE:-ccadro}
@@ -207,5 +193,5 @@ echo "  • Incident Service:      http://localhost:8086"
 echo "  • Notification Service:  http://localhost:8087"
 echo "  • Payment Service:       http://localhost:8088"
 echo "  • Hub Shipper Service:   http://localhost:8089"
-echo "  • MongoDB Chat Service:  ${CHAT_SERVICE_URL}"
+echo "  • MySQL Chat Service:  ${CHAT_SERVICE_URL}"
 echo "=========================================================="
