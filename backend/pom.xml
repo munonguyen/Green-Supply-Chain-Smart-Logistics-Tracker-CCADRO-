@@ -1,73 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <modelVersion>4.0.0</modelVersion>
-
-    <groupId>com.ccadro</groupId>
-    <artifactId>ccadro-backend-aggregator</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
-    <packaging>pom</packaging>
-    <name>ccadro-backend-aggregator</name>
-    <description>CCADRO Green Logistics Tracker - Microservices Aggregator (BookShop Pattern)</description>
-
-    <properties>
-        <MYSQL_HOST>localhost</MYSQL_HOST>
-        <MYSQL_PORT>3306</MYSQL_PORT>
-        <MYSQL_DATABASE>ccadro</MYSQL_DATABASE>
-        <MYSQL_USER>ccadro</MYSQL_USER>
-        <flyway.version>11.20.2</flyway.version>
-    </properties>
-
-    <modules>
-        <module>observability-core</module>
-        <module>energy-core</module>
-        <module>database-core</module>
-        <module>pagination-core</module>
-        <module>eureka-server</module>
-        <module>api-gateway</module>
-        <module>identity-service</module>
-        <module>asset-service</module>
-        <module>shipment-service</module>
-        <module>routing-service</module>
-        <module>tracking-service</module>
-        <module>carbon-service</module>
-        <module>incident-service</module>
-        <module>notification-service</module>
-        <module>payment-service</module>
-        <module>hub-shipper-service</module>
-        <module>chat-service</module>
-    </modules>
-
-    <build>
-        <plugins>
-            <plugin>
-                <groupId>org.flywaydb</groupId>
-                <artifactId>flyway-maven-plugin</artifactId>
-                <version>${flyway.version}</version>
-                <inherited>false</inherited>
-                <configuration>
-                    <url>jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE}?connectionTimeZone=UTC</url>
-                    <user>${MYSQL_USER}</user>
-                    <password>${env.MYSQL_PASSWORD}</password>
-                    <locations>
-                        <location>filesystem:${project.basedir}/db/mysql</location>
-                    </locations>
-                    <baselineOnMigrate>false</baselineOnMigrate>
-                </configuration>
-                <dependencies>
-                    <dependency>
-                        <groupId>org.flywaydb</groupId>
-                        <artifactId>flyway-mysql</artifactId>
-                        <version>${flyway.version}</version>
-                    </dependency>
-                    <dependency>
-                        <groupId>com.mysql</groupId>
-                        <artifactId>mysql-connector-j</artifactId>
-                        <version>8.3.0</version>
-                    </dependency>
-                </dependencies>
-            </plugin>
-        </plugins>
-    </build>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>4.0.10</version><relativePath/></parent>
+  <groupId>com.verdant</groupId><artifactId>verdant-mvp</artifactId><version>1.0.0-SNAPSHOT</version><packaging>pom</packaging>
+  <properties><java.version>17</java.version></properties>
+  <modules><module>common</module><module>identity-gateway</module><module>logistics-service</module><module>carbon-service</module></modules>
 </project>

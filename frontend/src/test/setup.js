@@ -1,15 +1,4 @@
-import '@testing-library/jest-dom';
-
-// Polyfill IntersectionObserver for jsdom (used by motion/react whileInView)
-if (typeof window !== 'undefined' && !window.IntersectionObserver) {
-  class IntersectionObserverMock {
-    constructor(cb) {
-      this._cb = cb;
-    }
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-  window.IntersectionObserver = IntersectionObserverMock;
-  global.IntersectionObserver = IntersectionObserverMock;
-}
+import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach } from "vitest";
+afterEach(cleanup);
