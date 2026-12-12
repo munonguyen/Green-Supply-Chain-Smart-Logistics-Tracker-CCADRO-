@@ -107,6 +107,7 @@ class PodAndEmissionServiceTest {
     when(results.findByTripId(tripId)).thenReturn(List.of(old));
     var r = service.calculateGlecV3Emissions(fuel(), "driver", "ROLE_DRIVER");
     assertEquals("BLOCKED", r.getCalculationStatus());
+    assertNull(r.getFactorVersion(), "No factor was applied to a blocked result");
     assertNull(r.getTtwCo2Kg());
     assertEquals("SUPERSEDED", old.getCalculationStatus());
     assertEquals(2, r.getVersionNumber());

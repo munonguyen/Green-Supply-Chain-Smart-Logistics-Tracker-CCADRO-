@@ -235,6 +235,7 @@ public class EmissionAccountingService {
   private void blocked(EmissionCalculation out, String reason) {
     out.setCalculationStatus("BLOCKED");
     out.setBlockedReason(reason);
+    out.setFactorVersion(null);
   }
 
   private static BigDecimal decimal(Object n) {
