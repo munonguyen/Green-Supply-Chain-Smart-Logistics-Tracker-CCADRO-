@@ -18,13 +18,17 @@ public final class JdbcPages {
     var named = new NamedParameterJdbcTemplate(jdbc);
     var params = new HashMap<String, Object>(values);
     Long total =
-        named.queryForObject(
-            "SELECT count(*) FROM (" + select + ") page_count", params, Long.class);
-    params.put("_pageLimit", input.getSize());
+        input.isIncludeTotal()
+            ? named.queryForObject(
+                "SELECT count(*) FROM (" + select + ") page_count", params, Long.class)
+            : null;
+    params.put("_pageLimit", input.getSize() + (input.isIncludeTotal() ? 0 : 1));
     params.put("_pageOffset", input.offset());
     var rows =
         named.queryForList(
             select + " ORDER BY " + stableOrder + " LIMIT :_pageLimit OFFSET :_pageOffset", params);
-    return PageResult.of(rows, input, total == null ? 0 : total);
+    return input.isIncludeTotal()
+        ? PageResult.of(rows, input, total == null ? 0 : total)
+        : PageResult.slice(rows, input);
   }
 }

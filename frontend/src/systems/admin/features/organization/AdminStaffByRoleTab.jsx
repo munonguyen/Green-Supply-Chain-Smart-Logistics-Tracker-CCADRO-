@@ -871,7 +871,7 @@ export default function AdminStaffByRoleTab({
           >
             <div>
               <h3 style={{ margin: 0, fontSize: '1.02rem', fontWeight: 700 }}>
-                {config.heading} ({remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticResult.items.length})
+                {config.heading} ({remote.enabled ? remote.pagination?.totalElements ?? `${elasticResult.items.length} dòng trên trang` : elasticResult.items.length})
               </h3>
               <p style={{ margin: '2px 0 0', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
                 {config.subtitle}
@@ -924,7 +924,7 @@ export default function AdminStaffByRoleTab({
               label="Tìm nhân sự"
               placeholder="Mã nhân viên, họ tên, biển số hoặc chi nhánh…"
               totalCount={visiblePool.length}
-              matchedCount={remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticResult.items.length}
+              matchedCount={remote.enabled ? remote.pagination?.totalElements : elasticResult.items.length}
             />
             {remote.enabled ? <PagedSelect resource="branches" value={branchFilter} emptyValue="ALL" placeholder="Tất cả chi nhánh" emptyLabel="Tất cả chi nhánh" label="Lọc theo chi nhánh" getLabel={(b)=>`${b.branchCode} — ${b.city}`} onSelect={(b)=>setBranchFilter(b?.id||'ALL')}/> : (<select
               aria-label="Lọc theo chi nhánh"

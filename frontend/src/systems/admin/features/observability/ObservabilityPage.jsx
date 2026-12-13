@@ -33,7 +33,8 @@ const statusLabels = {
   UNAVAILABLE: 'Chưa kết nối',
   NOT_CONFIGURED: 'Chưa cấu hình',
   NOT_FOUND: 'Chưa tìm thấy',
-  WARMING_UP: 'Đang khởi tạo'
+  WARMING_UP: 'Đang khởi tạo',
+  DISABLED: 'Đã tắt thu thập Kafka'
 };
 const operations = {
   INVOICE_CREATE: 'Tạo hóa đơn',

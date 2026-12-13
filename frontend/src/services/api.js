@@ -969,6 +969,13 @@ export const api = {
     const qs = params.toString();
     return gatewayUrl(`/api/v1/hub-shipper/stream${qs ? `?${qs}` : ''}`);
   },
+  getHubShipperWorkspacePage: (params = {}, options = {}) => {
+    const query = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v != null && v !== '')
+    );
+    return fetchJson(`/api/v1/hub-shipper/workspace/page?${query}`, options);
+  },
+  getHubManifestItem: (code) => fetchJson(`/api/v1/hub-shipper/items/${encodeURIComponent(code)}`),
   getHubShipperWorkspace: ({ username, hubCode, shipperCode, q, includeDeleted } = {}) => {
     const params = new URLSearchParams();
     if (username) params.set('username', username);

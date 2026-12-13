@@ -265,7 +265,7 @@ export default function AdminCompaniesTab({ isAdmin }) {
         {/* Left: Companies Directory Table */}
         <div className="card">
           <h3 style={{ fontSize: '1.08rem', fontWeight: 800, marginBottom: 6 }}>
-            Danh Mục Công Ty &amp; Hồ Sơ Pháp Lý B2B ({remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticCompanies.items.length})
+            Danh Mục Công Ty &amp; Hồ Sơ Pháp Lý B2B ({remote.enabled ? remote.pagination?.totalElements ?? `${elasticCompanies.items.length} dòng trên trang` : elasticCompanies.items.length})
           </h3>
           <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 12 }}>
             Quản lý mã số thuế, hạn mức tín dụng Net-30, người đại diện và nhân sự thuộc từng doanh
@@ -280,7 +280,7 @@ export default function AdminCompaniesTab({ isAdmin }) {
               loading={identityLoading}
               placeholder="Mã công ty, tên hoặc mã số thuế…"
               totalCount={visibleCompanies.length}
-              matchedCount={remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticCompanies.items.length}
+              matchedCount={remote.enabled ? remote.pagination?.totalElements : elasticCompanies.items.length}
               showDeleted={showDeleted}
               onToggleDeleted={() => setShowDeleted((p) => !p)}
               deletedCount={deletedCount}
@@ -413,7 +413,7 @@ export default function AdminCompaniesTab({ isAdmin }) {
               }}
             >
               <strong style={{ fontSize: '0.88rem', color: 'var(--accent-blue)' }}>
-                Tài khoản thuộc {inspectedCompany.companyName} ({membersPage.pagination?.totalElements ?? inspectedUsers.length}):
+                Tài khoản thuộc {inspectedCompany.companyName} ({membersPage.pagination?.totalElements ?? `${inspectedUsers.length} dòng trên trang`}):
               </strong>
               {inspectedUsers.length === 0 ? (
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 6 }}>

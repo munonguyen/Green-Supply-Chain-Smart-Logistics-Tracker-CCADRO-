@@ -31,13 +31,16 @@ public class FinancialKafkaConfiguration {
       @Value("${ccadro.kafka.payment-evidence-topic:ccadro.payment.evidence.v1}")
           String evidenceTopic,
       @Value("${ccadro.kafka.payment-evidence-dlq-topic:ccadro.payment.evidence.dlq}")
-          String evidenceDlt) {
+          String evidenceDlt,
+      @Value("${ccadro.observability.kafka-runtime-enabled:true}") boolean kafkaEnabled,
+      @Value("${spring.kafka.listener.auto-startup:true}") boolean autoStartup) {
     var factory = new ConcurrentKafkaListenerContainerFactory<Object, Object>();
     factory.setConsumerFactory(consumers);
+    factory.setAutoStartup(autoStartup && kafkaEnabled);
     factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
     factory.getContainerProperties().setSyncCommits(true);
     factory.getContainerProperties().setSyncCommitTimeout(Duration.ofSeconds(5));
-    factory.getContainerProperties().setObservationEnabled(true);
+    factory.getContainerProperties().setObservationEnabled(kafkaEnabled);
     var recoverer =
         new DeadLetterPublishingRecoverer(
             kafka,
@@ -65,10 +68,16 @@ public class FinancialKafkaConfiguration {
 
   @Bean
   public static org.springframework.beans.factory.config.BeanPostProcessor
-      kafkaObservationPostProcessor() {
+      kafkaObservationPostProcessor(
+          @Value("${ccadro.observability.kafka-runtime-enabled:true}") boolean kafkaEnabled) {
     return new org.springframework.beans.factory.config.BeanPostProcessor() {
       public Object postProcessAfterInitialization(Object bean, String name) {
-        if (bean instanceof KafkaTemplate<?, ?> template) template.setObservationEnabled(true);
+        if (!kafkaEnabled && bean instanceof KafkaAdmin admin) {
+          admin.setAutoCreate(false);
+          admin.setClusterId("disabled");
+        }
+        if (bean instanceof KafkaTemplate<?, ?> template)
+          template.setObservationEnabled(kafkaEnabled);
         return bean;
       }
     };

@@ -11,6 +11,7 @@ import org.apache.kafka.clients.consumer.*;
 import org.apache.kafka.clients.producer.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.listener.*;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -31,7 +32,7 @@ class FinancialKafkaPolicyTest {
     when(audit.orderedStream()).thenAnswer(i -> Stream.empty());
     var factory =
         new FinancialKafkaConfiguration()
-            .financialFactory(consumers, template, audit, "evidence", "evidence.dlq");
+            .financialFactory(consumers, template, audit, "evidence", "evidence.dlq", true, true);
     assertEquals(ContainerProperties.AckMode.RECORD, factory.getContainerProperties().getAckMode());
     assertTrue(factory.getContainerProperties().isSyncCommits());
     var handler = (DefaultErrorHandler) ReflectionTestUtils.getField(factory, "commonErrorHandler");
@@ -45,5 +46,50 @@ class FinancialKafkaPolicyTest {
             mock(MessageListenerContainer.class));
     assertFalse(handled, "A failed DLT send must retain the original record for reprocessing");
     verify(template).send(any(ProducerRecord.class));
+  }
+
+  @Test
+  void disabledKafkaKeepsFactoryWiredWithoutBrokerMetadataCalls() {
+    var consumers = mock(ConsumerFactory.class);
+    var template = mock(KafkaTemplate.class);
+    var producers = mock(ProducerFactory.class);
+    when(template.getProducerFactory()).thenReturn(producers);
+    when(producers.getConfigurationProperties()).thenReturn(Map.of());
+    new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+        .withConfiguration(
+            org.springframework.boot.autoconfigure.AutoConfigurations.of(
+                org.springframework.boot.autoconfigure.context.PropertyPlaceholderAutoConfiguration
+                    .class))
+        .withUserConfiguration(FinancialKafkaConfiguration.class)
+        .withPropertyValues(
+            "ccadro.observability.financial-kafka-enabled=true",
+            "ccadro.observability.kafka-runtime-enabled=false",
+            "spring.kafka.listener.auto-startup=true")
+        .withBean(
+            KafkaAdmin.class,
+            () ->
+                new KafkaAdmin(
+                    Map.of(
+                        "bootstrap.servers",
+                        "127.0.0.1:1",
+                        "default.api.timeout.ms",
+                        1000,
+                        "request.timeout.ms",
+                        500)))
+        .withBean(ConsumerFactory.class, () -> consumers)
+        .withBean(KafkaTemplate.class, () -> template)
+        .run(
+            context -> {
+              assertNull(context.getStartupFailure());
+              assertEquals("disabled", context.getBean(KafkaAdmin.class).clusterId());
+              var factory =
+                  context.getBean(
+                      "financialKafkaListenerContainerFactory",
+                      ConcurrentKafkaListenerContainerFactory.class);
+              assertFalse(factory.getContainerProperties().isObservationEnabled());
+              assertFalse(factory.createContainer("stopped-topic").isAutoStartup());
+              assertTrue(factory.getContainerProperties().isSyncCommits());
+              verify(template).setObservationEnabled(false);
+            });
   }
 }

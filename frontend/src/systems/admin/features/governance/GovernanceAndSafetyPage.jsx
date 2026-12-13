@@ -683,7 +683,7 @@ export default function GovernanceAndSafetyPage({
                     }}
                   >
                     <Users size={18} color="#38bdf8" />
-                    <span>Danh Sách Tài Khoản Hệ Thống ({remoteAccounts.enabled ? remoteAccounts.pagination?.totalElements ?? 0 : filteredAccounts.length})</span>
+                    <span>Danh Sách Tài Khoản Hệ Thống ({remoteAccounts.enabled ? remoteAccounts.pagination?.totalElements ?? `${filteredAccounts.length} dòng trên trang` : filteredAccounts.length})</span>
                   </h3>
                   <p style={{ fontSize: '0.78rem', color: '#94a3b8', marginTop: 2 }}>
                     Quản trị viên có thể đổi Vai trò (Role), tùy chỉnh quyền chi tiết hoặc khóa/xóa

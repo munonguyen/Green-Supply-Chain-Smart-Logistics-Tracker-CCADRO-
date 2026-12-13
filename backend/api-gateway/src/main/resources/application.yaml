@@ -338,7 +338,6 @@ management.endpoint.health.group.liveness.include: livenessState
 management.endpoint.health.group.readiness.include: readinessState,redis,identityDiscovery
 management.endpoints.web.exposure.include: health,info,metrics,prometheus
 resilience4j.circuitbreaker.configs.default.register-health-indicator: false
-resilience4j.circuitbreaker.configs.default.ignore-exceptions: org.springframework.web.reactive.function.client.WebClientResponseException$Unauthorized,org.springframework.web.reactive.function.client.WebClientResponseException$Forbidden
 management.tracing.propagation.type: w3c
 management.tracing.sampling.probability: ${CCADRO_TRACE_SAMPLE_PROBABILITY:1.0}
 management.otlp.tracing.endpoint: ${CCADRO_OTLP_TRACES_ENDPOINT:http://127.0.0.1:14318/v1/traces}
@@ -359,6 +358,7 @@ gateway:
     register-requests: ${GATEWAY_REGISTER_REQUESTS:5}
     refresh-requests: ${GATEWAY_REFRESH_REQUESTS:30}
     webhook-requests: ${GATEWAY_WEBHOOK_REQUESTS:120}
+    peer-requests: ${GATEWAY_PEER_REQUESTS:12000}
     public-requests: ${GATEWAY_PUBLIC_REQUESTS:300}
     user-requests: ${GATEWAY_USER_REQUESTS:120}
     device-requests: ${GATEWAY_DEVICE_REQUESTS:600}
@@ -368,6 +368,14 @@ gateway:
 # Preserve existing DTO/geometry contracts during the Boot 4 Jackson transition.
 spring.http.codecs.preferred-json-mapper: jackson2
 spring.http.converters.preferred-json-mapper: jackson2
+
+# Explicit admission bounds; overload is not a broken upstream and must not open its breaker.
+resilience4j.bulkhead.configs.default.max-concurrent-calls: ${GATEWAY_MAX_CONCURRENT_CALLS:128}
+resilience4j.bulkhead.configs.default.max-wait-duration: 0
+resilience4j.circuitbreaker.configs.default.ignore-exceptions:
+  - io.github.resilience4j.bulkhead.BulkheadFullException
+  - org.springframework.web.reactive.function.client.WebClientResponseException$Unauthorized
+  - org.springframework.web.reactive.function.client.WebClientResponseException$Forbidden
 
 ---
 spring:

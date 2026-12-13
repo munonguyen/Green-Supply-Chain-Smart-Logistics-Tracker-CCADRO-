@@ -1,0 +1,35 @@
+contextPort=18003
+ccadro.observability.kafka-runtime-enabled=false
+ccadro.evidence.kafka-enabled=false
+spring.kafka.template.observation-enabled=false
+spring.kafka.listener.auto-startup=false
+spring.kafka.admin.auto-create=false
+management.health.kafka.enabled=false
+kafkaTemplate:org.springframework.kafka.core.KafkaTemplate
+  observationEnabled=false
+  autoCreate=missing
+  clusterId=null
+  kafkaAdmin=null
+  autoStartup=missing
+  val$kafkaEnabled=missing
+kafkaAdmin:org.springframework.kafka.core.KafkaAdmin
+  observationEnabled=missing
+  autoCreate=false
+  clusterId=disabled
+  kafkaAdmin=missing
+  autoStartup=missing
+  val$kafkaEnabled=missing
+financialKafkaListenerContainerFactory:org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory
+  observationEnabled=missing
+  autoCreate=missing
+  clusterId=missing
+  kafkaAdmin=missing
+  autoStartup=false
+  val$kafkaEnabled=missing
+kafkaObservationPostProcessor:com.ccadro.observability.FinancialKafkaConfiguration$1
+  observationEnabled=missing
+  autoCreate=missing
+  clusterId=missing
+  kafkaAdmin=missing
+  autoStartup=missing
+  val$kafkaEnabled=false

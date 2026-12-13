@@ -15,7 +15,7 @@
 <!-- stock -->
 <g id="node1" class="node">
 <title>stock</title>
-<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" target="_blank">
+<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M805.5,-1787C805.5,-1787 587.5,-1787 587.5,-1787 581.5,-1787 575.5,-1781 575.5,-1775 575.5,-1775 575.5,-1720 575.5,-1720 575.5,-1714 581.5,-1708 587.5,-1708 587.5,-1708 805.5,-1708 805.5,-1708 811.5,-1708 817.5,-1714 817.5,-1720 817.5,-1720 817.5,-1775 817.5,-1775 817.5,-1781 811.5,-1787 805.5,-1787"/>
 <text text-anchor="start" x="594" y="-1764.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Kho: ghi nhận nhập và tồn</text>
 <text text-anchor="start" x="601" y="-1742.7" font-family="DejaVu Sans" font-size="11.00">Asset • nhận hàng, số lô, số lượng</text>
@@ -26,7 +26,7 @@
 <!-- container -->
 <g id="node2" class="node">
 <title>container</title>
-<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/asset-service/src/main/java/com/ccadro/asset/service/ContainerControlService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/service/ContainerControlService.java" target="_blank">
+<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/asset-service/src/main/java/com/ccadro/asset/service/ContainerControlService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/service/ContainerControlService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M819,-1671C819,-1671 574,-1671 574,-1671 568,-1671 562,-1665 562,-1659 562,-1659 562,-1604 562,-1604 562,-1598 568,-1592 574,-1592 574,-1592 819,-1592 819,-1592 825,-1592 831,-1598 831,-1604 831,-1604 831,-1659 831,-1659 831,-1665 825,-1671 819,-1671"/>
 <text text-anchor="start" x="617" y="-1648.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Container đường dài</text>
 <text text-anchor="start" x="587.5" y="-1626.7" font-family="DejaVu Sans" font-size="11.00">Chuẩn bị, kiểm tra an toàn, gán chuyến</text>
@@ -43,7 +43,7 @@
 <!-- asn -->
 <g id="node3" class="node">
 <title>asn</title>
-<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" target="_blank">
+<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M820,-1555C820,-1555 573,-1555 573,-1555 567,-1555 561,-1549 561,-1543 561,-1543 561,-1488 561,-1488 561,-1482 567,-1476 573,-1476 573,-1476 820,-1476 820,-1476 826,-1476 832,-1482 832,-1488 832,-1488 832,-1543 832,-1543 832,-1549 826,-1555 820,-1555"/>
 <text text-anchor="start" x="575.5" y="-1532.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Thông báo hàng sắp đến (ASN)</text>
 <text text-anchor="start" x="605" y="-1510.7" font-family="DejaVu Sans" font-size="11.00">Manifest có thể SYNCED_TO_HUB</text>
@@ -60,7 +60,7 @@
 <!-- receipt -->
 <g id="node4" class="node">
 <title>receipt</title>
-<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" target="_blank">
+<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M853.5,-1439C853.5,-1439 539.5,-1439 539.5,-1439 533.5,-1439 527.5,-1433 527.5,-1427 527.5,-1427 527.5,-1352 527.5,-1352 527.5,-1346 533.5,-1340 539.5,-1340 539.5,-1340 853.5,-1340 853.5,-1340 859.5,-1340 865.5,-1346 865.5,-1352 865.5,-1352 865.5,-1427 865.5,-1427 865.5,-1433 859.5,-1439 853.5,-1439"/>
 <text text-anchor="start" x="559" y="-1416.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">OPERATOR • Biên bản nhận thực tế</text>
 <text text-anchor="start" x="541.5" y="-1394.7" font-family="DejaVu Sans" font-size="11.00">POST /api/v1/assets/containers/{code}/manifest&#45;receipt</text>
@@ -78,7 +78,7 @@
 <!-- assign -->
 <g id="node5" class="node">
 <title>assign</title>
-<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M820.5,-1303C820.5,-1303 572.5,-1303 572.5,-1303 566.5,-1303 560.5,-1297 560.5,-1291 560.5,-1291 560.5,-1236 560.5,-1236 560.5,-1230 566.5,-1224 572.5,-1224 572.5,-1224 820.5,-1224 820.5,-1224 826.5,-1224 832.5,-1230 832.5,-1236 832.5,-1236 832.5,-1291 832.5,-1291 832.5,-1297 826.5,-1303 820.5,-1303"/>
 <text text-anchor="start" x="574.5" y="-1280.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">OPERATOR • Phân công tại hub</text>
 <text text-anchor="start" x="608.5" y="-1258.7" font-family="DejaVu Sans" font-size="11.00">Đúng hub, tải và điều kiện hàng</text>
@@ -95,7 +95,7 @@
 <!-- shift -->
 <g id="node6" class="node">
 <title>shift</title>
-<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M838.5,-1187C838.5,-1187 554.5,-1187 554.5,-1187 548.5,-1187 542.5,-1181 542.5,-1175 542.5,-1175 542.5,-1120 542.5,-1120 542.5,-1114 548.5,-1108 554.5,-1108 554.5,-1108 838.5,-1108 838.5,-1108 844.5,-1108 850.5,-1114 850.5,-1120 850.5,-1120 850.5,-1175 850.5,-1175 850.5,-1181 844.5,-1187 838.5,-1187"/>
 <text text-anchor="start" x="559" y="-1164.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">DRIVER • Điểm danh, quét nhận tải</text>
 <text text-anchor="start" x="556.5" y="-1142.7" font-family="DejaVu Sans" font-size="11.00">Một ca/ngày trong MVP; retry không đặt lại đầu ca</text>
@@ -112,7 +112,7 @@
 <!-- arrive -->
 <g id="node7" class="node">
 <title>arrive</title>
-<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M844.5,-1071C844.5,-1071 548.5,-1071 548.5,-1071 542.5,-1071 536.5,-1065 536.5,-1059 536.5,-1059 536.5,-984 536.5,-984 536.5,-978 542.5,-972 548.5,-972 548.5,-972 844.5,-972 844.5,-972 850.5,-972 856.5,-978 856.5,-984 856.5,-984 856.5,-1059 856.5,-1059 856.5,-1065 850.5,-1071 844.5,-1071"/>
 <text text-anchor="start" x="640" y="-1048.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Đến điểm giao</text>
 <text text-anchor="start" x="583.5" y="-1026.7" font-family="DejaVu Sans" font-size="11.00">Vị trí client hợp lệ cách điểm giao ≤ 35m</text>
@@ -130,7 +130,7 @@
 <!-- pod -->
 <g id="node8" class="node">
 <title>pod</title>
-<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M515.5,-915C515.5,-915 237.5,-915 237.5,-915 231.5,-915 225.5,-909 225.5,-903 225.5,-903 225.5,-848 225.5,-848 225.5,-842 231.5,-836 237.5,-836 237.5,-836 515.5,-836 515.5,-836 521.5,-836 527.5,-842 527.5,-848 527.5,-848 527.5,-903 527.5,-903 527.5,-909 521.5,-915 515.5,-915"/>
 <text text-anchor="start" x="239.5" y="-892.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Giao thành công • DELIVERED_POD</text>
 <text text-anchor="start" x="250" y="-870.7" font-family="DejaVu Sans" font-size="11.00">Lưu bằng chứng; replay không thu tiền lần hai</text>
@@ -147,7 +147,7 @@
 <!-- ndr -->
 <g id="node9" class="node">
 <title>ndr</title>
-<g id="a_node9"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node9"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M821.5,-925C821.5,-925 571.5,-925 571.5,-925 565.5,-925 559.5,-919 559.5,-913 559.5,-913 559.5,-838 559.5,-838 559.5,-832 565.5,-826 571.5,-826 571.5,-826 821.5,-826 821.5,-826 827.5,-826 833.5,-832 833.5,-838 833.5,-838 833.5,-913 833.5,-913 833.5,-919 827.5,-925 821.5,-925"/>
 <text text-anchor="start" x="606" y="-902.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Giao không thành công</text>
 <text text-anchor="start" x="603" y="-880.7" font-family="DejaVu Sans" font-size="11.00">REPORT_ON_HOLD / REPORT_NDR</text>
@@ -166,7 +166,7 @@
 <!-- cash -->
 <g id="node12" class="node">
 <title>cash</title>
-<g id="a_node12"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node12"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M220.5,-779C220.5,-779 26.5,-779 26.5,-779 20.5,-779 14.5,-773 14.5,-767 14.5,-767 14.5,-712 14.5,-712 14.5,-706 20.5,-700 26.5,-700 26.5,-700 220.5,-700 220.5,-700 226.5,-700 232.5,-706 232.5,-712 232.5,-712 232.5,-767 232.5,-767 232.5,-773 226.5,-779 220.5,-779"/>
 <text text-anchor="start" x="61.5" y="-756.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Tiền mặt thu hộ</text>
 <text text-anchor="start" x="53" y="-734.7" font-family="DejaVu Sans" font-size="11.00">POD → COLLECTED_CASH</text>
@@ -184,7 +184,7 @@
 <!-- qr -->
 <g id="node15" class="node">
 <title>qr</title>
-<g id="a_node15"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node15"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M451.5,-779C451.5,-779 269.5,-779 269.5,-779 263.5,-779 257.5,-773 257.5,-767 257.5,-767 257.5,-712 257.5,-712 257.5,-706 263.5,-700 269.5,-700 269.5,-700 451.5,-700 451.5,-700 457.5,-700 463.5,-706 463.5,-712 463.5,-712 463.5,-767 463.5,-767 463.5,-773 457.5,-779 451.5,-779"/>
 <text text-anchor="start" x="271.5" y="-756.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Khai báo COD bằng QR</text>
 <text text-anchor="start" x="279.5" y="-734.7" font-family="DejaVu Sans" font-size="11.00">QR_PENDING_CONFIRMATION</text>
@@ -202,7 +202,7 @@
 <!-- end -->
 <g id="node17" class="node">
 <title>end</title>
-<g id="a_node17"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node17"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M590.5,-235C590.5,-235 312.5,-235 312.5,-235 306.5,-235 300.5,-229 300.5,-223 300.5,-223 300.5,-148 300.5,-148 300.5,-142 306.5,-136 312.5,-136 312.5,-136 590.5,-136 590.5,-136 596.5,-136 602.5,-142 602.5,-148 602.5,-148 602.5,-223 602.5,-223 602.5,-229 596.5,-235 590.5,-235"/>
 <text text-anchor="start" x="331" y="-212.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Kết ca và phiếu đối soát nội bộ</text>
 <text text-anchor="start" x="314.5" y="-190.7" font-family="DejaVu Sans" font-size="11.00">Không còn đơn đang giữ/giao; hàng hoàn đã nhận</text>
@@ -221,7 +221,7 @@
 <!-- retry -->
 <g id="node10" class="node">
 <title>retry</title>
-<g id="a_node10"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node10"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M978,-779C978,-779 739,-779 739,-779 733,-779 727,-773 727,-767 727,-767 727,-712 727,-712 727,-706 733,-700 739,-700 739,-700 978,-700 978,-700 984,-700 990,-706 990,-712 990,-712 990,-767 990,-767 990,-773 984,-779 978,-779"/>
 <text text-anchor="start" x="772.5" y="-756.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Giao lại trong giới hạn</text>
 <text text-anchor="start" x="741.5" y="-734.7" font-family="DejaVu Sans" font-size="11.00">RETRY_NDR • tăng lần giao, reset check&#45;in</text>
@@ -239,7 +239,7 @@
 <!-- return -->
 <g id="node11" class="node">
 <title>return</title>
-<g id="a_node11"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node11"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M816,-682C816,-682 531,-682 531,-682 525,-682 519,-676 519,-670 519,-670 519,-615 519,-615 519,-609 525,-603 531,-603 531,-603 816,-603 816,-603 822,-603 828,-609 828,-615 828,-615 828,-670 828,-670 828,-676 822,-682 816,-682"/>
 <text text-anchor="start" x="546.5" y="-659.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">OPERATOR • Nhận lại hàng hoàn</text>
 <text text-anchor="start" x="555.5" y="-637.7" font-family="DejaVu Sans" font-size="11.00">SCAN_HUB_RETURN → RETURNED_TO_HUB</text>
@@ -269,7 +269,7 @@
 <!-- request -->
 <g id="node13" class="node">
 <title>request</title>
-<g id="a_node13"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node13"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M281,-585C281,-585 12,-585 12,-585 6,-585 0,-579 0,-573 0,-573 0,-518 0,-518 0,-512 6,-506 12,-506 12,-506 281,-506 281,-506 287,-506 293,-512 293,-518 293,-518 293,-573 293,-573 293,-579 287,-585 281,-585"/>
 <text text-anchor="start" x="46.5" y="-562.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">DRIVER • Gửi yêu cầu nộp</text>
 <text text-anchor="start" x="14.5" y="-540.7" font-family="DejaVu Sans" font-size="11.00">PENDING_CONFIRMATION • chốt item và số tiền</text>
@@ -286,7 +286,7 @@
 <!-- confirm -->
 <g id="node14" class="node">
 <title>confirm</title>
-<g id="a_node14"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node14"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M327.5,-371C327.5,-371 31.5,-371 31.5,-371 25.5,-371 19.5,-365 19.5,-359 19.5,-359 19.5,-284 19.5,-284 19.5,-278 25.5,-272 31.5,-272 31.5,-272 327.5,-272 327.5,-272 333.5,-272 339.5,-278 339.5,-284 339.5,-284 339.5,-359 339.5,-359 339.5,-365 333.5,-371 327.5,-371"/>
 <text text-anchor="start" x="36.5" y="-348.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">OPERATOR khác người gửi • Đối soát</text>
 <text text-anchor="start" x="52" y="-326.7" font-family="DejaVu Sans" font-size="11.00">POST /cod&#45;remittances/{receiptCode}/confirm</text>
@@ -310,7 +310,7 @@
 <!-- qrconfirm -->
 <g id="node16" class="node">
 <title>qrconfirm</title>
-<g id="a_node16"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflows-and-flow-docs/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
+<g id="a_node16"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" xlink:title="backend/hub&#45;shipper&#45;service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M471.5,-488C471.5,-488 191.5,-488 191.5,-488 185.5,-488 179.5,-482 179.5,-476 179.5,-476 179.5,-401 179.5,-401 179.5,-395 185.5,-389 191.5,-389 191.5,-389 471.5,-389 471.5,-389 477.5,-389 483.5,-395 483.5,-401 483.5,-401 483.5,-476 483.5,-476 483.5,-482 477.5,-488 471.5,-488"/>
 <text text-anchor="start" x="193.5" y="-465.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">OPERATOR • Đối chiếu chứng từ QR</text>
 <text text-anchor="start" x="221.5" y="-443.7" font-family="DejaVu Sans" font-size="11.00">POST /items/{itemCode}/confirm&#45;qr&#45;cod</text>

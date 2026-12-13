@@ -41,18 +41,54 @@ public class PagedListController {
       @RequestHeader("X-Auth-Username") String actor,
       @RequestHeader("X-Auth-Scope") String scope) {
     customerId = access.effectiveCustomer(customerId, actor, scope);
+    if (customerId != null && customerId.isBlank()) customerId = null;
+    input.validate();
+    // Constrain the observed substring-search scan only. Exact shipment/status filters
+    // must remain free to use their more selective indexes.
+    boolean scopedText =
+        customerId != null
+            && input.getQ() != null
+            && !input.getQ().isBlank()
+            && (shipmentCode == null || shipmentCode.isBlank())
+            && (status == null || status.isBlank())
+            && !input.isIncludeDeleted()
+            && !input.isDeletedOnly();
+    var sql =
+        new StringBuilder(
+            "SELECT p.* FROM payment_transactions p"
+                + (scopedText ? " FORCE INDEX (ix_payment_transactions_customer_id_page)" : "")
+                + " WHERE 1=1");
+    Map<String, Object> values = new HashMap<>();
+    if (input.isDeletedOnly()) sql.append(" AND p.is_deleted=true");
+    else if (!input.isIncludeDeleted()) sql.append(" AND p.is_deleted=false");
+    if (customerId != null) {
+      sql.append(" AND p.customer_id=:owner");
+      values.put("owner", customerId);
+    }
+    if (status != null && !status.isBlank()) {
+      sql.append(" AND p.payment_status=:status");
+      values.put("status", status);
+    }
+    if (shipmentCode != null && !shipmentCode.isBlank()) {
+      sql.append(" AND p.shipment_code=:shipment");
+      values.put("shipment", shipmentCode);
+    }
+    if (input.getQ() != null && !input.getQ().isBlank()) {
+      int i = 0;
+      for (String token : JpaPages.normalize(input.getQ()).strip().split("\\s+")) {
+        String key = "term" + i++;
+        sql.append(" AND p.search_document LIKE :" + key + " ESCAPE '!'");
+        values.put(key, "%" + JpaPages.escape(token) + "%");
+      }
+    }
     return PageEnvelope.of(
-        JpaPages.query(
+        NativePages.query(
                 em,
                 PaymentTransaction.class,
-                input,
-                filters(
-                    "customerId",
-                    customerId,
-                    "paymentStatus",
-                    status,
-                    "shipmentCode",
-                    shipmentCode))
+                sql.toString(),
+                "p.created_at DESC,p.id DESC",
+                values,
+                input)
             .map(payments::toResponse));
   }
 
@@ -91,7 +127,8 @@ public class PagedListController {
           HttpStatus.BAD_REQUEST, "Tối đa 100 vận đơn mỗi lần tra cứu");
     var query =
         em.createNativeQuery(
-                "SELECT latest.* FROM (SELECT t.*,ROW_NUMBER() OVER(PARTITION BY shipment_code ORDER BY created_at DESC,id DESC) AS rn FROM "
+                "SELECT latest.* FROM (SELECT t.*,ROW_NUMBER() OVER(PARTITION BY shipment_code"
+                    + " ORDER BY created_at DESC,id DESC) AS rn FROM "
                     + table
                     + " t WHERE NOT is_deleted AND shipment_code IN (:codes)"
                     + (customer == null ? "" : " AND customer_id=:customer")
@@ -143,16 +180,16 @@ public class PagedListController {
         new NamedParameterJdbcTemplate(jdbc)
             .queryForMap(
                 """
-            SELECT COUNT(*) AS total_count, COUNT(CASE WHEN contract_status = 'SIGNED_ACTIVE' THEN 1
-                                                  END) AS active_count,
-                   COUNT(CASE WHEN contract_status = 'DRAFT' THEN 1
-                         END) AS draft_count, COUNT(CASE WHEN contract_status = 'SETTLED' THEN 1
-                                                    END) AS settled_count,
-                   COALESCE(SUM(sla_penalty_deduction_vnd), 0) AS penalty_vnd,
-                   COALESCE(SUM(CASE WHEN contract_type = 'SPOT_TRIP' THEN final_settlement_vnd
-                                END), 0) AS settlement_vnd
-            FROM b2b_contracts
-            """
+SELECT COUNT(*) AS total_count, COUNT(CASE WHEN contract_status = 'SIGNED_ACTIVE' THEN 1
+                                      END) AS active_count,
+       COUNT(CASE WHEN contract_status = 'DRAFT' THEN 1
+             END) AS draft_count, COUNT(CASE WHEN contract_status = 'SETTLED' THEN 1
+                                        END) AS settled_count,
+       COALESCE(SUM(sla_penalty_deduction_vnd), 0) AS penalty_vnd,
+       COALESCE(SUM(CASE WHEN contract_type = 'SPOT_TRIP' THEN final_settlement_vnd
+                    END), 0) AS settlement_vnd
+FROM b2b_contracts
+"""
                     + where,
                 values);
     data.put(

@@ -89,6 +89,9 @@ class ChatIntegrationTest {
         "spring.datasource.username",
         () -> System.getenv().getOrDefault("CHAT_TEST_MYSQL_USER", "root"));
     registry.add("spring.datasource.password", () -> System.getenv("CHAT_TEST_MYSQL_PASSWORD"));
+    // Six concurrent senders must work without borrowing nested connections in row mappers.
+    registry.add("spring.datasource.hikari.maximum-pool-size", () -> 2);
+    registry.add("spring.datasource.hikari.minimum-idle", () -> 1);
     registry.add("ccadro.socket.port", () -> socketPort);
   }
 

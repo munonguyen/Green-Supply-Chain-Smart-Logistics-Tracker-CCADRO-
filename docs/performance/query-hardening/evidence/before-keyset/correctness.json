@@ -1,0 +1,126 @@
+{
+  "checks": [
+    {
+      "case": "shipment exact default remains compatible",
+      "status": 200,
+      "rows": 20
+    },
+    {
+      "case": "shipment slice same first rows",
+      "status": 200,
+      "rows": 20
+    },
+    {
+      "case": "stable next page",
+      "status": 200,
+      "rows": 20
+    },
+    {
+      "case": "shipment bound terms kw00420",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "case": "shipment bound terms Ha Noi kw00420",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "case": "shipment bound terms %_",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "case": "shipment keyword isolated from other owner",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "case": "exact shipment filter retains selective access",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "case": "payment owner keyword QA-A",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "case": "payment owner keyword QA-B",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "case": "payment bound wildcard is literal",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "case": "cross-owner rejected /api/v1/shipments/customer/QA-B/page",
+      "status": 403
+    },
+    {
+      "case": "cross-owner rejected /api/v1/payments/page?customerId=QA-B",
+      "status": 403
+    },
+    {
+      "case": "revoked session still rejected after query optimization",
+      "status": 401
+    },
+    {
+      "case": "current DB role overrides old JWT role",
+      "status": 403
+    },
+    {
+      "case": "restored session and role remain usable",
+      "status": 200,
+      "rows": 20
+    },
+    {
+      "case": "actual linked container parity-id",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "case": "actual linked container parity-fallback",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "case": "actual linked container parity-deleted",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "case": "actual linked container parity",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "case": "actual linked container kw00002 parity-id",
+      "status": 200,
+      "rows": 1
+    },
+    {
+      "case": "ID takes precedence over mismatched shipment code",
+      "status": 200,
+      "rows": 0
+    },
+    {
+      "case": "blank admin owner preserves unfiltered page",
+      "status": 200
+    },
+    {
+      "case": "legacy hub write cannot bypass canonical guards",
+      "status": 410
+    }
+  ],
+  "effectiveBulkheadConcurrency": {
+    "identity-introspection": 128.0,
+    "shipment-service": 128.0,
+    "payment-service": 128.0
+  },
+  "poolMax": 6,
+  "minimumIdle": 1,
+  "paymentKafkaDisabledHasNoAdminThread": true
+}

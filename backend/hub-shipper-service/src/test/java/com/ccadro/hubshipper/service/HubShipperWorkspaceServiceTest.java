@@ -1,6 +1,8 @@
 package com.ccadro.hubshipper.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.when;
@@ -139,7 +141,8 @@ class HubShipperWorkspaceServiceTest {
             .build();
 
     when(shipperRepository.findForAssignment("SHP-BN-001")).thenReturn(Optional.of(shipper));
-    when(manifestItemRepository.findHubForAssignment("HUB-DINHBANG-BN"))
+    when(manifestItemRepository.findRangeForAssignment(
+            eq("HUB-DINHBANG-BN"), anyString(), anyString()))
         .thenReturn(List.of(p1, p2, p4));
     when(manifestItemRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
     when(shipperRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -525,7 +528,8 @@ class HubShipperWorkspaceServiceTest {
     when(shipperRepository.findByShipperCode("SHP-BN-001")).thenReturn(Optional.of(shipper));
     when(shipperRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     when(manifestItemRepository.findByItemCode("PKG-DB-0002")).thenReturn(Optional.of(pkg2));
-    when(manifestItemRepository.findByHubCodeOrderByItemCodeAsc("HUB-DINHBANG-BN"))
+    when(manifestItemRepository.findByHubCodeAndAssignedShipperCodeOrderByItemCodeAsc(
+            "HUB-DINHBANG-BN", "SHP-BN-001"))
         .thenReturn(List.of(pkg2));
     when(manifestItemRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     when(manifestItemRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
@@ -674,7 +678,8 @@ class HubShipperWorkspaceServiceTest {
     when(shipperRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     when(manifestItemRepository.findByItemCode("PKG-DB-0002")).thenReturn(Optional.of(codItem));
     when(manifestItemRepository.findByItemCode("PKG-DB-0003")).thenReturn(Optional.of(rtsItem));
-    when(manifestItemRepository.findByHubCodeOrderByItemCodeAsc("HUB-DINHBANG-BN"))
+    when(manifestItemRepository.findByHubCodeAndAssignedShipperCodeOrderByItemCodeAsc(
+            "HUB-DINHBANG-BN", "SHP-BN-001"))
         .thenReturn(List.of(codItem, rtsItem));
     when(manifestItemRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     when(manifestItemRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
@@ -767,8 +772,8 @@ class HubShipperWorkspaceServiceTest {
     assertEquals(1_680_000L, receipt.getRemittedAmountVnd());
     assertEquals(1_680_000L, shipper.getCodHoldingVnd());
     assertEquals("PENDING_CONFIRMATION", receipt.getConfirmationStatus());
-    when(codRemittanceRepository.findHubCodeByReceiptCode(receipt.getReceiptCode()))
-        .thenReturn(Optional.of(receipt.getHubCode()));
+    when(codRemittanceRepository.findShipperCodeByReceiptCode(receipt.getReceiptCode()))
+        .thenReturn(Optional.of(receipt.getShipperCode()));
     when(codRemittanceRepository.findByReceiptCode(receipt.getReceiptCode()))
         .thenReturn(Optional.of(receipt));
     var operator =
@@ -800,7 +805,8 @@ class HubShipperWorkspaceServiceTest {
             .weightKg(10.0)
             .build();
     when(shipperRepository.findForAssignment("S")).thenReturn(Optional.of(shipper));
-    when(manifestItemRepository.findHubForAssignment("H")).thenReturn(List.of(item));
+    when(manifestItemRepository.findRangeForAssignment(eq("H"), anyString(), anyString()))
+        .thenReturn(List.of(item));
     var request =
         AssignTaskRangeRequest.builder()
             .hubCode("H")

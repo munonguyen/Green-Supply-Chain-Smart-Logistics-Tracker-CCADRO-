@@ -1,0 +1,123 @@
+{
+  "timestampUtc": "2026-12-13T10:46:19.888208+00:00",
+  "poolMax": 6,
+  "minimumIdle": 1,
+  "peerQuotaPerMinute": 12000,
+  "principalQuotaPerMinute": 120,
+  "includeTotal": false,
+  "warmupRequestsPerStep": 3,
+  "requestsPerClient": 5,
+  "tokenPolicy": "Private fixture logins refreshed between scenarios when less than 10 minutes validity remains; logins excluded from timed HTTP reads",
+  "scenarioIsolation": "No restart; 16s circuit recovery, 20 sequential warmup reads and 5s quiet per endpoint",
+  "kind": "closed-loop; no think time; one new loopback connection/request; synthetic data; not a production user-capacity claim",
+  "results": [
+    {
+      "scenario": "shipment_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 14.861,
+      "successfulRequestsPerSecond": 6.73,
+      "p50Ms": 2740.09,
+      "p95Ms": 4106.55,
+      "statuses": {
+        "200": 100
+      },
+      "invalidResponses": 0,
+      "meanBytes": 16441,
+      "errorKinds": [],
+      "p95SuccessfulMs": 4106.55
+    },
+    {
+      "scenario": "shipment_page",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 11.074,
+      "successfulRequestsPerSecond": 7.4,
+      "p50Ms": 1791.2,
+      "p95Ms": 5545.96,
+      "statuses": {
+        "200": 82,
+        "503": 168
+      },
+      "invalidResponses": 168,
+      "meanBytes": 5393,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 5837.69
+    },
+    {
+      "scenario": "payment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 14.707,
+      "successfulRequestsPerSecond": 0.48,
+      "p50Ms": 2159.82,
+      "p95Ms": 5160.09,
+      "statuses": {
+        "200": 7,
+        "503": 93
+      },
+      "invalidResponses": 93,
+      "meanBytes": 47,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 7799.08
+    },
+    {
+      "scenario": "shipment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 14.512,
+      "successfulRequestsPerSecond": 1.1,
+      "p50Ms": 1566.85,
+      "p95Ms": 7702.16,
+      "statuses": {
+        "200": 16,
+        "503": 84
+      },
+      "invalidResponses": 84,
+      "meanBytes": 108,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 10302.65
+    },
+    {
+      "scenario": "shipment_deep_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 6.209,
+      "successfulRequestsPerSecond": 16.11,
+      "p50Ms": 1109.36,
+      "p95Ms": 1986.01,
+      "statuses": {
+        "200": 100
+      },
+      "invalidResponses": 0,
+      "meanBytes": 16444,
+      "errorKinds": [],
+      "p95SuccessfulMs": 1986.01
+    },
+    {
+      "scenario": "shipment_deep_page",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 12.997,
+      "successfulRequestsPerSecond": 17.47,
+      "p50Ms": 2390.79,
+      "p95Ms": 4061.26,
+      "statuses": {
+        "200": 227,
+        "503": 23
+      },
+      "invalidResponses": 23,
+      "meanBytes": 14931,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 4128.41
+    }
+  ]
+}

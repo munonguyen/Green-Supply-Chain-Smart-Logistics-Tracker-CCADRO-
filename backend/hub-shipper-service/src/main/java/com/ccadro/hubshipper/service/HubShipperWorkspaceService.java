@@ -326,7 +326,7 @@ public class HubShipperWorkspaceService {
     final String endCode = toCode;
 
     List<ContainerCargoManifestItem> hubItems =
-        manifestItemRepository.findHubForAssignment(hubCode);
+        manifestItemRepository.findRangeForAssignment(hubCode, startCode, endCode);
 
     List<ContainerCargoManifestItem> itemsInRange =
         hubItems.stream()
@@ -1005,7 +1005,10 @@ public class HubShipperWorkspaceService {
     if (pending.isPresent()) return pending.get();
     long holding = Objects.requireNonNullElse(shipper.getCodHoldingVnd(), 0L);
     var cashItems =
-        manifestItemRepository.findByHubCodeOrderByItemCodeAsc(shipper.getHubCode()).stream()
+        manifestItemRepository
+            .findByHubCodeAndAssignedShipperCodeOrderByItemCodeAsc(
+                shipper.getHubCode(), shipper.getShipperCode())
+            .stream()
             .filter(i -> shipper.getShipperCode().equals(i.getAssignedShipperCode()))
             .filter(i -> "COLLECTED_CASH".equals(i.getCodStatus()))
             .toList();
@@ -1053,12 +1056,12 @@ public class HubShipperWorkspaceService {
   @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubShipperCodRemittance confirmCodRemittance(
       String receiptCode, ConfirmCodRequest request, HubAuthContext actor) {
-    var hub =
+    var lockedShipper =
         codRemittanceRepository
-            .findHubCodeByReceiptCode(receiptCode)
+            .findShipperCodeByReceiptCode(receiptCode)
             .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biên nhận"));
-    if (workflowLock != null) workflowLock.hub(hub);
-    // First entity load is after the hub mutex, avoiding a stale persistence-context snapshot.
+    if (workflowLock != null) workflowLock.shipper(lockedShipper);
+    // First entity load follows the shipper lock, avoiding a stale wallet snapshot.
     var receipt = codRemittanceRepository.findByReceiptCode(receiptCode).orElseThrow();
     hubIsolationValidator.validateManagerRangeAuthority(actor, receipt.getHubCode());
     if (actor.username().equals(receipt.getRequestedBy()))
@@ -1075,7 +1078,10 @@ public class HubShipperWorkspaceService {
     var shipper = shipperRepository.findByShipperCode(receipt.getShipperCode()).orElseThrow();
     var codes = new HashSet<>(Arrays.asList(receipt.getItemCodesCsv().split(",")));
     var items =
-        manifestItemRepository.findByHubCodeOrderByItemCodeAsc(receipt.getHubCode()).stream()
+        manifestItemRepository
+            .findByHubCodeAndAssignedShipperCodeOrderByItemCodeAsc(
+                receipt.getHubCode(), receipt.getShipperCode())
+            .stream()
             .filter(i -> codes.contains(i.getItemCode()))
             .toList();
     long amount =
@@ -1164,7 +1170,10 @@ public class HubShipperWorkspaceService {
     hubIsolationValidator.validateShipperProfileEditAccess(authContext, shipper);
 
     List<ContainerCargoManifestItem> myItems =
-        manifestItemRepository.findByHubCodeOrderByItemCodeAsc(shipper.getHubCode()).stream()
+        manifestItemRepository
+            .findByHubCodeAndAssignedShipperCodeOrderByItemCodeAsc(
+                shipper.getHubCode(), shipper.getShipperCode())
+            .stream()
             .filter(i -> !Boolean.TRUE.equals(i.getIsDeleted()))
             .filter(i -> shipper.getShipperCode().equalsIgnoreCase(i.getAssignedShipperCode()))
             .toList();
@@ -1284,7 +1293,10 @@ public class HubShipperWorkspaceService {
     hubIsolationValidator.validateShipperProfileEditAccess(authContext, shipper);
 
     List<ContainerCargoManifestItem> myItems =
-        manifestItemRepository.findByHubCodeOrderByItemCodeAsc(shipper.getHubCode()).stream()
+        manifestItemRepository
+            .findByHubCodeAndAssignedShipperCodeOrderByItemCodeAsc(
+                shipper.getHubCode(), shipper.getShipperCode())
+            .stream()
             .filter(i -> !Boolean.TRUE.equals(i.getIsDeleted()))
             .filter(i -> shipper.getShipperCode().equalsIgnoreCase(i.getAssignedShipperCode()))
             .toList();

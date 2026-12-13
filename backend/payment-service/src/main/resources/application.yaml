@@ -12,6 +12,11 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       transaction-isolation: TRANSACTION_READ_COMMITTED
+      maximum-pool-size: ${DB_POOL_MAX:6}
+      minimum-idle: ${DB_POOL_MIN:1}
+      connection-timeout: ${DB_POOL_WAIT_MS:2000}
+      validation-timeout: 1000
+      connection-init-sql: "SET SESSION MAX_EXECUTION_TIME=${DB_READ_TIMEOUT_MS:3000}"
   jpa:
     open-in-view: false
     hibernate:
@@ -26,7 +31,7 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     listener:
-      auto-startup: ${KAFKA_LISTENER_AUTO_STARTUP:true}
+      auto-startup: ${KAFKA_LISTENER_AUTO_STARTUP:${CCADRO_PAYMENT_KAFKA_ENABLED:true}}
       missing-topics-fatal: false
     producer:
       acks: all
@@ -152,12 +157,15 @@ spring.kafka.consumer.max-poll-records: 10
 spring.kafka.consumer.properties.isolation.level: read_committed
 spring.kafka.listener.ack-mode: record
 spring.kafka.producer.properties.enable.idempotence: true
-spring.kafka.template.observation-enabled: true
-spring.kafka.listener.observation-enabled: true
+spring.kafka.template.observation-enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
+spring.kafka.listener.observation-enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
 
 management.endpoint.health.probes.add-additional-paths: true
 
 ccadro.observability.financial-kafka-enabled: true
+# Keep the listener factory wired even when auto-startup is off; disable metadata observation.
+ccadro.observability.kafka-runtime-enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
+management.health.kafka.enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
 
 # Bound broker waits so an outage cannot hold a DB/outbox lock indefinitely.
 spring.kafka.producer.properties.max.block.ms: 3000

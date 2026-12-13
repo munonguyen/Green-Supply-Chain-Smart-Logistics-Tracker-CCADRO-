@@ -86,7 +86,7 @@ Callback lặp chỉ ghi nhận chứng từ một lần. Outbox và inbox Kafka
 
 ## Cấu hình triển khai
 
-Nhánh hiện hành dùng MySQL chung, migration `backend/db/mysql/V001–V012`. Các V061/V062 thuộc lịch sử PostgreSQL trước chuyển đổi; không chạy lại vào MySQL. Xem [flow hiện hành và giới hạn nghiệm thu](flows/README.md).
+Nhánh hiện hành dùng MySQL chung, migration `backend/db/mysql/V001–V013`. Các V061/V062 thuộc lịch sử PostgreSQL trước chuyển đổi; không chạy lại vào MySQL. Xem [flow hiện hành và giới hạn nghiệm thu](flows/README.md).
 
 Cần cấu hình khóa PayOS, URL trả về/hủy, Kafka bootstrap servers, topic hợp đồng và payment evidence, dịch vụ email gửi thật, tên miền gửi được xác nhận và URL cổng khách hàng.
 

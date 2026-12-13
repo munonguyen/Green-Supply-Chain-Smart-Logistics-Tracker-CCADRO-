@@ -1,0 +1,131 @@
+{
+  "timestampUtc": "2026-12-13T10:37:07.506062+00:00",
+  "poolMax": 6,
+  "minimumIdle": 1,
+  "peerQuotaPerMinute": 12000,
+  "principalQuotaPerMinute": 120,
+  "includeTotal": false,
+  "warmupRequestsPerStep": 3,
+  "requestsPerClient": 5,
+  "tokenPolicy": "Private fixture logins refreshed between scenarios when less than 10 minutes validity remains; logins excluded from timed HTTP reads",
+  "scenarioIsolation": "Gateway restarted between endpoint scenarios; never within the 20/50/100 ramp",
+  "kind": "closed-loop; no think time; one new loopback connection/request; synthetic data; not a production user-capacity claim",
+  "results": [
+    {
+      "scenario": "shipment_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 25.29,
+      "successfulRequestsPerSecond": 3.8,
+      "p50Ms": 4507.84,
+      "p95Ms": 9150.84,
+      "statuses": {
+        "200": 96,
+        "503": 4
+      },
+      "invalidResponses": 4,
+      "meanBytes": 15784,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 9157.11
+    },
+    {
+      "scenario": "shipment_page",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 17.709,
+      "successfulRequestsPerSecond": 4.86,
+      "p50Ms": 2891.33,
+      "p95Ms": 7953.42,
+      "statuses": {
+        "200": 86,
+        "503": 164
+      },
+      "invalidResponses": 164,
+      "meanBytes": 5656,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 8372.18
+    },
+    {
+      "scenario": "payment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 20.888,
+      "successfulRequestsPerSecond": 0.29,
+      "p50Ms": 3355.73,
+      "p95Ms": 7878.27,
+      "statuses": {
+        "200": 6,
+        "503": 94
+      },
+      "invalidResponses": 94,
+      "meanBytes": 47,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 9606.28
+    },
+    {
+      "scenario": "shipment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 34.365,
+      "successfulRequestsPerSecond": 1.8,
+      "p50Ms": 6116.96,
+      "p95Ms": 8200.42,
+      "statuses": {
+        "200": 62,
+        "503": 38
+      },
+      "invalidResponses": 38,
+      "meanBytes": 337,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 8249.6
+    },
+    {
+      "scenario": "shipment_deep_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 24.22,
+      "successfulRequestsPerSecond": 4.05,
+      "p50Ms": 4476.36,
+      "p95Ms": 6608.96,
+      "statuses": {
+        "200": 98,
+        "503": 2
+      },
+      "invalidResponses": 2,
+      "meanBytes": 16115,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 6697.51
+    },
+    {
+      "scenario": "shipment_deep_page",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 27.577,
+      "successfulRequestsPerSecond": 4.21,
+      "p50Ms": 4740.96,
+      "p95Ms": 7396.45,
+      "statuses": {
+        "200": 116,
+        "503": 134
+      },
+      "invalidResponses": 134,
+      "meanBytes": 7630,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 7639.3
+    }
+  ],
+  "diagnosticOnly": true,
+  "interpretation": "Cold Gateway restart between endpoints; JIT/startup and circuit recovery overlap measured requests. Retained as observed, not steady-state evidence."
+}

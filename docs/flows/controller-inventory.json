@@ -79,7 +79,7 @@
     "controllers": [
       {
         "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/controller/HubShipperController.java",
-        "mappingAnnotations": 18
+        "mappingAnnotations": 20
       }
     ]
   },

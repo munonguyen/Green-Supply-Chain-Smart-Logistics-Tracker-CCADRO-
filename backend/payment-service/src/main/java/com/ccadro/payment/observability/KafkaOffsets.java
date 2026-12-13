@@ -20,16 +20,32 @@ public class KafkaOffsets {
             t.setDaemon(true);
             return t;
           });
-  private final Admin admin;
+  private final boolean enabled;
+  private final Map<String, Object> adminConfig;
+  private final java.util.function.Function<Map<String, Object>, Admin> adminFactory;
   private final Map<String, List<String>> groups = new LinkedHashMap<>();
   private volatile Map<String, Object> latest =
       Map.of("status", "WARMING_UP", "partitions", List.of());
 
+  @org.springframework.beans.factory.annotation.Autowired
   public KafkaOffsets(KafkaProperties properties, Environment env) {
+    this(properties, env, Admin::create);
+  }
+
+  KafkaOffsets(
+      KafkaProperties properties,
+      Environment env,
+      java.util.function.Function<Map<String, Object>, Admin> adminFactory) {
+    this.adminFactory = adminFactory;
+    enabled = env.getProperty("ccadro.evidence.kafka-enabled", Boolean.class, true);
     var config = new HashMap<String, Object>(properties.buildAdminProperties());
     config.put(AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, 1500);
     config.put(AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, 2000);
-    admin = Admin.create(config);
+    // A monitoring probe has a short-lived client; reconnect on the next sample,
+    // without keeping a bootstrap recovery loop alive between samples.
+    config.put("metadata.recovery.strategy", "none");
+    adminConfig = Map.copyOf(config);
+    if (!enabled) latest = Map.of("status", "DISABLED", "partitions", List.of());
     groups.put(
         env.getProperty("ccadro.observability.notification-group", "notification-service-group"),
         List.of(env.getProperty("ccadro.evidence.kafka-topic", "ccadro.payment.evidence.v1")));
@@ -42,22 +58,24 @@ public class KafkaOffsets {
 
   @PostConstruct
   public void start() {
-    worker.scheduleWithFixedDelay(this::sample, 2, 15, TimeUnit.SECONDS);
+    if (enabled) worker.scheduleWithFixedDelay(this::sample, 2, 15, TimeUnit.SECONDS);
   }
 
   @PreDestroy
   public void close() {
     worker.shutdownNow();
-    admin.close(Duration.ofMillis(500));
   }
 
   public Map<String, Object> snapshot() {
     return latest;
   }
 
-  private void sample() {
+  void sample() {
+    if (!enabled) return;
+    Admin admin = null;
     List<Map<String, Object>> rows = new ArrayList<>();
     try {
+      admin = adminFactory.apply(adminConfig);
       for (var group : groups.entrySet()) {
         var descriptions =
             admin.describeTopics(group.getValue()).allTopicNames().get(2, TimeUnit.SECONDS);
@@ -97,7 +115,10 @@ public class KafkaOffsets {
       }
       latest = Map.of("status", "AVAILABLE", "observedAt", Instant.now(), "partitions", rows);
     } catch (Exception unavailable) {
+      if (unavailable instanceof InterruptedException) Thread.currentThread().interrupt();
       latest = Map.of("status", "UNAVAILABLE", "observedAt", Instant.now(), "partitions", rows);
+    } finally {
+      if (admin != null) admin.close(Duration.ofMillis(500));
     }
   }
 }

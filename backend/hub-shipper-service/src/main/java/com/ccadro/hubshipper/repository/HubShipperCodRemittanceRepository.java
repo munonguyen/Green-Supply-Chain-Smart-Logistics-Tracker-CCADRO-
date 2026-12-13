@@ -10,8 +10,8 @@ import org.springframework.stereotype.Repository;
 public interface HubShipperCodRemittanceRepository
     extends JpaRepository<HubShipperCodRemittance, UUID> {
   @org.springframework.data.jpa.repository.Query(
-      "select r.hubCode from HubShipperCodRemittance r where r.receiptCode = :code")
-  java.util.Optional<String> findHubCodeByReceiptCode(
+      "select r.shipperCode from HubShipperCodRemittance r where r.receiptCode = :code")
+  java.util.Optional<String> findShipperCodeByReceiptCode(
       @org.springframework.data.repository.query.Param("code") String code);
 
   java.util.Optional<HubShipperCodRemittance> findByReceiptCode(String receiptCode);

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
+@org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1/hub-shipper")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -28,6 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
         "Real-time MySQL + SSE SPX Driver Operations: Hub Attendance, Load Scan, 3-Call Rule, COD"
             + " Cash/QR, On-Hold, Return-to-Hub & 3-Gate Shift Checkout")
 public class HubShipperController {
+  com.ccadro.hubshipper.service.HubPagedWorkspaceService pagedWorkspace;
   HubWorkspaceMapper workspaceMapper;
   HubShipperWorkspaceService workspaceService;
 
@@ -46,9 +48,10 @@ public class HubShipperController {
 
   @GetMapping("/workspace")
   @Operation(
+      deprecated = true,
       summary =
-          "Get hub-isolated workspace, shipper policy, live shippers, COD wallet, manifest items,"
-              + " settlements & COD remittances")
+          "Legacy full workspace; prefer /workspace/page. Get hub-isolated workspace, shipper"
+              + " policy, live shippers, COD wallet, manifest items, settlements & COD remittances")
   public ApiResponse<HubShipperWorkspaceResponse> getIsolatedWorkspace(
       @RequestParam(required = false) String username,
       @RequestParam(required = false) String hubCode,
@@ -64,6 +67,28 @@ public class HubShipperController {
     return ApiResponse.success(
         workspaceService.getIsolatedWorkspace(
             username, hubCode, shipperCode, q, includeDeleted, authContext));
+  }
+
+  @GetMapping("/workspace/page")
+  public ApiResponse<com.ccadro.hubshipper.service.HubPagedWorkspaceService.Result> pagedWorkspace(
+      @RequestParam java.util.Map<String, String> params,
+      @RequestHeader("X-Auth-Username") String actor,
+      @RequestHeader("X-Auth-Scope") String scope,
+      @RequestHeader(value = "X-Auth-Hub-Code", required = false) String hub,
+      @RequestHeader(value = "X-Auth-Shipper-Code", required = false) String shipper) {
+    return ApiResponse.success(
+        pagedWorkspace.read(params, workspaceMapper.authContext(actor, scope, hub, shipper)));
+  }
+
+  @GetMapping("/items/{itemCode}")
+  public ApiResponse<ContainerCargoManifestItem> item(
+      @PathVariable String itemCode,
+      @RequestHeader("X-Auth-Username") String actor,
+      @RequestHeader("X-Auth-Scope") String scope,
+      @RequestHeader(value = "X-Auth-Hub-Code", required = false) String hub,
+      @RequestHeader(value = "X-Auth-Shipper-Code", required = false) String shipper) {
+    return ApiResponse.success(
+        pagedWorkspace.item(itemCode, workspaceMapper.authContext(actor, scope, hub, shipper)));
   }
 
   @PostMapping("/shippers/{shipperCode}/check-in-shift")

@@ -45,12 +45,15 @@ export function useRemoteList(resource, filters = {}, { enabled = true, refreshM
     const timer = setTimeout(() => setSearch(pendingSearch), 300);
     return () => clearTimeout(timer);
   }, [pendingSearch]);
-  const query = { ...filters, q: search, size };
+  const query = { includeTotal: false, ...filters, q: search, size };
   const key = JSON.stringify([resource, query, identity]);
   const page = position.key === key ? position.page : 0;
   useEffect(() => {
     setPosition((old) => (old.key === key ? old : { key, page: 0 }));
   }, [key]);
+  const cursorHistory = useRef({ key: '', values: {} });
+  if (cursorHistory.current.key !== key) cursorHistory.current = { key, values: {} };
+  const after = cursorHistory.current.values[page];
   const contextKey = JSON.stringify([key, page]);
   const requestKey = JSON.stringify([key, page, revision]);
   const generation = useRef(0);
@@ -70,14 +73,24 @@ export function useRemoteList(resource, filters = {}, { enabled = true, refreshM
       error: ''
     }));
     api
-      .getListPage(resource, { ...JSON.parse(serialized), page }, { signal: controller.signal })
+      .getListPage(
+        resource,
+        { ...JSON.parse(serialized), page, ...(after ? { after } : {}) },
+        { signal: controller.signal }
+      )
       .then((response) => {
         if (epoch !== generation.current || controller.signal.aborted) return;
         const last = Math.max(0, Number(response.pagination.totalPages) - 1);
-        if (page > last) {
+        if (response.pagination.totalElements != null && page > last) {
           setPosition({ key, page: last });
           return;
         }
+        if (response.pagination.totalElements == null && page > 0 && response.result.length === 0) {
+          setPosition({ key, page: page - 1 });
+          return;
+        }
+        if (cursorHistory.current.key === key && response.pagination.nextCursor)
+          cursorHistory.current.values[page + 1] = response.pagination.nextCursor;
         setState({
           key: requestKey,
           contextKey,
@@ -107,7 +120,7 @@ export function useRemoteList(resource, filters = {}, { enabled = true, refreshM
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [enabled, key, contextKey, page, requestKey, resource, serialized]);
+  }, [enabled, key, contextKey, page, after, requestKey, resource, serialized]);
   const reload = useCallback(() => setRevision((n) => n + 1), []);
   useEffect(() => {
     if (!enabled) return undefined;

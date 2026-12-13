@@ -16,7 +16,13 @@ public interface ContainerCargoManifestItemRepository
 
   @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
   @org.springframework.data.jpa.repository.Query(
-      "select i from ContainerCargoManifestItem i where i.hubCode=:code order by i.itemCode")
-  List<ContainerCargoManifestItem> findHubForAssignment(
-      @org.springframework.data.repository.query.Param("code") String code);
+      "select i from ContainerCargoManifestItem i where i.hubCode=:code and i.isDeleted=false and"
+          + " i.itemCode between :start and :end order by i.itemCode")
+  List<ContainerCargoManifestItem> findRangeForAssignment(
+      @org.springframework.data.repository.query.Param("code") String code,
+      @org.springframework.data.repository.query.Param("start") String start,
+      @org.springframework.data.repository.query.Param("end") String end);
+
+  List<ContainerCargoManifestItem> findByHubCodeAndAssignedShipperCodeOrderByItemCodeAsc(
+      String hubCode, String shipperCode);
 }

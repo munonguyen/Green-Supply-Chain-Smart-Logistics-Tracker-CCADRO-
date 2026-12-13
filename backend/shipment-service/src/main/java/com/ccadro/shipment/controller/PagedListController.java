@@ -1,7 +1,7 @@
 package com.ccadro.shipment.controller;
 
 import com.ccadro.pagination.*;
-import com.ccadro.shipment.dto.response.ShipmentResponse;
+import com.ccadro.shipment.dto.response.ShipmentPageResponse;
 import com.ccadro.shipment.entity.Shipment;
 import com.ccadro.shipment.mapper.ShipmentMapper;
 import jakarta.persistence.EntityManager;
@@ -26,7 +26,7 @@ public class PagedListController {
   private final JdbcTemplate jdbc;
 
   private PageResult<Shipment> list(
-      PageInput input, String status, String owner, String containerType) {
+      PageInput input, String status, String owner, String containerType, String after) {
     input.validate();
     StringBuilder sql = new StringBuilder("SELECT s.* FROM shipment s WHERE 1=1");
     Map<String, Object> params = new HashMap<>();
@@ -39,6 +39,15 @@ public class PagedListController {
     if (status != null && !status.isBlank()) {
       sql.append(" AND s.status=:status");
       params.put("status", status);
+    }
+    var cursor = ShipmentPageCursor.decode(after);
+    if (cursor != null) {
+      if (input.isIncludeTotal())
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST, "Con trỏ dùng với includeTotal=false");
+      sql.append(" AND (s.created_at<:_afterAt OR (s.created_at=:_afterAt AND s.id<:_afterId))");
+      params.put("_afterAt", java.sql.Timestamp.from(cursor.at()));
+      params.put("_afterId", cursor.id().toString());
     }
     String linked =
         " FROM container c WHERE NOT c.is_deleted AND (c.assigned_shipment_id=s.id OR"
@@ -54,58 +63,89 @@ public class PagedListController {
       int i = 0;
       for (String token : JpaPages.normalize(input.getQ()).strip().split("\\s+")) {
         String key = "term" + i++;
-        sql.append(
-            " AND s.id IN (SELECT id FROM shipment WHERE search_document LIKE :"
+        // UNION in a derived JOIN is materialized once. IN/UNION can become a
+        // dependent subquery and rescan every container for each shipment in MySQL.
+        String ownerTerm = params.containsKey("owner") ? " AND customer_id=:owner" : "";
+        String match =
+            " JOIN (SELECT id FROM shipment WHERE search_document LIKE :"
                 + key
-                + " ESCAPE '!' UNION SELECT assigned_shipment_id FROM container WHERE NOT"
-                + " is_deleted AND search_document LIKE :"
+                + " ESCAPE '!'"
+                + ownerTerm
+                + " UNION SELECT assigned_shipment_id AS id FROM container WHERE NOT"
+                + " is_deleted AND assigned_shipment_id IS NOT NULL AND search_document LIKE :"
                 + key
                 + " ESCAPE '!' UNION SELECT linked.id FROM shipment linked JOIN container c ON"
                 + " c.assigned_shipment_code=linked.shipment_code WHERE c.assigned_shipment_id IS"
                 + " NULL AND NOT c.is_deleted AND c.search_document LIKE :"
                 + key
-                + " ESCAPE '!')");
+                + " ESCAPE '!') m"
+                + i
+                + " ON m"
+                + i
+                + ".id=s.id";
+        int where = sql.indexOf(" WHERE 1=1");
+        sql.insert(where, match);
         params.put(key, "%" + JpaPages.escape(token) + "%");
       }
     }
     return NativePages.query(
-        em, Shipment.class, sql.toString(), "s.created_at DESC,s.id DESC", params, input);
+        em,
+        Shipment.class,
+        sql.toString(),
+        "s.created_at DESC,s.id DESC",
+        params,
+        input,
+        cursor == null ? input.offset() : 0);
   }
 
   @GetMapping("/shipments/page")
-  public PageEnvelope<PageResult<ShipmentResponse>> shipments(
+  public PageEnvelope<ShipmentPageResponse> shipments(
       @ModelAttribute PageInput input,
       @RequestParam(required = false) String status,
-      @RequestParam(required = false) String customerId) {
-    return PageEnvelope.of(list(input, status, customerId, null).map(shipments::toResponse));
+      @RequestParam(required = false) String customerId,
+      @RequestParam(required = false) String after) {
+    return response(list(input, status, customerId, null, after), input);
   }
 
   @GetMapping("/shipments/customer/{customerId}/page")
-  public PageEnvelope<PageResult<ShipmentResponse>> customer(
+  public PageEnvelope<ShipmentPageResponse> customer(
       @PathVariable String customerId,
       @ModelAttribute PageInput input,
       @RequestParam(required = false) String status,
       @RequestParam(required = false) String containerType,
+      @RequestParam(required = false) String after,
       @RequestHeader("X-Auth-Customer-Id") String owner,
       @RequestHeader("X-Auth-Scope") String scope) {
     if (!Objects.equals(customerId, owner)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-    return PageEnvelope.of(list(input, status, owner, containerType).map(shipments::toResponse));
+    return response(list(input, status, owner, containerType, after), input);
   }
 
-  private Map<String,Object> carbonSummary(String owner) {
-    String sql="""
-            SELECT count(*) AS co2_samples,sum(baseline_co2e_kg) AS baseline_co2,sum(ccadro_co2e_kg) AS actual_co2,
-                   sum(baseline_co2e_kg-ccadro_co2e_kg) AS saved_co2
-            FROM (
-            SELECT r.shipment_id,r.baseline_co2e_kg,r.ccadro_co2e_kg,
-                   ROW_NUMBER() OVER(PARTITION BY r.shipment_id
-                                     ORDER BY r.evaluated_at DESC, r.id DESC) AS rn
-            FROM carbon_benchmark_result r
-            JOIN shipment s ON s.id=r.shipment_id
-            WHERE NOT s.is_deleted
-              AND r.comparability_status='COMPARABLE'
-            """+(owner==null?"":" AND s.customer_id=?")+") latest WHERE rn=1";
-    return owner==null?jdbc.queryForMap(sql):jdbc.queryForMap(sql,owner);
+  private PageEnvelope<ShipmentPageResponse> response(PageResult<Shipment> rows, PageInput input) {
+    String next = null;
+    if (!input.isIncludeTotal() && rows.hasNext() && !rows.content().isEmpty()) {
+      var last = rows.content().get(rows.content().size() - 1);
+      next = new ShipmentPageCursor(last.getCreatedAt(), last.getId()).encode();
+    }
+    return PageEnvelope.of(new ShipmentPageResponse(rows.map(shipments::toResponse), next));
+  }
+
+  private Map<String, Object> carbonSummary(String owner) {
+    String sql =
+        """
+SELECT count(*) AS co2_samples,sum(baseline_co2e_kg) AS baseline_co2,sum(ccadro_co2e_kg) AS actual_co2,
+       sum(baseline_co2e_kg-ccadro_co2e_kg) AS saved_co2
+FROM (
+SELECT r.shipment_id,r.baseline_co2e_kg,r.ccadro_co2e_kg,
+       ROW_NUMBER() OVER(PARTITION BY r.shipment_id
+                         ORDER BY r.evaluated_at DESC, r.id DESC) AS rn
+FROM carbon_benchmark_result r
+JOIN shipment s ON s.id=r.shipment_id
+WHERE NOT s.is_deleted
+  AND r.comparability_status='COMPARABLE'
+"""
+            + (owner == null ? "" : " AND s.customer_id=?")
+            + ") latest WHERE rn=1";
+    return owner == null ? jdbc.queryForMap(sql) : jdbc.queryForMap(sql, owner);
   }
 
   @GetMapping("/shipments/summary")

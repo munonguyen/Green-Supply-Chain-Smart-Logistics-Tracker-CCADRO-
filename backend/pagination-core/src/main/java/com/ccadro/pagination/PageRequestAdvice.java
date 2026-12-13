@@ -14,6 +14,33 @@ import org.springframework.web.server.ResponseStatusException;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class PageRequestAdvice {
   @ExceptionHandler({
+    org.springframework.dao.QueryTimeoutException.class,
+    org.springframework.jdbc.CannotGetJdbcConnectionException.class
+  })
+  public ResponseEntity<Map<String, Object>> busy(Exception error) {
+    return ResponseEntity.status(503)
+        .header("Retry-After", "1")
+        .body(Map.of("code", 1503, "message", "Hệ thống đang bận, vui lòng thử lại."));
+  }
+
+  @ExceptionHandler({
+    org.springframework.dao.DataAccessException.class,
+    org.springframework.transaction.CannotCreateTransactionException.class,
+    jakarta.persistence.PersistenceException.class
+  })
+  public ResponseEntity<Map<String, Object>> database(RuntimeException error) {
+    for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+      if (cause instanceof java.sql.SQLException sql && sql.getErrorCode() == 3024
+          || cause instanceof org.springframework.dao.TransientDataAccessException
+          || cause instanceof org.springframework.jdbc.CannotGetJdbcConnectionException
+          || cause instanceof org.springframework.transaction.CannotCreateTransactionException
+          || cause instanceof jakarta.persistence.QueryTimeoutException) return busy(error);
+    }
+    return ResponseEntity.internalServerError()
+        .body(Map.of("code", 1500, "message", "Không thể đọc dữ liệu."));
+  }
+
+  @ExceptionHandler({
     BindException.class,
     MethodArgumentTypeMismatchException.class,
     MissingServletRequestParameterException.class

@@ -1,0 +1,934 @@
+{
+  "datasetRows": 50000,
+  "queries": {
+    "shipment_search_rows": {
+      "sql": "SELECT s.* FROM shipment s JOIN (SELECT id FROM shipment WHERE search_document LIKE %s ESCAPE '!' AND customer_id=%s UNION SELECT assigned_shipment_id AS id FROM container WHERE NOT is_deleted AND assigned_shipment_id IS NOT NULL AND search_document LIKE %s ESCAPE '!' UNION SELECT linked.id FROM shipment linked JOIN container c ON c.assigned_shipment_code=linked.shipment_code WHERE c.assigned_shipment_id IS NULL AND NOT c.is_deleted AND c.search_document LIKE %s ESCAPE '!') matched ON matched.id=s.id WHERE NOT s.is_deleted AND s.customer_id=%s ORDER BY s.created_at DESC,s.id DESC LIMIT 21",
+      "params": [
+        "%kw00420%",
+        "QA-A",
+        "%kw00420%",
+        "%kw00420%",
+        "QA-A"
+      ],
+      "explainJson": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "2144.24"
+          },
+          "ordering_operation": {
+            "using_temporary_table": true,
+            "using_filesort": true,
+            "cost_info": {
+              "sort_cost": "751.47"
+            },
+            "nested_loop": [
+              {
+                "table": {
+                  "table_name": "matched",
+                  "access_type": "ALL",
+                  "rows_examined_per_scan": 3006,
+                  "rows_produced_per_join": 3006,
+                  "filtered": "100.00",
+                  "cost_info": {
+                    "read_cost": "40.08",
+                    "eval_cost": "300.60",
+                    "prefix_cost": "340.68",
+                    "data_read_per_join": "446K"
+                  },
+                  "used_columns": [
+                    "id"
+                  ],
+                  "attached_condition": "(`matched`.`id` is not null)",
+                  "materialized_from_subquery": {
+                    "using_temporary_table": true,
+                    "dependent": false,
+                    "cacheable": true,
+                    "query_block": {
+                      "union_result": {
+                        "using_temporary_table": true,
+                        "select_id": 5,
+                        "table_name": "<union2,3,4>",
+                        "access_type": "ALL",
+                        "query_specifications": [
+                          {
+                            "dependent": false,
+                            "cacheable": true,
+                            "query_block": {
+                              "select_id": 2,
+                              "cost_info": {
+                                "query_cost": "3688.97"
+                              },
+                              "table": {
+                                "table_name": "shipment",
+                                "access_type": "ref",
+                                "possible_keys": [
+                                  "idx_shipment_customer_active_created_at",
+                                  "ix_shipment_customer_id_page"
+                                ],
+                                "key": "idx_shipment_customer_active_created_at",
+                                "used_key_parts": [
+                                  "customer_id"
+                                ],
+                                "key_length": "202",
+                                "ref": [
+                                  "const"
+                                ],
+                                "rows_examined_per_scan": 24593,
+                                "rows_produced_per_join": 2732,
+                                "filtered": "11.11",
+                                "cost_info": {
+                                  "read_cost": "1229.67",
+                                  "eval_cost": "273.23",
+                                  "prefix_cost": "3688.98",
+                                  "data_read_per_join": "11M"
+                                },
+                                "used_columns": [
+                                  "id",
+                                  "customer_id",
+                                  "search_document"
+                                ],
+                                "attached_condition": "(`gateway_release_e2e_28be852d`.`shipment`.`search_document` like '%kw00420%' escape '!')"
+                              }
+                            }
+                          },
+                          {
+                            "dependent": false,
+                            "cacheable": true,
+                            "query_block": {
+                              "select_id": 3,
+                              "cost_info": {
+                                "query_cost": "0.71"
+                              },
+                              "table": {
+                                "table_name": "container",
+                                "access_type": "range",
+                                "possible_keys": [
+                                  "idx_container_active",
+                                  "idx_container_shipment",
+                                  "ix_container_deleted_page",
+                                  "ix_container_shipment_lookup"
+                                ],
+                                "key": "idx_container_shipment",
+                                "used_key_parts": [
+                                  "assigned_shipment_id"
+                                ],
+                                "key_length": "145",
+                                "rows_examined_per_scan": 1,
+                                "rows_produced_per_join": 0,
+                                "filtered": "5.56",
+                                "index_condition": "(`gateway_release_e2e_28be852d`.`container`.`assigned_shipment_id` is not null)",
+                                "cost_info": {
+                                  "read_cost": "0.70",
+                                  "eval_cost": "0.01",
+                                  "prefix_cost": "0.71",
+                                  "data_read_per_join": "558"
+                                },
+                                "used_columns": [
+                                  "assigned_shipment_id",
+                                  "is_deleted",
+                                  "search_document"
+                                ],
+                                "attached_condition": "((`gateway_release_e2e_28be852d`.`container`.`is_deleted` = 0) and (`gateway_release_e2e_28be852d`.`container`.`search_document` like '%kw00420%' escape '!'))"
+                              }
+                            }
+                          },
+                          {
+                            "dependent": false,
+                            "cacheable": true,
+                            "query_block": {
+                              "select_id": 4,
+                              "cost_info": {
+                                "query_cost": "802.26"
+                              },
+                              "nested_loop": [
+                                {
+                                  "table": {
+                                    "table_name": "c",
+                                    "access_type": "ref",
+                                    "possible_keys": [
+                                      "idx_container_active",
+                                      "idx_container_shipment",
+                                      "ix_container_code_lookup",
+                                      "ix_container_deleted_page",
+                                      "ix_container_shipment_lookup"
+                                    ],
+                                    "key": "idx_container_active",
+                                    "used_key_parts": [
+                                      "is_deleted"
+                                    ],
+                                    "key_length": "1",
+                                    "ref": [
+                                      "const"
+                                    ],
+                                    "rows_examined_per_scan": 4902,
+                                    "rows_produced_per_join": 272,
+                                    "filtered": "5.56",
+                                    "cost_info": {
+                                      "read_cost": "216.75",
+                                      "eval_cost": "27.23",
+                                      "prefix_cost": "706.95",
+                                      "data_read_per_join": "2M"
+                                    },
+                                    "used_columns": [
+                                      "assigned_shipment_id",
+                                      "assigned_shipment_code",
+                                      "is_deleted",
+                                      "search_document"
+                                    ],
+                                    "attached_condition": "(((`gateway_release_e2e_28be852d`.`c`.`assigned_shipment_id` is null) and (`gateway_release_e2e_28be852d`.`c`.`search_document` like '%kw00420%' escape '!')) and (`gateway_release_e2e_28be852d`.`c`.`assigned_shipment_code` is not null))"
+                                  }
+                                },
+                                {
+                                  "table": {
+                                    "table_name": "linked",
+                                    "access_type": "eq_ref",
+                                    "possible_keys": [
+                                      "shipment_shipment_code_key"
+                                    ],
+                                    "key": "shipment_shipment_code_key",
+                                    "used_key_parts": [
+                                      "shipment_code"
+                                    ],
+                                    "key_length": "202",
+                                    "ref": [
+                                      "gateway_release_e2e_28be852d.c.assigned_shipment_code"
+                                    ],
+                                    "rows_examined_per_scan": 1,
+                                    "rows_produced_per_join": 272,
+                                    "filtered": "100.00",
+                                    "using_index": true,
+                                    "cost_info": {
+                                      "read_cost": "68.08",
+                                      "eval_cost": "27.23",
+                                      "prefix_cost": "802.26",
+                                      "data_read_per_join": "1M"
+                                    },
+                                    "used_columns": [
+                                      "id",
+                                      "shipment_code"
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "table": {
+                  "table_name": "s",
+                  "access_type": "eq_ref",
+                  "possible_keys": [
+                    "PRIMARY",
+                    "idx_shipment_active",
+                    "idx_shipment_customer_active_created_at",
+                    "ix_shipment_customer_id_page",
+                    "ix_shipment_deleted_page"
+                  ],
+                  "key": "PRIMARY",
+                  "used_key_parts": [
+                    "id"
+                  ],
+                  "key_length": "144",
+                  "ref": [
+                    "matched.id"
+                  ],
+                  "rows_examined_per_scan": 1,
+                  "rows_produced_per_join": 751,
+                  "filtered": "25.00",
+                  "cost_info": {
+                    "read_cost": "751.50",
+                    "eval_cost": "75.15",
+                    "prefix_cost": "1392.78",
+                    "data_read_per_join": "3M"
+                  },
+                  "used_columns": [
+                    "id",
+                    "shipment_code",
+                    "customer_id",
+                    "origin_name",
+                    "origin_address",
+                    "origin_geom",
+                    "destination_name",
+                    "destination_address",
+                    "destination_geom",
+                    "cargo_weight_tons",
+                    "cargo_volume_m3",
+                    "required_delivery_time",
+                    "status",
+                    "assigned_vehicle_id",
+                    "assigned_driver_id",
+                    "created_at",
+                    "updated_at",
+                    "container_id",
+                    "container_type_required",
+                    "pickup_time_window_start",
+                    "pickup_time_window_end",
+                    "delivery_time_window_start",
+                    "delivery_time_window_end",
+                    "distance",
+                    "distance_km",
+                    "distance_unit",
+                    "is_deleted",
+                    "deleted_at",
+                    "deleted_by",
+                    "search_document",
+                    "cargo_type",
+                    "is_hazardous",
+                    "pickup_time_planned",
+                    "delivery_deadline",
+                    "booking_notes",
+                    "requested_powertrain"
+                  ],
+                  "attached_condition": "((`gateway_release_e2e_28be852d`.`s`.`customer_id` = 'QA-A') and (`gateway_release_e2e_28be852d`.`s`.`is_deleted` = 0))"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "explainAnalyze": [
+        [
+          "-> Limit: 21 row(s)  (actual time=244..244 rows=1 loops=1)\n    -> Sort row IDs: s.created_at DESC, s.id DESC, limit input to 21 row(s) per chunk  (actual time=244..244 rows=1 loops=1)\n        -> Table scan on <temporary>  (cost=1468..1480 rows=751) (actual time=244..244 rows=1 loops=1)\n            -> Temporary table  (cost=1468..1468 rows=751) (actual time=244..244 rows=1 loops=1)\n                -> Nested loop inner join  (cost=1393 rows=751) (actual time=244..244 rows=1 loops=1)\n                    -> Filter: (matched.id is not null)  (cost=2143..341 rows=3006) (actual time=241..241 rows=1 loops=1)\n                        -> Table scan on matched  (cost=2143..2183 rows=3005) (actual time=241..241 rows=1 loops=1)\n                            -> Union materialize with deduplication  (cost=2143..2143 rows=3005) (actual time=241..241 rows=1 loops=1)\n                                -> Filter: (shipment.search_document like '%kw00420%' escape '!')  (cost=1503 rows=2732) (actual time=5.26..203 rows=1 loops=1)\n                                    -> Index lookup on shipment using idx_shipment_customer_active_created_at (customer_id='QA-A')  (cost=1503 rows=24593) (actual time=0.0239..165 rows=25000 loops=1)\n                                -> Filter: ((container.is_deleted = 0) and (container.search_document like '%kw00420%' escape '!'))  (cost=0.71 rows=0.0556) (actual time=0.0339..0.0339 rows=0 loops=1)\n                                    -> Index range scan on container using idx_container_shipment over (NULL < assigned_shipment_id), with index condition: (container.assigned_shipment_id is not null)  (cost=0.71 rows=1) (actual time=0.0288..0.0288 rows=0 loops=1)\n                                -> Nested loop inner join  (cost=339 rows=272) (actual time=37.8..37.8 rows=0 loops=1)\n                                    -> Filter: ((c.assigned_shipment_id is null) and (c.search_document like '%kw00420%' escape '!') and (c.assigned_shipment_code is not null))  (cost=244 rows=272) (actual time=37.8..37.8 rows=0 loops=1)\n                                        -> Index lookup on c using idx_container_active (is_deleted=0)  (cost=244 rows=4902) (actual time=0.0273..22.9 rows=10000 loops=1)\n                                    -> Single-row covering index lookup on linked using shipment_shipment_code_key (shipment_code=c.assigned_shipment_code)  (cost=0.25 rows=1) (never executed)\n                    -> Filter: ((s.customer_id = 'QA-A') and (s.is_deleted = 0))  (cost=0.25 rows=0.25) (actual time=2.99..2.99 rows=1 loops=1)\n                        -> Single-row index lookup on s using PRIMARY (id=matched.id)  (cost=0.25 rows=1) (actual time=2.98..2.98 rows=1 loops=1)\n"
+        ]
+      ],
+      "ms": 257.36
+    },
+    "shipment_search_count": {
+      "sql": "SELECT COUNT(*) FROM (SELECT s.* FROM shipment s JOIN (SELECT id FROM shipment WHERE search_document LIKE %s ESCAPE '!' AND customer_id=%s UNION SELECT assigned_shipment_id AS id FROM container WHERE NOT is_deleted AND assigned_shipment_id IS NOT NULL AND search_document LIKE %s ESCAPE '!' UNION SELECT linked.id FROM shipment linked JOIN container c ON c.assigned_shipment_code=linked.shipment_code WHERE c.assigned_shipment_id IS NULL AND NOT c.is_deleted AND c.search_document LIKE %s ESCAPE '!') matched ON matched.id=s.id WHERE NOT s.is_deleted AND s.customer_id=%s) counted",
+      "params": [
+        "%kw00420%",
+        "QA-A",
+        "%kw00420%",
+        "%kw00420%",
+        "QA-A"
+      ],
+      "explainJson": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "1392.77"
+          },
+          "nested_loop": [
+            {
+              "table": {
+                "table_name": "matched",
+                "access_type": "ALL",
+                "rows_examined_per_scan": 3006,
+                "rows_produced_per_join": 3006,
+                "filtered": "100.00",
+                "cost_info": {
+                  "read_cost": "40.08",
+                  "eval_cost": "300.60",
+                  "prefix_cost": "340.68",
+                  "data_read_per_join": "446K"
+                },
+                "used_columns": [
+                  "id"
+                ],
+                "attached_condition": "(`matched`.`id` is not null)",
+                "materialized_from_subquery": {
+                  "using_temporary_table": true,
+                  "dependent": false,
+                  "cacheable": true,
+                  "query_block": {
+                    "union_result": {
+                      "using_temporary_table": true,
+                      "select_id": 6,
+                      "table_name": "<union3,4,5>",
+                      "access_type": "ALL",
+                      "query_specifications": [
+                        {
+                          "dependent": false,
+                          "cacheable": true,
+                          "query_block": {
+                            "select_id": 3,
+                            "cost_info": {
+                              "query_cost": "3688.97"
+                            },
+                            "table": {
+                              "table_name": "shipment",
+                              "access_type": "ref",
+                              "possible_keys": [
+                                "idx_shipment_customer_active_created_at",
+                                "ix_shipment_customer_id_page"
+                              ],
+                              "key": "idx_shipment_customer_active_created_at",
+                              "used_key_parts": [
+                                "customer_id"
+                              ],
+                              "key_length": "202",
+                              "ref": [
+                                "const"
+                              ],
+                              "rows_examined_per_scan": 24593,
+                              "rows_produced_per_join": 2732,
+                              "filtered": "11.11",
+                              "cost_info": {
+                                "read_cost": "1229.67",
+                                "eval_cost": "273.23",
+                                "prefix_cost": "3688.98",
+                                "data_read_per_join": "11M"
+                              },
+                              "used_columns": [
+                                "id",
+                                "customer_id",
+                                "search_document"
+                              ],
+                              "attached_condition": "(`gateway_release_e2e_28be852d`.`shipment`.`search_document` like '%kw00420%' escape '!')"
+                            }
+                          }
+                        },
+                        {
+                          "dependent": false,
+                          "cacheable": true,
+                          "query_block": {
+                            "select_id": 4,
+                            "cost_info": {
+                              "query_cost": "0.71"
+                            },
+                            "table": {
+                              "table_name": "container",
+                              "access_type": "range",
+                              "possible_keys": [
+                                "idx_container_active",
+                                "idx_container_shipment",
+                                "ix_container_deleted_page",
+                                "ix_container_shipment_lookup"
+                              ],
+                              "key": "idx_container_shipment",
+                              "used_key_parts": [
+                                "assigned_shipment_id"
+                              ],
+                              "key_length": "145",
+                              "rows_examined_per_scan": 1,
+                              "rows_produced_per_join": 0,
+                              "filtered": "5.56",
+                              "index_condition": "(`gateway_release_e2e_28be852d`.`container`.`assigned_shipment_id` is not null)",
+                              "cost_info": {
+                                "read_cost": "0.70",
+                                "eval_cost": "0.01",
+                                "prefix_cost": "0.71",
+                                "data_read_per_join": "558"
+                              },
+                              "used_columns": [
+                                "assigned_shipment_id",
+                                "is_deleted",
+                                "search_document"
+                              ],
+                              "attached_condition": "((`gateway_release_e2e_28be852d`.`container`.`is_deleted` = 0) and (`gateway_release_e2e_28be852d`.`container`.`search_document` like '%kw00420%' escape '!'))"
+                            }
+                          }
+                        },
+                        {
+                          "dependent": false,
+                          "cacheable": true,
+                          "query_block": {
+                            "select_id": 5,
+                            "cost_info": {
+                              "query_cost": "802.26"
+                            },
+                            "nested_loop": [
+                              {
+                                "table": {
+                                  "table_name": "c",
+                                  "access_type": "ref",
+                                  "possible_keys": [
+                                    "idx_container_active",
+                                    "idx_container_shipment",
+                                    "ix_container_code_lookup",
+                                    "ix_container_deleted_page",
+                                    "ix_container_shipment_lookup"
+                                  ],
+                                  "key": "idx_container_active",
+                                  "used_key_parts": [
+                                    "is_deleted"
+                                  ],
+                                  "key_length": "1",
+                                  "ref": [
+                                    "const"
+                                  ],
+                                  "rows_examined_per_scan": 4902,
+                                  "rows_produced_per_join": 272,
+                                  "filtered": "5.56",
+                                  "cost_info": {
+                                    "read_cost": "216.75",
+                                    "eval_cost": "27.23",
+                                    "prefix_cost": "706.95",
+                                    "data_read_per_join": "2M"
+                                  },
+                                  "used_columns": [
+                                    "assigned_shipment_id",
+                                    "assigned_shipment_code",
+                                    "is_deleted",
+                                    "search_document"
+                                  ],
+                                  "attached_condition": "(((`gateway_release_e2e_28be852d`.`c`.`assigned_shipment_id` is null) and (`gateway_release_e2e_28be852d`.`c`.`search_document` like '%kw00420%' escape '!')) and (`gateway_release_e2e_28be852d`.`c`.`assigned_shipment_code` is not null))"
+                                }
+                              },
+                              {
+                                "table": {
+                                  "table_name": "linked",
+                                  "access_type": "eq_ref",
+                                  "possible_keys": [
+                                    "shipment_shipment_code_key"
+                                  ],
+                                  "key": "shipment_shipment_code_key",
+                                  "used_key_parts": [
+                                    "shipment_code"
+                                  ],
+                                  "key_length": "202",
+                                  "ref": [
+                                    "gateway_release_e2e_28be852d.c.assigned_shipment_code"
+                                  ],
+                                  "rows_examined_per_scan": 1,
+                                  "rows_produced_per_join": 272,
+                                  "filtered": "100.00",
+                                  "using_index": true,
+                                  "cost_info": {
+                                    "read_cost": "68.08",
+                                    "eval_cost": "27.23",
+                                    "prefix_cost": "802.26",
+                                    "data_read_per_join": "1M"
+                                  },
+                                  "used_columns": [
+                                    "id",
+                                    "shipment_code"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "table": {
+                "table_name": "s",
+                "access_type": "eq_ref",
+                "possible_keys": [
+                  "PRIMARY",
+                  "idx_shipment_active",
+                  "idx_shipment_customer_active_created_at",
+                  "ix_shipment_customer_id_page",
+                  "ix_shipment_deleted_page"
+                ],
+                "key": "PRIMARY",
+                "used_key_parts": [
+                  "id"
+                ],
+                "key_length": "144",
+                "ref": [
+                  "matched.id"
+                ],
+                "rows_examined_per_scan": 1,
+                "rows_produced_per_join": 751,
+                "filtered": "25.00",
+                "cost_info": {
+                  "read_cost": "751.50",
+                  "eval_cost": "75.15",
+                  "prefix_cost": "1392.78",
+                  "data_read_per_join": "3M"
+                },
+                "used_columns": [
+                  "id",
+                  "shipment_code",
+                  "customer_id",
+                  "origin_name",
+                  "origin_address",
+                  "origin_geom",
+                  "destination_name",
+                  "destination_address",
+                  "destination_geom",
+                  "cargo_weight_tons",
+                  "cargo_volume_m3",
+                  "required_delivery_time",
+                  "status",
+                  "assigned_vehicle_id",
+                  "assigned_driver_id",
+                  "created_at",
+                  "updated_at",
+                  "container_id",
+                  "container_type_required",
+                  "pickup_time_window_start",
+                  "pickup_time_window_end",
+                  "delivery_time_window_start",
+                  "delivery_time_window_end",
+                  "distance",
+                  "distance_km",
+                  "distance_unit",
+                  "is_deleted",
+                  "deleted_at",
+                  "deleted_by",
+                  "search_document",
+                  "cargo_type",
+                  "is_hazardous",
+                  "pickup_time_planned",
+                  "delivery_deadline",
+                  "booking_notes",
+                  "requested_powertrain"
+                ],
+                "attached_condition": "((`gateway_release_e2e_28be852d`.`s`.`customer_id` = 'QA-A') and (`gateway_release_e2e_28be852d`.`s`.`is_deleted` = 0))"
+              }
+            }
+          ]
+        }
+      },
+      "explainAnalyze": [
+        [
+          "-> Aggregate: count(0)  (cost=1468 rows=1) (actual time=172..172 rows=1 loops=1)\n    -> Nested loop inner join  (cost=1393 rows=751) (actual time=172..172 rows=1 loops=1)\n        -> Filter: (matched.id is not null)  (cost=2143..341 rows=3006) (actual time=172..172 rows=1 loops=1)\n            -> Table scan on matched  (cost=2143..2183 rows=3005) (actual time=172..172 rows=1 loops=1)\n                -> Union materialize with deduplication  (cost=2143..2143 rows=3005) (actual time=172..172 rows=1 loops=1)\n                    -> Filter: (shipment.search_document like '%kw00420%' escape '!')  (cost=1503 rows=2732) (actual time=1.26..148 rows=1 loops=1)\n                        -> Index lookup on shipment using idx_shipment_customer_active_created_at (customer_id='QA-A')  (cost=1503 rows=24593) (actual time=0.0205..127 rows=25000 loops=1)\n                    -> Filter: ((container.is_deleted = 0) and (container.search_document like '%kw00420%' escape '!'))  (cost=0.71 rows=0.0556) (actual time=0.0323..0.0323 rows=0 loops=1)\n                        -> Index range scan on container using idx_container_shipment over (NULL < assigned_shipment_id), with index condition: (container.assigned_shipment_id is not null)  (cost=0.71 rows=1) (actual time=0.0311..0.0311 rows=0 loops=1)\n                    -> Nested loop inner join  (cost=339 rows=272) (actual time=24.1..24.1 rows=0 loops=1)\n                        -> Filter: ((c.assigned_shipment_id is null) and (c.search_document like '%kw00420%' escape '!') and (c.assigned_shipment_code is not null))  (cost=244 rows=272) (actual time=24.1..24.1 rows=0 loops=1)\n                            -> Index lookup on c using idx_container_active (is_deleted=0)  (cost=244 rows=4902) (actual time=0.0257..18.6 rows=10000 loops=1)\n                        -> Single-row covering index lookup on linked using shipment_shipment_code_key (shipment_code=c.assigned_shipment_code)  (cost=0.25 rows=1) (never executed)\n        -> Filter: ((s.customer_id = 'QA-A') and (s.is_deleted = 0))  (cost=0.25 rows=0.25) (actual time=0.0469..0.0471 rows=1 loops=1)\n            -> Single-row index lookup on s using PRIMARY (id=matched.id)  (cost=0.25 rows=1) (actual time=0.0415..0.0416 rows=1 loops=1)\n"
+        ]
+      ],
+      "ms": 185.2
+    },
+    "payment_search_rows": {
+      "sql": "SELECT p.* FROM payment_transactions p FORCE INDEX (ix_payment_transactions_customer_id_page) WHERE NOT p.is_deleted AND p.customer_id=%s AND p.search_document LIKE %s ESCAPE '!' ORDER BY p.created_at DESC,p.id DESC LIMIT 21",
+      "params": [
+        "QA-A",
+        "%kw00420%"
+      ],
+      "explainJson": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "2476.40"
+          },
+          "ordering_operation": {
+            "using_filesort": false,
+            "table": {
+              "table_name": "p",
+              "access_type": "ref",
+              "possible_keys": [
+                "ix_payment_transactions_customer_id_page"
+              ],
+              "key": "ix_payment_transactions_customer_id_page",
+              "used_key_parts": [
+                "customer_id",
+                "is_deleted"
+              ],
+              "key_length": "403",
+              "ref": [
+                "const",
+                "const"
+              ],
+              "rows_examined_per_scan": 16319,
+              "rows_produced_per_join": 1813,
+              "filtered": "11.11",
+              "backward_index_scan": true,
+              "cost_info": {
+                "read_cost": "844.50",
+                "eval_cost": "181.30",
+                "prefix_cost": "2476.40",
+                "data_read_per_join": "14M"
+              },
+              "used_columns": [
+                "id",
+                "transaction_code",
+                "invoice_number",
+                "shipment_code",
+                "customer_id",
+                "customer_name",
+                "created_by_username",
+                "origin_name",
+                "destination_name",
+                "container_code",
+                "vehicle_type",
+                "powertrain_type",
+                "payment_method",
+                "currency",
+                "base_freight_vnd",
+                "green_esg_discount_vnd",
+                "vat_amount_vnd",
+                "total_amount_vnd",
+                "co2_saved_kg",
+                "payment_status",
+                "gateway_provider",
+                "gateway_reference",
+                "qr_payload",
+                "bank_code",
+                "bank_account_no",
+                "card_last4",
+                "payer_name",
+                "notes",
+                "paid_at",
+                "due_at",
+                "created_at",
+                "updated_at",
+                "is_deleted",
+                "deleted_at",
+                "deleted_by",
+                "receipt_email",
+                "confirmation_source",
+                "search_document"
+              ],
+              "attached_condition": "(`gateway_release_e2e_28be852d`.`p`.`search_document` like '%kw00420%' escape '!')"
+            }
+          }
+        }
+      },
+      "explainAnalyze": [
+        [
+          "-> Limit: 21 row(s)  (cost=1026 rows=21) (actual time=119..120 rows=1 loops=1)\n    -> Filter: (p.search_document like '%kw00420%' escape '!')  (cost=1026 rows=1813) (actual time=119..120 rows=1 loops=1)\n        -> Index lookup on p using ix_payment_transactions_customer_id_page (customer_id='QA-A', is_deleted=0) (reverse)  (cost=1026 rows=16319) (actual time=0.117..96.1 rows=24193 loops=1)\n"
+        ]
+      ],
+      "ms": 126.95
+    },
+    "payment_search_count": {
+      "sql": "SELECT COUNT(*) FROM (SELECT p.* FROM payment_transactions p FORCE INDEX (ix_payment_transactions_customer_id_page) WHERE NOT p.is_deleted AND p.customer_id=%s AND p.search_document LIKE %s ESCAPE '!') counted",
+      "params": [
+        "QA-A",
+        "%kw00420%"
+      ],
+      "explainJson": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "3292.40"
+          },
+          "table": {
+            "table_name": "p",
+            "access_type": "ref",
+            "possible_keys": [
+              "ix_payment_transactions_customer_id_page"
+            ],
+            "key": "ix_payment_transactions_customer_id_page",
+            "used_key_parts": [
+              "customer_id",
+              "is_deleted"
+            ],
+            "key_length": "403",
+            "ref": [
+              "const",
+              "const"
+            ],
+            "rows_examined_per_scan": 24479,
+            "rows_produced_per_join": 2719,
+            "filtered": "11.11",
+            "cost_info": {
+              "read_cost": "844.50",
+              "eval_cost": "271.96",
+              "prefix_cost": "3292.40",
+              "data_read_per_join": "22M"
+            },
+            "used_columns": [
+              "customer_id",
+              "is_deleted",
+              "search_document"
+            ],
+            "attached_condition": "(`gateway_release_e2e_28be852d`.`p`.`search_document` like '%kw00420%' escape '!')"
+          }
+        }
+      },
+      "explainAnalyze": [
+        [
+          "-> Aggregate: count(0)  (cost=1388 rows=1) (actual time=72.4..72.4 rows=1 loops=1)\n    -> Filter: (p.search_document like '%kw00420%' escape '!')  (cost=1116 rows=2720) (actual time=0.477..72.4 rows=1 loops=1)\n        -> Index lookup on p using ix_payment_transactions_customer_id_page (customer_id='QA-A', is_deleted=0)  (cost=1116 rows=24479) (actual time=0.0213..57.7 rows=24193 loops=1)\n"
+        ]
+      ],
+      "ms": 79.07
+    },
+    "shipment_deep_cursor": {
+      "sql": "SELECT s.* FROM shipment s WHERE NOT s.is_deleted AND s.customer_id=%s AND (s.created_at<%s OR(s.created_at=%s AND s.id<%s)) ORDER BY s.created_at DESC,s.id DESC LIMIT 21",
+      "params": [
+        "QA-A",
+        "2026-12-01 02:24:26",
+        "2026-12-01 02:24:26",
+        "875379ce-5b29-4809-a3b3-657248e26aa9"
+      ],
+      "explainJson": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "3565.86"
+          },
+          "ordering_operation": {
+            "using_filesort": false,
+            "table": {
+              "table_name": "s",
+              "access_type": "range",
+              "possible_keys": [
+                "PRIMARY",
+                "idx_shipment_active",
+                "idx_shipment_active_created_at",
+                "idx_shipment_customer_active_created_at",
+                "ix_shipment_customer_id_page",
+                "ix_shipment_deleted_page",
+                "ix_shipment_page_order"
+              ],
+              "key": "ix_shipment_customer_id_page",
+              "used_key_parts": [
+                "customer_id",
+                "is_deleted",
+                "created_at",
+                "id"
+              ],
+              "key_length": "355",
+              "rows_examined_per_scan": 7923,
+              "rows_produced_per_join": 7923,
+              "filtered": "100.00",
+              "index_condition": "((`gateway_release_e2e_28be852d`.`s`.`customer_id` = 'QA-A') and (`gateway_release_e2e_28be852d`.`s`.`is_deleted` = 0) and ((`gateway_release_e2e_28be852d`.`s`.`created_at` < TIMESTAMP'2026-12-01 02:24:26') or ((`gateway_release_e2e_28be852d`.`s`.`created_at` = TIMESTAMP'2026-12-01 02:24:26') and (`gateway_release_e2e_28be852d`.`s`.`id` < '875379ce-5b29-4809-a3b3-657248e26aa9'))))",
+              "backward_index_scan": true,
+              "cost_info": {
+                "read_cost": "2773.56",
+                "eval_cost": "792.30",
+                "prefix_cost": "3565.86",
+                "data_read_per_join": "33M"
+              },
+              "used_columns": [
+                "id",
+                "shipment_code",
+                "customer_id",
+                "origin_name",
+                "origin_address",
+                "origin_geom",
+                "destination_name",
+                "destination_address",
+                "destination_geom",
+                "cargo_weight_tons",
+                "cargo_volume_m3",
+                "required_delivery_time",
+                "status",
+                "assigned_vehicle_id",
+                "assigned_driver_id",
+                "created_at",
+                "updated_at",
+                "container_id",
+                "container_type_required",
+                "pickup_time_window_start",
+                "pickup_time_window_end",
+                "delivery_time_window_start",
+                "delivery_time_window_end",
+                "distance",
+                "distance_km",
+                "distance_unit",
+                "is_deleted",
+                "deleted_at",
+                "deleted_by",
+                "search_document",
+                "cargo_type",
+                "is_hazardous",
+                "pickup_time_planned",
+                "delivery_deadline",
+                "booking_notes",
+                "requested_powertrain"
+              ]
+            }
+          }
+        }
+      },
+      "explainAnalyze": [
+        [
+          "-> Limit: 21 row(s)  (cost=3566 rows=21) (actual time=0.0405..0.189 rows=21 loops=1)\n    -> Index range scan on s using ix_shipment_customer_id_page over (customer_id = 'QA-A' AND is_deleted = 0 AND created_at < '2026-12-01 02:24:26.000000') OR (customer_id = 'QA-A' AND is_deleted = 0 AND created_at = '2026-12-01 02:24:26.000000' AND id < '875379ce-5b29-4809-a3b3-657248e26aa9') (reverse), with index condition: ((s.customer_id = 'QA-A') and (s.is_deleted = 0) and ((s.created_at < TIMESTAMP'2026-12-01 02:24:26') or ((s.created_at = TIMESTAMP'2026-12-01 02:24:26') and (s.id < '875379ce-5b29-4809-a3b3-657248e26aa9'))))  (cost=3566 rows=7923) (actual time=0.0389..0.187 rows=21 loops=1)\n"
+        ]
+      ],
+      "ms": 9.01
+    },
+    "payment_exact_shipment": {
+      "sql": "SELECT p.* FROM payment_transactions p WHERE NOT p.is_deleted AND p.customer_id=%s AND p.shipment_code=%s ORDER BY p.created_at DESC,p.id DESC LIMIT 21",
+      "params": [
+        "QA-A",
+        "LOAD-0000002"
+      ],
+      "explainJson": {
+        "query_block": {
+          "select_id": 1,
+          "cost_info": {
+            "query_cost": "0.35"
+          },
+          "ordering_operation": {
+            "using_filesort": true,
+            "table": {
+              "table_name": "p",
+              "access_type": "ref",
+              "possible_keys": [
+                "idx_payment_active",
+                "idx_payment_tx_customer",
+                "idx_payment_tx_shipment",
+                "ix_payment_shipment_latest",
+                "ix_payment_transactions_customer_id_page",
+                "ix_payment_transactions_deleted_page"
+              ],
+              "key": "idx_payment_tx_shipment",
+              "used_key_parts": [
+                "shipment_code"
+              ],
+              "key_length": "258",
+              "ref": [
+                "const"
+              ],
+              "rows_examined_per_scan": 1,
+              "rows_produced_per_join": 0,
+              "filtered": "25.00",
+              "cost_info": {
+                "read_cost": "0.25",
+                "eval_cost": "0.03",
+                "prefix_cost": "0.35",
+                "data_read_per_join": "2K"
+              },
+              "used_columns": [
+                "id",
+                "transaction_code",
+                "invoice_number",
+                "shipment_code",
+                "customer_id",
+                "customer_name",
+                "created_by_username",
+                "origin_name",
+                "destination_name",
+                "container_code",
+                "vehicle_type",
+                "powertrain_type",
+                "payment_method",
+                "currency",
+                "base_freight_vnd",
+                "green_esg_discount_vnd",
+                "vat_amount_vnd",
+                "total_amount_vnd",
+                "co2_saved_kg",
+                "payment_status",
+                "gateway_provider",
+                "gateway_reference",
+                "qr_payload",
+                "bank_code",
+                "bank_account_no",
+                "card_last4",
+                "payer_name",
+                "notes",
+                "paid_at",
+                "due_at",
+                "created_at",
+                "updated_at",
+                "is_deleted",
+                "deleted_at",
+                "deleted_by",
+                "receipt_email",
+                "confirmation_source",
+                "search_document"
+              ],
+              "attached_condition": "((`gateway_release_e2e_28be852d`.`p`.`customer_id` = 'QA-A') and (`gateway_release_e2e_28be852d`.`p`.`is_deleted` = 0))"
+            }
+          }
+        }
+      },
+      "explainAnalyze": [
+        [
+          "-> Limit: 21 row(s)  (cost=0.275 rows=1) (actual time=0.0727..0.0729 rows=1 loops=1)\n    -> Sort row IDs: p.created_at DESC, p.id DESC, limit input to 21 row(s) per chunk  (cost=0.275 rows=1) (actual time=0.0714..0.0714 rows=1 loops=1)\n        -> Filter: ((p.customer_id = 'QA-A') and (p.is_deleted = 0))  (cost=0.275 rows=1) (actual time=0.0377..0.041 rows=1 loops=1)\n            -> Index lookup on p using idx_payment_tx_shipment (shipment_code='LOAD-0000002')  (cost=0.275 rows=1) (actual time=0.0338..0.037 rows=1 loops=1)\n"
+        ]
+      ],
+      "ms": 5.18
+    }
+  },
+  "server": [
+    "8.4.13",
+    151,
+    134217728
+  ]
+}

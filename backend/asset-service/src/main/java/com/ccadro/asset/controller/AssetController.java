@@ -446,21 +446,22 @@ SELECT EXISTS (SELECT 1 FROM dispatch_order WHERE driver_id = ? AND shipment_id 
   }
 
   @DeleteMapping("/shipper-hubs/manifest-items/{itemCode}")
-  @Operation(summary = "Soft delete manifest cargo item")
+  @Operation(deprecated = true, summary = "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper")
   public ApiResponse<ContainerCargoManifestItemResponse> softDeleteManifestItem(
       @PathVariable String itemCode,
       @RequestHeader(value = "X-Auth-Username", required = false) String callerUsername) {
-    return ApiResponse.success(
-        "Đã xóa mềm kiện hàng khỏi danh sách",
-        assetService.softDeleteManifestItem(itemCode, callerUsername));
+    throw new org.springframework.web.server.ResponseStatusException(
+        org.springframework.http.HttpStatus.GONE,
+        "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper/items để quản lý kiện hàng.");
   }
 
   @PostMapping("/shipper-hubs/manifest-items/{itemCode}/restore")
-  @Operation(summary = "Restore soft-deleted manifest cargo item")
+  @Operation(deprecated = true, summary = "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper")
   public ApiResponse<ContainerCargoManifestItemResponse> restoreManifestItem(
       @PathVariable String itemCode) {
-    return ApiResponse.success(
-        "Đã khôi phục kiện hàng", assetService.restoreManifestItem(itemCode));
+    throw new org.springframework.web.server.ResponseStatusException(
+        org.springframework.http.HttpStatus.GONE,
+        "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper/items để quản lý kiện hàng.");
   }
 
   @PostMapping("/shipper-hubs/containers/{containerCode}/ingest-manifest")
@@ -473,33 +474,31 @@ SELECT EXISTS (SELECT 1 FROM dispatch_order WHERE driver_id = ? AND shipment_id 
   }
 
   @PostMapping("/shipper-hubs/auto-dispatch")
-  @Operation(
-      summary =
-          "Auto-dispatch cargo manifest items to local shippers by nearest assigned geo-position")
+  @Operation(deprecated = true, summary = "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper")
   public ApiResponse<List<ContainerCargoManifestItemResponse>> autoDispatchByProximity(
       @RequestParam(required = false) String hubCode,
       @RequestParam(required = false) String containerCode) {
-    return ApiResponse.success(
-        "Đã tự động phân công hàng hóa cho các Shipper có vị trí phân công gần điểm giao nhất",
-        assetService.autoDispatchManifestByProximity(hubCode, containerCode));
+    throw new org.springframework.web.server.ResponseStatusException(
+        org.springframework.http.HttpStatus.GONE,
+        "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
   }
 
   @PutMapping("/shipper-hubs/manifest-items/{itemCode}/assign")
-  @Operation(summary = "Assign or reassign a cargo item to a specific local shipper")
+  @Operation(deprecated = true, summary = "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper")
   public ApiResponse<ContainerCargoManifestItemResponse> assignManifestItemToShipper(
       @PathVariable String itemCode, @RequestBody @Valid ManifestItemAssignRequest request) {
-    return ApiResponse.success(
-        "Đã cập nhật phân công Shipper theo tuyến phụ trách",
-        assetService.assignManifestItemToShipper(itemCode, request.getShipperCode()));
+    throw new org.springframework.web.server.ResponseStatusException(
+        org.springframework.http.HttpStatus.GONE,
+        "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
   }
 
   @PutMapping("/shipper-hubs/manifest-items/{itemCode}/status")
-  @Operation(summary = "Update last-mile delivery status of a cargo item by its assigned shipper")
+  @Operation(deprecated = true, summary = "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper")
   public ApiResponse<ContainerCargoManifestItemResponse> updateManifestItemStatus(
       @PathVariable String itemCode, @RequestBody @Valid ManifestItemStatusUpdateRequest request) {
-    return ApiResponse.success(
-        "Đã cập nhật trạng thái giao hàng chặng cuối (Last-Mile)",
-        assetService.updateManifestItemStatus(itemCode, request));
+    throw new org.springframework.web.server.ResponseStatusException(
+        org.springframework.http.HttpStatus.GONE,
+        "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
   }
 
   private boolean hasDriverScope(String scope) {

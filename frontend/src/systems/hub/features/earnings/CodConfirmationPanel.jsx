@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { api } from '../../../../services/api';
 import { runHubCommand } from '../portal/hubCommand';
 
-export default function CodConfirmationPanel({ remittances = [], items = [], refresh }) {
+export default function CodConfirmationPanel({ remittances = [], items = [], refresh, paged = false }) {
   const [references, setReferences] = useState({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -20,7 +20,7 @@ export default function CodConfirmationPanel({ remittances = [], items = [], ref
     <h3>Điều hành xác nhận COD</h3>
     <p>Chỉ xác nhận sau khi đối chiếu tiền và chứng từ thực tế. Người gửi không được tự xác nhận. Đây là xác nhận thủ công.</p>
     {message && <p role="status">{message}</p>}
-    {pending.length === 0 && <p>Không có COD chờ xác nhận.</p>}
+    {pending.length === 0 && <p>{paged ? 'Trang hiện tại không có COD chờ xác nhận.' : 'Không có COD chờ xác nhận.'}</p>}
     {pending.map(row => <form key={row.key} onSubmit={async e => {
       e.preventDefault(); setBusy(true);
       await runHubCommand(() => row.confirm(references[row.key].trim()),refresh,setMessage,'Đã xác nhận COD và cập nhật công nợ.');

@@ -1,0 +1,54 @@
+{
+  "timestampUtc": "2026-12-13T10:39:32.877131+00:00",
+  "poolMax": 6,
+  "minimumIdle": 1,
+  "peerQuotaPerMinute": 12000,
+  "principalQuotaPerMinute": 120,
+  "includeTotal": true,
+  "warmupRequestsPerStep": 3,
+  "requestsPerClient": 5,
+  "tokenPolicy": "Private fixture logins refreshed between scenarios when less than 10 minutes validity remains; logins excluded from timed HTTP reads",
+  "scenarioIsolation": "Gateway restarted between endpoint scenarios; never within the 20/50/100 ramp",
+  "kind": "closed-loop; no think time; one new loopback connection/request; synthetic data; not a production user-capacity claim",
+  "results": [
+    {
+      "scenario": "shipment_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 15.188,
+      "successfulRequestsPerSecond": 6.58,
+      "p50Ms": 2917.91,
+      "p95Ms": 4396.51,
+      "statuses": {
+        "200": 100
+      },
+      "invalidResponses": 0,
+      "meanBytes": 16368,
+      "errorKinds": [],
+      "p95SuccessfulMs": 4396.51
+    },
+    {
+      "scenario": "shipment_page",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 31.516,
+      "successfulRequestsPerSecond": 6.95,
+      "p50Ms": 6194.78,
+      "p95Ms": 9028.41,
+      "statuses": {
+        "200": 219,
+        "503": 31
+      },
+      "invalidResponses": 31,
+      "meanBytes": 14338,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 9165.28
+    }
+  ],
+  "diagnosticOnly": true,
+  "interpretation": "Cold Gateway restart between endpoints; JIT/startup and circuit recovery overlap measured requests. Retained as observed, not steady-state evidence.",
+  "incomplete": true,
+  "reason": "Interrupted diagnostic protocol; replaced by separately named steady-state run, failures retained."
+}
