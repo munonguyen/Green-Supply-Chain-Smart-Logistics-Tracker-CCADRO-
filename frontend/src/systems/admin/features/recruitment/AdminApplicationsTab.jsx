@@ -243,6 +243,7 @@ export default function AdminApplicationsTab({
   };
 
   const openApproveModal = (app) => {
+    setBanner(null);
     setApproveModalApp(app);
     setApproveForm({
       username: suggestUsername(app),
@@ -418,7 +419,10 @@ export default function AdminApplicationsTab({
         <KpiStatCard label="Đã Tiếp Nhận (Onboarded)" value={kpis.onboarded} color="#10b981" />
       </div>
 
-      <StatusBanner status={banner} onDismiss={() => setBanner(null)}>
+      <StatusBanner
+        status={stageModalApp || approveModalApp || rejectModalApp ? null : banner}
+        onDismiss={() => setBanner(null)}
+      >
         {banner?.receipt && (
           <div style={{ marginTop: 6, fontSize: '0.8rem', opacity: 0.92 }}>
             <KeyRound size={14} style={{ verticalAlign: 'middle' }} /> Đồng bộ Fleet Asset:{' '}
@@ -656,6 +660,7 @@ export default function AdminApplicationsTab({
       >
         {stageModalApp && (
           <form onSubmit={handleSaveStage}>
+            <StatusBanner status={banner} onDismiss={() => setBanner(null)} />
             <div style={{ display: 'grid', gap: 12 }}>
               <label style={sharedLabelStyle}>
                 Chuyển trạng thái hồ sơ
@@ -773,6 +778,7 @@ export default function AdminApplicationsTab({
       >
         {approveModalApp && (
           <form onSubmit={handleConfirmOnboarding}>
+            <StatusBanner status={banner} onDismiss={() => setBanner(null)} />
             {approveForm.approveComplianceNow && complianceMissingPreview.length > 0 && (
               <div
                 style={{
@@ -984,6 +990,7 @@ export default function AdminApplicationsTab({
       >
         {rejectModalApp && (
           <form onSubmit={handleConfirmReject}>
+            <StatusBanner status={banner} onDismiss={() => setBanner(null)} />
             <label style={sharedLabelStyle}>
               Lý do từ chối *
               <textarea
