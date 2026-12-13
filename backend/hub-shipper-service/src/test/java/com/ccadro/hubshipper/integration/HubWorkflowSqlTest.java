@@ -176,6 +176,19 @@ class HubWorkflowSqlTest {
   }
 
   @Test
+  void emptyCurrentShiftClosesWithoutTryingToPayHistoricalPod() {
+    String old = item(0);
+    arrive(old);
+    service.submitItemTrackingAndPhotoPod(old, pod(null), driver);
+    db.update(
+        "UPDATE container_cargo_manifest_item SET delivered_at=DATE_SUB(NOW(),INTERVAL 2"
+            + " DAY),assigned_at=DATE_SUB(NOW(),INTERVAL 2 DAY) WHERE item_code=?",
+        old);
+    assertEquals("OFF_SHIFT", service.endShiftCheckout(shipper, driver).getShiftStatus());
+    assertTrue(settlements.findByShipperCodeOrderBySettledAtDesc(shipper).isEmpty());
+  }
+
+  @Test
   void httpConfirmationValidatesEvidenceAndTrustedActorScope() throws Exception {
     String code = item(100000);
     arrive(code);

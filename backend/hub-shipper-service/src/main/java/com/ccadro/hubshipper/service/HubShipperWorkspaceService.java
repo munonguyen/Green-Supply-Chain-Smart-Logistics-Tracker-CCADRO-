@@ -1203,7 +1203,13 @@ public class HubShipperWorkspaceService {
     HubLocalShipper saved = shipperRepository.save(shipper);
 
     boolean hasDelivered =
-        myItems.stream().anyMatch(i -> "DELIVERED_POD".equalsIgnoreCase(i.getDispatchStatus()));
+        myItems.stream()
+            .anyMatch(
+                i ->
+                    "DELIVERED_POD".equalsIgnoreCase(i.getDispatchStatus())
+                        && i.getDeliveredAt() != null
+                        && shipper.getShiftCheckedInAt() != null
+                        && !i.getDeliveredAt().isBefore(shipper.getShiftCheckedInAt()));
     if (hasDelivered) {
       settleShiftPod(
           SettleShiftPodRequest.builder()
