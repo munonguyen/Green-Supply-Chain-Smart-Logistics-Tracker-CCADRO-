@@ -41,6 +41,7 @@ public class PagedListController {
       @RequestHeader("X-Auth-Username") String actor,
       @RequestHeader("X-Auth-Scope") String scope) {
     customerId = access.effectiveCustomer(customerId, actor, scope);
+    if (customerId != null && customerId.isBlank()) customerId = null;
     input.validate();
     String index =
         customerId == null

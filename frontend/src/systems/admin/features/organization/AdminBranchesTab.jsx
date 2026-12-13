@@ -468,7 +468,7 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
               label="Tìm chi nhánh"
               placeholder="Mã chi nhánh, tên hub hoặc tỉnh thành…"
               totalCount={visiblePool.length}
-              matchedCount={remote.enabled ? remote.pagination?.totalElements ?? 0 : elasticResult.items.length}
+              matchedCount={remote.enabled ? remote.pagination?.totalElements : elasticResult.items.length}
             />
           </div>
 
@@ -817,7 +817,7 @@ export default function AdminBranchesTab({ isAdmin = true, onBranchesChanged }) 
           </div>
 
           <div style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: 8 }}>
-            Nhân sự đang trực thuộc ({branchStaffRemote.enabled ? branchStaffRemote.pagination?.totalElements ?? '…' : inspectedBranchStaff.length}):
+            Nhân sự đang trực thuộc ({branchStaffRemote.enabled ? branchStaffRemote.pagination?.totalElements ?? `${inspectedBranchStaff.length} dòng trên trang` : inspectedBranchStaff.length}):
           </div>
           {branchStaffRemote.enabled && <Pagination {...branchStaffRemote} label="nhân sự chi nhánh"/>}
           {inspectedBranchStaff.length === 0 ? (

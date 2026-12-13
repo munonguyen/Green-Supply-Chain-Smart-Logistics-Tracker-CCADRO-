@@ -401,7 +401,7 @@ export default function ShipmentsPage() {
             label="Tìm vận đơn"
             loading={loading}
             placeholder="Mã vận đơn, công ty hoặc điểm đi / đến…"
-            totalCount={remote.enabled ? remote.pagination?.totalElements ?? 0 : scopedShipments.length}
+            totalCount={remote.enabled ? remote.pagination?.totalElements : scopedShipments.length}
             matchedCount={filteredShipments.length}
             showDeleted={showDeleted}
             onToggleDeleted={() => setShowDeleted((prev) => !prev)}

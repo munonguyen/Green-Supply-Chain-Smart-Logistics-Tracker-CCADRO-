@@ -526,7 +526,7 @@ export default function ContainerManagementPage() {
           <span role="status" aria-live="polite">
             {loading
               ? 'Đang tải…'
-              : (remote.enabled ? remote.pagination?.totalElements ?? 0 : filteredContainers.length) +
+              : (remote.enabled ? remote.pagination?.totalElements ?? `${filteredContainers.length} dòng trên trang` : filteredContainers.length) +
                 ' / ' +
                 containerTotal +
                 (attentionOnly ? ' · chỉ mục cần chú ý' : '')}
