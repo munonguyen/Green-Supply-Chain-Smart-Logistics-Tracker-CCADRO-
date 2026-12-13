@@ -70,9 +70,13 @@ export default function ModalDialog({
     }`;
     document.body.appendChild(host);
     if (!dialogs.length) bodyOverflow = document.body.style.overflow;
-    dialogs.push({ ref: dialog, host });
+    // React runs child layout effects first when both dialogs mount together.
+    const childIndex = dialogs.findIndex((entry) => host.contains(entry.anchor));
+    const entry = { ref: dialog, host, anchor: anchor.current };
+    if (childIndex < 0) dialogs.push(entry);
+    else dialogs.splice(childIndex, 0, entry);
     updateBackground();
-    (controls(dialog.current)[0] || dialog.current).focus();
+    if (dialogs.at(-1)?.ref === dialog) (controls(dialog.current)[0] || dialog.current).focus();
     const keydown = (event) => {
       if (dialogs.at(-1)?.ref !== dialog) return;
       if (event.key === 'Escape' && close.current) {

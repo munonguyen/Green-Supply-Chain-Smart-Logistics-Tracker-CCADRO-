@@ -94,6 +94,8 @@ it('restores background and scrolling when an entire nested modal tree unmounts'
       </ModalDialog>
     </ModalDialog>
   );
+  expect(screen.getByRole('dialog', { name: 'Child' })).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'Value' })).toHaveFocus();
   expect(document.body.style.overflow).toBe('hidden');
   expect(background).toHaveAttribute('aria-hidden', 'true');
   unmount();
