@@ -23,6 +23,7 @@ PY
 source scripts/lib/dev-env.sh
 source scripts/chat-env.sh
 docker compose --env-file "$TASK_ENV_FILE" up -d --wait --wait-timeout 180
+bash scripts/kafka-topics.sh
 ./scripts/database/migrate.sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r scripts/database/requirements.txt
