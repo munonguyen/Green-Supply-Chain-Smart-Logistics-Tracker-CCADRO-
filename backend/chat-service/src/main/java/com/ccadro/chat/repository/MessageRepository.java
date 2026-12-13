@@ -37,25 +37,41 @@ public class MessageRepository {
     } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
       throw new SQLException("Invalid message metadata", ex);
     }
-    m.setReadBy(
-        new HashSet<>(
-            db.queryForList(
-                "SELECT username FROM chat_message_read WHERE message_id=?",
-                String.class,
-                m.getId())));
-    db.query(
-        "SELECT emoji,username FROM chat_reaction WHERE message_id=?",
-        (org.springframework.jdbc.core.RowCallbackHandler)
-            reaction ->
-                m.getReactions()
-                    .computeIfAbsent(reaction.getString("emoji"), ignored -> new HashSet<>())
-                    .add(reaction.getString("username")),
-        m.getId());
     return m;
   }
 
+  private List<Message> withDetails(List<Message> rows) {
+    if (rows.isEmpty()) return rows;
+    // Hydrate the bounded page after its ResultSet/connection has been released.
+    // Two batched reads replace nested per-row queries and never require a second
+    // connection while every caller is already holding one from the same pool.
+    Map<String, Message> byId = new HashMap<>();
+    rows.forEach(m -> byId.put(m.getId(), m));
+    String placeholders = String.join(",", Collections.nCopies(rows.size(), "?"));
+    Object[] ids = rows.stream().map(Message::getId).toArray();
+    db.query(
+        "SELECT message_id,username FROM chat_message_read WHERE message_id IN ("
+            + placeholders
+            + ")",
+        (org.springframework.jdbc.core.RowCallbackHandler)
+            r -> byId.get(r.getString("message_id")).getReadBy().add(r.getString("username")),
+        ids);
+    db.query(
+        "SELECT message_id,emoji,username FROM chat_reaction WHERE message_id IN ("
+            + placeholders
+            + ")",
+        (org.springframework.jdbc.core.RowCallbackHandler)
+            reaction ->
+                byId.get(reaction.getString("message_id"))
+                    .getReactions()
+                    .computeIfAbsent(reaction.getString("emoji"), ignored -> new HashSet<>())
+                    .add(reaction.getString("username")),
+        ids);
+    return rows;
+  }
+
   private Message one(String sql, Object... args) {
-    var rows = db.query(sql, this::map, args);
+    var rows = withDetails(db.query(sql, this::map, args));
     return rows.isEmpty() ? null : rows.get(0);
   }
 
@@ -77,21 +93,23 @@ public class MessageRepository {
 
   public List<Message> findPage(String id, MessageCursor.Position cursor, int limit) {
     if (cursor == null)
-      return db.query(
-          "SELECT * FROM chat_message WHERE conversation_id=? ORDER BY created_at DESC,id DESC"
-              + " LIMIT ?",
-          this::map,
-          id,
-          limit + 1);
-    return db.query(
-        "SELECT * FROM chat_message WHERE conversation_id=? AND (created_at<? OR (created_at=? AND"
-            + " id<?)) ORDER BY created_at DESC,id DESC LIMIT ?",
-        this::map,
-        id,
-        Timestamp.from(cursor.createdAt()),
-        Timestamp.from(cursor.createdAt()),
-        cursor.messageId(),
-        limit + 1);
+      return withDetails(
+          db.query(
+              "SELECT * FROM chat_message WHERE conversation_id=? ORDER BY created_at DESC,id DESC"
+                  + " LIMIT ?",
+              this::map,
+              id,
+              limit + 1));
+    return withDetails(
+        db.query(
+            "SELECT * FROM chat_message WHERE conversation_id=? AND (created_at<? OR (created_at=?"
+                + " AND id<?)) ORDER BY created_at DESC,id DESC LIMIT ?",
+            this::map,
+            id,
+            Timestamp.from(cursor.createdAt()),
+            Timestamp.from(cursor.createdAt()),
+            cursor.messageId(),
+            limit + 1));
   }
 
   @Transactional

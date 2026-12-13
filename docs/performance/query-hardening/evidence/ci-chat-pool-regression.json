@@ -1,0 +1,28 @@
+{
+  "failedCi": {
+    "run": 49101097647,
+    "head": "7ac33cb9bc7a1754d599a6a9a760ed047fd3735f",
+    "job": 151039388997,
+    "case": "simultaneousIdenticalMessagesCommitOneRow",
+    "symptom": "503 CannotGetJdbcConnectionException with concurrent nested RowMapper reads"
+  },
+  "cause": "RowMapper borrowed a second connection while its outer ResultSet held the first; concurrent readers could consume the entire pool",
+  "fix": "Map scalar rows first; hydrate members, read state and reactions in bounded batches after the outer query releases its connection",
+  "localRegression": {
+    "poolMax": 2,
+    "workers": 6,
+    "requests": 12,
+    "http200": 12,
+    "committedMessages": 1,
+    "committedInitialReadRows": 1,
+    "passed": true
+  },
+  "localSuite": {
+    "tests": 9,
+    "failures": 0,
+    "errors": 1,
+    "skipped": 0,
+    "limitation": "First cleanup failed on cold MySQL TLS connection initialization timeout; all remaining cases including simultaneous duplicate sends passed. Full-suite result is not claimed as passed."
+  },
+  "finalCi": "See PR #9 exact-head workflow; pending at commit creation"
+}

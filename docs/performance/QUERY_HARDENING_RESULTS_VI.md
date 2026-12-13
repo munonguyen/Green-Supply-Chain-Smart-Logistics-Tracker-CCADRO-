@@ -13,6 +13,7 @@ Bản này triển khai các điểm nghẽn đã đo trong [báo cáo trước]
 - **Giới hạn tìm kiếm:** tối đa 200 ký tự và 32 từ. Chuỗi nhiều từ rất ngắn trước đây có thể tạo hơn 61 bảng trong JOIN, vượt giới hạn MySQL; nay bị từ chối 400 trước khi tạo SQL. Giới hạn thời gian SELECT vẫn áp dụng cho truy vấn hợp lệ.
 - **Gateway:** tách IP của API đã bảo vệ (`GATEWAY_PEER_REQUESTS=12000/phút`) khỏi API careers công khai (`300/phút`). Hạn mức mỗi tài khoản vẫn 120/phút; đăng nhập, đăng ký, refresh, webhook và thiết bị giữ chính sách riêng. Bulkhead mặc định được khai báo rõ 128 lời gọi đồng thời cho từng tên upstream; đầy chỗ trả 503 cùng `Retry-After`, không thành lỗi 500 và không tự làm hỏng circuit breaker. Đây là trần nhận việc, không phải cam kết thông lượng.
 - **Identity:** lấy user cùng role/permission trong một SELECT; kiểm tra session và quyền hiện tại vẫn thực hiện cho mỗi request. Đã thử thu hồi session và đổi role sau khi phát token.
+- **Chat:** RowMapper chỉ ánh xạ dòng, không mượn thêm kết nối khi ResultSet chính còn mở. Đọc thành viên, read-state và reaction theo nhóm sau query chính; trang tin nhắn dùng ba query thay vì thêm hai query cho mỗi dòng. Kiểm tra gửi trùng song song chạy sáu worker với pool hai kết nối, giữ ràng buộc chỉ một tin nhắn/initial read được commit.
 - **Kafka/giám sát:** sửa factory để giữ bean khi dừng listener; khi tắt Kafka, không khởi động listener/quan sát/metadata. Bộ đo lag riêng cũng không tạo Admin client; khi bật, client chỉ sống trong một lần thăm dò có thời hạn và được đóng. Trạng thái `DISABLED` không được trình bày thành lag bằng 0.
 - **MySQL:** pool mỗi service tối đa 6, tối thiểu 1, chờ lấy kết nối tối đa 2 giây; mỗi kết nối đặt `MAX_EXECUTION_TIME=3000` cho SELECT. Quá hạn đọc/thiếu kết nối trả lỗi có thể thử lại; không trả lỗi SQL chi tiết. Giới hạn SELECT không phải thời hạn tổng của giao dịch ghi.
 - **Hub:** thêm `GET /workspace/page`, phân trang độc lập sáu danh sách; mặc định 20 dòng/danh sách, tối đa 100. Bộ lọc hub/shipper/trạng thái/từ khóa chạy trước LIMIT trong SQL. Các tổng KPI lấy trên toàn bộ hub/shipper đang chọn, độc lập trang và từ khóa. Thêm `GET /items/{code}` có kiểm tra quyền để quét mã ở ngoài trang hiện tại. `/workspace` đầy đủ còn lại để tương thích và đã đánh dấu deprecated.
@@ -76,7 +77,7 @@ Trên cùng hub 1.000 kiện, endpoint mới trả 20 kiện/trang với tổng 
 
 `hub-locks.json` chỉ đo mutex dòng hub còn giữ cho giao dải mã. Kiểm tra khóa workflow theo shipper nằm ở integration test MySQL, không dùng probe dòng hub để suy ra throughput mới. Polling giao diện đã đổi từ 12 lên 30 giây; SSE/pending reads được gộp. Không chuyển số byte thành lời hứa băng thông hay số người dùng thực tế.
 
-CI toàn bộ chạy trên head cuối của PR; xem ba job backend/MySQL/Redis, frontend và cài mới 13 JVM. Các lượt local có test opt-in chưa bật phải được đọc là skipped, không tính thành pass. CI bật các biến MySQL/Redis tương ứng.
+CI toàn bộ chạy trên head cuối của PR; xem ba job backend/MySQL/Redis, frontend và cài mới 13 JVM. Các lượt local có test opt-in chưa bật phải được đọc là skipped, không tính thành pass. CI bật các biến MySQL/Redis tương ứng. Run [49101097647](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49101097647) phát hiện pool starvation ở RowMapper Chat sau khi giảm thời gian chờ kết nối: một request gửi trùng trả 503. Đã sửa đường đọc lồng nhau và tăng sức kiểm tra bằng pool hai kết nối; không đánh dấu lượt CI thất bại này là đạt. Xem `ci-chat-pool-regression.json` và CI trên commit sửa sau cùng.
 
 
 ## Giới hạn còn lại
@@ -85,7 +86,7 @@ LIKE có wildcard đầu chuỗi vẫn phải quét dữ liệu trong phạm vi 
 
 API workspace cũ vẫn có thể trả toàn bộ dữ liệu nếu client cũ chủ động gọi. Frontend live đã chuyển sang API có giới hạn. Không dùng endpoint cũ cho màn hình tải lớn.
 
-Hệ thống vẫn dùng chung schema MySQL; SSE và chat còn có phần trạng thái trong bộ nhớ tiến trình. Các sửa đổi này không chứng minh triển khai nhiều replica là HA. Phép thử loopback không bao gồm độ trễ Internet, GPS thật, tải Kafka, thanh toán/email thật hoặc fan-out SSE lớn. Không suy ra số người dùng vận hành hoặc độ chính xác CO₂e từ bài đo này.
+Hệ thống vẫn dùng chung schema MySQL; SSE và chat còn có phần trạng thái trong bộ nhớ tiến trình. Danh sách tóm tắt Chat vẫn đọc latest/unread theo từng phòng (danh sách tối đa 200); chưa đo tải Chat dày đặc. Các sửa đổi này không chứng minh triển khai nhiều replica là HA. Phép thử loopback không bao gồm độ trễ Internet, GPS thật, tải Kafka, thanh toán/email thật hoặc fan-out SSE lớn. Không suy ra số người dùng vận hành hoặc độ chính xác CO₂e từ bài đo này.
 
 ## Tái lập trên máy thử riêng
 

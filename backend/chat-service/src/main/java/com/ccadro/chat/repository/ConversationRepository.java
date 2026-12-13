@@ -5,7 +5,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
+import java.util.*;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -29,31 +29,46 @@ public class ConversationRepository {
     c.setContainerCode(r.getString("container_code"));
     c.setShipmentCode(r.getString("shipment_code"));
     c.setCreatedAt(r.getTimestamp("created_at").toInstant());
-    c.setMembers(
-        db.queryForList(
-            "SELECT username FROM chat_member WHERE conversation_id=? ORDER BY username",
-            String.class,
-            c.getId()));
+    c.setMembers(new ArrayList<>());
     return c;
+  }
+
+  private List<Conversation> withMembers(List<Conversation> rows) {
+    if (rows.isEmpty()) return rows;
+    // Finish/release the outer JDBC query before borrowing a connection for details.
+    // Querying inside RowMapper can exhaust a pool when all callers hold outer rows.
+    Map<String, Conversation> byId = new HashMap<>();
+    rows.forEach(c -> byId.put(c.getId(), c));
+    String placeholders = String.join(",", Collections.nCopies(rows.size(), "?"));
+    db.query(
+        "SELECT conversation_id,username FROM chat_member WHERE conversation_id IN ("
+            + placeholders
+            + ") ORDER BY conversation_id,username",
+        (org.springframework.jdbc.core.RowCallbackHandler)
+            r -> byId.get(r.getString("conversation_id")).getMembers().add(r.getString("username")),
+        rows.stream().map(Conversation::getId).toArray());
+    return rows;
   }
 
   public Conversation findByIdAndMember(String id, String username) {
     var rows =
-        db.query(
-            "SELECT c.* FROM chat_conversation c JOIN chat_member m ON m.conversation_id=c.id WHERE"
-                + " c.id=? AND m.username=?",
-            this::map,
-            id,
-            username);
+        withMembers(
+            db.query(
+                "SELECT c.* FROM chat_conversation c JOIN chat_member m ON m.conversation_id=c.id"
+                    + " WHERE c.id=? AND m.username=?",
+                this::map,
+                id,
+                username));
     return rows.isEmpty() ? null : rows.get(0);
   }
 
   public List<Conversation> findByMember(String username) {
-    return db.query(
-        "SELECT c.* FROM chat_conversation c JOIN chat_member m ON m.conversation_id=c.id WHERE"
-            + " m.username=? ORDER BY c.created_at DESC,c.id DESC LIMIT 200",
-        this::map,
-        username);
+    return withMembers(
+        db.query(
+            "SELECT c.* FROM chat_conversation c JOIN chat_member m ON m.conversation_id=c.id WHERE"
+                + " m.username=? ORDER BY c.created_at DESC,c.id DESC LIMIT 200",
+            this::map,
+            username));
   }
 
   @Transactional
