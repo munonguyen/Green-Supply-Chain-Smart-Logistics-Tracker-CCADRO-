@@ -1,3 +1,4 @@
+import RelayRecoveryPanel from './RelayRecoveryPanel';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -177,6 +178,7 @@ export default function ObservabilityPage() {
             <Activity size={14} /> VERDANT / OPERATIONS INTELLIGENCE
           </span>
           <h1>Quan sát hệ thống</h1>
+          <RelayRecoveryPanel />
           <p>Từ sức khỏe dịch vụ đến bằng chứng của từng giao dịch.</p>
         </div>
         <div className="obs-header-actions">

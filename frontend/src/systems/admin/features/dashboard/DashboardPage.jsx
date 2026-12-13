@@ -15,7 +15,7 @@ import SystemEvaluationDashboard from './SystemEvaluationDashboard';
 import { api, gatewayUrl } from '../../../../services/api';
 import { useAuth } from '../../../../context/AuthContext';
 import { identityProfile } from '../../../../hooks/useLiveIdentity';
-import { loadStoredUserShipments } from '../../../customer/features/portal/CustomerPortalPage';
+import { loadStoredUserShipments } from '../../../customer/features/portal/customerPortalModel';
 import { loadCustomerContracts, loadCustomerPayments } from '../../../../utils/paymentSync';
 import {
   buildRoleBreakdown,
@@ -63,7 +63,14 @@ function unwrapArray(res) {
 
 function LegacyDashboardPage() {
   const navigate = useNavigate();
-  const { user, token, accounts = [], companies = [], demoIdentity, identityLoading = false } = useAuth();
+  const {
+    user,
+    token,
+    accounts = [],
+    companies = [],
+    demoIdentity,
+    identityLoading = false
+  } = useAuth();
 
   const [shipments, setShipments] = useState(() =>
     (demoIdentity ? loadStoredUserShipments() : []).map((s) => ({
@@ -104,14 +111,8 @@ function LegacyDashboardPage() {
   const [activeTab, setActiveTab] = useState('shipments'); // 'shipments' | 'revenue' | 'vehicles' | 'org' | 'finance' | 'incidents' | 'users'
   const [accountSearch, setAccountSearch] = useState('');
 
-  const mergedAccounts = useMemo(
-    () => liveUsers ?? accounts,
-    [liveUsers, accounts]
-  );
-  const mergedCompanies = useMemo(
-    () => liveCompanies ?? companies,
-    [liveCompanies, companies]
-  );
+  const mergedAccounts = useMemo(() => liveUsers ?? accounts, [liveUsers, accounts]);
+  const mergedCompanies = useMemo(() => liveCompanies ?? companies, [liveCompanies, companies]);
 
   const activeAccounts = useMemo(
     () => mergedAccounts.filter((a) => !a.isDeleted),
@@ -244,18 +245,18 @@ function LegacyDashboardPage() {
         if (conRes.ok) {
           setB2bContracts(unwrapArray(conRes.data));
         } else if (demoIdentity) {
-          const fallbackC = await loadCustomerContracts(user?.customerId || 'DOANH_NGHIEP_B2B').catch(
-            () => ({ contracts: [] })
-          );
+          const fallbackC = await loadCustomerContracts(
+            user?.customerId || 'DOANH_NGHIEP_B2B'
+          ).catch(() => ({ contracts: [] }));
           if (Array.isArray(fallbackC?.contracts)) setB2bContracts(fallbackC.contracts);
         }
 
         if (payRes.ok) {
           setB2bPayments(unwrapArray(payRes.data));
         } else if (demoIdentity) {
-          const fallbackP = await loadCustomerPayments(user?.customerId || 'DOANH_NGHIEP_B2B').catch(
-            () => ({ payments: [] })
-          );
+          const fallbackP = await loadCustomerPayments(
+            user?.customerId || 'DOANH_NGHIEP_B2B'
+          ).catch(() => ({ payments: [] }));
           if (Array.isArray(fallbackP?.payments)) setB2bPayments(fallbackP.payments);
         }
 
@@ -287,8 +288,36 @@ function LegacyDashboardPage() {
           setStaffList(getLocalStaff(false));
         }
 
-        const sources = [usrRes, compRes, vehRes, contRes, shpRes, trpRes, fleetRes, benchRes, incRes, notifRes, payRes, conRes, hubRes];
-        const names = ['Tài khoản', 'Doanh nghiệp', 'Phương tiện', 'Container', 'Vận đơn', 'Chuyến đi', 'Vị trí đội xe', 'Đối chuẩn carbon', 'Sự cố', 'Thông báo', 'Thanh toán', 'Hợp đồng', 'Giao nhận'];
+        const sources = [
+          usrRes,
+          compRes,
+          vehRes,
+          contRes,
+          shpRes,
+          trpRes,
+          fleetRes,
+          benchRes,
+          incRes,
+          notifRes,
+          payRes,
+          conRes,
+          hubRes
+        ];
+        const names = [
+          'Tài khoản',
+          'Doanh nghiệp',
+          'Phương tiện',
+          'Container',
+          'Vận đơn',
+          'Chuyến đi',
+          'Vị trí đội xe',
+          'Đối chuẩn carbon',
+          'Sự cố',
+          'Thông báo',
+          'Thanh toán',
+          'Hợp đồng',
+          'Giao nhận'
+        ];
         const failures = names.filter((_, i) => !sources[i].ok);
         setSnapshotErrors(failures);
         if (!failures.length) setLastSyncAt(new Date().toLocaleTimeString('vi-VN'));
@@ -419,10 +448,7 @@ function LegacyDashboardPage() {
     const pending = b2bPayments
       .filter((p) => p.status === 'PENDING')
       .reduce((acc, p) => acc + Number(p.finalAmountVnd || p.amountVnd || 0), 0);
-    const greenDiscount = b2bPayments.reduce(
-      (acc, p) => acc + Number(p.greenDiscountVnd || 0),
-      0
-    );
+    const greenDiscount = b2bPayments.reduce((acc, p) => acc + Number(p.greenDiscountVnd || 0), 0);
     const co2Saved = b2bPayments.reduce((acc, p) => acc + Number(p.co2SavedKg || 0), 0);
     return {
       totalTransactions: b2bPayments.length,
@@ -441,10 +467,7 @@ function LegacyDashboardPage() {
 
   const totalContractValueVnd = useMemo(
     () =>
-      b2bContracts.reduce(
-        (sum, c) => sum + Number(c.contractValueVnd || c.totalAmountVnd || 0),
-        0
-      ),
+      b2bContracts.reduce((sum, c) => sum + Number(c.contractValueVnd || c.totalAmountVnd || 0), 0),
     [b2bContracts]
   );
 
@@ -472,36 +495,49 @@ function LegacyDashboardPage() {
     setAckError('');
     try {
       await api.acknowledgeNotification(id);
-      setNotificationsList((prev) => prev.map((n) => (n.id === id ? { ...n, status: 'ACKNOWLEDGED' } : n)));
+      setNotificationsList((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, status: 'ACKNOWLEDGED' } : n))
+      );
     } catch (err) {
       setAckError(`Chưa xác nhận được thông báo: ${err.message}`);
     }
   };
 
   const canCreateShipment = ['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role);
-  const available = (...sources) => snapshotErrors !== null && sources.every(name => !snapshotErrors.includes(name));
+  const available = (...sources) =>
+    snapshotErrors !== null && sources.every((name) => !snapshotErrors.includes(name));
   const metrics = [
     {
       label: 'Vận đơn hoàn tất',
-      value: available('Vận đơn') ? visibleShipments.filter(s => s.status === 'COMPLETED').length : null,
+      value: available('Vận đơn')
+        ? visibleShipments.filter((s) => s.status === 'COMPLETED').length
+        : null,
       detail: available('Vận đơn') && `Trong ${visibleShipments.length} vận đơn`,
-      icon: CheckCheck, tone: 'green'
+      icon: CheckCheck,
+      tone: 'green'
     },
     {
-      label: 'Vận đơn', value: available('Vận đơn') ? visibleShipments.length : null,
+      label: 'Vận đơn',
+      value: available('Vận đơn') ? visibleShipments.length : null,
       detail: available('Chuyến đi') && `${trips.length} chuyến vận chuyển`,
-      icon: Package, tone: 'blue'
+      icon: Package,
+      tone: 'blue'
     },
     {
-      label: 'Phương tiện', value: available('Phương tiện') ? vehicles.length : null,
+      label: 'Phương tiện',
+      value: available('Phương tiện') ? vehicles.length : null,
       detail: available('Container') && `${containers.length} container`,
-      icon: Truck, tone: 'sand'
+      icon: Truck,
+      tone: 'sand'
     },
     {
       label: 'Cảnh báo & sự cố',
-      value: available('Thông báo', 'Sự cố') ? unackedNotificationsCount + openIncidentsCount : null,
+      value: available('Thông báo', 'Sự cố')
+        ? unackedNotificationsCount + openIncidentsCount
+        : null,
       detail: available('Sự cố') && `${openIncidentsCount} sự cố đang mở`,
-      icon: Bell, tone: 'rose'
+      icon: Bell,
+      tone: 'rose'
     }
   ];
 
@@ -509,13 +545,17 @@ function LegacyDashboardPage() {
     <div className="page-body lv-dashboard">
       <section className="lv-hero" aria-labelledby="lv-overview-title">
         <div className="lv-hero-copy">
-          <span className="lv-hero-date">{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'full' }).format(new Date())}</span>
+          <span className="lv-hero-date">
+            {new Intl.DateTimeFormat('vi-VN', { dateStyle: 'full' }).format(new Date())}
+          </span>
           <h2 id="lv-overview-title">Điều hành vận tải</h2>
           <p>Theo dõi đội xe, vận đơn và các sự cố cần xử lý.</p>
           <div className="lv-actions">
-            {canCreateShipment && <button className="lv-primary" onClick={() => navigate('/shipments/new')}>
-              <Plus size={17} /> Tạo vận đơn
-            </button>}
+            {canCreateShipment && (
+              <button className="lv-primary" onClick={() => navigate('/shipments/new')}>
+                <Plus size={17} /> Tạo vận đơn
+              </button>
+            )}
             <button className="lv-secondary" onClick={() => navigate('/operations/tracking')}>
               Giám sát hành trình <ArrowUpRight size={16} />
             </button>
@@ -525,115 +565,156 @@ function LegacyDashboardPage() {
 
       <div className="lv-section-heading">
         <h2>Tình hình vận hành</h2>
-        <button type="button" className="lv-refresh" onClick={() => loadAdminRealtimeSnapshot(true)} disabled={refreshing}>
-          <RefreshCw size={14} /><span>{refreshing ? 'Đang cập nhật…' : 'Cập nhật'}</span>
+        <button
+          type="button"
+          className="lv-refresh"
+          onClick={() => loadAdminRealtimeSnapshot(true)}
+          disabled={refreshing}
+        >
+          <RefreshCw size={14} />
+          <span>{refreshing ? 'Đang cập nhật…' : 'Cập nhật'}</span>
         </button>
       </div>
       <div className="lv-sync">
-        <span><Truck size={14} /> Vị trí đội xe · {sseTrackingLive ? 'Trực tiếp' : 'Định kỳ'}</span>
-        <span><Bell size={14} /> Cảnh báo · {sseAlertLive ? 'Trực tiếp' : 'Định kỳ'}</span>
+        <span>
+          <Truck size={14} /> Vị trí đội xe · {sseTrackingLive ? 'Trực tiếp' : 'Định kỳ'}
+        </span>
+        <span>
+          <Bell size={14} /> Cảnh báo · {sseAlertLive ? 'Trực tiếp' : 'Định kỳ'}
+        </span>
         {lastSyncAt && <span>Đồng bộ lúc {lastSyncAt}</span>}
       </div>
-      {snapshotErrors?.length > 0 && <p role="alert" className="lv-warning">Dữ liệu chưa được đồng bộ đầy đủ: {snapshotErrors.join(', ')}. Không dùng số liệu đang hiển thị để xác nhận hoàn tất nghiệp vụ.</p>}
-      {ackError && <p role="alert" className="lv-warning">{ackError}</p>}
+      {snapshotErrors?.length > 0 && (
+        <p role="alert" className="lv-warning">
+          Dữ liệu chưa được đồng bộ đầy đủ: {snapshotErrors.join(', ')}. Không dùng số liệu đang
+          hiển thị để xác nhận hoàn tất nghiệp vụ.
+        </p>
+      )}
+      {ackError && (
+        <p role="alert" className="lv-warning">
+          {ackError}
+        </p>
+      )}
       <div className="lv-metrics" aria-busy={snapshotErrors === null}>
         {metrics.map(({ label, value, detail, icon: Icon, tone }) => (
           <article key={label} className={`lv-metric lv-${tone}`}>
-            <span className="lv-metric-icon"><Icon size={18} /></span>
+            <span className="lv-metric-icon">
+              <Icon size={18} />
+            </span>
             <h3>{label}</h3>
             <strong>{value === null ? '—' : value.toLocaleString('vi-VN')}</strong>
-            <p>{value === null ? (snapshotErrors === null ? 'Đang tải dữ liệu…' : 'Chưa có dữ liệu') : detail}</p>
+            <p>
+              {value === null
+                ? snapshotErrors === null
+                  ? 'Đang tải dữ liệu…'
+                  : 'Chưa có dữ liệu'
+                : detail}
+            </p>
           </article>
         ))}
       </div>
 
       <details className="lv-finance">
-        <summary><span><Wallet size={17} /> Tài chính &amp; tổ chức</span><ChevronRight size={17} /></summary>
-        {user?.role === 'ADMIN' && <div className="lv-org-links">
-          <button onClick={() => navigate('/admin/branches')}>Chi nhánh <ArrowUpRight size={14}/></button>
-          <button onClick={() => navigate('/admin/staff')}>Nhân sự <ArrowUpRight size={14}/></button>
-          <button onClick={() => navigate('/admin/users')}>Tài khoản IAM <ArrowUpRight size={14}/></button>
-        </div>}
-      <div className="grid-4" style={{ marginTop: '14px' }}>
-        <div className="card stat-card glass-card-interactive">
-          <div>
-            <div className="stat-label">Doanh Thu Đã Thu (PAID)</div>
-            <div className="stat-value" style={{ color: '#10b981', fontSize: '1.3rem' }}>
-              {(Number(effectiveRevenueSummary.totalPaidVnd || 0) / 1_000_000).toLocaleString(
-                'vi-VN',
-                { maximumFractionDigits: 1 }
-              )}{' '}
-              Tr ₫
-            </div>
-            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              {effectiveRevenueSummary.paidCount || 0} giao dịch tất toán • TB{' '}
-              {effectiveRevenueSummary.paidCount > 0
-                ? Math.round(
-                    Number(effectiveRevenueSummary.totalPaidVnd || 0) /
-                      effectiveRevenueSummary.paidCount /
-                      1_000_000
-                  )
-                : 0}{' '}
-              Tr/đơn
-            </span>
+        <summary>
+          <span>
+            <Wallet size={17} /> Tài chính &amp; tổ chức
+          </span>
+          <ChevronRight size={17} />
+        </summary>
+        {user?.role === 'ADMIN' && (
+          <div className="lv-org-links">
+            <button onClick={() => navigate('/admin/branches')}>
+              Chi nhánh <ArrowUpRight size={14} />
+            </button>
+            <button onClick={() => navigate('/admin/staff')}>
+              Nhân sự <ArrowUpRight size={14} />
+            </button>
+            <button onClick={() => navigate('/admin/users')}>
+              Tài khoản IAM <ArrowUpRight size={14} />
+            </button>
           </div>
-          <DollarSign size={28} color="#10b981" />
-        </div>
-
-        <div className="card stat-card glass-card-interactive">
-          <div>
-            <div className="stat-label">Công Nợ Net-30 &amp; Chờ Thu</div>
-            <div className="stat-value" style={{ color: '#38bdf8', fontSize: '1.3rem' }}>
-              {(
-                (Number(effectiveRevenueSummary.totalNet30Vnd || 0) +
-                  Number(effectiveRevenueSummary.totalPendingVnd || 0)) /
-                1_000_000
-              ).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}{' '}
-              Tr ₫
+        )}
+        <div className="grid-4" style={{ marginTop: '14px' }}>
+          <div className="card stat-card glass-card-interactive">
+            <div>
+              <div className="stat-label">Doanh Thu Đã Thu (PAID)</div>
+              <div className="stat-value" style={{ color: '#10b981', fontSize: '1.3rem' }}>
+                {(Number(effectiveRevenueSummary.totalPaidVnd || 0) / 1_000_000).toLocaleString(
+                  'vi-VN',
+                  { maximumFractionDigits: 1 }
+                )}{' '}
+                Tr ₫
+              </div>
+              <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                {effectiveRevenueSummary.paidCount || 0} giao dịch tất toán • TB{' '}
+                {effectiveRevenueSummary.paidCount > 0
+                  ? Math.round(
+                      Number(effectiveRevenueSummary.totalPaidVnd || 0) /
+                        effectiveRevenueSummary.paidCount /
+                        1_000_000
+                    )
+                  : 0}{' '}
+                Tr/đơn
+              </span>
             </div>
-            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              {b2bContracts.length} hợp đồng B2B •{' '}
-              {(totalContractValueVnd / 1_000_000).toLocaleString('vi-VN', {
-                maximumFractionDigits: 1
-              })}{' '}
-              Tr giá trị
-            </span>
+            <DollarSign size={28} color="#10b981" />
           </div>
-          <CreditCard size={28} color="#38bdf8" />
-        </div>
 
-        <div className="card stat-card glass-card-interactive">
-          <div>
-            <div className="stat-label">Ưu Đãi Carbon Xanh &amp; ESG</div>
-            <div className="stat-value" style={{ color: '#22c55e', fontSize: '1.3rem' }}>
-              {(
-                Number(effectiveRevenueSummary.totalGreenDiscountVnd || 0) / 1_000_000
-              ).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}{' '}
-              Tr ₫
+          <div className="card stat-card glass-card-interactive">
+            <div>
+              <div className="stat-label">Công Nợ Net-30 &amp; Chờ Thu</div>
+              <div className="stat-value" style={{ color: '#38bdf8', fontSize: '1.3rem' }}>
+                {(
+                  (Number(effectiveRevenueSummary.totalNet30Vnd || 0) +
+                    Number(effectiveRevenueSummary.totalPendingVnd || 0)) /
+                  1_000_000
+                ).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}{' '}
+                Tr ₫
+              </div>
+              <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                {b2bContracts.length} hợp đồng B2B •{' '}
+                {(totalContractValueVnd / 1_000_000).toLocaleString('vi-VN', {
+                  maximumFractionDigits: 1
+                })}{' '}
+                Tr giá trị
+              </span>
             </div>
-            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              {Number(effectiveRevenueSummary.totalCo2SavedKg || 0).toLocaleString('vi-VN')} kg CO₂e tiết kiệm
-            </span>
+            <CreditCard size={28} color="#38bdf8" />
           </div>
-          <Leaf size={28} color="#22c55e" />
-        </div>
 
-        <div className="card stat-card glass-card-interactive">
-          <div>
-            <div className="stat-label">Chi Nhánh &amp; Nhân Sự Vận Hành</div>
-            <div className="stat-value" style={{ color: '#f59e0b', fontSize: '1.3rem' }}>
-              {branches.length} CN • {staffList.length} NV
+          <div className="card stat-card glass-card-interactive">
+            <div>
+              <div className="stat-label">Ưu Đãi Carbon Xanh &amp; ESG</div>
+              <div className="stat-value" style={{ color: '#22c55e', fontSize: '1.3rem' }}>
+                {(
+                  Number(effectiveRevenueSummary.totalGreenDiscountVnd || 0) / 1_000_000
+                ).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}{' '}
+                Tr ₫
+              </div>
+              <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                {Number(effectiveRevenueSummary.totalCo2SavedKg || 0).toLocaleString('vi-VN')} kg
+                CO₂e tiết kiệm
+              </span>
             </div>
-            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              Duyệt: {orgComplianceSummary.driversApproved}/{orgComplianceSummary.driversTotal} Lái xe •{' '}
-              {orgComplianceSummary.controllersApproved}/{orgComplianceSummary.controllersTotal} Kiểm soát •{' '}
-              {(totalBranchRevenueTargetVnd / 1_000_000_000).toFixed(2)} Tỷ
-            </span>
+            <Leaf size={28} color="#22c55e" />
           </div>
-          <Wallet size={28} color="#f59e0b" />
-        </div>
-      </div>
 
+          <div className="card stat-card glass-card-interactive">
+            <div>
+              <div className="stat-label">Chi Nhánh &amp; Nhân Sự Vận Hành</div>
+              <div className="stat-value" style={{ color: '#f59e0b', fontSize: '1.3rem' }}>
+                {branches.length} CN • {staffList.length} NV
+              </div>
+              <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                Duyệt: {orgComplianceSummary.driversApproved}/{orgComplianceSummary.driversTotal}{' '}
+                Lái xe • {orgComplianceSummary.controllersApproved}/
+                {orgComplianceSummary.controllersTotal} Kiểm soát •{' '}
+                {(totalBranchRevenueTargetVnd / 1_000_000_000).toFixed(2)} Tỷ
+              </span>
+            </div>
+            <Wallet size={28} color="#f59e0b" />
+          </div>
+        </div>
       </details>
 
       {/* 2A. EXECUTIVE MULTI-PILLAR SYSTEM EVALUATION SUITE */}
@@ -902,9 +983,19 @@ function LegacyDashboardPage() {
         {/* Tab 3: Companies KYC & B2B Finance */}
         {activeTab === 'finance' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 10,
+                flexWrap: 'wrap',
+                gap: 8
+              }}
+            >
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Giám sát pháp lý công ty B2B, hạn mức công nợ Net-30 ({b2bContracts.length} hợp đồng, {b2bPayments.length} giao dịch)
+                Giám sát pháp lý công ty B2B, hạn mức công nợ Net-30 ({b2bContracts.length} hợp
+                đồng, {b2bPayments.length} giao dịch)
               </span>
               <button
                 type="button"
@@ -1071,7 +1162,14 @@ function LegacyDashboardPage() {
         {/* Tab 3B: Branches & Staff by Role Overview */}
         {activeTab === 'org' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 10
+              }}
+            >
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {roleBreakdown.map((rb) => (
                   <span
@@ -1097,7 +1195,8 @@ function LegacyDashboardPage() {
                 >
                   <Truck size={13} color="#10b981" />
                   <span>
-                    Lái Xe ({orgComplianceSummary.driversApproved}/{orgComplianceSummary.driversTotal} duyệt)
+                    Lái Xe ({orgComplianceSummary.driversApproved}/
+                    {orgComplianceSummary.driversTotal} duyệt)
                   </span>
                 </button>
                 <button
@@ -1108,7 +1207,8 @@ function LegacyDashboardPage() {
                 >
                   <ShieldCheck size={13} color="#f59e0b" />
                   <span>
-                    Kiểm Soát ({orgComplianceSummary.controllersApproved}/{orgComplianceSummary.controllersTotal} duyệt)
+                    Kiểm Soát ({orgComplianceSummary.controllersApproved}/
+                    {orgComplianceSummary.controllersTotal} duyệt)
                   </span>
                 </button>
                 <button
@@ -1128,7 +1228,15 @@ function LegacyDashboardPage() {
                 >
                   <UserCheck size={13} color="#38bdf8" />
                   <span>
-                    Đơn Ứng Tuyển ({getLocalApplications().filter((a) => a.applicationStatus !== 'APPROVED_ONBOARDED' && a.applicationStatus !== 'REJECTED').length} chờ duyệt)
+                    Đơn Ứng Tuyển (
+                    {
+                      getLocalApplications().filter(
+                        (a) =>
+                          a.applicationStatus !== 'APPROVED_ONBOARDED' &&
+                          a.applicationStatus !== 'REJECTED'
+                      ).length
+                    }{' '}
+                    chờ duyệt)
                   </span>
                 </button>
                 <button
@@ -1228,7 +1336,9 @@ function LegacyDashboardPage() {
                               Tiếp Nhận (ACK)
                             </button>
                           ) : (
-                            <span style={{ color: '#10b981', fontSize: '0.76rem', fontWeight: 700 }}>
+                            <span
+                              style={{ color: '#10b981', fontSize: '0.76rem', fontWeight: 700 }}
+                            >
                               Đã ACK
                             </span>
                           )}
@@ -1378,5 +1488,9 @@ function LegacyDashboardPage() {
 
 export default function DashboardPage() {
   const { token, demoIdentity, user } = useAuth();
-  return token && !demoIdentity && ['ADMIN','OPERATOR','DISPATCHER'].includes(user?.role) ? <PagedDashboard/> : <LegacyDashboardPage/>;
+  return token && !demoIdentity && ['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role) ? (
+    <PagedDashboard />
+  ) : (
+    <LegacyDashboardPage />
+  );
 }

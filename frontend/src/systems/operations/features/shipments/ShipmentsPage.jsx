@@ -23,7 +23,7 @@ import {
 import { useAuth } from '../../../../context/AuthContext';
 import { elasticSearchMatch } from '../../../../utils/elasticSearch';
 import SearchToolbar from '../../../../shared/components/search/SearchToolbar';
-import { loadStoredUserShipments } from '../../../customer/features/portal/CustomerPortalPage';
+import { loadStoredUserShipments } from '../../../customer/features/portal/customerPortalModel';
 import './shipments.css';
 
 const FALLBACK_INTERNAL_SHIPMENTS = [
@@ -77,7 +77,9 @@ export default function ShipmentsPage() {
   const { user, token, demoIdentity } = useAuth();
   const [localShipments, setShipments] = useState([]);
   const [tripByShipmentId, setTripByShipmentId] = useState({});
-  const [firstActiveTripId, setFirstActiveTripId] = useState('f0000000-0000-0000-0000-000000000001');
+  const [firstActiveTripId, setFirstActiveTripId] = useState(
+    'f0000000-0000-0000-0000-000000000001'
+  );
   const [localLoadError, setLoadError] = useState(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [localLoading, setLoading] = useState(true);
@@ -94,24 +96,48 @@ export default function ShipmentsPage() {
     }
   });
 
-  const remote = useRemoteList('shipments', { q: searchQuery, status: statusFilter, deletedOnly: showDeleted }, { enabled: Boolean(token) && !demoIdentity });
+  const remote = useRemoteList(
+    'shipments',
+    { q: searchQuery, status: statusFilter, deletedOnly: showDeleted },
+    { enabled: Boolean(token) && !demoIdentity }
+  );
   const summary = useListSummary('shipments', remote.enabled);
   const shipments = remote.enabled ? remote.items : localShipments;
   const loading = remote.enabled ? remote.loading : localLoading;
-  const loadError = remote.enabled ? (remote.error ? new Error(remote.error) : null) : localLoadError;
+  const loadError = remote.enabled
+    ? remote.error
+      ? new Error(remote.error)
+      : null
+    : localLoadError;
   const visibleIds = remote.enabled ? remote.items.map((item) => item.id).join(',') : '';
   useEffect(() => {
-    if (remote.enabled && !visibleIds) { setTripByShipmentId({}); return undefined; }
+    if (remote.enabled && !visibleIds) {
+      setTripByShipmentId({});
+      return undefined;
+    }
     let current = true;
-    const request = remote.enabled ? api.getListPage('trips', { shipmentIds: visibleIds, size: 100 }) : api.getTrips();
-    request.then((response) => {
-      if (!current) return;
-      const list = response.result || []; const map = {};
-      list.forEach((trip) => { if (trip.shipmentId) map[trip.shipmentId] = trip.id; });
-      setTripByShipmentId(map);
-      setFirstActiveTripId((list.find((trip) => trip.status === 'EN_ROUTE') || list[0])?.id || null);
-    }).catch(() => { if (current) setTripByShipmentId({}); });
-    return () => { current = false; };
+    const request = remote.enabled
+      ? api.getListPage('trips', { shipmentIds: visibleIds, size: 100 })
+      : api.getTrips();
+    request
+      .then((response) => {
+        if (!current) return;
+        const list = response.result || [];
+        const map = {};
+        list.forEach((trip) => {
+          if (trip.shipmentId) map[trip.shipmentId] = trip.id;
+        });
+        setTripByShipmentId(map);
+        setFirstActiveTripId(
+          (list.find((trip) => trip.status === 'EN_ROUTE') || list[0])?.id || null
+        );
+      })
+      .catch(() => {
+        if (current) setTripByShipmentId({});
+      });
+    return () => {
+      current = false;
+    };
   }, [remote.enabled, visibleIds]);
 
   useEffect(() => {
@@ -153,7 +179,9 @@ export default function ShipmentsPage() {
         setShipments(merged);
         setLoading(false);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [loadAttempt, remote.enabled]);
 
   const isItemSoftDeleted = useCallback(
@@ -168,7 +196,9 @@ export default function ShipmentsPage() {
 
   // Tab filter counts based on current soft-delete view mode
   const localFilterCounts = useMemo(() => {
-    const pool = shipments.filter((s) => (showDeleted ? isItemSoftDeleted(s) : !isItemSoftDeleted(s)));
+    const pool = shipments.filter((s) =>
+      showDeleted ? isItemSoftDeleted(s) : !isItemSoftDeleted(s)
+    );
     return {
       ALL: pool.length,
       IN_TRANSIT: pool.filter((s) => s.status === 'IN_TRANSIT' || s.status === 'EN_ROUTE').length,
@@ -177,10 +207,19 @@ export default function ShipmentsPage() {
     };
   }, [shipments, isItemSoftDeleted, showDeleted]);
 
-  const filterCounts = remote.enabled && summary.data ? {
-    ALL: (summary.data.statuses || []).filter((s) => Boolean(s.is_deleted) === showDeleted).reduce((n,s) => n+Number(s.count),0),
-    ...Object.fromEntries((summary.data.statuses || []).filter((s) => Boolean(s.is_deleted) === showDeleted).map((s) => [s.status,Number(s.count)]))
-  } : localFilterCounts;
+  const filterCounts =
+    remote.enabled && summary.data
+      ? {
+          ALL: (summary.data.statuses || [])
+            .filter((s) => Boolean(s.is_deleted) === showDeleted)
+            .reduce((n, s) => n + Number(s.count), 0),
+          ...Object.fromEntries(
+            (summary.data.statuses || [])
+              .filter((s) => Boolean(s.is_deleted) === showDeleted)
+              .map((s) => [s.status, Number(s.count)])
+          )
+        }
+      : localFilterCounts;
   const scopedShipments = useMemo(() => {
     return shipments.filter((s) => {
       const deleted = isItemSoftDeleted(s);
@@ -202,19 +241,29 @@ export default function ShipmentsPage() {
       ]),
     [scopedShipments, searchQuery]
   );
-  const shipmentPage = useListPage(remote.enabled ? shipments : elasticResult.items, remote, [searchQuery,statusFilter,showDeleted]);
+  const shipmentPage = useListPage(remote.enabled ? shipments : elasticResult.items, remote, [
+    searchQuery,
+    statusFilter,
+    showDeleted
+  ]);
   const filteredShipments = shipmentPage.items;
 
   const handleSoftDeleteShipment = useCallback(
     (shipment) => {
       const code = shipment?.shipmentCode;
       if (!code) return;
-      if (shipment?.id && !String(shipment.id).startsWith('cust-') && !String(shipment.id).startsWith('e0000000')) {
+      if (
+        shipment?.id &&
+        !String(shipment.id).startsWith('cust-') &&
+        !String(shipment.id).startsWith('e0000000')
+      ) {
         api.softDeleteShipment(shipment.id, user?.username || 'dispatcher').catch(() => {});
       }
       setShipments((prev) =>
         prev.map((s) =>
-          s.shipmentCode === code ? { ...s, isDeleted: true, deletedBy: user?.username || 'dispatcher' } : s
+          s.shipmentCode === code
+            ? { ...s, isDeleted: true, deletedBy: user?.username || 'dispatcher' }
+            : s
         )
       );
       setSoftDeletedCodes((prev) => {
@@ -233,7 +282,11 @@ export default function ShipmentsPage() {
   const handleRestoreShipment = useCallback((shipment) => {
     const code = shipment?.shipmentCode;
     if (!code) return;
-    if (shipment?.id && !String(shipment.id).startsWith('cust-') && !String(shipment.id).startsWith('e0000000')) {
+    if (
+      shipment?.id &&
+      !String(shipment.id).startsWith('cust-') &&
+      !String(shipment.id).startsWith('e0000000')
+    ) {
       api.restoreShipment(shipment.id).catch(() => {});
     }
     setShipments((prev) =>
@@ -289,7 +342,11 @@ export default function ShipmentsPage() {
     [shipments, isItemSoftDeleted]
   );
   const localInTransitCount = useMemo(
-    () => shipments.filter((s) => !isItemSoftDeleted(s) && (s.status === 'IN_TRANSIT' || s.status === 'DEVIATION_ALERT')).length,
+    () =>
+      shipments.filter(
+        (s) =>
+          !isItemSoftDeleted(s) && (s.status === 'IN_TRANSIT' || s.status === 'DEVIATION_ALERT')
+      ).length,
     [shipments, isItemSoftDeleted]
   );
   const localDeviationCount = useMemo(
@@ -297,21 +354,36 @@ export default function ShipmentsPage() {
     [shipments, isItemSoftDeleted]
   );
 
-    const activeShipmentsCount = remote.enabled ? Number(summary.data?.active || 0) : localActiveShipmentsCount;
-  const inTransitCount = remote.enabled ? Number(summary.data?.in_transit || 0) : localInTransitCount;
-  const deviationCount = remote.enabled ? Number(summary.data?.deviation || 0) : localDeviationCount;
+  const activeShipmentsCount = remote.enabled
+    ? Number(summary.data?.active || 0)
+    : localActiveShipmentsCount;
+  const inTransitCount = remote.enabled
+    ? Number(summary.data?.in_transit || 0)
+    : localInTransitCount;
+  const deviationCount = remote.enabled
+    ? Number(summary.data?.deviation || 0)
+    : localDeviationCount;
 
   if (loadError) {
-  return (
+    return (
       <main className="page-body shipments-workspace">
         <h2 className="shipments-main-title">Danh sách vận đơn</h2>
-        <HttpStatusNotice error={loadError} guidance="Chưa tải được danh sách vận đơn. Kiểm tra hướng dẫn theo mã phản hồi trước khi tải lại." />
-        <button type="button" className="btn btn-secondary" onClick={() => {
-          setLoadError(null);
-          setLoading(true);
-          setLoadAttempt(attempt => attempt + 1);
-          remote.reload();
-        }}><RotateCcw size={16} /> Tải lại danh sách</button>
+        <HttpStatusNotice
+          error={loadError}
+          guidance="Chưa tải được danh sách vận đơn. Kiểm tra hướng dẫn theo mã phản hồi trước khi tải lại."
+        />
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => {
+            setLoadError(null);
+            setLoading(true);
+            setLoadAttempt((attempt) => attempt + 1);
+            remote.reload();
+          }}
+        >
+          <RotateCcw size={16} /> Tải lại danh sách
+        </button>
       </main>
     );
   }
@@ -325,16 +397,18 @@ export default function ShipmentsPage() {
             <span className="shipments-overline-dot" />
             <span>Quản Lý Vận Đơn &amp; Điều Phối Hành Lang Xanh</span>
           </div>
-          <h2 className="shipments-main-title">
-            Danh Sách Vận Đơn Toàn Hệ Thống
-          </h2>
+          <h2 className="shipments-main-title">Danh Sách Vận Đơn Toàn Hệ Thống</h2>
           <p className="shipments-subtitle">
-            Quản lý lô hàng B2B, tối ưu lộ trình đa mục tiêu, phân công xe và giám sát định vị thời gian thực
+            Quản lý lô hàng B2B, tối ưu lộ trình đa mục tiêu, phân công xe và giám sát định vị thời
+            gian thực
           </p>
         </div>
 
         <div className="shipments-header-actions">
-          <Link to={firstActiveTripId ? `/trips/${firstActiveTripId}` : "/operations/tracking"} className="shipment-btn-radar">
+          <Link
+            to={firstActiveTripId ? `/trips/${firstActiveTripId}` : '/operations/tracking'}
+            className="shipment-btn-radar"
+          >
             <Radar size={16} />
             <span>Mở Radar 3D Live</span>
           </Link>
@@ -350,7 +424,13 @@ export default function ShipmentsPage() {
         <div className="shipment-kpi-card kpi-total">
           <div className="shipment-kpi-info">
             <span className="shipment-kpi-label">Tổng Vận Đơn</span>
-            <span className="shipment-kpi-value">{remote.enabled ? (Number(summary.data?.active||0)+Number(summary.data?.deleted||0)).toLocaleString('vi-VN') : shipments.length}</span>
+            <span className="shipment-kpi-value">
+              {remote.enabled
+                ? (
+                    Number(summary.data?.active || 0) + Number(summary.data?.deleted || 0)
+                  ).toLocaleString('vi-VN')
+                : shipments.length}
+            </span>
             <span className="shipment-kpi-subtext">{activeShipmentsCount} đơn đang hoạt động</span>
           </div>
           <div className="shipment-kpi-icon-box">
@@ -373,7 +453,9 @@ export default function ShipmentsPage() {
           <div className="shipment-kpi-info">
             <span className="shipment-kpi-label">Cảnh Báo Lệch Tuyến</span>
             <span className="shipment-kpi-value">{deviationCount}</span>
-            <span className="shipment-kpi-subtext">{deviationCount > 0 ? 'Cần điều phối viên can thiệp' : 'Chưa ghi nhận cảnh báo'}</span>
+            <span className="shipment-kpi-subtext">
+              {deviationCount > 0 ? 'Cần điều phối viên can thiệp' : 'Chưa ghi nhận cảnh báo'}
+            </span>
           </div>
           <div className="shipment-kpi-icon-box">
             <AlertTriangle size={24} />
@@ -383,7 +465,13 @@ export default function ShipmentsPage() {
         <div className="shipment-kpi-card kpi-carbon">
           <div className="shipment-kpi-info">
             <span className="shipment-kpi-label">CO2e Đã Tiết Kiệm</span>
-            <span className="shipment-kpi-value">{remote.enabled ? (Number(summary.data?.co2_samples)>0 ? `${Number(summary.data.saved_co2).toLocaleString('vi-VN')} kg` : 'Chưa có số liệu') : `${shipments.reduce((n,row)=>n+Number(row.co2SavedKg||0),0).toFixed(1)} kg`}</span>
+            <span className="shipment-kpi-value">
+              {remote.enabled
+                ? Number(summary.data?.co2_samples) > 0
+                  ? `${Number(summary.data.saved_co2).toLocaleString('vi-VN')} kg`
+                  : 'Chưa có số liệu'
+                : `${shipments.reduce((n, row) => n + Number(row.co2SavedKg || 0), 0).toFixed(1)} kg`}
+            </span>
             <span className="shipment-kpi-subtext">Định mức GLEC v3 &amp; ESG</span>
           </div>
           <div className="shipment-kpi-icon-box">
@@ -463,126 +551,136 @@ export default function ShipmentsPage() {
 
       {/* Shipments Fleet Table */}
       <div className="shipments-table-card">
-       <div className="shipments-table-scroll">
-        <table className="shipments-table">
-          <thead>
-            <tr>
-              <th scope="col">Mã Vận Đơn</th>
-              <th scope="col">Chủ Hàng B2B</th>
-              <th scope="col">Hành Trình (Origin → Destination)</th>
-              <th scope="col">Tải Trọng</th>
-              <th scope="col">Trạng Thái</th>
-              <th scope="col">Thao Tác Điều Hành 3D</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        <div className="shipments-table-scroll">
+          <table className="shipments-table">
+            <thead>
               <tr>
-                <td colSpan="6" style={{ textAlign: 'center', padding: '36px', color: 'var(--text-dim)' }}>
-                  Đang tải dữ liệu vận đơn…
-                </td>
+                <th scope="col">Mã Vận Đơn</th>
+                <th scope="col">Chủ Hàng B2B</th>
+                <th scope="col">Hành Trình (Origin → Destination)</th>
+                <th scope="col">Tải Trọng</th>
+                <th scope="col">Trạng Thái</th>
+                <th scope="col">Thao Tác Điều Hành 3D</th>
               </tr>
-            ) : filteredShipments.length === 0 ? (
-              <tr>
-                <td colSpan="6" style={{ textAlign: 'center', padding: '36px', color: 'var(--text-dim)' }}>
-                  Không tìm thấy vận đơn phù hợp với bộ lọc hiện tại.
-                </td>
-              </tr>
-            ) : (
-              filteredShipments.map((s) => (
-                <tr key={s.id || s.shipmentCode}>
-                  <td>
-                    <span className="shipment-code-chip">
-                      <Package size={13} />
-                      {s.shipmentCode}
-                    </span>
-                  </td>
-                  <td>
-                    <span className="shipment-customer-badge">
-                      <Building2 size={12} />
-                      {s.customerId}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="shipment-route-cell">
-                      <div className="shipment-route-origin" title={s.originName}>
-                        <span className="route-dot-origin" />
-                        <span>{s.originName}</span>
-                      </div>
-                      <div className="shipment-route-destination" title={s.destinationName}>
-                        <span className="route-dot-dest" />
-                        <span>{s.destinationName}</span>
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <div className="shipment-weight-stack">
-                      <span className="shipment-weight-val">{s.cargoWeightTons} tấn</span>
-                      {s.vehicleCode && (
-                        <span className="shipment-vehicle-sub" title={s.vehicleCode}>
-                          <Truck size={11} />
-                          {s.vehicleCode}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td>{renderStatusBadge(s.status)}</td>
-                  <td>
-                    <div className="shipment-row-actions">
-                      <Link
-                        to={`/planning/${s.id}`}
-                        className="action-btn-route"
-                        title="Lập tuyến vận tải đa tiêu chí"
-                      >
-                        <Route size={14} />
-                        <span>Lập Tuyến 3D</span>
-                      </Link>
-                      <Link
-                        to={`/dispatch/${s.id}`}
-                        className="action-btn-dispatch"
-                        title="Điều phối phương tiện & tài xế"
-                      >
-                        <Navigation size={14} />
-                        <span>Điều Phối</span>
-                      </Link>
-                      <Link
-                        to={tripByShipmentId[s.id] || s.tripId ? `/trips/${tripByShipmentId[s.id] || s.tripId}` : "/operations/tracking"}
-                        className="action-btn-gps"
-                        title="Theo dõi hành trình GPS & cảm biến"
-                      >
-                        <Radar size={14} />
-                        <span>Giám Sát GPS</span>
-                      </Link>
-                      {isItemSoftDeleted(s) ? (
-                        <button
-                          type="button"
-                          className="action-btn-restore"
-                          onClick={() => handleRestoreShipment(s)}
-                          title="Khôi phục vận đơn đã xóa mềm"
-                        >
-                          <RotateCcw size={13} />
-                          <span>Khôi phục</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="action-btn-delete"
-                          onClick={() => handleSoftDeleteShipment(s)}
-                          title="Xóa mềm vận đơn (chuyển vào Thùng rác)"
-                          aria-label={`Xóa vận đơn ${s.shipmentCode}`}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </div>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan="6"
+                    style={{ textAlign: 'center', padding: '36px', color: 'var(--text-dim)' }}
+                  >
+                    Đang tải dữ liệu vận đơn…
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-       </div>
-        <Pagination {...shipmentPage} label="vận đơn"/>
+              ) : filteredShipments.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan="6"
+                    style={{ textAlign: 'center', padding: '36px', color: 'var(--text-dim)' }}
+                  >
+                    Không tìm thấy vận đơn phù hợp với bộ lọc hiện tại.
+                  </td>
+                </tr>
+              ) : (
+                filteredShipments.map((s) => (
+                  <tr key={s.id || s.shipmentCode}>
+                    <td>
+                      <span className="shipment-code-chip">
+                        <Package size={13} />
+                        {s.shipmentCode}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="shipment-customer-badge">
+                        <Building2 size={12} />
+                        {s.customerId}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="shipment-route-cell">
+                        <div className="shipment-route-origin" title={s.originName}>
+                          <span className="route-dot-origin" />
+                          <span>{s.originName}</span>
+                        </div>
+                        <div className="shipment-route-destination" title={s.destinationName}>
+                          <span className="route-dot-dest" />
+                          <span>{s.destinationName}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="shipment-weight-stack">
+                        <span className="shipment-weight-val">{s.cargoWeightTons} tấn</span>
+                        {s.vehicleCode && (
+                          <span className="shipment-vehicle-sub" title={s.vehicleCode}>
+                            <Truck size={11} />
+                            {s.vehicleCode}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td>{renderStatusBadge(s.status)}</td>
+                    <td>
+                      <div className="shipment-row-actions">
+                        <Link
+                          to={`/planning/${s.id}`}
+                          className="action-btn-route"
+                          title="Lập tuyến vận tải đa tiêu chí"
+                        >
+                          <Route size={14} />
+                          <span>Lập Tuyến 3D</span>
+                        </Link>
+                        <Link
+                          to={`/dispatch/${s.id}`}
+                          className="action-btn-dispatch"
+                          title="Điều phối phương tiện & tài xế"
+                        >
+                          <Navigation size={14} />
+                          <span>Điều Phối</span>
+                        </Link>
+                        <Link
+                          to={
+                            tripByShipmentId[s.id] || s.tripId
+                              ? `/trips/${tripByShipmentId[s.id] || s.tripId}`
+                              : '/operations/tracking'
+                          }
+                          className="action-btn-gps"
+                          title="Theo dõi hành trình GPS & cảm biến"
+                        >
+                          <Radar size={14} />
+                          <span>Giám Sát GPS</span>
+                        </Link>
+                        {isItemSoftDeleted(s) ? (
+                          <button
+                            type="button"
+                            className="action-btn-restore"
+                            onClick={() => handleRestoreShipment(s)}
+                            title="Khôi phục vận đơn đã xóa mềm"
+                          >
+                            <RotateCcw size={13} />
+                            <span>Khôi phục</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="action-btn-delete"
+                            onClick={() => handleSoftDeleteShipment(s)}
+                            title="Xóa mềm vận đơn (chuyển vào Thùng rác)"
+                            aria-label={`Xóa vận đơn ${s.shipmentCode}`}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        <Pagination {...shipmentPage} label="vận đơn" />
       </div>
     </div>
   );
