@@ -82,6 +82,8 @@ class HubWorkflowSqlTest {
 
   @AfterEach
   void cleanup() {
+    db.update(
+        "DELETE FROM third_party_shipper_handover WHERE hub_code IN (?,?)", hub, hub + "-OTHER");
     for (String table :
         List.of(
             "hub_shipper_shift_settlement",
@@ -173,6 +175,36 @@ class HubWorkflowSqlTest {
     } finally {
       pool.shutdownNow();
     }
+  }
+
+  @Test
+  void workspaceReturnsOnlyBoundInboundAndHidesOtherCourierWallets() {
+    for (String h : List.of(hub, hub + "-OTHER"))
+      db.update(
+          "INSERT INTO"
+              + " third_party_shipper_handover(container_code,hub_code,destination_hub,shipper_company,external_system_name,external_tracking_ref,webhook_endpoint)"
+              + " VALUES(?,?,?,?,?,?,?)",
+          h + "-C",
+          h,
+          "Test destination",
+          "Test company",
+          "TEST",
+          "TEST-REF",
+          "https://example.test");
+    var other = shippers.findByShipperCode(shipper).orElseThrow();
+    other.setId(null);
+    other.setShipperCode(shipper + "-B");
+    other.setAccountUsername("other-driver");
+    other.setCodHoldingVnd(900000L);
+    shippers.saveAndFlush(other);
+    var driverWs = service.getIsolatedWorkspace("driver-test", hub, null, driver);
+    assertEquals(1, driverWs.getHubShippers().size());
+    assertEquals(shipper, driverWs.getHubShippers().get(0).getShipperCode());
+    assertTrue(driverWs.getIncomingHandovers().isEmpty());
+    var operatorWs = service.getIsolatedWorkspace("ops-test", hub, null, operator);
+    assertEquals(2, operatorWs.getHubShippers().size());
+    assertEquals(1, operatorWs.getIncomingHandovers().size());
+    assertEquals(hub + "-C", operatorWs.getIncomingHandovers().get(0).get("containerCode"));
   }
 
   @Test

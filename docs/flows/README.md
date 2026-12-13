@@ -35,6 +35,7 @@ Các API nhận header `X-Auth-*` phải nằm sau Gateway/mạng nội bộ. Ng
 - Chặn POD trước xuất trạm/check-in, thiếu người nhận/OTP theo cấu hình; không sửa ngược POD đã chốt hoặc dùng field-action đổi trạng thái. Gửi lại POD không cộng tiền lần nữa.
 - Chặn đóng ca qua API telemetry/hồ sơ, quét nhận tải khi chưa vào ca, tăng lần giao khi retry xuất trạm; giao lại reset check-in/cuộc gọi. Chỉ Điều hành nhận hàng hoàn.
 - Không xóa mềm kiện đã phân công/đã có chứng từ; loại POD lịch sử khỏi phiếu ca hiện tại; phát sự kiện UI sau commit.
+- Workspace live đọc một response đã lọc hub; không phụ thuộc danh sách giao nhận toàn cục của Asset (OPERATOR không có quyền đọc endpoint cũ đó). DRIVER chỉ thấy hồ sơ/ví shipper của mình và không đọc hàng inbound toàn hub.
 - Giao diện live không ghi trạng thái giả khi API thất bại; đọc đúng envelope `data` của hub và `result` của các service khác. COD pending không làm giảm công nợ trên client. Phiếu ca chỉ hiện chốt sau kết quả máy chủ.
 - Ảnh mẫu, người nhận/nhiệt độ/ký nhận điền sẵn chỉ có trong demo. UI live lấy vị trí thiết bị, không dùng tọa độ điểm đến làm GPS đo; bỏ nhãn geotag đã xác minh và chữ ký điện tử chưa có bằng chứng. Không trả OTP người nhận trong response hub.
 

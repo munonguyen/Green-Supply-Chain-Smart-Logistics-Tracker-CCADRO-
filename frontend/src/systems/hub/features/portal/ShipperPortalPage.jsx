@@ -1111,12 +1111,10 @@ export default function ShipperPortalPage() {
         try {
             if (!demoIdentity) {
                 const hubCode=selectedHubCode==='ALL'?undefined:selectedHubCode;
-                const [workspace,hubsResponse,handoversResponse]=await Promise.all([
-                    api.getHubShipperWorkspace({hubCode,includeDeleted:true}),api.getDistributionHubs(),api.getShipperHandovers()
-                ]);
+                const workspace=await api.getHubShipperWorkspace({hubCode,includeDeleted:true});
                 const data=workspace.result ?? workspace.data;
                 if(!data || !Array.isArray(data.manifestItems))throw new Error('Không nhận được dữ liệu hub đã xác thực');
-                setHubs(hubsResponse.result ?? hubsResponse.data ?? []);setHandovers(handoversResponse.result ?? handoversResponse.data ?? []);
+                setHubs(data.hub ? [data.hub] : []);setHandovers(data.incomingHandovers || []);
                 setManifestItems(data.manifestItems);setShippers(data.hubShippers || []);
                 setRangeAssignments(data.rangeAssignments || []);setShiftSettlements(data.shiftSettlements || []);
                 setCodRemittances(data.codRemittances || []);setHubPolicies(data.policy?{[data.policy.hubCode]:data.policy}:{});

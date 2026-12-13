@@ -41,6 +41,7 @@ public class HubShipperWorkspaceService {
   private static final long DAILY_GEM_BONUS_VND = 120_000L;
 
   HubWorkflowLock workflowLock;
+  HubInboundQuery inboundQuery;
   HubWorkspaceMapper workspaceMapper;
   LocalDistributionHubRepository hubRepository;
   HubShipperPolicyRepository policyRepository;
@@ -72,6 +73,7 @@ public class HubShipperWorkspaceService {
         new HubIsolationValidator(),
         null,
         new ObjectMapper(),
+        null,
         null);
   }
 
@@ -88,7 +90,9 @@ public class HubShipperWorkspaceService {
       @Autowired(required = false) HubIsolationValidator hubIsolationValidator,
       @Autowired(required = false) HubShipperRealtimeBroadcaster realtimeBroadcaster,
       @Autowired(required = false) ObjectMapper objectMapper,
-      HubWorkflowLock workflowLock) {
+      HubWorkflowLock workflowLock,
+      HubInboundQuery inboundQuery) {
+    this.inboundQuery = inboundQuery;
     this.workflowLock = workflowLock;
     this.workspaceMapper = workspaceMapper;
     this.hubRepository = hubRepository;
@@ -238,16 +242,24 @@ public class HubShipperWorkspaceService {
                     new ElasticSearchSupport.WeightedField(m.getSenderName(), 3.0),
                     new ElasticSearchSupport.WeightedField(m.getContainerCode(), 3.0)));
 
-    return workspaceMapper.workspace(
-        finalHubCode,
-        hub,
-        policy,
-        activeShipper,
-        hubShippers,
-        rangeAssignments,
-        manifestItems,
-        shiftSettlements,
-        codRemittances);
+    if (authContext.isShipperScoped() && activeShipper != null)
+      hubShippers = List.of(activeShipper);
+    var response =
+        workspaceMapper.workspace(
+            finalHubCode,
+            hub,
+            policy,
+            activeShipper,
+            hubShippers,
+            rangeAssignments,
+            manifestItems,
+            shiftSettlements,
+            codRemittances);
+    response.setIncomingHandovers(
+        authContext.isShipperScoped() || inboundQuery == null
+            ? List.of()
+            : inboundQuery.forHub(finalHubCode));
+    return response;
   }
 
   /** Điểm danh nhận ca làm việc đầu ngày tại Bưu cục (SPX Station Check-in). */
