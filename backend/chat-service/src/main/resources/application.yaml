@@ -9,9 +9,11 @@ spring:
     username: ${DB_USER:ccadro}
     password: ${DB_PASSWORD:${MYSQL_PASSWORD:}}
     hikari:
-      maximum-pool-size: 5
-      connection-timeout: 5000
-      validation-timeout: 2000
+      maximum-pool-size: ${DB_POOL_MAX:6}
+      minimum-idle: ${DB_POOL_MIN:1}
+      connection-timeout: ${DB_POOL_WAIT_MS:2000}
+      validation-timeout: 1000
+      connection-init-sql: "SET SESSION MAX_EXECUTION_TIME=${DB_READ_TIMEOUT_MS:3000}"
 management:
   endpoints:
     web:
