@@ -1,6 +1,6 @@
 # Flow nghiệp vụ hiện hành — 13/12/2026
 
-Bộ hình này mô tả mã nguồn của nhánh `fix/mysql-query-load-hardening`, kế thừa các PR #7/#8. Giữ **11 service nghiệp vụ, Gateway, Eureka và bốn vai trò trung tâm ADMIN / OPERATOR / DRIVER / CUSTOMER**. Đây là bản đồ nghiệp vụ của MVP và các module đang có; không phải tuyên bố toàn bộ BRD/production đã nghiệm thu.
+Bộ hình này mô tả mã nguồn của nhánh `fix/kafka-relays-and-design-system`, kế thừa các PR #7/#8. Giữ **11 service nghiệp vụ, Gateway, Eureka và bốn vai trò trung tâm ADMIN / OPERATOR / DRIVER / CUSTOMER**. Đây là bản đồ nghiệp vụ của MVP và các module đang có; không phải tuyên bố toàn bộ BRD/production đã nghiệm thu.
 
 Phần phân trang hub, đường ghi chuẩn và migration V013 được cập nhật cùng đợt [sửa query và tải đồng thời](../performance/QUERY_HARDENING_RESULTS_VI.md). Số liệu CI trong `VERIFICATION_VI.md` là mốc lịch sử #7; xem PR của nhánh hiện hành để biết CI mới.
 
@@ -55,3 +55,5 @@ python3 scripts/generate-business-flows.py --check
 ```
 
 Khi đổi nghiệp vụ: sửa code/test, cập nhật JSON, render lại và đọc ảnh. Chỉnh ảnh bằng tay sẽ làm hash không khớp. Các file DOT nằm cùng ảnh để có thể sửa/thảo luận cách bố trí. [Ma trận tổng quan hệ thống](../readiness/SYSTEM_REVIEW_VI.md) vẫn ghi rõ các phần chưa nghiệm thu provider, thiết bị, tải và vận hành thật.
+
+V014 thêm inbox cảnh báo, claim riêng theo loại sự kiện và audit phát lại. Outbox Shipment chỉ gửi HTTP các sự kiện điều phối; cảnh báo Tracking/Incident dùng outbox → Kafka với HTTP dự phòng cùng event ID. Xem [thay đổi Kafka/design system](../performance/KAFKA_DESIGN_FIXES_VI.md).

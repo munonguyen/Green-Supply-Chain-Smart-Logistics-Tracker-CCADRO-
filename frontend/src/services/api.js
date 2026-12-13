@@ -53,9 +53,7 @@ function persistRefreshedTokens(result) {
 function isLocalSyntheticToken(tok) {
   if (!tok || typeof tok !== 'string') return false;
   return (
-    tok.startsWith('iam-jwt-') ||
-    tok.startsWith('customer-jwt-') ||
-    tok.startsWith('test-token-')
+    tok.startsWith('iam-jwt-') || tok.startsWith('customer-jwt-') || tok.startsWith('test-token-')
   );
 }
 
@@ -120,7 +118,8 @@ async function refreshSessionSingleFlight(requestedRefreshToken) {
   inFlightRefreshPromise = (async () => {
     try {
       const refresh = async () => {
-        const latestRefreshToken = getStoredRefreshToken() || requestedRefreshToken || initialRefreshToken;
+        const latestRefreshToken =
+          getStoredRefreshToken() || requestedRefreshToken || initialRefreshToken;
         if (!latestRefreshToken) return null;
         return performTokenRefresh(latestRefreshToken);
       };
@@ -199,7 +198,12 @@ async function fetchJson(endpoint, options = {}) {
       if (!refreshed && !shouldExpireSession && !getStoredRefreshToken()) {
         shouldExpireSession = true;
       }
-      if (shouldExpireSession && token && !isLocalSyntheticToken(token) && import.meta.env.VITE_DEMO_MODE !== 'true') {
+      if (
+        shouldExpireSession &&
+        token &&
+        !isLocalSyntheticToken(token) &&
+        import.meta.env.VITE_DEMO_MODE !== 'true'
+      ) {
         notifyAuthSessionExpired('SESSION_EXPIRED_OR_BLACKLISTED');
       }
     }
@@ -207,14 +211,21 @@ async function fetchJson(endpoint, options = {}) {
 
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({}));
-    const error = new Error(errorBody?.message || getHttpStatus(res.status)?.title || `Yêu cầu thất bại (HTTP ${res.status})`);
+    const error = new Error(
+      errorBody?.message ||
+        getHttpStatus(res.status)?.title ||
+        `Yêu cầu thất bại (HTTP ${res.status})`
+    );
     error.status = res.status;
     error.traceId = res.headers?.get?.('X-Trace-Id') || null;
     error.retryAt = retryAfterTime(res.headers?.get?.('Retry-After'));
     throw error;
   }
 
-  if (!['GET', 'HEAD'].includes(String(options.method || 'GET').toUpperCase()) && !isAuthSessionEndpoint) {
+  if (
+    !['GET', 'HEAD'].includes(String(options.method || 'GET').toUpperCase()) &&
+    !isAuthSessionEndpoint
+  ) {
     window.dispatchEvent(new CustomEvent('verdant:list-changed', { detail: { endpoint } }));
   }
   if (res.status === 204) {
@@ -266,30 +277,66 @@ export const chatApi = {
 };
 
 export const api = {
-  warehouseList: (path,page=0) => fetchJson('/api/v1/assets/'+path+'?'+new URLSearchParams({page,size:20})),
-  warehouseDetail: (id) => fetchJson('/api/v1/assets/warehouse-releases/'+encodeURIComponent(id)),
-  warehouseMutation: (path,body,headers={}) => fetchJson('/api/v1/assets/'+path,{method:'POST',headers,body:typeof body==='string'?body:JSON.stringify(body)}),
-  getPaymentJourney: (code) => fetchJson('/api/v1/payments/'+encodeURIComponent(code)+'/journey'),
-  getFinancialObservability: (section, params={}) => {
-    if(!['overview','health','latency','kafka'].includes(section))throw new Error('Nguồn quan sát không hợp lệ.');
-    return fetchJson('/api/v1/payments/observability/'+section+'?'+new URLSearchParams(params));
-  },
-  getFinancialTrace: (traceId,options={}) => fetchJson('/api/v1/payments/observability/traces/'+encodeURIComponent(traceId),options),
+  getFailedRelayEvents: () => fetchJson('/api/v1/notifications/relay/failed'),
+  retryRelayEvent: (kind, id, reason) =>
+    fetchJson(
+      `/api/v1/notifications/relay/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/retry`,
+      { method: 'POST', body: JSON.stringify({ reason }) }
+    ),
 
-  getDashboardSummary: (operationsOnly=false) => fetchJson(operationsOnly?'/api/v1/operations/dashboard':'/api/v1/admin/system/dashboard'),
-  getFinancialLinks: async (customerId, codes = []) => {
-    const params = new URLSearchParams(); if (customerId) params.set('customerId',customerId);
-    const tasks = [fetchJson('/api/v1/contracts/partnership?' + params)];
-    if (codes.length) { params.set('codes',codes.join(',')); tasks.push(fetchJson('/api/v1/payments/for-shipments?' + params),fetchJson('/api/v1/contracts/for-shipments?' + params)); }
-    const [msa,payments,contracts] = await Promise.all(tasks);
-    return { payments: payments?.result || [], contracts: [...(contracts?.result || []), ...(msa?.result ? [msa.result] : [])] };
+  warehouseList: (path, page = 0) =>
+    fetchJson('/api/v1/assets/' + path + '?' + new URLSearchParams({ page, size: 20 })),
+  warehouseDetail: (id) => fetchJson('/api/v1/assets/warehouse-releases/' + encodeURIComponent(id)),
+  warehouseMutation: (path, body, headers = {}) =>
+    fetchJson('/api/v1/assets/' + path, {
+      method: 'POST',
+      headers,
+      body: typeof body === 'string' ? body : JSON.stringify(body)
+    }),
+  getPaymentJourney: (code) =>
+    fetchJson('/api/v1/payments/' + encodeURIComponent(code) + '/journey'),
+  getFinancialObservability: (section, params = {}) => {
+    if (!['overview', 'health', 'latency', 'kafka'].includes(section))
+      throw new Error('Nguồn quan sát không hợp lệ.');
+    return fetchJson(
+      '/api/v1/payments/observability/' + section + '?' + new URLSearchParams(params)
+    );
   },
-  getOwnShipmentContainers: (ids) => ids.length ? fetchJson('/api/v1/assets/customer/containers?' + new URLSearchParams({ shipmentIds: ids.join(',') })) : Promise.resolve({ result: [] }),
+  getFinancialTrace: (traceId, options = {}) =>
+    fetchJson('/api/v1/payments/observability/traces/' + encodeURIComponent(traceId), options),
+
+  getDashboardSummary: (operationsOnly = false) =>
+    fetchJson(operationsOnly ? '/api/v1/operations/dashboard' : '/api/v1/admin/system/dashboard'),
+  getFinancialLinks: async (customerId, codes = []) => {
+    const params = new URLSearchParams();
+    if (customerId) params.set('customerId', customerId);
+    const tasks = [fetchJson('/api/v1/contracts/partnership?' + params)];
+    if (codes.length) {
+      params.set('codes', codes.join(','));
+      tasks.push(
+        fetchJson('/api/v1/payments/for-shipments?' + params),
+        fetchJson('/api/v1/contracts/for-shipments?' + params)
+      );
+    }
+    const [msa, payments, contracts] = await Promise.all(tasks);
+    return {
+      payments: payments?.result || [],
+      contracts: [...(contracts?.result || []), ...(msa?.result ? [msa.result] : [])]
+    };
+  },
+  getOwnShipmentContainers: (ids) =>
+    ids.length
+      ? fetchJson(
+          '/api/v1/assets/customer/containers?' +
+            new URLSearchParams({ shipmentIds: ids.join(',') })
+        )
+      : Promise.resolve({ result: [] }),
 
   getListPage: async (resource, params = {}, options = {}) => {
     let path = LIST_PATHS[resource];
     if (!path) throw new Error('Danh sách không được hỗ trợ.');
-    if (resource === 'shipments' && params.ownCustomerId) path += '/customer/' + encodeURIComponent(params.ownCustomerId);
+    if (resource === 'shipments' && params.ownCustomerId)
+      path += '/customer/' + encodeURIComponent(params.ownCustomerId);
     const query = new URLSearchParams();
     for (const [key, value] of Object.entries(params)) {
       if (key === 'ownCustomerId' || value == null || value === '' || value === 'ALL') continue;
@@ -302,9 +349,14 @@ export const api = {
   },
   getListSummary: (resource, filters = {}) => {
     let path = LIST_PATHS[resource];
-    if (resource === 'shipments' && filters.ownCustomerId) path += '/customer/' + encodeURIComponent(filters.ownCustomerId);
+    if (resource === 'shipments' && filters.ownCustomerId)
+      path += '/customer/' + encodeURIComponent(filters.ownCustomerId);
     if (!path) throw new Error('Danh sách không được hỗ trợ.');
-    const params = new URLSearchParams(Object.entries(filters).filter(([, value]) => value != null && value !== '' && value !== 'ALL'));
+    const params = new URLSearchParams(
+      Object.entries(filters).filter(
+        ([, value]) => value != null && value !== '' && value !== 'ALL'
+      )
+    );
     return fetchJson(path + '/summary' + (params.size ? '?' + params : ''));
   },
   createPaymentCheckoutSession: (code, provider) =>
@@ -351,7 +403,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword })
     }),
-  getUserByUsername: (username) => fetchJson(`/api/v1/users/username/${encodeURIComponent(username)}`),
+  getUserByUsername: (username) =>
+    fetchJson(`/api/v1/users/username/${encodeURIComponent(username)}`),
   getOwnProfile: (token) =>
     fetchJson('/api/v1/users/me', {
       signal: identityTimeout(),
@@ -476,7 +529,7 @@ export const api = {
   // Health
   getHealth: (options) => fetchJson('/api/v1/health', options),
   getSystemHealth: () => fetchJson('/api/v1/health'),
-  getDataInventory: () => fetchJson("/api/v1/admin/system/data"),
+  getDataInventory: () => fetchJson('/api/v1/admin/system/data'),
   getDiscoveredServiceHealth: () => fetchJson('/api/v1/admin/system/health'),
   getActuatorHealth: () => fetchJson('/actuator/health'),
 
@@ -497,7 +550,7 @@ export const api = {
     const queryString = query.toString();
     return fetchJson(`/api/v1/assets/drivers${queryString ? `?${queryString}` : ''}`);
   },
-  getDispatchDrivers: () => fetchJson("/api/v1/assets/drivers/dispatch-eligibility"),
+  getDispatchDrivers: () => fetchJson('/api/v1/assets/drivers/dispatch-eligibility'),
   getMyDriverProfile: () => fetchJson('/api/v1/assets/drivers/me'),
   getDriverById: (id) => fetchJson(`/api/v1/assets/drivers/${id}`),
   createDriver: (data) =>
@@ -595,7 +648,9 @@ export const api = {
   },
   getContainerByCode: (containerCode) => fetchJson(`/api/v1/assets/containers/${containerCode}`),
   getTransportHistory: (resource, id, { page = 0, query = '' } = {}) =>
-    fetchJson(`/api/v1/assets/${resource}/${encodeURIComponent(id)}/transport-history?${new URLSearchParams({ page, q: query })}`),
+    fetchJson(
+      `/api/v1/assets/${resource}/${encodeURIComponent(id)}/transport-history?${new URLSearchParams({ page, q: query })}`
+    ),
   getContainerControl: (containerCode) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(containerCode)}/control`),
   startContainerControlRound: (containerCode, expectedRoundNumber) =>
@@ -604,26 +659,51 @@ export const api = {
       body: JSON.stringify({ expectedRoundNumber })
     }),
   confirmContainerControlStage: (containerCode, stage, data) =>
-    fetchJson(`/api/v1/assets/containers/${encodeURIComponent(containerCode)}/control/stages/${stage}`, {
-      method: 'POST',
-      body: JSON.stringify(data)
-    }),
+    fetchJson(
+      `/api/v1/assets/containers/${encodeURIComponent(containerCode)}/control/stages/${stage}`,
+      {
+        method: 'POST',
+        body: JSON.stringify(data)
+      }
+    ),
   getVehicleFuelCatalog: () => fetchJson('/api/v1/assets/vehicle-fuels'),
-  saveVehicleFuelProfile: (id, body) => fetchJson(`/api/v1/assets/vehicles/${encodeURIComponent(id)}/fuel-profile`, { method: 'PUT', body: JSON.stringify(body) }),
-  assessVehicleFuel: (id, body) => fetchJson(`/api/v1/assets/vehicles/${encodeURIComponent(id)}/fuel-assessment`, { method: 'POST', body: JSON.stringify(body) }),
+  saveVehicleFuelProfile: (id, body) =>
+    fetchJson(`/api/v1/assets/vehicles/${encodeURIComponent(id)}/fuel-profile`, {
+      method: 'PUT',
+      body: JSON.stringify(body)
+    }),
+  assessVehicleFuel: (id, body) =>
+    fetchJson(`/api/v1/assets/vehicles/${encodeURIComponent(id)}/fuel-assessment`, {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
   getFuelStations: () => fetchJson('/api/v1/assets/fuel-stations'),
-  createFuelStation: (body) => fetchJson('/api/v1/assets/fuel-stations', { method: 'POST', body: JSON.stringify(body) }),
-  authorizeFuelPump: (stationCode, body) => fetchJson(`/api/v1/assets/fuel-stations/${encodeURIComponent(stationCode)}/authorize`, { method: 'POST', body: JSON.stringify(body) }),
-  ingestFuelTransactions: (stationCode, batch) => fetchJson(`/api/v1/assets/fuel-stations/${encodeURIComponent(stationCode)}/transactions`, { method: 'POST', body: JSON.stringify(batch) }),
+  createFuelStation: (body) =>
+    fetchJson('/api/v1/assets/fuel-stations', { method: 'POST', body: JSON.stringify(body) }),
+  authorizeFuelPump: (stationCode, body) =>
+    fetchJson(`/api/v1/assets/fuel-stations/${encodeURIComponent(stationCode)}/authorize`, {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
+  ingestFuelTransactions: (stationCode, batch) =>
+    fetchJson(`/api/v1/assets/fuel-stations/${encodeURIComponent(stationCode)}/transactions`, {
+      method: 'POST',
+      body: JSON.stringify(batch)
+    }),
   getFuelTransactions: () => fetchJson('/api/v1/assets/fuel-transactions'),
   getContainerFuelUnits: () => fetchJson('/api/v1/assets/container-fuel-units'),
-  batchOptimizeVehicleFuels: (body) => fetchJson('/api/v1/assets/vehicle-fuels/batch-optimize', { method: 'POST', body: JSON.stringify(body) }),
+  batchOptimizeVehicleFuels: (body) =>
+    fetchJson('/api/v1/assets/vehicle-fuels/batch-optimize', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    }),
   getContainerInspectionOverview: () => fetchJson('/api/v1/assets/container-inspections'),
   getContainerSafetyInspection: (containerCode) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(containerCode)}/safety-inspections`),
   submitContainerSafetyInspection: (containerCode, data) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(containerCode)}/safety-inspections`, {
-      method: 'POST', body: JSON.stringify(data)
+      method: 'POST',
+      body: JSON.stringify(data)
     }),
   createContainer: (data) =>
     fetchJson('/api/v1/assets/containers', {
@@ -632,21 +712,28 @@ export const api = {
     }),
   linkContainerDeviceTrip: (code, data) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection/link-trip`, {
-      method: 'POST', body: JSON.stringify(data)
+      method: 'POST',
+      body: JSON.stringify(data)
     }),
   getContainerDeviceConnection: (code) =>
-    fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection`, { signal: AbortSignal.timeout?.(8000) }),
+    fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection`, {
+      signal: AbortSignal.timeout?.(8000)
+    }),
   configureContainerDevice: (code, data) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection`, {
-      method: 'PUT', body: JSON.stringify(data)
+      method: 'PUT',
+      body: JSON.stringify(data)
     }),
   disableContainerDevice: (code) =>
-    fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection`, { method: 'DELETE' }),
+    fetchJson(`/api/v1/assets/containers/${encodeURIComponent(code)}/device-connection`, {
+      method: 'DELETE'
+    }),
   getContainerDispatchNotes: (containerCode) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(containerCode)}/dispatch-notes`),
   createContainerDispatchNote: (containerCode, data) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(containerCode)}/dispatch-notes`, {
-      method: 'POST', body: JSON.stringify(data)
+      method: 'POST',
+      body: JSON.stringify(data)
     }),
   updateContainerProfile: (containerCode, data) =>
     fetchJson(`/api/v1/assets/containers/${encodeURIComponent(containerCode)}/profile`, {
@@ -721,9 +808,12 @@ export const api = {
   calculateRoutes: (shipmentId, params = {}) => {
     const query = new URLSearchParams(params);
     const qs = query.toString();
-    return fetchJson(`/api/v1/routing/calculate/${encodeURIComponent(shipmentId)}${qs ? `?${qs}` : ''}`, {
-      method: 'POST'
-    });
+    return fetchJson(
+      `/api/v1/routing/calculate/${encodeURIComponent(shipmentId)}${qs ? `?${qs}` : ''}`,
+      {
+        method: 'POST'
+      }
+    );
   },
   planRoutes: (data) =>
     fetchJson('/api/v1/routing/plan', {
@@ -768,12 +858,18 @@ export const api = {
   startTrip: (tripId) =>
     fetchJson(`/api/v1/tracking/trips/${encodeURIComponent(tripId)}/start`, { method: 'PUT' }),
   completeTrip: (tripId, data) =>
-    fetchJson(`/api/v1/tracking/trips/${encodeURIComponent(tripId)}/complete`, { method: 'PUT', body: JSON.stringify(data) }),
+    fetchJson(`/api/v1/tracking/trips/${encodeURIComponent(tripId)}/complete`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    }),
   getTrip: (tripId) => fetchJson(`/api/v1/tracking/trips/${tripId}`),
   getTripTelemetry: (tripId) => fetchJson(`/api/v1/tracking/trips/${tripId}/telemetry`),
   getTripAlerts: (tripId) => fetchJson(`/api/v1/tracking/trips/${tripId}/alerts`),
   getTripProposals: (tripId) => fetchJson(`/api/v1/tracking/trips/${tripId}/proposals`),
-  calculateTripReroute: (tripId) => fetchJson(`/api/v1/tracking/trips/${encodeURIComponent(tripId)}/proposals/calculate`, { method: 'POST' }),
+  calculateTripReroute: (tripId) =>
+    fetchJson(`/api/v1/tracking/trips/${encodeURIComponent(tripId)}/proposals/calculate`, {
+      method: 'POST'
+    }),
   decideRerouteProposal: (proposalId, decision) =>
     fetchJson(`/api/v1/tracking/reroute-proposals/${encodeURIComponent(proposalId)}/decision`, {
       method: 'PUT',
@@ -787,20 +883,36 @@ export const api = {
 
   // Carbon (Port 8085)
   getEnergyOverview: (options = {}) => fetchJson('/api/v1/carbon/energy', options),
-  saveEnergyProfile: (vehicleId, data) => fetchJson(`/api/v1/carbon/energy/profiles/${encodeURIComponent(vehicleId)}`, {method:'POST',body:JSON.stringify(data)}),
-  estimateEnergy: (data) => fetchJson('/api/v1/carbon/energy/estimate', {method:'POST',body:JSON.stringify(data)}),
-  submitEnergyObservation: (data) => fetchJson('/api/v1/carbon/energy/observations', {method:'POST',body:JSON.stringify(data)}),
-  getEnergyObservation: (id) => fetchJson(`/api/v1/carbon/energy/observations/${encodeURIComponent(id)}`),
-  reviewEnergyObservation: (id, data) => fetchJson(`/api/v1/carbon/energy/observations/${encodeURIComponent(id)}/review`, {method:'POST',body:JSON.stringify(data)}),
-  validateEnergyProfile: (id) => fetchJson(`/api/v1/carbon/energy/profiles/${encodeURIComponent(id)}/validate`, {method:'POST'}),
+  saveEnergyProfile: (vehicleId, data) =>
+    fetchJson(`/api/v1/carbon/energy/profiles/${encodeURIComponent(vehicleId)}`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+  estimateEnergy: (data) =>
+    fetchJson('/api/v1/carbon/energy/estimate', { method: 'POST', body: JSON.stringify(data) }),
+  submitEnergyObservation: (data) =>
+    fetchJson('/api/v1/carbon/energy/observations', { method: 'POST', body: JSON.stringify(data) }),
+  getEnergyObservation: (id) =>
+    fetchJson(`/api/v1/carbon/energy/observations/${encodeURIComponent(id)}`),
+  reviewEnergyObservation: (id, data) =>
+    fetchJson(`/api/v1/carbon/energy/observations/${encodeURIComponent(id)}/review`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    }),
+  validateEnergyProfile: (id) =>
+    fetchJson(`/api/v1/carbon/energy/profiles/${encodeURIComponent(id)}/validate`, {
+      method: 'POST'
+    }),
   getEmissionFactors: () => fetchJson('/api/v1/carbon/factors'),
   submitCarbonPod: (payload) =>
     fetchJson('/api/v1/carbon/pod', {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
-  getOwnCarbonSummary: (month = '') => fetchJson(`/api/v1/carbon/my-summary${month ? `?month=${encodeURIComponent(month)}` : ''}`),
-  getCarbonSummary: (month = '') => fetchJson(`/api/v1/carbon/summary${month ? `?month=${encodeURIComponent(month)}` : ''}`),
+  getOwnCarbonSummary: (month = '') =>
+    fetchJson(`/api/v1/carbon/my-summary${month ? `?month=${encodeURIComponent(month)}` : ''}`),
+  getCarbonSummary: (month = '') =>
+    fetchJson(`/api/v1/carbon/summary${month ? `?month=${encodeURIComponent(month)}` : ''}`),
   getCarbonBenchmarks: () => fetchJson('/api/v1/carbon/benchmarks'),
   getTripCarbon: (tripId) => fetchJson(`/api/v1/carbon/trips/${encodeURIComponent(tripId)}`),
   calculateTripCarbon: (payload) =>
@@ -923,21 +1035,48 @@ export const api = {
     fetchJson(`/api/v1/contracts/${encodeURIComponent(contractNumber)}/restore`, {
       method: 'POST'
     }),
-  getWorkflowMonitor: (summaryOnly=false) => fetchJson('/api/v1/notifications/workflow-monitor'+(summaryOnly?'?summaryOnly=true':'')),
+  getWorkflowMonitor: (summaryOnly = false) =>
+    fetchJson('/api/v1/notifications/workflow-monitor' + (summaryOnly ? '?summaryOnly=true' : '')),
   getPaymentGatewayStatus: () => fetchJson('/api/v1/payments/gateway/status'),
   getBusinessEmailJobs: () => fetchJson('/api/v1/notifications/email-jobs'),
-  retryBusinessEmail: (id,payload) => fetchJson(`/api/v1/notifications/email-jobs/${id}/retry`, {method:'POST',body:JSON.stringify(payload)}),
+  retryBusinessEmail: (id, payload) =>
+    fetchJson(`/api/v1/notifications/email-jobs/${id}/retry`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   getOwnCompanyApplication: () => fetchJson('/api/v1/companies/onboarding/me'),
-  submitCompanyApplication: (payload) => fetchJson('/api/v1/companies/onboarding/me', {method:'POST',body:JSON.stringify(payload)}),
+  submitCompanyApplication: (payload) =>
+    fetchJson('/api/v1/companies/onboarding/me', { method: 'POST', body: JSON.stringify(payload) }),
   getCompanyApplications: () => fetchJson('/api/v1/companies/onboarding'),
-  reviewCompanyApplication: (id,payload) => fetchJson(`/api/v1/companies/onboarding/${id}/review`, {method:'POST',body:JSON.stringify(payload)}),
-  getCompanyApplicationDocument: (id,authority) => fetchJson(`/api/v1/companies/onboarding/${id}/attachment?authority=${authority}`),
-  getContractReviewAttachment: (number, authority) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/attachment?authority=${authority}`),
-  getContractVerification: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification`),
-  getIssuedContract: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/document`),
-  inviteContract: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/invite`, { method: 'POST' }),
-  submitContractVerification: (number, payload) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/submission`, { method: 'POST', body: JSON.stringify(payload) }),
-  reviewContractVerification: (number, payload) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/review`, { method: 'POST', body: JSON.stringify(payload) }),
+  reviewCompanyApplication: (id, payload) =>
+    fetchJson(`/api/v1/companies/onboarding/${id}/review`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  getCompanyApplicationDocument: (id, authority) =>
+    fetchJson(`/api/v1/companies/onboarding/${id}/attachment?authority=${authority}`),
+  getContractReviewAttachment: (number, authority) =>
+    fetchJson(
+      `/api/v1/contracts/${encodeURIComponent(number)}/verification/attachment?authority=${authority}`
+    ),
+  getContractVerification: (number) =>
+    fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification`),
+  getIssuedContract: (number) =>
+    fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/document`),
+  inviteContract: (number) =>
+    fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/invite`, {
+      method: 'POST'
+    }),
+  submitContractVerification: (number, payload) =>
+    fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/submission`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  reviewContractVerification: (number, payload) =>
+    fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/review`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   getContractDetail: (contractNumber) => fetchJson(`/api/v1/contracts/${contractNumber}`),
   getContractEvents: (contractNumber) => fetchJson(`/api/v1/contracts/${contractNumber}/events`),
   createContract: (payload) =>
@@ -1005,9 +1144,15 @@ export const api = {
       body: JSON.stringify(payload)
     }),
   confirmHubShipperCod: (receiptCode, payload) =>
-    fetchJson(`/api/v1/hub-shipper/cod-remittances/${encodeURIComponent(receiptCode)}/confirm`, {method:'POST',body:JSON.stringify(payload)}),
+    fetchJson(`/api/v1/hub-shipper/cod-remittances/${encodeURIComponent(receiptCode)}/confirm`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   confirmHubQrCod: (itemCode, payload) =>
-    fetchJson(`/api/v1/hub-shipper/items/${encodeURIComponent(itemCode)}/confirm-qr-cod`, {method:'POST',body:JSON.stringify(payload)}),
+    fetchJson(`/api/v1/hub-shipper/items/${encodeURIComponent(itemCode)}/confirm-qr-cod`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
   executeHubItemFieldAction: (itemCode, payload) =>
     fetchJson(`/api/v1/hub-shipper/items/${encodeURIComponent(itemCode)}/field-action`, {
       method: 'POST',

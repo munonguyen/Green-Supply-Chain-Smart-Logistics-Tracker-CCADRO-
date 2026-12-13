@@ -1,32 +1,40 @@
 package com.ccadro.notification.repository;
 
 import com.ccadro.notification.entity.EmergencyNotification;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 @Repository
-public interface EmergencyNotificationRepository extends JpaRepository<EmergencyNotification, UUID> {
+public interface EmergencyNotificationRepository
+    extends JpaRepository<EmergencyNotification, UUID> {
 
-    List<EmergencyNotification> findAllByOrderByCreatedAtDesc();
+  @org.springframework.data.jpa.repository.Modifying
+  @org.springframework.data.jpa.repository.Query(
+      value = "INSERT IGNORE INTO notification_event_inbox(event_id) VALUES(:id)",
+      nativeQuery = true)
+  int claimEvent(@org.springframework.data.repository.query.Param("id") String id);
 
-    List<EmergencyNotification> findByStatusOrderByCreatedAtDesc(String status);
+  Optional<EmergencyNotification> findByEventId(UUID eventId);
 
-    List<EmergencyNotification> findByTargetRoleOrderByCreatedAtDesc(String targetRole);
+  List<EmergencyNotification> findAllByOrderByCreatedAtDesc();
 
-    List<EmergencyNotification> findByBroadcastTypeOrderByCreatedAtDesc(String broadcastType);
+  List<EmergencyNotification> findByStatusOrderByCreatedAtDesc(String status);
 
-    List<EmergencyNotification> findByTargetAudienceOrderByCreatedAtDesc(String targetAudience);
+  List<EmergencyNotification> findByTargetRoleOrderByCreatedAtDesc(String targetRole);
 
-    List<EmergencyNotification> findByTripIdOrderByCreatedAtDesc(UUID tripId);
+  List<EmergencyNotification> findByBroadcastTypeOrderByCreatedAtDesc(String broadcastType);
 
-    long countByStatus(String status);
+  List<EmergencyNotification> findByTargetAudienceOrderByCreatedAtDesc(String targetAudience);
 
-    Optional<EmergencyNotification> findFirstByEventTypeAndTripIdAndSeverityAndCreatedAtAfterOrderByCreatedAtDesc(
-            String eventType, UUID tripId, String severity, Instant createdAfter);
+  List<EmergencyNotification> findByTripIdOrderByCreatedAtDesc(UUID tripId);
+
+  long countByStatus(String status);
+
+  Optional<EmergencyNotification>
+      findFirstByEventTypeAndTripIdAndSeverityAndCreatedAtAfterOrderByCreatedAtDesc(
+          String eventType, UUID tripId, String severity, Instant createdAfter);
 }
-

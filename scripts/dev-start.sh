@@ -50,6 +50,7 @@ for item in "${SERVICES[@]}"; do
 done
 [[ -d frontend/node_modules ]] || { echo 'Run make setup to install frontend dependencies.' >&2; exit 1; }
 docker compose --env-file "$TASK_ENV_FILE" up -d --wait --wait-timeout 180
+bash scripts/kafka-topics.sh
 started=()
 cleanup_failed_start() {
   for svc in "${started[@]}"; do python3 scripts/dev-process.py stop "$svc"; done

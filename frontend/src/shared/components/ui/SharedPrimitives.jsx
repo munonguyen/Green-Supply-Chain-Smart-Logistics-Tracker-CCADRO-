@@ -1,4 +1,7 @@
 import React from 'react';
+import { Badge } from './Controls';
+export { default as ModalDialog } from './ModalDialog';
+export { Button, Input, Select, Badge, DataTable } from './Controls';
 import CcadroLogo from './CcadroLogo';
 import CountingNumber from '../../effects/CountingNumber';
 import ElasticSearchBar from '../search/ElasticSearchBar';
@@ -18,12 +21,12 @@ import AccountSettingsModal from '../account/AccountSettingsModal';
  */
 
 export const sharedInputStyle = {
-  padding: '8px 10px',
-  borderRadius: 9,
+  padding: 'var(--control-padding)',
+  borderRadius: 'var(--control-radius)',
   border: '1px solid var(--border-color, #cbd5e1)',
   background: 'var(--bg-card, #ffffff)',
   color: 'var(--text-main, #0f172a)',
-  fontSize: '0.84rem',
+  fontSize: 'var(--text-control)',
   width: '100%',
   boxSizing: 'border-box'
 };
@@ -46,43 +49,6 @@ export const sharedModalBackdropStyle = {
   zIndex: 1200
 };
 
-export function ModalDialog({ isOpen = true, onClose, title, subtitle, maxWidth = 540, children }) {
-  if (!isOpen) return null;
-  return (
-    <div
-      style={sharedModalBackdropStyle}
-      role="dialog"
-      aria-modal="true"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && onClose) onClose();
-      }}
-    >
-      <div
-        className="card"
-        style={{
-          width: '100%',
-          maxWidth,
-          padding: 20,
-          maxHeight: '90vh',
-          overflowY: 'auto'
-        }}
-      >
-        {(title || subtitle) && (
-          <div style={{ marginBottom: 12 }}>
-            {title && <h4 style={{ margin: 0, fontWeight: 800 }}>{title}</h4>}
-            {subtitle && (
-              <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                {subtitle}
-              </p>
-            )}
-          </div>
-        )}
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function StatusBanner({ status, onDismiss, children }) {
   if (!status?.message) return null;
   const ok = Boolean(status.ok);
@@ -92,9 +58,9 @@ export function StatusBanner({ status, onDismiss, children }) {
       style={{
         padding: '12px 16px',
         borderRadius: 10,
-        background: ok ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)',
-        border: `1px solid ${ok ? '#10b981' : '#ef4444'}`,
-        color: ok ? '#10b981' : '#ef4444',
+        background: ok ? 'var(--accent-green-dim)' : 'var(--accent-red-dim)',
+        border: `1px solid ${ok ? 'var(--accent-green)' : 'var(--accent-red)'}`,
+        color: ok ? 'var(--accent-green)' : 'var(--accent-red)',
         fontSize: '0.84rem',
         fontWeight: 600,
         display: 'flex',
@@ -131,17 +97,21 @@ export function StatusBanner({ status, onDismiss, children }) {
 export function KpiStatCard({ label, value, color, subtitle }) {
   return (
     <div className="card" style={{ padding: '14px 16px' }}>
-      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600 }}>{label}</div>
+      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+        {label}
+      </div>
       <div style={{ fontSize: '1.5rem', fontWeight: 800, marginTop: 4, color }}>{value}</div>
       {subtitle && (
-        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>{subtitle}</div>
+        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginTop: 2 }}>
+          {subtitle}
+        </div>
       )}
     </div>
   );
 }
 
 export function StatusBadge({ badgeClass = 'badge-blue', label }) {
-  return <span className={`badge ${badgeClass}`}>{label}</span>;
+  return <Badge className={`badge ${badgeClass}`}>{label}</Badge>;
 }
 
 export function FormField({ label, style, children }) {
@@ -166,4 +136,3 @@ export {
   UserAccountMenu,
   AccountSettingsModal
 };
-

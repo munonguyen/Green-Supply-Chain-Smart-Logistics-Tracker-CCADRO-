@@ -1,3 +1,4 @@
+import RelayRecoveryPanel from './RelayRecoveryPanel';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
@@ -202,6 +203,7 @@ export default function ObservabilityPage() {
           </button>
         </div>
       </header>
+      <RelayRecoveryPanel />
       <div className="obs-freshness">
         <span className="obs-live-dot" />
         Lấy mẫu mỗi 15 giây khi mở · Cập nhật {time(data.overview?.observedAt)}

@@ -70,3 +70,9 @@ Current payment/Kafka/trace integration observations are documented in `PAYMENT_
 ## Rollback
 
 Before accepting writes on MySQL, a failed cutover can restart the preserved PostgreSQL artifacts against the preserved source. After MySQL has accepted writes, **do not simply switch the connection back**: freeze writers, reconcile new payment/provider events and copy/replay verified changes before restoring traffic. Keep the source backup until that recovery window has closed. Neither script silently drops or overwrites an existing target.
+
+## V014: scoped relays and notification event inbox
+
+Deploy V014 before starting the new application artifacts. It adds next-attempt/claim fields and indexes, notification event IDs/inbox and publication replay audit. Existing rows default to eligible PENDING with no owner; no existing payload or provider status is rewritten. Stop old relays before migrating and switching artifacts: old Shipment binaries still use the unsafe unscoped query. A code rollback must keep the schema additions and keep that old relay disabled. Do not undo inbox keys after events have been delivered.
+
+See [Kafka/relay runbook](performance/KAFKA_DESIGN_FIXES_VI.md) for at-least-once recovery, payload limits and the separate Kafka data-volume upgrade.

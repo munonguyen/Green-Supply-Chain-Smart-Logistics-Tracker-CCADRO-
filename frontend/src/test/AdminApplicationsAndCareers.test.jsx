@@ -78,7 +78,9 @@ describe('Public Careers Portal & Admin Job Application Onboarding', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tra cứu tiến độ hồ sơ ngay/i }));
     fireEvent.click(screen.getByRole('button', { name: /Kiểm Tra/i }));
 
-    expect(await screen.findByText(new RegExp(`Nguyễn Hoàng Nam — ${createdCode}`))).toBeInTheDocument();
+    expect(
+      await screen.findByText(new RegExp(`Nguyễn Hoàng Nam — ${createdCode}`))
+    ).toBeInTheDocument();
     expect(screen.getByText('Đã Nộp Hồ Sơ')).toBeInTheDocument();
   });
 
@@ -108,9 +110,15 @@ describe('Public Careers Portal & Admin Job Application Onboarding', () => {
     fireEvent.click(approveButtons[1]);
     fireEvent.click(screen.getByRole('button', { name: /Xác Nhận Tiếp Nhận & Cấp TK/i }));
 
-    expect(
-      await screen.findByText(/phải hoàn thành kiểm tra tay lái/i)
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/phải hoàn thành kiểm tra tay lái/i)).toBeInTheDocument();
+
+    // The modal isolates the background; finish the failed request and dismiss it first.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: /Xác Nhận Tiếp Nhận & Cấp TK/i })
+      ).not.toBeDisabled()
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
 
     // Approve & Onboard APP-2026-0001 (Đỗ Văn Khải, driveTestPassed = true + full compliance)
     fireEvent.click(screen.getAllByRole('button', { name: /Xác Nhận Tiếp Nhận/i })[0]);
@@ -123,4 +131,3 @@ describe('Public Careers Portal & Admin Job Application Onboarding', () => {
     expect(await screen.findByText('Đỗ Văn Khải')).toBeInTheDocument();
   });
 });
-

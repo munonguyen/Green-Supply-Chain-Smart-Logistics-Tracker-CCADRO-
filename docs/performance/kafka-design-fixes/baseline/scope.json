@@ -1,0 +1,23 @@
+{
+  "head": "9f4f44cb38207830ad85e524035f1bdfe07d4386",
+  "branch": "fix/mysql-query-load-hardening",
+  "checkedAtUtc": "2026-12-13T16:25:05.229248+00:00",
+  "method": [
+    "Actual Spring Data JPA repository and Shipment relay; MySQL schema generated solely for this audit; local HTTP stub; transaction rolled back",
+    "Actual emergency listener with a service that throws before persistence; no broker offset observed",
+    "Actual React shared dialog mounted in jsdom; one deliberately failing accessibility expectation records the three observed gaps",
+    "Static production-source counts and existing frontend build artifact; includes live and demo code",
+    "EXPLAIN ANALYZE of exact Payment publisher query on 50000 synthetic outbox rows; candidate index/order only in isolated schema; no production migration"
+  ],
+  "productionCodeChanged": false,
+  "externalEmailCalls": 0,
+  "realKafkaLoadTest": false,
+  "fullWcagOrBrowserPerformanceAudit": false,
+  "sqlFixtureOnly": {
+    "schema": "kafka_query_audit_01f56038",
+    "rows": 50000,
+    "paymentRows": 25000,
+    "pendingPaymentRows": 20,
+    "productionModified": false
+  }
+}

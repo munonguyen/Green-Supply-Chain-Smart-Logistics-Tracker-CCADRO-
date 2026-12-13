@@ -1,3 +1,4 @@
+import { Button, Input } from '@/shared/components/ui/Controls';
 import Pagination from '../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, hasBackendListSession } from '../../../hooks/usePagedList';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -73,12 +74,12 @@ function ApplicationReview({ row, onChange }) {
           </div>
         ))}
       </dl>
-      <button onClick={() => attachment(row.id, false).catch((e) => setError(e.message))}>
+      <Button onClick={() => attachment(row.id, false).catch((e) => setError(e.message))}>
         Tải đăng ký kinh doanh
-      </button>
-      <button onClick={() => attachment(row.id, true).catch((e) => setError(e.message))}>
+      </Button>
+      <Button onClick={() => attachment(row.id, true).catch((e) => setError(e.message))}>
         Tải hồ sơ đại diện
-      </button>
+      </Button>
       {error && <p role="alert">{error}</p>}
       <form
         onSubmit={(e) => {
@@ -88,7 +89,7 @@ function ApplicationReview({ row, onChange }) {
       >
         {Object.entries(CHECKS).map(([key, label]) => (
           <label className="contract-verification-check" key={key}>
-            <input
+            <Input
               required
               type="checkbox"
               checked={!!checks[key]}
@@ -106,16 +107,16 @@ function ApplicationReview({ row, onChange }) {
             onChange={(e) => setReference(e.target.value)}
           />
         </label>
-        <button type="submit" disabled={busy}>
+        <Button type="submit" disabled={busy}>
           Duyệt đăng ký doanh nghiệp
-        </button>
+        </Button>
         <label>
           Lý do yêu cầu bổ sung
           <textarea maxLength={2000} value={reason} onChange={(e) => setReason(e.target.value)} />
         </label>
-        <button type="button" disabled={busy || !reason.trim()} onClick={() => decide(false)}>
+        <Button type="button" disabled={busy || !reason.trim()} onClick={() => decide(false)}>
           Yêu cầu bổ sung đăng ký
-        </button>
+        </Button>
       </form>
     </details>
   );
@@ -128,20 +129,27 @@ export default function CompanyRegistrationPanel({ admin = false }) {
   const [registration, setRegistration] = useState(null);
   const [authority, setAuthority] = useState(null);
   const [busy, setBusy] = useState(false);
-  const remote = useRemoteList('companyApplications', { status:'PENDING_REVIEW' }, { enabled:admin && typeof hasBackendListSession === 'function' && hasBackendListSession() });
+  const remote = useRemoteList(
+    'companyApplications',
+    { status: 'PENDING_REVIEW' },
+    { enabled: admin && typeof hasBackendListSession === 'function' && hasBackendListSession() }
+  );
   const { enabled: remoteEnabled, reload: reloadPage } = remote;
-  const applicationPage = useListPage(remote.enabled ? remote.items : rows,remote);
+  const applicationPage = useListPage(remote.enabled ? remote.items : rows, remote);
 
   const load = useCallback(async () => {
     setError('');
     try {
-      if (admin && remoteEnabled) { reloadPage(); return; }
+      if (admin && remoteEnabled) {
+        reloadPage();
+        return;
+      }
       if (admin) setRows((await api.getCompanyApplications()).result || []);
       else setState((await api.getOwnCompanyApplication()).result);
     } catch (e) {
       setError(e.message);
     }
-  }, [admin,remoteEnabled,reloadPage]);
+  }, [admin, remoteEnabled, reloadPage]);
   useEffect(() => {
     load();
   }, [load]);
@@ -181,11 +189,16 @@ export default function CompanyRegistrationPanel({ admin = false }) {
         thức có hiệu lực sau khi hợp đồng khung được xác nhận.
       </p>
       {error && <p role="alert">{error}</p>}
-      <button onClick={load} disabled={busy}>
+      <Button onClick={load} disabled={busy}>
         Cập nhật đăng ký doanh nghiệp
-      </button>
+      </Button>
       {admin ? (
-        <>{applicationPage.items.map((row) => <ApplicationReview key={row.id} row={row} onChange={load} />)}<Pagination {...applicationPage} label="hồ sơ doanh nghiệp"/></>
+        <>
+          {applicationPage.items.map((row) => (
+            <ApplicationReview key={row.id} row={row} onChange={load} />
+          ))}
+          <Pagination {...applicationPage} label="hồ sơ doanh nghiệp" />
+        </>
       ) : (
         <>
           {state?.status === 'COMPANY_LINKED' && (
@@ -196,9 +209,9 @@ export default function CompanyRegistrationPanel({ admin = false }) {
             </p>
           )}
           {state?.status === 'COMPANY_LINKED' && (
-            <button disabled={busy} onClick={refreshCompanySession}>
+            <Button disabled={busy} onClick={refreshCompanySession}>
               Cập nhật phiên doanh nghiệp
-            </button>
+            </Button>
           )}
           {state?.status === 'PENDING_REVIEW' && (
             <p role="status">Đã nhận hồ sơ đăng ký doanh nghiệp, đang chờ xét duyệt.</p>
@@ -211,7 +224,7 @@ export default function CompanyRegistrationPanel({ admin = false }) {
               {FIELDS.map(([key, label, type, max]) => (
                 <label key={key}>
                   {label}
-                  <input
+                  <Input
                     required
                     type={type}
                     maxLength={max}
@@ -222,7 +235,7 @@ export default function CompanyRegistrationPanel({ admin = false }) {
               ))}
               <label>
                 Giấy đăng ký kinh doanh · PDF tối đa 2 MB
-                <input
+                <Input
                   required
                   type="file"
                   accept="application/pdf"
@@ -231,16 +244,16 @@ export default function CompanyRegistrationPanel({ admin = false }) {
               </label>
               <label>
                 Hồ sơ đại diện / ủy quyền · PDF tối đa 2 MB
-                <input
+                <Input
                   required
                   type="file"
                   accept="application/pdf"
                   onChange={(e) => setAuthority(e.target.files[0])}
                 />
               </label>
-              <button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy}>
                 {busy ? 'Đang gửi…' : 'Gửi đăng ký doanh nghiệp'}
-              </button>
+              </Button>
             </form>
           )}
         </>

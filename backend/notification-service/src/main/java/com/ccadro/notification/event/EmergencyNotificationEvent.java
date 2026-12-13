@@ -1,10 +1,9 @@
 package com.ccadro.notification.event;
 
 import jakarta.validation.constraints.NotBlank;
+import java.util.UUID;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.UUID;
 
 @Data
 @Builder
@@ -13,34 +12,31 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class EmergencyNotificationEvent {
 
-    String notificationCode;
+  UUID eventId;
 
-    @NotBlank(message = "eventType is required")
-    String eventType;
+  String notificationCode;
 
-    @Builder.Default
-    String severity = "CRITICAL";
+  @NotBlank(message = "eventType is required")
+  String eventType;
 
-    @Builder.Default
-    String sourceService = "incident-service";
+  @Builder.Default String severity = "CRITICAL";
 
-    @Builder.Default
-    String targetRole = "DISPATCHER";
+  @Builder.Default String sourceService = "incident-service";
 
-    UUID recipientId;
-    UUID tripId;
-    UUID referenceId;
+  @Builder.Default String targetRole = "DISPATCHER";
 
-    @NotBlank(message = "title is required")
-    String title;
+  UUID recipientId;
+  UUID tripId;
+  UUID referenceId;
 
-    @NotBlank(message = "message is required")
-    String message;
+  @NotBlank(message = "title is required")
+  String title;
 
-    Double latitude;
-    Double longitude;
+  @NotBlank(message = "message is required")
+  String message;
 
-    @Builder.Default
-    String metadataJson = "{}";
+  Double latitude;
+  Double longitude;
+
+  @Builder.Default String metadataJson = "{}";
 }
-

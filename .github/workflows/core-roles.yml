@@ -3,7 +3,7 @@ on:
   push:
     branches: ['simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'fix/business-workflows-and-flow-docs', 'fix/mysql-query-load-hardening']
   pull_request:
-    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency']
+    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening']
 permissions:
   contents: read
 concurrency:
@@ -36,6 +36,7 @@ jobs:
           done
       - name: Verify all services with real SQL chat, roles and carbon calculation
         env:
+          CCADRO_KAFKA_BROKER_TESTS: 'true'
           GATEWAY_REDIS_TEST_PORT: '6379'
           CHAT_TEST_MYSQL_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=true
           MYSQL_TEST_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&useAffectedRows=true

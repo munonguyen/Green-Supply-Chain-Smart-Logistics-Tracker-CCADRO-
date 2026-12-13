@@ -1,0 +1,41 @@
+{
+  "productionJsFiles": 191,
+  "cssFiles": 27,
+  "cssLines": 15342,
+  "inlineStyleObjectOccurrences": 3740,
+  "largestJsFiles": [
+    [
+      11062,
+      "frontend/src/systems/customer/features/portal/CustomerPortalPage.jsx"
+    ],
+    [
+      5538,
+      "frontend/src/systems/hub/features/portal/ShipperPortalPage.jsx"
+    ],
+    [
+      3476,
+      "frontend/src/systems/driver/features/terminal/DriverTerminalPage.jsx"
+    ],
+    [
+      2656,
+      "frontend/src/context/AuthContext.jsx"
+    ],
+    [
+      2366,
+      "frontend/src/shared/chat/MessengerWorkspaceModal.jsx"
+    ],
+    [
+      1721,
+      "frontend/src/shared/components/account/AccountSettingsModal.jsx"
+    ]
+  ],
+  "hexColorLiteralOccurrences": 3155,
+  "importantOccurrences": 57,
+  "entryBundle": [
+    {
+      "file": "index-DJnqFpfQ.js",
+      "bytes": 3169452,
+      "gzipBytes": 793778
+    }
+  ]
+}

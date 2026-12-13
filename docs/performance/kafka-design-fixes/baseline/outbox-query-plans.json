@@ -1,0 +1,56 @@
+{
+  "head": "9f4f44cb38207830ad85e524035f1bdfe07d4386",
+  "fixture": {
+    "schema": "kafka_query_audit_01f56038",
+    "rows": 50000,
+    "paymentRows": 25000,
+    "pendingPaymentRows": 20,
+    "productionModified": false
+  },
+  "existingIndexes": [
+    "CREATE INDEX `idx_outbox_aggregate` ON `outbox_event` (`aggregate_type`,`aggregate_id`);",
+    "CREATE INDEX `idx_outbox_payment_pending` ON `outbox_event` (`created_at`);",
+    "CREATE INDEX `idx_outbox_pending` ON `outbox_event` (`created_at`);"
+  ],
+  "method": "EXPLAIN ANALYZE on actual publisher SQL; SELECT FOR UPDATE rolled back. Candidate index/order tested only in isolated synthetic schema; application unchanged. No Kafka throughput measured.",
+  "queries": {
+    "current": {
+      "sql": "SELECT id, aggregate_id, kafka_topic, CAST(payload_json AS CHAR) AS payload_text, retry_count\nFROM outbox_event\nWHERE aggregate_type = %s\n  AND status = 'PENDING'\nORDER BY CASE WHEN created_at IS NULL THEN 1 ELSE 0\n         END, created_at ASC\nLIMIT 20\nFOR\nUPDATE SKIP LOCKED",
+      "samples": [
+        {
+          "wallMs": 692.673,
+          "plan": "-> Limit: 20 row(s)  (cost=0.589 rows=2) (actual time=655..655 rows=20 loops=1)\n    -> Filter: ((outbox_event.`status` = 'PENDING') and (outbox_event.aggregate_type = 'PAYMENT_EVIDENCE'))  (cost=0.589 rows=2) (actual time=655..655 rows=20 loops=1)\n        -> Index scan on outbox_event using idx_outbox_payment_pending  (cost=0.589 rows=40) (actual time=0.0381..641 rows=49999 loops=1)\n"
+        },
+        {
+          "wallMs": 257.474,
+          "plan": "-> Limit: 20 row(s)  (cost=0.589 rows=2) (actual time=252..252 rows=20 loops=1)\n    -> Filter: ((outbox_event.`status` = 'PENDING') and (outbox_event.aggregate_type = 'PAYMENT_EVIDENCE'))  (cost=0.589 rows=2) (actual time=252..252 rows=20 loops=1)\n        -> Index scan on outbox_event using idx_outbox_payment_pending  (cost=0.589 rows=40) (actual time=0.0245..246 rows=49999 loops=1)\n"
+        },
+        {
+          "wallMs": 465.768,
+          "plan": "-> Limit: 20 row(s)  (cost=0.589 rows=2) (actual time=450..451 rows=20 loops=1)\n    -> Filter: ((outbox_event.`status` = 'PENDING') and (outbox_event.aggregate_type = 'PAYMENT_EVIDENCE'))  (cost=0.589 rows=2) (actual time=450..451 rows=20 loops=1)\n        -> Index scan on outbox_event using idx_outbox_payment_pending  (cost=0.589 rows=40) (actual time=0.0346..434 rows=49999 loops=1)\n"
+        }
+      ]
+    },
+    "candidate_index_and_order": {
+      "sql": "SELECT id, aggregate_id, kafka_topic, CAST(payload_json AS CHAR) AS payload_text, retry_count\nFROM outbox_event\nWHERE aggregate_type = %s\n  AND status = 'PENDING'\nORDER BY created_at ASC,id ASC\nLIMIT 20\nFOR\nUPDATE SKIP LOCKED",
+      "samples": [
+        {
+          "wallMs": 4.926,
+          "plan": "-> Limit: 20 row(s)  (cost=7 rows=20) (actual time=0.11..0.205 rows=20 loops=1)\n    -> Index lookup on outbox_event using audit_candidate_pending (aggregate_type='PAYMENT_EVIDENCE', status='PENDING')  (cost=7 rows=20) (actual time=0.0888..0.183 rows=20 loops=1)\n"
+        },
+        {
+          "wallMs": 5.814,
+          "plan": "-> Limit: 20 row(s)  (cost=7 rows=20) (actual time=0.0234..0.146 rows=20 loops=1)\n    -> Index lookup on outbox_event using audit_candidate_pending (aggregate_type='PAYMENT_EVIDENCE', status='PENDING')  (cost=7 rows=20) (actual time=0.0226..0.144 rows=20 loops=1)\n"
+        },
+        {
+          "wallMs": 6.946,
+          "plan": "-> Limit: 20 row(s)  (cost=7 rows=20) (actual time=0.0287..0.139 rows=20 loops=1)\n    -> Index lookup on outbox_event using audit_candidate_pending (aggregate_type='PAYMENT_EVIDENCE', status='PENDING')  (cost=7 rows=20) (actual time=0.0271..0.136 rows=20 loops=1)\n"
+        }
+      ]
+    }
+  },
+  "mysql": [
+    "8.4.13",
+    134217728
+  ]
+}

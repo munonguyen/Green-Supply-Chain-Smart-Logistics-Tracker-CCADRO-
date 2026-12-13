@@ -1,0 +1,15 @@
+{
+  "head": "9f4f44cb38207830ad85e524035f1bdfe07d4386",
+  "component": "ModalDialog",
+  "actual": {
+    "hasAccessibleName": false,
+    "initialFocusInsideDialog": false,
+    "escapeDismissed": false
+  },
+  "expected": {
+    "hasAccessibleName": true,
+    "initialFocusInsideDialog": true,
+    "escapeDismissed": true
+  },
+  "probeKind": "Runtime accessibility expectations; a failing probe records current gaps, not an acceptance pass"
+}
