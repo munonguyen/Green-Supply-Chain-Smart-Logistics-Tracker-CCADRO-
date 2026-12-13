@@ -1,14 +1,9 @@
 package com.ccadro.shipment.repository;
 
 import com.ccadro.shipment.entity.OutboxEvent;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
-
 @Repository
-public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> {
-    List<OutboxEvent> findTop50ByStatusOrderByCreatedAtAsc(String status);
-}
-
+public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> {}
