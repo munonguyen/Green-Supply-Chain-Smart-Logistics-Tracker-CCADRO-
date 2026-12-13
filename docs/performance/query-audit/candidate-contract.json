@@ -1,0 +1,88 @@
+{
+  "passed": true,
+  "checks": 8,
+  "cases": [
+    {
+      "owner": "QA-A",
+      "tokens": [
+        "needlealpha"
+      ],
+      "oldCount": 3,
+      "candidateCount": 3,
+      "expectedCount": 3,
+      "passed": true
+    },
+    {
+      "owner": "QA-B",
+      "tokens": [
+        "needlealpha"
+      ],
+      "oldCount": 1,
+      "candidateCount": 1,
+      "expectedCount": 1,
+      "passed": true
+    },
+    {
+      "owner": "QA-A",
+      "tokens": [
+        "needlealpha",
+        "needlebeta"
+      ],
+      "oldCount": 1,
+      "candidateCount": 1,
+      "expectedCount": 1,
+      "passed": true
+    },
+    {
+      "owner": "QA-A",
+      "tokens": [
+        "notfound"
+      ],
+      "oldCount": 0,
+      "candidateCount": 0,
+      "expectedCount": 0,
+      "passed": true
+    },
+    {
+      "owner": "QA-A",
+      "tokens": [
+        "LOAD-0000001"
+      ],
+      "oldCount": 0,
+      "candidateCount": 0,
+      "expectedCount": 0,
+      "passed": true
+    },
+    {
+      "owner": "QA-A",
+      "tokens": [
+        "%"
+      ],
+      "oldCount": 1,
+      "candidateCount": 1,
+      "expectedCount": 1,
+      "passed": true
+    },
+    {
+      "owner": "QA-A",
+      "tokens": [
+        "_"
+      ],
+      "oldCount": 0,
+      "candidateCount": 0,
+      "expectedCount": 0,
+      "passed": true
+    },
+    {
+      "owner": "QA-A",
+      "tokens": [
+        "needlegamma"
+      ],
+      "oldCount": 1,
+      "candidateCount": 1,
+      "expectedCount": 1,
+      "passed": true
+    }
+  ],
+  "applicationCodeChanged": false
+}

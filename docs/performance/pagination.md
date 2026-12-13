@@ -1,3 +1,5 @@
+> **Historical PostgreSQL evidence.** The measurements, trigram indexes and migrations below predate the MySQL migration. They do not establish current MySQL performance or concurrent-user capacity. See the [current MySQL search/concurrency audit](QUERY_CONCURRENCY_REVIEW_VI.md) and its raw evidence.
+
 # Server pagination and query latency
 
 ## Contract

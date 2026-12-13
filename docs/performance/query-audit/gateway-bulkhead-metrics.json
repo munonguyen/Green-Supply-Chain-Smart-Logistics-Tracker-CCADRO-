@@ -1,0 +1,72 @@
+{
+  "resilience4j.bulkhead.available.concurrent.calls": {
+    "status": 200,
+    "data": {
+      "name": "resilience4j.bulkhead.available.concurrent.calls",
+      "description": "The number of available permissions",
+      "measurements": [
+        {
+          "statistic": "VALUE",
+          "value": 50.0
+        }
+      ],
+      "availableTags": [
+        {
+          "tag": "application",
+          "values": [
+            "api-gateway"
+          ]
+        },
+        {
+          "tag": "name",
+          "values": [
+            "shipment-service",
+            "identity-introspection"
+          ]
+        },
+        {
+          "tag": "group",
+          "values": [
+            "shipment-service",
+            "identity-introspection"
+          ]
+        }
+      ]
+    }
+  },
+  "resilience4j.bulkhead.max.allowed.concurrent.calls": {
+    "status": 200,
+    "data": {
+      "name": "resilience4j.bulkhead.max.allowed.concurrent.calls",
+      "description": "The maximum number of available permissions",
+      "measurements": [
+        {
+          "statistic": "VALUE",
+          "value": 50.0
+        }
+      ],
+      "availableTags": [
+        {
+          "tag": "application",
+          "values": [
+            "api-gateway"
+          ]
+        },
+        {
+          "tag": "name",
+          "values": [
+            "identity-introspection",
+            "shipment-service"
+          ]
+        },
+        {
+          "tag": "group",
+          "values": [
+            "identity-introspection",
+            "shipment-service"
+          ]
+        }
+      ]
+    }
+  }
+}

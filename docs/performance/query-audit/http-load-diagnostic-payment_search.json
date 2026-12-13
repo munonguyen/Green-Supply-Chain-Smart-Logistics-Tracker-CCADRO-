@@ -1,0 +1,51 @@
+{
+  "kind": "closed-loop, no think time; one HTTP connection per request; not a user-capacity guarantee",
+  "peerQuotaPerMinute": 100000,
+  "principalQuotaPerMinute": 120,
+  "mode": "diagnostic: only peer quota raised on the loopback fixture; auth and per-user quota retained",
+  "warmup": 3,
+  "samplesPerClient": 5,
+  "results": [
+    {
+      "scenario": "payment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 13.282,
+      "requestsPerSecond": 7.53,
+      "successfulRequestsPerSecond": 7.53,
+      "p50Ms": 2525.4,
+      "p95Ms": 3378.05,
+      "p99Ms": 3706.08,
+      "statuses": {
+        "200": 100
+      },
+      "invalidResponses": 0,
+      "meanBytes": 526,
+      "maxBytes": 946,
+      "errorKinds": []
+    },
+    {
+      "scenario": "payment_search",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 4.778,
+      "requestsPerSecond": 52.32,
+      "successfulRequestsPerSecond": 5.23,
+      "p50Ms": 869.58,
+      "p95Ms": 2769.92,
+      "p99Ms": 4085.04,
+      "statuses": {
+        "200": 25,
+        "500": 10,
+        "503": 215
+      },
+      "invalidResponses": 225,
+      "meanBytes": 61,
+      "maxBytes": 946,
+      "errorKinds": [
+        "HTTP_500",
+        "HTTP_503"
+      ]
+    }
+  ]
+}

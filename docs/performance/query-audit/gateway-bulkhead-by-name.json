@@ -1,0 +1,22 @@
+[
+  {
+    "name": "identity-introspection",
+    "status": 200,
+    "measurements": [
+      {
+        "statistic": "VALUE",
+        "value": 25.0
+      }
+    ]
+  },
+  {
+    "name": "payment-service",
+    "status": 200,
+    "measurements": [
+      {
+        "statistic": "VALUE",
+        "value": 25.0
+      }
+    ]
+  }
+]

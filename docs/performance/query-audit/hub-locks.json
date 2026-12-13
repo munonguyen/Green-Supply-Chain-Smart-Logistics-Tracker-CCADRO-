@@ -1,0 +1,6 @@
+{
+  "controlledHoldMs": 300,
+  "sameHubWaitMs": 283.32,
+  "differentHubWaitMs": 1.27,
+  "method": "Actual SELECT FOR UPDATE used by HubWorkflowLock; held deliberately, not full application throughput"
+}

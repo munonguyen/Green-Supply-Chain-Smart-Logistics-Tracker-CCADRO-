@@ -1,0 +1,48 @@
+{
+  "kind": "closed-loop, no think time; concurrent clients are not a user-capacity guarantee",
+  "warmup": 3,
+  "samplesPerClient": 5,
+  "results": [
+    {
+      "scenario": "shipment_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 3.998,
+      "requestsPerSecond": 25.02,
+      "successfulRequestsPerSecond": 25.02,
+      "p50Ms": 725.89,
+      "p95Ms": 1047.72,
+      "p99Ms": 1175.29,
+      "statuses": {
+        "200": 100
+      },
+      "invalidResponses": 0,
+      "meanBytes": 16350,
+      "maxBytes": 16350,
+      "errorKinds": []
+    },
+    {
+      "scenario": "shipment_page",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 4.556,
+      "requestsPerSecond": 54.87,
+      "successfulRequestsPerSecond": 42.58,
+      "p50Ms": 998.2,
+      "p95Ms": 1264.71,
+      "p99Ms": 1525.02,
+      "statuses": {
+        "200": 194,
+        "429": 56
+      },
+      "invalidResponses": 56,
+      "meanBytes": 12688,
+      "maxBytes": 16350,
+      "errorKinds": [
+        "JSONDecodeError"
+      ]
+    }
+  ],
+  "mode": "default-policy",
+  "stoppedBecause": "Shared loopback IP hit the default 300/min peer quota; remaining workload was not measured"
+}

@@ -1,0 +1,212 @@
+{
+  "count": 34,
+  "byType": {
+    "io.github.resilience4j.bulkhead.BulkheadFullException": 34
+  },
+  "errors": [
+    {
+      "timestamp": "2026-12-13T07:13:19.513Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[7baa412f-140] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.100Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[ae3815be-404] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.168Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[8548a497-395] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.171Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[88949d8f-399] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.172Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[6c3a92e4-407] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.224Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[a4dfb687-405] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.270Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[0025057b-411] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.337Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[c51dae13-433] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.369Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[b16b1148-437] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.372Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[2dacddb6-440] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.373Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[e67952a5-436] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.395Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[e20826a1-441] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.398Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[0818c8fd-450] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:25.401Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[7ebb096c-444] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.405Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[08d5691f-499] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.408Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[25326b07-493] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.413Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[7b85f906-498] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.414Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[82322036-497] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.416Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[cac2db12-495] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.428Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[c1560472-500] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.434Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[586f8fac-501] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.477Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[c4d65d69-503] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.482Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[168f2acf-508] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-A/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:13:26.512Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[769a4b19-511] 500 Server Error for HTTP GET \"/api/v1/shipments/customer/QA-B/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:21.996Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[3b6f209b-133] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.119Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[4808fb87-140] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.134Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[f1a60384-141] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.175Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[ed059b1d-138] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.183Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[eaf563bd-153] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.202Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[a5511aae-131] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.216Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[8fd34e56-142] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.218Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[b4251247-135] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.219Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[ecf2c5ed-143] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    },
+    {
+      "timestamp": "2026-12-13T07:16:22.276Z",
+      "errorType": "io.github.resilience4j.bulkhead.BulkheadFullException",
+      "causeTypes": [],
+      "message": "[8342b382-156] 500 Server Error for HTTP GET \"/api/v1/payments/page?[REDACTED]\""
+    }
+  ]
+}

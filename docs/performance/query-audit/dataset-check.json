@@ -1,0 +1,10 @@
+{
+  "counts": {
+    "shipment": 50000,
+    "payment_transactions": 50000,
+    "container": 10000,
+    "users": 104
+  },
+  "fullTextIndexes": [],
+  "searchBackend": "MySQL LIKE + in-memory weighted fuzzy utilities; no Elasticsearch service in repository"
+}
