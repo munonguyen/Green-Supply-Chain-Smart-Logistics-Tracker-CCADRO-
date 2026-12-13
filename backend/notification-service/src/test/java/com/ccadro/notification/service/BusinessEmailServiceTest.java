@@ -31,7 +31,14 @@ class BusinessEmailServiceTest {
     properties.setSenderName("QA workflow");
     properties.setSenderEmail("qa@example.invalid");
     service =
-        new BusinessEmailService(jdbc, json, mock(KafkaTemplate.class), email, properties, manager);
+        new BusinessEmailService(
+            jdbc,
+            json,
+            mock(KafkaTemplate.class),
+            email,
+            properties,
+            manager,
+            mock(com.ccadro.messaging.JdbcRelayQueue.class));
     ReflectionTestUtils.setField(service, "enabled", true);
     ReflectionTestUtils.setField(service, "portal", "https://example.invalid/customer");
     ReflectionTestUtils.setField(service, "processingTimeout", 120);
@@ -157,25 +164,26 @@ class BusinessEmailServiceTest {
             "qa@example.invalid",
             "payload_json",
             "{}");
-    when(jdbc.queryForList(contains("SELECT * FROM business_email_outbox")))
-        .thenReturn(List.of(event));
     @SuppressWarnings("unchecked")
-    var kafka = (KafkaTemplate<String, String>) ReflectionTestUtils.getField(service, "kafka");
+    var kafka = (KafkaTemplate<String, String>) mock(KafkaTemplate.class);
+    var queue = mock(com.ccadro.messaging.JdbcRelayQueue.class);
+    var claim =
+        new com.ccadro.messaging.JdbcRelayQueue.Claim(
+            com.ccadro.messaging.JdbcRelayQueue.Queue.BUSINESS, UUID.randomUUID(), event);
+    when(queue.claim(com.ccadro.messaging.JdbcRelayQueue.Queue.BUSINESS))
+        .thenReturn(List.of(claim));
     when(kafka.send(anyString(), anyString(), anyString()))
         .thenReturn(
             java.util.concurrent.CompletableFuture.failedFuture(
-                new IllegalStateException("QA broker offline")));
+                new IllegalStateException("Synthetic broker failure")));
+    service = new BusinessEmailService(jdbc, json, kafka, email, properties, manager, queue);
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "enabled", true);
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "topic", "audit.business");
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "maxAttempts", 10);
+    org.springframework.test.util.ReflectionTestUtils.setField(service, "retrySeconds", 60);
     service.publish();
-    verify(jdbc)
-        .update(
-            argThat((String sql) -> sql.replaceAll("\\s+", "").contains("attempts=?,status=?")),
-            eq(1),
-            eq("PENDING"),
-            eq("Kafka publication unavailable"),
-            eq(60),
-            eq(id));
-    verify(jdbc, never()).update(contains("status='PUBLISHED'"), eq(id));
-    verifyNoInteractions(email);
+    verify(queue).fail(claim, 10, 60, "Kafka publication unavailable");
+    verify(queue, never()).complete(any(), any());
   }
 
   @Test

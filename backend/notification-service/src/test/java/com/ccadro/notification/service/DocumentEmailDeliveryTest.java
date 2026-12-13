@@ -50,22 +50,26 @@ class DocumentEmailDeliveryTest {
     var kafka = (KafkaTemplate<String, String>) mock(KafkaTemplate.class);
     var worker = new PaymentEvidenceEmailWorker(jdbc, email, kafka, new ObjectMapper(), claims);
     var id = UUID.randomUUID();
-    when(jdbc.queryForList(anyString()))
-        .thenReturn(
-            List.of(
-                Map.of(
-                    "event_id",
-                    id,
-                    "status",
-                    "PROVIDER_ACCEPTED",
-                    "accepted_at",
-                    java.sql.Timestamp.from(java.time.Instant.now()))));
+    var claim =
+        new EmailDeliveryClaims.StatusClaim(
+            UUID.randomUUID(),
+            0,
+            Map.of(
+                "event_id",
+                id,
+                "status",
+                "PROVIDER_ACCEPTED",
+                "accepted_at",
+                java.sql.Timestamp.from(java.time.Instant.now())));
+    when(claims.claimCallbacks()).thenReturn(List.of(claim));
     when(kafka.send(anyString(), anyString(), anyString()))
         .thenReturn(
             java.util.concurrent.CompletableFuture.failedFuture(
                 new IllegalStateException("QA broker offline")));
     worker.publishStatusCallbacks();
     verify(jdbc, never()).update(contains("status_callback_pending=false"), eq(id));
+    verify(claims).failCallback(claim);
+    verify(claims, never()).completeCallback(any());
     verifyNoInteractions(email);
   }
 }

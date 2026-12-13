@@ -2,35 +2,57 @@ package com.ccadro.notification.listener;
 
 import com.ccadro.notification.event.EmergencyNotificationEvent;
 import com.ccadro.notification.service.EmergencyNotificationService;
+import com.ccadro.observability.PermanentMessageException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.AccessLevel;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Slf4j
 public class EmergencyNotificationKafkaListener {
+  private final EmergencyNotificationService notificationService;
+  private final ObjectMapper objectMapper;
 
-    EmergencyNotificationService notificationService;
-    ObjectMapper objectMapper;
+  @KafkaListener(
+      topics = "${ccadro.kafka.emergency-topic:ccadro.emergency.notifications}",
+      groupId = "${spring.kafka.consumer.group-id:notification-service-group}",
+      containerFactory = "reliableKafkaListenerContainerFactory")
+  public void onRecord(ConsumerRecord<String, String> record) {
+    // Old producers did not include eventId. A replay of the same record still has a stable ID.
+    UUID legacyId =
+        UUID.nameUUIDFromBytes(
+            (record.topic() + "|" + record.partition() + "|" + record.offset())
+                .getBytes(StandardCharsets.UTF_8));
+    handle(record.value(), legacyId);
+  }
 
-    @KafkaListener(
-            topics = "${ccadro.kafka.emergency-topic:ccadro.emergency.notifications}",
-            groupId = "${spring.kafka.consumer.group-id:notification-service-group}"
-    )
-    public void onEmergencyEventMessage(String rawJsonPayload) {
-        try {
-            log.info("Nhận sự kiện khẩn cấp từ Kafka topic [ccadro.emergency.notifications]: {}", rawJsonPayload);
-            EmergencyNotificationEvent event = objectMapper.readValue(rawJsonPayload, EmergencyNotificationEvent.class);
-            notificationService.dispatchEmergencyNotification(event);
-        } catch (Exception ex) {
-            log.error("Không thể xử lý bản tin Kafka sự cố khẩn cấp: {}", ex.getMessage(), ex);
-        }
+  public void onEmergencyEventMessage(String payload) {
+    handle(payload, null);
+  }
+
+  private void handle(String payload, UUID legacyId) {
+    final EmergencyNotificationEvent event;
+    try {
+      event = objectMapper.readValue(payload, EmergencyNotificationEvent.class);
+      if (event == null
+          || event.getEventType() == null
+          || event.getEventType().isBlank()
+          || event.getTitle() == null
+          || event.getTitle().isBlank()
+          || event.getMessage() == null
+          || event.getMessage().isBlank())
+        throw new IllegalArgumentException("Required notification fields missing");
+      if (event.getEventId() == null) event.setEventId(legacyId);
+    } catch (com.fasterxml.jackson.core.JsonProcessingException
+        | IllegalArgumentException invalid) {
+      throw new PermanentMessageException("Invalid emergency event", invalid);
     }
+    // Database failures must reach the container's retry/DLT handler, never become a successful
+    // ACK.
+    notificationService.dispatchEmergencyNotification(event);
+  }
 }
-
