@@ -51,3 +51,13 @@ Baseline được giữ nguyên trong [kafka-design-fixes/baseline](kafka-design
 Các test MySQL thật kiểm tra scope, hai worker, nhả khóa trước network, lease/token, rollback effects, backoff và alert enqueue cùng giao dịch. Test Kafka KRaft thật + MySQL chèn lỗi DB tại ranh giới service để kiểm tra chưa commit offset, thành công sau retry, lưu một notification khi gửi lại, DLT hỏng rồi phục hồi. Đây là fault injection có kiểm soát, không phải kiểm thử mất máy hoặc benchmark throughput. Test frontend kiểm tra hành vi nghiệp vụ cũ, controls/modal và thao tác phục hồi có lỗi/thành công. CI setup tạo resource riêng và kiểm tra marker Kafka còn sau khi recreate container trước khi khởi động 13 JVM + frontend.
 
 Kết quả chạy hiện hành và kích thước bundle được lưu trong thư mục `kafka-design-fixes`; xem CI của PR cho artifact ứng với commit cuối. Không gửi email/provider thật, không dùng dữ liệu khách hàng và không tuyên bố độ chính xác CO₂e thực địa.
+
+## Kết quả kiểm tra cục bộ
+
+- MySQL thật: 6 ca queue (scope, cạnh tranh, lease, rollback, backoff, enqueue), 2 ca inbox cảnh báo, 1 ca callback; thêm 1 ca giới hạn payload UTF-8.
+- Broker KRaft thật + MySQL: 2/2 ca offset/retry/DLT; không skip.
+- 18/18 test của 6 file UI từng bị ảnh hưởng đã đạt khi chạy riêng; lint và production build đạt. CI là nguồn kết quả toàn bộ suite.
+- Entry JavaScript: khoảng **323 KB raw / 95,8 KB gzip**, từ **3.169 KB raw / 793,8 KB gzip**, giảm khoảng **89,8% raw**. Đây chỉ là entry, không phải tổng tải khi mở mọi route hoặc chỉ số thời gian tương tác. Chunk route dùng bản đồ/routing còn khoảng 620 KB raw và có cảnh báo kích thước; không che cảnh báo bằng cách tăng ngưỡng.
+- Dev-tool tests 13/13; 5 flow và hash ảnh hợp lệ.
+
+Chi tiết: [test cục bộ](kafka-design-fixes/local-verification.json), [bundle sau sửa](kafka-design-fixes/frontend-bundle-after.json). PR bàn giao: [#10](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/pull/10), nối tiếp #9; CI trong PR xác định commit tương ứng.

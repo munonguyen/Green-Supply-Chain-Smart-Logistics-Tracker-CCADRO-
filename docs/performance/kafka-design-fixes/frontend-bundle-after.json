@@ -1,0 +1,59 @@
+{
+  "method": "Vite production build, raw bytes and gzip at default compression. Static JS dependency closure parsed with es-module-lexer; excludes lazy route payload, CSS, images and API. Not a measured browser time-to-interactive.",
+  "entry": {
+    "file": "assets/index-CXTe0LT8.js",
+    "bytes": 323356,
+    "gzipBytes": 95769
+  },
+  "entryAndStaticImports": [
+    {
+      "file": "assets/index-CXTe0LT8.js",
+      "bytes": 323356,
+      "gzipBytes": 95769
+    }
+  ],
+  "largestLazyChunks": [
+    {
+      "file": "assets/roadRoutingService-2UfZGfXu.js",
+      "bytes": 619654,
+      "gzipBytes": 115586
+    },
+    {
+      "file": "assets/ShipperPortalPage-hTM09lT_.js",
+      "bytes": 285240,
+      "gzipBytes": 74344
+    },
+    {
+      "file": "assets/CustomerPortalPage-2hHkbcHq.js",
+      "bytes": 277203,
+      "gzipBytes": 66271
+    },
+    {
+      "file": "assets/GovernanceAndSafetyPage-BET2TSsC.js",
+      "bytes": 157071,
+      "gzipBytes": 37779
+    },
+    {
+      "file": "assets/ContainerManagementPage-CXTnP58V.js",
+      "bytes": 153234,
+      "gzipBytes": 42134
+    },
+    {
+      "file": "assets/leaflet-src-C7Plr1M2.js",
+      "bytes": 149585,
+      "gzipBytes": 43359
+    },
+    {
+      "file": "assets/SidebarAccountCard-MihQWpL4.js",
+      "bytes": 141624,
+      "gzipBytes": 40955
+    },
+    {
+      "file": "assets/react-D0xLs3D1.js",
+      "bytes": 138007,
+      "gzipBytes": 46410
+    }
+  ],
+  "baselineEntryBytes": 3169452,
+  "entryReductionPercent": 89.8
+}

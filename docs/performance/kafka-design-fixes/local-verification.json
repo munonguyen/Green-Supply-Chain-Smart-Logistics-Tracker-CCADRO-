@@ -1,0 +1,47 @@
+{
+  "scope": "Local targeted tests against owned MySQL 8.4 audit schema and actual in-process KRaft broker. Broker tests inject faults at service boundary; no external mail/provider. Full local Maven/frontend overlapping run was interrupted after resource-related UI timeouts; CI is the authoritative full-suite run. Six previously affected UI files were then run without Maven and passed 18 tests.",
+  "targetedBackend": [
+    {
+      "suite": "com.ccadro.messaging.RelayQueueSqlTest",
+      "tests": 6,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.ccadro.messaging.KafkaPayloadLimitTest",
+      "tests": 1,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.ccadro.notification.service.KafkaDeliverySqlTest",
+      "tests": 2,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.ccadro.notification.service.NotificationEventSqlTest",
+      "tests": 2,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "com.ccadro.notification.service.CallbackClaimSqlTest",
+      "tests": 1,
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0
+    }
+  ],
+  "targetedFrontend": {
+    "files": 6,
+    "tests": 18,
+    "failed": 0
+  },
+  "devToolTests": 13,
+  "evaluatedCodeCommit": "4dddbea7f147e5f1bc2709ee35f844dabcb57ec1"
+}

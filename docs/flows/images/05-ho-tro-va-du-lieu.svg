@@ -27,7 +27,7 @@
 <g id="node10" class="node">
 <title>mysql</title>
 <path fill="#eef1f5" stroke="#718096" stroke-width="1.2" d="M967.5,-99C967.5,-99 713.5,-99 713.5,-99 707.5,-99 701.5,-93 701.5,-87 701.5,-87 701.5,-12 701.5,-12 701.5,-6 707.5,0 713.5,0 713.5,0 967.5,0 967.5,0 973.5,0 979.5,-6 979.5,-12 979.5,-12 979.5,-87 979.5,-87 979.5,-93 973.5,-99 967.5,-99"/>
-<text text-anchor="start" x="717.5" y="-76.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">MySQL chung • SQL V001–V013</text>
+<text text-anchor="start" x="717.5" y="-76.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">MySQL chung • SQL V001–V014</text>
 <text text-anchor="start" x="715.5" y="-54.7" font-family="DejaVu Sans" font-size="11.00">Các service vẫn độc lập; dùng chung schema</text>
 <text text-anchor="start" x="721.5" y="-34.7" font-family="DejaVu Sans" font-size="11.00">Giao dịch nội bộ service; không coi mọi API</text>
 <text text-anchor="start" x="740.5" y="-14.7" font-family="DejaVu Sans" font-size="11.00">xuyên service là một giao dịch ACID</text>

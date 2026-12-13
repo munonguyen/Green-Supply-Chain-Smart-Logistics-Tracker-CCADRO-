@@ -911,7 +911,7 @@
         },
         {
           "id": "mysql",
-          "title": "MySQL chung • SQL V001–V013",
+          "title": "MySQL chung • SQL V001–V014",
           "detail": "Các service vẫn độc lập; dùng chung schema\nGiao dịch nội bộ service; không coi mọi API\nxuyên service là một giao dịch ACID",
           "source": null,
           "kind": "infra"
