@@ -43,13 +43,21 @@ public class PagedListController {
     customerId = access.effectiveCustomer(customerId, actor, scope);
     if (customerId != null && customerId.isBlank()) customerId = null;
     input.validate();
-    String index =
-        customerId == null
-            ? "ix_payment_transactions_deleted_page"
-            : "ix_payment_transactions_customer_id_page";
+    // Constrain the observed substring-search scan only. Exact shipment/status filters
+    // must remain free to use their more selective indexes.
+    boolean scopedText =
+        customerId != null
+            && input.getQ() != null
+            && !input.getQ().isBlank()
+            && (shipmentCode == null || shipmentCode.isBlank())
+            && (status == null || status.isBlank())
+            && !input.isIncludeDeleted()
+            && !input.isDeletedOnly();
     var sql =
         new StringBuilder(
-            "SELECT p.* FROM payment_transactions p FORCE INDEX (" + index + ") WHERE 1=1");
+            "SELECT p.* FROM payment_transactions p"
+                + (scopedText ? " FORCE INDEX (ix_payment_transactions_customer_id_page)" : "")
+                + " WHERE 1=1");
     Map<String, Object> values = new HashMap<>();
     if (input.isDeletedOnly()) sql.append(" AND p.is_deleted=true");
     else if (!input.isIncludeDeleted()) sql.append(" AND p.is_deleted=false");

@@ -157,12 +157,14 @@ spring.kafka.consumer.max-poll-records: 10
 spring.kafka.consumer.properties.isolation.level: read_committed
 spring.kafka.listener.ack-mode: record
 spring.kafka.producer.properties.enable.idempotence: true
-spring.kafka.template.observation-enabled: true
-spring.kafka.listener.observation-enabled: true
+spring.kafka.template.observation-enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
+spring.kafka.listener.observation-enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
 
 management.endpoint.health.probes.add-additional-paths: true
 
 ccadro.observability.financial-kafka-enabled: true
+# Keep the listener factory wired even when auto-startup is off; disable metadata observation.
+ccadro.observability.kafka-observation-enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
 
 # Bound broker waits so an outage cannot hold a DB/outbox lock indefinitely.
 spring.kafka.producer.properties.max.block.ms: 3000
