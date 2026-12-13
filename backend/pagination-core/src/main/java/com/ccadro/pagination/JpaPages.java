@@ -51,8 +51,9 @@ public final class JpaPages {
     List<T> rows =
         em.createQuery(data)
             .setFirstResult(input.offset())
-            .setMaxResults(input.getSize())
+            .setMaxResults(input.getSize() + (input.isIncludeTotal() ? 0 : 1))
             .getResultList();
+    if (!input.isIncludeTotal()) return PageResult.slice(rows, input);
     var count = cb.createQuery(Long.class);
     var counted = count.from(type);
     count

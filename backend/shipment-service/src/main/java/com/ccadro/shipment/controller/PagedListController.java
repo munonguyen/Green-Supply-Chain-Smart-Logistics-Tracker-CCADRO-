@@ -54,17 +54,25 @@ public class PagedListController {
       int i = 0;
       for (String token : JpaPages.normalize(input.getQ()).strip().split("\\s+")) {
         String key = "term" + i++;
-        sql.append(
-            " AND s.id IN (SELECT id FROM shipment WHERE search_document LIKE :"
+        // UNION in a derived JOIN is materialized once. IN/UNION can become a
+        // dependent subquery and rescan every container for each shipment in MySQL.
+        String match =
+            " JOIN (SELECT id FROM shipment WHERE search_document LIKE :"
                 + key
-                + " ESCAPE '!' UNION SELECT assigned_shipment_id FROM container WHERE NOT"
+                + " ESCAPE '!' UNION SELECT assigned_shipment_id AS id FROM container WHERE NOT"
                 + " is_deleted AND search_document LIKE :"
                 + key
                 + " ESCAPE '!' UNION SELECT linked.id FROM shipment linked JOIN container c ON"
                 + " c.assigned_shipment_code=linked.shipment_code WHERE c.assigned_shipment_id IS"
                 + " NULL AND NOT c.is_deleted AND c.search_document LIKE :"
                 + key
-                + " ESCAPE '!')");
+                + " ESCAPE '!') m"
+                + i
+                + " ON m"
+                + i
+                + ".id=s.id";
+        int where = sql.indexOf(" WHERE 1=1");
+        sql.insert(where, match);
         params.put(key, "%" + JpaPages.escape(token) + "%");
       }
     }
@@ -92,20 +100,23 @@ public class PagedListController {
     return PageEnvelope.of(list(input, status, owner, containerType).map(shipments::toResponse));
   }
 
-  private Map<String,Object> carbonSummary(String owner) {
-    String sql="""
-            SELECT count(*) AS co2_samples,sum(baseline_co2e_kg) AS baseline_co2,sum(ccadro_co2e_kg) AS actual_co2,
-                   sum(baseline_co2e_kg-ccadro_co2e_kg) AS saved_co2
-            FROM (
-            SELECT r.shipment_id,r.baseline_co2e_kg,r.ccadro_co2e_kg,
-                   ROW_NUMBER() OVER(PARTITION BY r.shipment_id
-                                     ORDER BY r.evaluated_at DESC, r.id DESC) AS rn
-            FROM carbon_benchmark_result r
-            JOIN shipment s ON s.id=r.shipment_id
-            WHERE NOT s.is_deleted
-              AND r.comparability_status='COMPARABLE'
-            """+(owner==null?"":" AND s.customer_id=?")+") latest WHERE rn=1";
-    return owner==null?jdbc.queryForMap(sql):jdbc.queryForMap(sql,owner);
+  private Map<String, Object> carbonSummary(String owner) {
+    String sql =
+        """
+SELECT count(*) AS co2_samples,sum(baseline_co2e_kg) AS baseline_co2,sum(ccadro_co2e_kg) AS actual_co2,
+       sum(baseline_co2e_kg-ccadro_co2e_kg) AS saved_co2
+FROM (
+SELECT r.shipment_id,r.baseline_co2e_kg,r.ccadro_co2e_kg,
+       ROW_NUMBER() OVER(PARTITION BY r.shipment_id
+                         ORDER BY r.evaluated_at DESC, r.id DESC) AS rn
+FROM carbon_benchmark_result r
+JOIN shipment s ON s.id=r.shipment_id
+WHERE NOT s.is_deleted
+  AND r.comparability_status='COMPARABLE'
+"""
+            + (owner == null ? "" : " AND s.customer_id=?")
+            + ") latest WHERE rn=1";
+    return owner == null ? jdbc.queryForMap(sql) : jdbc.queryForMap(sql, owner);
   }
 
   @GetMapping("/shipments/summary")

@@ -45,7 +45,7 @@ export function useRemoteList(resource, filters = {}, { enabled = true, refreshM
     const timer = setTimeout(() => setSearch(pendingSearch), 300);
     return () => clearTimeout(timer);
   }, [pendingSearch]);
-  const query = { ...filters, q: search, size };
+  const query = { includeTotal: false, ...filters, q: search, size };
   const key = JSON.stringify([resource, query, identity]);
   const page = position.key === key ? position.page : 0;
   useEffect(() => {
@@ -74,8 +74,12 @@ export function useRemoteList(resource, filters = {}, { enabled = true, refreshM
       .then((response) => {
         if (epoch !== generation.current || controller.signal.aborted) return;
         const last = Math.max(0, Number(response.pagination.totalPages) - 1);
-        if (page > last) {
+        if (response.pagination.totalElements != null && page > last) {
           setPosition({ key, page: last });
+          return;
+        }
+        if (response.pagination.totalElements == null && page > 0 && response.result.length === 0) {
+          setPosition({ key, page: page - 1 });
           return;
         }
         setState({

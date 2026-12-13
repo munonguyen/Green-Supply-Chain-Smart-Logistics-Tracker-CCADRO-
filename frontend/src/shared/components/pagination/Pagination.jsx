@@ -12,6 +12,8 @@ export default function Pagination({
   reload,
   label = 'danh sách'
 }) {
+  const exact = pagination?.totalElements != null;
+  const count = pagination?.content?.length ?? pagination?.numberOfElements ?? 0;
   const total = Number(pagination?.totalElements || 0);
   const pages = Number(pagination?.totalPages || 0);
   return (
@@ -19,9 +21,11 @@ export default function Pagination({
       <div className="list-pagination-summary" role="status" aria-live="polite">
         {loading
           ? 'Đang tải trang…'
-          : total
-            ? `${page * size + 1}–${Math.min((page + 1) * size, total)} / ${total.toLocaleString('vi-VN')} kết quả`
-            : 'Không có kết quả'}
+          : !exact && pagination
+            ? `Trang ${page + 1} · ${count} dòng${pagination.hasNext ? ' · còn trang sau' : ''}`
+            : total
+              ? `${page * size + 1}–${Math.min((page + 1) * size, total)} / ${total.toLocaleString('vi-VN')} kết quả`
+              : 'Không có kết quả'}
         {error && (
           <span role="alert">
             {error}{' '}
@@ -34,21 +38,23 @@ export default function Pagination({
         )}
       </div>
       <div className="list-pagination-controls">
-        <label>
-          Số dòng
-          <select
-            aria-label={`Số dòng ${label}`}
-            value={size}
-            disabled={loading}
-            onChange={(e) => setSize(Number(e.target.value))}
-          >
-            {[10, 20, 50, 100].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
+        {setSize && (
+          <label>
+            Số dòng
+            <select
+              aria-label={`Số dòng ${label}`}
+              value={size}
+              disabled={loading}
+              onChange={(e) => setSize(Number(e.target.value))}
+            >
+              {[10, 20, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           type="button"
           aria-label={`Trang trước ${label}`}
@@ -58,7 +64,8 @@ export default function Pagination({
           Trước
         </button>
         <span>
-          Trang {total ? page + 1 : 0}/{pages}
+          Trang {exact ? (total ? page + 1 : 0) : page + 1}
+          {exact ? `/${pages}` : ''}
         </span>
         <button
           type="button"

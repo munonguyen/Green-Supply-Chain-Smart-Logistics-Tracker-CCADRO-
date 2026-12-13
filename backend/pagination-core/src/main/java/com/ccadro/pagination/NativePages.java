@@ -23,10 +23,14 @@ public final class NativePages {
           count.setParameter(key, value);
           data.setParameter(key, value);
         });
-    long total = ((Number) count.getSingleResult()).longValue();
+    Long total = input.isIncludeTotal() ? ((Number) count.getSingleResult()).longValue() : null;
     @SuppressWarnings("unchecked")
     List<T> rows =
-        data.setFirstResult(input.offset()).setMaxResults(input.getSize()).getResultList();
-    return PageResult.of(rows, input, total);
+        data.setFirstResult(input.offset())
+            .setMaxResults(input.getSize() + (input.isIncludeTotal() ? 0 : 1))
+            .getResultList();
+    return input.isIncludeTotal()
+        ? PageResult.of(rows, input, total)
+        : PageResult.slice(rows, input);
   }
 }

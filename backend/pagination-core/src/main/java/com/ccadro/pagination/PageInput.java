@@ -7,6 +7,16 @@ import org.springframework.web.server.ResponseStatusException;
 public class PageInput {
   public static final int DEFAULT_SIZE = 20;
   public static final int MAX_SIZE = 100;
+  private boolean includeTotal = true;
+
+  public boolean isIncludeTotal() {
+    return includeTotal;
+  }
+
+  public void setIncludeTotal(boolean value) {
+    includeTotal = value;
+  }
+
   private int page = 0;
   private int size = DEFAULT_SIZE;
   private String q;

@@ -157,3 +157,42 @@ it('never displays the previous company summary while the next scope loads', asy
   expect(result.current.data).toBeNull();
   await waitFor(() => expect(summary).toHaveBeenLastCalledWith('payments', { customerId: 'B' }));
 });
+
+it('keeps unknown totals nullable and navigates using server hasNext', async () => {
+  api.getListPage.mockImplementation((_, p) =>
+    Promise.resolve({
+      result: [{ id: 'row-' + p.page }],
+      pagination: {
+        page: p.page,
+        size: 20,
+        totalElements: null,
+        totalPages: null,
+        hasNext: p.page === 0,
+        numberOfElements: 1
+      }
+    })
+  );
+  const { result } = renderHook(() => useRemoteList('shipments'));
+  await waitFor(() => expect(result.current.pagination?.totalElements).toBeNull());
+  act(() => result.current.setPage(1));
+  await waitFor(() => expect(result.current.items[0]?.id).toBe('row-1'));
+  expect(api.getListPage).toHaveBeenLastCalledWith(
+    'shipments',
+    expect.objectContaining({ includeTotal: false, page: 1 }),
+    expect.any(Object)
+  );
+});
+it('does not invent an exact result count when rendering a slice', () => {
+  render(
+    <Pagination
+      pagination={{ totalElements: null, totalPages: null, hasNext: true, numberOfElements: 20 }}
+      page={2}
+      size={20}
+      setPage={vi.fn()}
+      label="kiện hàng"
+    />
+  );
+  expect(screen.getByRole('status')).toHaveTextContent('Trang 3 · 20 dòng · còn trang sau');
+  expect(screen.queryByLabelText('Số dòng kiện hàng')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Trang sau kiện hàng' })).toBeEnabled();
+});
