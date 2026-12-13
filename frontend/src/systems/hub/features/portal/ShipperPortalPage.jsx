@@ -85,7 +85,7 @@ import {
 import ShipperPortalDispatchPanel from './panels/ShipperPortalDispatchPanel';
 import ShipperPortalContainersPanel from './panels/ShipperPortalContainersPanel';
 import ShipperPortalHubsPanel from './panels/ShipperPortalHubsPanel';
-export { calculateHaversineKm, lat1, lng1, lat2, lng2 } from './shipperPortalModel';
+export { calculateHaversineKm } from './shipperPortalModel';
 export default function ShipperPortalPage() {
   const {
     user,
