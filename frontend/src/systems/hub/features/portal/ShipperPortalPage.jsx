@@ -1772,7 +1772,7 @@ export default function ShipperPortalPage() {
 
     // Manual reassign to a specific shipper in the Hub
     const handleManualAssignShipper = async (item, shipperCode) => {
-        if(!demoIdentity){try{await api.assignManifestItemToShipper(item.itemCode,shipperCode);await refreshHubEcosystem();showToast('Đã phân công theo xác nhận của hệ thống.');}catch(error){showToast(error.message);}return;}
+        if(!demoIdentity){try{await api.assignHubTaskRange({hubCode:item.hubCode,shipperCode,fromItemCode:item.itemCode,toItemCode:item.itemCode,assignedBy:user?.username});await refreshHubEcosystem();showToast('Đã phân công theo xác nhận của hệ thống.');}catch(error){showToast(error.message);}return;}
 
         const targetShipper = shippers.find((s) => s.shipperCode === shipperCode);
         if (!targetShipper) return;
