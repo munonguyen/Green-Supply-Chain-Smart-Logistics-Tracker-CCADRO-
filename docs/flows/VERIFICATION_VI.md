@@ -17,3 +17,5 @@ Không suy ra độ chính xác CO₂e, settlement PayOS/ngân hàng, giao nhậ
 Lượt cục bộ cuối: **21/21 test hub, 0 skip** (8 integration MySQL/HTTP); **40/40 Gateway, 0 skip** với Redis; **287/287 frontend**, lint và build đạt. Viewer HTML được thử bằng Chromium trên loopback: 5 tab, đổi SVG hiện hành, zoom 130%, link mã nguồn và không có lỗi JavaScript. Số tổng kiểm tra toàn repo vẫn lấy từ CI trên head cuối, không cộng dồn các lượt chạy cục bộ.
 
 Workspace có thêm bài kiểm tra SQL hai hub: Điều hành nhận đúng inbound của hub mình, tài xế không nhận danh sách inbound hoặc ví shipper khác. Test UI OPERATOR đọc đúng envelope `data` mà không cần gọi danh sách Asset toàn cục.
+
+CI phát hiện smoke cũ cố định V011 sau khi schema đã lên V012, trong khi 13 JVM đã khởi động và các probe khác đạt. Đã sửa smoke so phiên bản DB với migration mới nhất trong source (không chấp nhận schema cũ hoặc mới hơn source); bổ sung test hồi quy và chạy lại CI trên commit sửa. Không đánh dấu lượt CI thất bại này là đạt.

@@ -9,6 +9,11 @@ def fetch(base,path,token=None):
         with urllib.request.urlopen(req,timeout=6) as r:return r.status,json.loads(r.read())
     except urllib.error.HTTPError as e:return e.code,{}
 
+def latest_migration_version():
+    versions=[int(p.name.split('__',1)[0][1:]) for p in (ROOT/'backend/db/mysql').glob('V*__*.sql')]
+    if not versions:raise ValueError('No MySQL migrations found in source')
+    return max(versions)
+
 def smoke(gateway,frontend,token):
     checks=[]
     def check(label,action):
@@ -20,7 +25,7 @@ def smoke(gateway,frontend,token):
     def sql(query):
         cmd=compose+['mysql','sh','-c','export MYSQL_PWD="$MYSQL_PASSWORD"; exec mysql -u"$MYSQL_USER" -Nse "$1" "$MYSQL_DATABASE"','sh',query]
         return subprocess.check_output(cmd,cwd=ROOT,stderr=subprocess.DEVNULL,timeout=15,text=True).strip()
-    check('MySQL and migrations V011',lambda:sql('SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1') in ['011','11'])
+    check('MySQL migrations match source',lambda:int(sql('SELECT version FROM flyway_schema_history WHERE success=1 ORDER BY installed_rank DESC LIMIT 1'))==latest_migration_version())
     check('MySQL Spatial WGS84',lambda:1500<float(sql("SELECT ST_Length(ST_GeomFromText('LINESTRING(106.7 10.8,106.71 10.81)',4326,'axis-order=long-lat'))"))<1600)
     check('Redis reachable',lambda:subprocess.check_output(compose+['redis','redis-cli','ping'],cwd=ROOT,stderr=subprocess.DEVNULL,timeout=8,text=True).strip()=='PONG')
     check('Gateway denies anonymous shipment access',lambda:fetch(gateway,'/api/v1/shipments')[0]==401)
