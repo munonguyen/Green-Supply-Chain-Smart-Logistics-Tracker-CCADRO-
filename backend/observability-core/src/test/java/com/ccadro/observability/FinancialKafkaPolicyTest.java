@@ -32,7 +32,8 @@ class FinancialKafkaPolicyTest {
     when(audit.orderedStream()).thenAnswer(i -> Stream.empty());
     var factory =
         new FinancialKafkaConfiguration()
-            .financialFactory(consumers, template, audit, "evidence", "evidence.dlq", true, true);
+            .financialFactory(
+                consumers, template, audit, "evidence", "evidence.dlq", true, true, 2);
     assertEquals(ContainerProperties.AckMode.RECORD, factory.getContainerProperties().getAckMode());
     assertTrue(factory.getContainerProperties().isSyncCommits());
     var handler = (DefaultErrorHandler) ReflectionTestUtils.getField(factory, "commonErrorHandler");

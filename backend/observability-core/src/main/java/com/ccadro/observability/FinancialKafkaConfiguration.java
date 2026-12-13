@@ -23,7 +23,7 @@ public class FinancialKafkaConfiguration {
         org.apache.kafka.clients.consumer.ConsumerRecord<?, ?> record, Exception failure);
   }
 
-  @Bean("financialKafkaListenerContainerFactory")
+  @Bean({"financialKafkaListenerContainerFactory", "reliableKafkaListenerContainerFactory"})
   public ConcurrentKafkaListenerContainerFactory<Object, Object> financialFactory(
       ConsumerFactory<Object, Object> consumers,
       KafkaTemplate<Object, Object> kafka,
@@ -33,9 +33,13 @@ public class FinancialKafkaConfiguration {
       @Value("${ccadro.kafka.payment-evidence-dlq-topic:ccadro.payment.evidence.dlq}")
           String evidenceDlt,
       @Value("${ccadro.observability.kafka-runtime-enabled:true}") boolean kafkaEnabled,
-      @Value("${spring.kafka.listener.auto-startup:true}") boolean autoStartup) {
+      @Value("${spring.kafka.listener.auto-startup:true}") boolean autoStartup,
+      @Value("${spring.kafka.listener.concurrency:2}") int concurrency) {
     var factory = new ConcurrentKafkaListenerContainerFactory<Object, Object>();
     factory.setConsumerFactory(consumers);
+    if (concurrency < 1 || concurrency > 16)
+      throw new IllegalArgumentException("Invalid Kafka concurrency");
+    factory.setConcurrency(concurrency);
     factory.setAutoStartup(autoStartup && kafkaEnabled);
     factory.getContainerProperties().setAckMode(ContainerProperties.AckMode.RECORD);
     factory.getContainerProperties().setSyncCommits(true);
