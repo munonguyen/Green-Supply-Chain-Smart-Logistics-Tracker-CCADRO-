@@ -22,9 +22,9 @@ record ShipmentPageCursor(Instant at, UUID id) {
       var parts =
           new String(Base64.getUrlDecoder().decode(value), StandardCharsets.UTF_8).split("\\|", -1);
       if (parts.length != 2) throw new IllegalArgumentException();
-      var at=Instant.parse(parts[0]);
-      int year=at.atOffset(java.time.ZoneOffset.UTC).getYear();
-      if(year<1000 || year>9999)throw new IllegalArgumentException();
+      var at = Instant.parse(parts[0]);
+      int year = at.atOffset(java.time.ZoneOffset.UTC).getYear();
+      if (year < 1000 || year > 9999) throw new IllegalArgumentException();
       return new ShipmentPageCursor(at, UUID.fromString(parts[1]));
     } catch (RuntimeException invalid) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Con trỏ trang không hợp lệ");

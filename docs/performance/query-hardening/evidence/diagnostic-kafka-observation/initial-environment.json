@@ -1,0 +1,27 @@
+{
+  "applicationCommit": "b31c78617414275170d892e243c0935cdf4551a6",
+  "timestampUtc": "2026-12-13T09:13:06.861826+00:00",
+  "jarSha256": {
+    "identity-service": "535a85a3a16cb42112d3f2341c9fb1917f9944004bd7c316015871f7a95c7e23",
+    "asset-service": "1ca620eec5e02cd5530c7d6567ce33c4218839ac5c0baa84bf0838859684a281",
+    "shipment-service": "fabe4aa749029a262230e7cdaa7c96796c1c4d7b1b6b5c686c486a13249dce6e",
+    "payment-service": "6a68e54e509995395135f767efcfa4e0166456fb499758621b755e912c1888f2",
+    "hub-shipper-service": "1a09daee9c9cd40e71cf891ad3d89676733527d2de50e0be189ef88ca3f7a841",
+    "api-gateway": "fe7953215ea4d9a6f4a5b765855c2a7fb3b092e2bcee2dd44171b6e06aaf695e"
+  },
+  "businessServices": [
+    "identity-service",
+    "asset-service",
+    "shipment-service",
+    "payment-service",
+    "hub-shipper-service"
+  ],
+  "gateway": true,
+  "mysqlPoolMax": 6,
+  "mysqlMinimumIdle": 1,
+  "cpuMax": "400000 100000",
+  "memoryMax": "17179869184",
+  "heapPerJvm": "192MiB",
+  "transport": "loopback HTTP; new connection per request",
+  "dependencies": "MySQL and Redis real; providers, GPS, Kafka and SSE fan-out excluded"
+}

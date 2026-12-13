@@ -1,0 +1,7 @@
+{
+  "controlledHoldMs": 300,
+  "sameHubWaitMs": 255.66,
+  "differentHubWaitMs": 1.0,
+  "method": "Actual SELECT FOR UPDATE used by HubWorkflowLock; held deliberately, not full application throughput",
+  "interpretation": "Hub row mutex remains for range assignment only. Shipper-granularity workflow locks are verified by HubWorkflowSqlTest; this SQL probe is not a full write-throughput test."
+}

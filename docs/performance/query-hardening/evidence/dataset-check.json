@@ -1,0 +1,11 @@
+{
+  "rows": {
+    "shipment": 50000,
+    "payment_transactions": 50000,
+    "container": 10000
+  },
+  "identities": 100,
+  "resumedCommittedShipments": 32000,
+  "remainingSeedSeconds": 20.326,
+  "insertion": "500 rows per transaction; same synthetic values/distribution as baseline audit"
+}

@@ -1,0 +1,28 @@
+{
+  "applicationCommit": "6c14795c52efdc0995c2dc9400d1063ac83feb36",
+  "timestampUtc": "2026-12-13T10:01:38.421543+00:00",
+  "jarSha256": {
+    "identity-service": "bcee64c93d4690dfb83ff06b3cd20902afa6f2cb0905afe127fb6529b0858805",
+    "asset-service": "1ca620eec5e02cd5530c7d6567ce33c4218839ac5c0baa84bf0838859684a281",
+    "shipment-service": "fabe4aa749029a262230e7cdaa7c96796c1c4d7b1b6b5c686c486a13249dce6e",
+    "payment-service": "6aead33da5924a20fa80036cc8fd966866647e7d54c09f00bb4c3f27070bf4a5",
+    "hub-shipper-service": "1a09daee9c9cd40e71cf891ad3d89676733527d2de50e0be189ef88ca3f7a841",
+    "api-gateway": "fe7953215ea4d9a6f4a5b765855c2a7fb3b092e2bcee2dd44171b6e06aaf695e"
+  },
+  "businessServices": [
+    "identity-service",
+    "asset-service",
+    "shipment-service",
+    "payment-service",
+    "hub-shipper-service"
+  ],
+  "gateway": true,
+  "mysqlPoolMax": 6,
+  "mysqlMinimumIdle": 1,
+  "cpuMax": "400000 100000",
+  "memoryMax": "17179869184",
+  "heapPerJvm": "192MiB",
+  "transport": "loopback HTTP; new connection per request",
+  "dependencies": "MySQL and Redis real; providers, GPS, Kafka and SSE fan-out excluded",
+  "runtimeUpdate": "Identity and Payment restarted after grant fetch/Kafka-off fixes; no optional provider traffic; same database and synthetic rows."
+}

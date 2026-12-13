@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "selects": [
+    {
+      "sqlDigest": "SELECT `u1_0` . `id` , `u1_0` . `assigned_hub_code` , `u1_0` . `assigned_shipper_code` , `u1_0` . `company_id` , `u1_0` . `company_name` , `u1_0` . `created_at` , `u1_0` . `customer_id` , `u1_0` . `deleted_at` , `u1_0` . `deleted_by` , `u1_0` . `department` , `u1_0` . `email` , `u1_0` . `failed_login_attempts` , `u1_0` . `first_name` , `u1_0` . `is_deleted` , `u1_0` . `job_title` , `u1_0` . `kyc_status` , `u1_0` . `last_login_at` , `u1_0` . `last_name` , `u1_0` . `locked_until` , `u1_0` . `must_change_password` , `u1_0` . `national_id` , `u1_0` . `notes` , `u1_0` . `password` , `u1_0` . `password_changed_at` , `u1_0` . `phone_number` , `u1_0` . `search_document` , `u1_0` . `status` , `u1_0` . `tax_code` , `u1_0` . `updated_at` , `u1_0` . `username` , `u1_0` . `work_address` FROM `users` `u1_0` WHERE `u1_0` . `username` = ?",
+      "calls": 1,
+      "rowsExamined": 1
+    },
+    {
+      "sqlDigest": "SELECT `r1_0` . `user_id` , `r1_1` . `name` , `r1_1` . `description` , `p1_0` . `role_name` , `p1_1` . `name` , `p1_1` . `description` , `r1_1` . `is_system_fixed` FROM `user_roles` `r1_0` JOIN `roles` `r1_1` ON `r1_1` . `name` = `r1_0` . `role_name` LEFT JOIN `role_permissions` `p1_0` ON `r1_1` . `name` = `p1_0` . `role_name` LEFT JOIN `permissions` `p1_1` ON `p1_1` . `name` = `p1_0` . `permission_name` WHERE `r1_0` . `user_id` = ?",
+      "calls": 1,
+      "rowsExamined": 22
+    },
+    {
+      "sqlDigest": "SELECT `us1_0` . `id` , `us1_0` . `device_info` , `us1_0` . `expires_at` , `us1_0` . `family_id` , `us1_0` . `ip_address` , `us1_0` . `issued_at` , `us1_0` . `last_refreshed_at` , `us1_0` . `previous_refresh_token_hash` , `us1_0` . `refresh_token_hash` , `us1_0` . `revoke_reason` , `us1_0` . `revoked` , `us1_0` . `revoked_at` , `us1_0` . `user_id` , `us1_0` . `username` FROM `user_sessions` `us1_0` WHERE `us1_0` . `id` = ?",
+      "calls": 1,
+      "rowsExamined": 1
+    }
+  ]
+}

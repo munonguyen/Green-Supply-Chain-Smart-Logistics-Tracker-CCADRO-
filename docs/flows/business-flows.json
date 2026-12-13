@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reviewDate": "2026-12-13",
-  "branch": "fix/business-workflows-and-flow-docs",
+  "branch": "fix/mysql-query-load-hardening",
   "legend": {
     "tested": "Có kiểm thử kịch bản liên quan; không có nghĩa toàn module đã nghiệm thu",
     "module": "Có mã triển khai; chưa nghiệm thu toàn chuỗi thực tế",
@@ -911,7 +911,7 @@
         },
         {
           "id": "mysql",
-          "title": "MySQL chung • SQL V001–V012",
+          "title": "MySQL chung • SQL V001–V013",
           "detail": "Các service vẫn độc lập; dùng chung schema\nGiao dịch nội bộ service; không coi mọi API\nxuyên service là một giao dịch ACID",
           "source": null,
           "kind": "infra"

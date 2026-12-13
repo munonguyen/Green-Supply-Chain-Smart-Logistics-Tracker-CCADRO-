@@ -1,0 +1,74 @@
+{
+  "timestampUtc": "2026-12-13T09:23:55.569548+00:00",
+  "poolMax": 6,
+  "minimumIdle": 1,
+  "peerQuotaPerMinute": 12000,
+  "principalQuotaPerMinute": 120,
+  "includeTotal": false,
+  "scenarioIsolation": "Gateway restarted between endpoint scenarios; never within the 20/50/100 ramp",
+  "kind": "closed-loop; no think time; one new loopback connection/request; synthetic data; not a production user-capacity claim",
+  "results": [
+    {
+      "scenario": "shipment_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 23.582,
+      "successfulRequestsPerSecond": 4.07,
+      "p50Ms": 4078.77,
+      "p95Ms": 7024.69,
+      "statuses": {
+        "200": 96,
+        "503": 4
+      },
+      "invalidResponses": 4,
+      "meanBytes": 15695
+    },
+    {
+      "scenario": "shipment_page",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 10.019,
+      "successfulRequestsPerSecond": 3.79,
+      "p50Ms": 1349.4,
+      "p95Ms": 5417.03,
+      "statuses": {
+        "200": 38,
+        "503": 212
+      },
+      "invalidResponses": 212,
+      "meanBytes": 2485
+    },
+    {
+      "scenario": "payment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 28.874,
+      "successfulRequestsPerSecond": 2.91,
+      "p50Ms": 5164.41,
+      "p95Ms": 7536.01,
+      "statuses": {
+        "200": 84,
+        "503": 16
+      },
+      "invalidResponses": 16,
+      "meanBytes": 434
+    },
+    {
+      "scenario": "shipment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 35.139,
+      "successfulRequestsPerSecond": 2.31,
+      "p50Ms": 6764.12,
+      "p95Ms": 10713.88,
+      "statuses": {
+        "200": 81,
+        "503": 19
+      },
+      "invalidResponses": 19,
+      "meanBytes": 435
+    }
+  ],
+  "incomplete": true,
+  "reason": "Stopped after observing Kafka Admin retries despite CCADRO_PAYMENT_KAFKA_ENABLED=false; investigation and remediation followed."
+}

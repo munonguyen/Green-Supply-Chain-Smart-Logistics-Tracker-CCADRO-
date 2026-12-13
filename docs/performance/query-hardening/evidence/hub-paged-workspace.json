@@ -1,0 +1,420 @@
+{
+  "seededItems": 1000,
+  "pollSeconds": 30,
+  "samples": [
+    {
+      "query": "",
+      "status": 200,
+      "bytes": 30867,
+      "manifestItems": 20,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 0,
+          "hasNext": true,
+          "size": 20,
+          "numberOfElements": 20
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 580.26
+    },
+    {
+      "query": "",
+      "status": 200,
+      "bytes": 30867,
+      "manifestItems": 20,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 0,
+          "hasNext": true,
+          "size": 20,
+          "numberOfElements": 20
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 205.81
+    },
+    {
+      "query": "",
+      "status": 200,
+      "bytes": 30867,
+      "manifestItems": 20,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 0,
+          "hasNext": true,
+          "size": 20,
+          "numberOfElements": 20
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 196.85
+    },
+    {
+      "query": "&q=rareword",
+      "status": 200,
+      "bytes": 2823,
+      "manifestItems": 1,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 1
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 353.96
+    },
+    {
+      "query": "&q=rareword",
+      "status": 200,
+      "bytes": 2823,
+      "manifestItems": 1,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 1
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 824.3
+    },
+    {
+      "query": "&q=rareword",
+      "status": 200,
+      "bytes": 2823,
+      "manifestItems": 1,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 1
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 434.81
+    },
+    {
+      "query": "&manifestItemsPage=1",
+      "status": 200,
+      "bytes": 30874,
+      "manifestItems": 20,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 1,
+          "hasNext": true,
+          "size": 20,
+          "numberOfElements": 20
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 372.58
+    },
+    {
+      "query": "&manifestItemsPage=1",
+      "status": 200,
+      "bytes": 30874,
+      "manifestItems": 20,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 1,
+          "hasNext": true,
+          "size": 20,
+          "numberOfElements": 20
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 275.63
+    },
+    {
+      "query": "&manifestItemsPage=1",
+      "status": 200,
+      "bytes": 30874,
+      "manifestItems": 20,
+      "summaryItems": 1000,
+      "pages": {
+        "hubShippers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "rangeAssignments": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "manifestItems": {
+          "page": 1,
+          "hasNext": true,
+          "size": 20,
+          "numberOfElements": 20
+        },
+        "shiftSettlements": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "codRemittances": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        },
+        "incomingHandovers": {
+          "page": 0,
+          "hasNext": false,
+          "size": 20,
+          "numberOfElements": 0
+        }
+      },
+      "ms": 361.64
+    }
+  ]
+}

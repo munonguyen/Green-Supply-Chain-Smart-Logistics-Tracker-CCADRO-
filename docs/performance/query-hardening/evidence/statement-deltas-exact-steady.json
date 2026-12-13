@@ -1,0 +1,212 @@
+[
+  {
+    "digest": "SELECT `s` . * FROM `shipment` `s` WHERE ? = ? AND `s` . `is_deleted` = FALSE AND `s` . `customer_id` = ? ORDER BY `s` . `created_at` DESC , `s` . `id` DESC LIMIT ?, ...",
+    "calls": 43,
+    "dbTotalMs": 49438.95,
+    "rowsExamined": 1713347,
+    "rowsSent": 800
+  },
+  {
+    "digest": "SELECT `p` . * FROM `payment_transactions` `p` FORCE INDEX ( `ix_payment_transactions_customer_id_page` ) WHERE ? = ? AND `p` . `is_deleted` = FALSE AND `p` . `customer_id` = ? AND `p` . `search_document` LIKE ? ESCAPE ? ORDER BY `p` . `created_at` DESC , `p` . `id` DESC LIMIT ?",
+    "calls": 40,
+    "dbTotalMs": 29811.79,
+    "rowsExamined": 967740,
+    "rowsSent": 20
+  },
+  {
+    "digest": "SELECT COUNT ( * ) FROM ( SELECT `p` . * FROM `payment_transactions` `p` FORCE INDEX ( `ix_payment_transactions_customer_id_page` ) WHERE ? = ? AND `p` . `is_deleted` = FALSE AND `p` . `customer_id` = ? AND `p` . `search_document` LIKE ? ESCAPE ? ) `page_count`",
+    "calls": 40,
+    "dbTotalMs": 26637.85,
+    "rowsExamined": 967740,
+    "rowsSent": 40
+  },
+  {
+    "digest": "SELECT COUNT ( * ) FROM ( SELECT `s` . * FROM `shipment` `s` JOIN ( SELECT `id` FROM `shipment` WHERE `search_document` LIKE ? ESCAPE ? AND `customer_id` = ? UNION SELECT `assigned_shipment_id` AS `id` FROM `container` WHERE NOT `is_deleted` AND `assigned_shipment_id` IS NOT NULL AND `search_document` LIKE ? ESCAPE ? UNION SELECT `linked` . `id` FROM `shipment` `linked` JOIN `container` `c` ON `c` . `assigned_shipment_code` = `linked` . `shipment_code` WHERE `c` . `assigned_shipment_id` IS NULL AND NOT `c` . `is_deleted` AND `c` . `search_document` LIKE ? ESCAPE ? ) `m1` ON `m1` . `id` = `s` . `id` WHERE ? = ? AND `s` . `is_deleted` = FALSE AND `s` . `customer_id` = ? ) `page_count`",
+    "calls": 32,
+    "dbTotalMs": 19176.21,
+    "rowsExamined": 36,
+    "rowsSent": 32
+  },
+  {
+    "digest": "SELECT `s` . * FROM `shipment` `s` JOIN ( SELECT `id` FROM `shipment` WHERE `search_document` LIKE ? ESCAPE ? AND `customer_id` = ? UNION SELECT `assigned_shipment_id` AS `id` FROM `container` WHERE NOT `is_deleted` AND `assigned_shipment_id` IS NOT NULL AND `search_document` LIKE ? ESCAPE ? UNION SELECT `linked` . `id` FROM `shipment` `linked` JOIN `container` `c` ON `c` . `assigned_shipment_code` = `linked` . `shipment_code` WHERE `c` . `assigned_shipment_id` IS NULL AND NOT `c` . `is_deleted` AND `c` . `search_document` LIKE ? ESCAPE ? ) `m1` ON `m1` . `id` = `s` . `id` WHERE ? = ? AND `s` . `is_deleted` = FALSE AND `s` . `customer_id` = ? ORDER BY `s` . `created_at` DESC , `s` . `id` DESC LIMIT ?",
+    "calls": 32,
+    "dbTotalMs": 16808.24,
+    "rowsExamined": 54,
+    "rowsSent": 18
+  },
+  {
+    "digest": "SELECT COUNT ( * ) FROM ( SELECT `s` . * FROM `shipment` `s` WHERE ? = ? AND `s` . `is_deleted` = FALSE AND `s` . `customer_id` = ? ) `page_count`",
+    "calls": 225,
+    "dbTotalMs": 14375.64,
+    "rowsExamined": 5443538,
+    "rowsSent": 225
+  },
+  {
+    "digest": "SELECT `u1_0` . `id` , `u1_0` . `assigned_hub_code` , `u1_0` . `assigned_shipper_code` , `u1_0` . `company_id` , `u1_0` . `company_name` , `u1_0` . `created_at` , `u1_0` . `customer_id` , `u1_0` . `deleted_at` , `u1_0` . `deleted_by` , `u1_0` . `department` , `u1_0` . `email` , `u1_0` . `failed_login_attempts` , `u1_0` . `first_name` , `u1_0` . `is_deleted` , `u1_0` . `job_title` , `u1_0` . `kyc_status` , `u1_0` . `last_login_at` , `u1_0` . `last_name` , `u1_0` . `locked_until` , `u1_0` . `must_change_password` , `u1_0` . `national_id` , `u1_0` . `notes` , `u1_0` . `password` , `u1_0` . `password_changed_at` , `u1_0` . `phone_number` , `r1_0` . `user_id` , `r1_1` . `name` , `r1_1` . `description` , `p1_0` . `role_name` , `p1_1` . `name` , `p1_1` . `description` , `r1_1` . `is_system_fixed` , `u1_0` . `search_document` , `u1_0` . `status` , `u1_0` . `tax_code` , `u1_0` . `updated_at` , `u1_0` . `username` , `u1_0` . `work_address` FROM",
+    "calls": 651,
+    "dbTotalMs": 4812.98,
+    "rowsExamined": 14322,
+    "rowsSent": 6510
+  },
+  {
+    "digest": "SELECT `s` . * FROM `shipment` `s` WHERE ? = ? AND `s` . `is_deleted` = FALSE AND `s` . `customer_id` = ? ORDER BY `s` . `created_at` DESC , `s` . `id` DESC LIMIT ?",
+    "calls": 182,
+    "dbTotalMs": 3697.3,
+    "rowsExamined": 7151,
+    "rowsSent": 3620
+  },
+  {
+    "digest": "COMMIT",
+    "calls": 1273,
+    "dbTotalMs": 3347.48,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SET `autocommit` = ?",
+    "calls": 2550,
+    "dbTotalMs": 3038.53,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SELECT `us1_0` . `id` , `us1_0` . `device_info` , `us1_0` . `expires_at` , `us1_0` . `family_id` , `us1_0` . `ip_address` , `us1_0` . `issued_at` , `us1_0` . `last_refreshed_at` , `us1_0` . `previous_refresh_token_hash` , `us1_0` . `refresh_token_hash` , `us1_0` . `revoke_reason` , `us1_0` . `revoked` , `us1_0` . `revoked_at` , `us1_0` . `user_id` , `us1_0` . `username` FROM `user_sessions` `us1_0` WHERE `us1_0` . `id` = ?",
+    "calls": 651,
+    "dbTotalMs": 2190.39,
+    "rowsExamined": 550,
+    "rowsSent": 550
+  },
+  {
+    "digest": "SELECT COUNT ( * ) FROM `invalidated_tokens` `it1_0` WHERE `it1_0` . `id` = ?",
+    "calls": 551,
+    "dbTotalMs": 1547.42,
+    "rowsExamined": 0,
+    "rowsSent": 551
+  },
+  {
+    "digest": "SELECT `p` . * FROM `container_device_packet` AS `p` WHERE `p` . `forward_status` IN (...) AND ( `p` . `last_attempt_at` IS NULL OR `p` . `last_attempt_at` < NOW ( ) - INTERVAL ? SQL_TSI_SECOND ) AND NOT EXISTS ( SELECT ? FROM `container_device_packet` AS `previous` WHERE `previous` . `container_code` = `p` . `container_code` AND `previous` . `trip_id` = `p` . `trip_id` AND `previous` . `forward_status` IN (...) AND ( `previous` . `received_at` , `previous` . `event_id` ) < ( `p` . `received_at` , `p` . `event_id` ) ) ORDER BY CASE WHEN `p` . `received_at` IS NULL THEN ? ELSE ? END , `p` . `received_at` , CASE WHEN `p` . `event_id` IS NULL THEN ? ELSE ? END , `p` . `event_id` LIMIT ? FOR UPDATE OF `p` SKIP LOCKED",
+    "calls": 210,
+    "dbTotalMs": 1449.92,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SET SESSION TRANSACTION READ ONLY",
+    "calls": 847,
+    "dbTotalMs": 1364.61,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SET SESSION TRANSACTION READ WRITE",
+    "calls": 847,
+    "dbTotalMs": 761.94,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "UPDATE `users` SET `assigned_hub_code` = ? , `assigned_shipper_code` = ? , `company_id` = ? , `company_name` = ? , `customer_id` = ? , `deleted_at` = ? , `deleted_by` = ? , `department` = ? , `email` = ? , FAILED_LOGIN_ATTEMPTS = ? , `first_name` = ? , `is_deleted` = ? , `job_title` = ? , `kyc_status` = ? , `last_login_at` = ? , `last_name` = ? , `locked_until` = ? , `must_change_password` = ? , `national_id` = ? , `notes` = ? , PASSWORD = ? , `password_changed_at` = ? , `phone_number` = ? , STATUS = ? , `tax_code` = ? , `updated_at` = ? , `username` = ? , `work_address` = ? WHERE `id` = ?",
+    "calls": 100,
+    "dbTotalMs": 547.98,
+    "rowsExamined": 100,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "calls": 297,
+    "dbTotalMs": 498.05,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SELECT @@SESSION . `transaction_isolation`",
+    "calls": 297,
+    "dbTotalMs": 485.64,
+    "rowsExamined": 297,
+    "rowsSent": 297
+  },
+  {
+    "digest": "SELECT @@SESSION . `transaction_read_only`",
+    "calls": 302,
+    "dbTotalMs": 442.05,
+    "rowsExamined": 302,
+    "rowsSent": 302
+  },
+  {
+    "digest": "SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED",
+    "calls": 299,
+    "dbTotalMs": 334.91,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "INSERT INTO `user_sessions` ( `device_info` , `expires_at` , `family_id` , `ip_address` , `issued_at` , `last_refreshed_at` , `previous_refresh_token_hash` , `refresh_token_hash` , `revoke_reason` , `revoked` , `revoked_at` , `user_id` , `username` , `id` ) VALUES (...)",
+    "calls": 100,
+    "dbTotalMs": 262.25,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "INSERT INTO `hub_auth_audit_logs` ( `client_ip` , `created_at` , `detail` , `event_type` , `functional_role` , `http_status` , `hub_code` , `username` , `id` ) VALUES (...)",
+    "calls": 100,
+    "dbTotalMs": 249.33,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SELECT `oe1_0` . `id` , `oe1_0` . `aggregate_id` , `oe1_0` . `aggregate_type` , `oe1_0` . `created_at` , `oe1_0` . `event_type` , `oe1_0` . `kafka_topic` , `oe1_0` . `payload_json` , `oe1_0` . `published_at` , `oe1_0` . `retry_count` , `oe1_0` . `status` FROM `outbox_event` `oe1_0` WHERE `oe1_0` . `status` = ? ORDER BY `oe1_0` . `created_at` LIMIT ?",
+    "calls": 15,
+    "dbTotalMs": 236.33,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SELECT `hia1_0` . `id` , `hia1_0` . `account_code` , `hia1_0` . `assigned_hub_code` , `hia1_0` . `assigned_shipper_code` , `hia1_0` . `can_assign_code_range` , `hia1_0` . `can_ingest_manifest` , `hia1_0` . `can_manage_accounts` , `hia1_0` . `can_submit_photo_pod` , `hia1_0` . `created_at` , `hia1_0` . `created_by` , `hia1_0` . `deleted_at` , `hia1_0` . `deleted_by` , `hia1_0` . `email` , `hia1_0` . `failed_login_attempts` , `hia1_0` . `full_name` , `hia1_0` . `functional_role` , `hia1_0` . `is_deleted` , `hia1_0` . `last_login_at` , `hia1_0` . `last_login_ip` , `hia1_0` . `locked_until` , `hia1_0` . `max_session_minutes` , `hia1_0` . `password_algo` , `hia1_0` . `password_hash` , `hia1_0` . `phone` , `hia1_0` . `read_only_audit` , `hia1_0` . `scope_summary` , `hia1_0` . `search_document` , `hia1_0` . `status` , `hia1_0` . `updated_at` , `hia1_0` . `user_id` , `hia1_0` . `username` FROM `hub_accounts` `hia1_0` WHERE `upper` ( `hia1_0` . `username` ) =",
+    "calls": 100,
+    "dbTotalMs": 138.01,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SELECT COUNT ( * ) FROM `local_distribution_hub` WHERE `hub_code` = ?",
+    "calls": 1,
+    "dbTotalMs": 136.19,
+    "rowsExamined": 0,
+    "rowsSent": 1
+  },
+  {
+    "digest": "SELECT COALESCE ( `NULLIF` ( `u` . `customer_id` , ? ) , `c` . `company_code` ) AS `customer` FROM `users` `u` LEFT JOIN `companies` `c` ON `c` . `id` = `u` . `company_id` WHERE `u` . `username` = ? AND `u` . `is_deleted` = FALSE AND `u` . `status` = ?",
+    "calls": 40,
+    "dbTotalMs": 121.61,
+    "rowsExamined": 40,
+    "rowsSent": 40
+  },
+  {
+    "digest": "SELECT * FROM `payment_evidence` WHERE `delivery_status` = ? AND `next_attempt_at` <= NOW ( ) ORDER BY `created_at` LIMIT ? FOR UPDATE SKIP LOCKED",
+    "calls": 15,
+    "dbTotalMs": 57.85,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SELECT `DIGEST` , `DIGEST_TEXT` , `COUNT_STAR` , `SUM_TIMER_WAIT` , `SUM_ROWS_EXAMINED` , `SUM_ROWS_SENT` , `SUM_NO_INDEX_USED` FROM `performance_schema` . `events_statements_summary_by_digest` WHERE SCHEMA_NAME = ?",
+    "calls": 1,
+    "dbTotalMs": 15.0,
+    "rowsExamined": 562,
+    "rowsSent": 562
+  },
+  {
+    "digest": "SET NAMES `utf8mb4`",
+    "calls": 2,
+    "dbTotalMs": 1.86,
+    "rowsExamined": 0,
+    "rowsSent": 0
+  },
+  {
+    "digest": "SELECT @@SESSION . `auto_increment_increment` AS `auto_increment_increment` , @@`character_set_client` AS `character_set_client` , @@`character_set_connection` AS `character_set_connection` , @@`character_set_results` AS `character_set_results` , @@`character_set_server` AS `character_set_server` , @@`collation_server` AS `collation_server` , @@`collation_connection` AS `collation_connection` , @@`init_connect` AS `init_connect` , @@`interactive_timeout` AS `interactive_timeout` , @@`license` AS `license` , @@`lower_case_table_names` AS `lower_case_table_names` , @@`max_allowed_packet` AS `max_allowed_packet` , @@`net_write_timeout` AS `net_write_timeout` , @@`performance_schema` AS `performance_schema` , @@`sql_mode` AS `sql_mode` , @@`system_time_zone` AS `system_time_zone` , @@`time_zone` AS `time_zone` , @@`transaction_isolation` AS `transaction_isolation` , @@`wait_timeout` AS `wait_timeout`",
+    "calls": 2,
+    "dbTotalMs": 1.82,
+    "rowsExamined": 2,
+    "rowsSent": 2
+  }
+]

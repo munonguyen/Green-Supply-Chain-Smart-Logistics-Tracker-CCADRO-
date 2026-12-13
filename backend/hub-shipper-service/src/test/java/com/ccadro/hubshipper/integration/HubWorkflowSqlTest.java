@@ -444,7 +444,8 @@ class HubWorkflowSqlTest {
     assertTrue(
         second.workspace().getManifestItems().stream()
             .noneMatch(row -> seen.contains(row.getItemCode())));
-    assertEquals(last, paged.item(last, driver).getItemCode());
+    String offPage = second.workspace().getManifestItems().get(0).getItemCode();
+    assertEquals(offPage, paged.item(offPage, driver).getItemCode());
     assertThrows(
         SecurityException.class, () -> paged.read(Map.of("hubCode", hub + "-OTHER"), driver));
     assertThrows(

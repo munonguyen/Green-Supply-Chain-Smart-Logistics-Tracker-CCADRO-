@@ -1,6 +1,8 @@
 # Flow nghiệp vụ hiện hành — 13/12/2026
 
-Bộ hình này mô tả mã nguồn của nhánh `fix/business-workflows-and-flow-docs`, kế thừa PR #6. Giữ **11 service nghiệp vụ, Gateway, Eureka và bốn vai trò trung tâm ADMIN / OPERATOR / DRIVER / CUSTOMER**. Đây là bản đồ nghiệp vụ của MVP và các module đang có; không phải tuyên bố toàn bộ BRD/production đã nghiệm thu.
+Bộ hình này mô tả mã nguồn của nhánh `fix/mysql-query-load-hardening`, kế thừa các PR #7/#8. Giữ **11 service nghiệp vụ, Gateway, Eureka và bốn vai trò trung tâm ADMIN / OPERATOR / DRIVER / CUSTOMER**. Đây là bản đồ nghiệp vụ của MVP và các module đang có; không phải tuyên bố toàn bộ BRD/production đã nghiệm thu.
+
+Phần phân trang hub, đường ghi chuẩn và migration V013 được cập nhật cùng đợt [sửa query và tải đồng thời](../performance/QUERY_HARDENING_RESULTS_VI.md). Số liệu CI trong `VERIFICATION_VI.md` là mốc lịch sử #7; xem PR của nhánh hiện hành để biết CI mới.
 
 Mở [bản HTML để chọn luồng, phóng to và xem mã nguồn](index.html). Nhấn một ô trong SVG/HTML sẽ mở file triển khai tương ứng trên GitHub. Đường dẫn dùng nhánh hiện hành; lịch sử thay đổi được cố định bằng commit/PR trong [bằng chứng kiểm tra](VERIFICATION_VI.md).
 

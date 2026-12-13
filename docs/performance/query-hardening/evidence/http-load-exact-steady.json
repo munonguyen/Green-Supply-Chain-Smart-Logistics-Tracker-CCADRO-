@@ -1,0 +1,107 @@
+{
+  "timestampUtc": "2026-12-13T10:50:12.687646+00:00",
+  "poolMax": 6,
+  "minimumIdle": 1,
+  "peerQuotaPerMinute": 12000,
+  "principalQuotaPerMinute": 120,
+  "includeTotal": true,
+  "warmupRequestsPerStep": 3,
+  "requestsPerClient": 5,
+  "tokenPolicy": "Private fixture logins refreshed between scenarios when less than 10 minutes validity remains; logins excluded from timed HTTP reads",
+  "scenarioIsolation": "No restart; 16s circuit recovery, 20 sequential warmup reads and 5s quiet per endpoint",
+  "kind": "closed-loop; no think time; one new loopback connection/request; synthetic data; not a production user-capacity claim",
+  "results": [
+    {
+      "scenario": "shipment_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 10.506,
+      "successfulRequestsPerSecond": 9.52,
+      "p50Ms": 1592.98,
+      "p95Ms": 3610.78,
+      "statuses": {
+        "200": 100
+      },
+      "invalidResponses": 0,
+      "meanBytes": 16368,
+      "errorKinds": [],
+      "p95SuccessfulMs": 3610.78
+    },
+    {
+      "scenario": "shipment_page",
+      "concurrency": 50,
+      "requests": 250,
+      "seconds": 8.596,
+      "successfulRequestsPerSecond": 6.51,
+      "p50Ms": 939.98,
+      "p95Ms": 4977.85,
+      "statuses": {
+        "200": 56,
+        "503": 194
+      },
+      "invalidResponses": 194,
+      "meanBytes": 3666,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 5342.26
+    },
+    {
+      "scenario": "payment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 15.175,
+      "successfulRequestsPerSecond": 1.12,
+      "p50Ms": 1739.78,
+      "p95Ms": 7888.97,
+      "statuses": {
+        "200": 17,
+        "503": 83
+      },
+      "invalidResponses": 83,
+      "meanBytes": 93,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 10323.2
+    },
+    {
+      "scenario": "shipment_search",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 8.592,
+      "successfulRequestsPerSecond": 1.05,
+      "p50Ms": 1010.22,
+      "p95Ms": 4003.5,
+      "statuses": {
+        "200": 9,
+        "503": 91
+      },
+      "invalidResponses": 91,
+      "meanBytes": 65,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 7210.73
+    },
+    {
+      "scenario": "shipment_deep_page",
+      "concurrency": 20,
+      "requests": 100,
+      "seconds": 11.147,
+      "successfulRequestsPerSecond": 1.53,
+      "p50Ms": 1449.36,
+      "p95Ms": 6085.79,
+      "statuses": {
+        "200": 17,
+        "503": 83
+      },
+      "invalidResponses": 83,
+      "meanBytes": 2793,
+      "errorKinds": [
+        "HTTP_503"
+      ],
+      "p95SuccessfulMs": 7641.28
+    }
+  ]
+}
