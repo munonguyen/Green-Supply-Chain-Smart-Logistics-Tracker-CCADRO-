@@ -1,16 +1,26 @@
 package com.ccadro.hubshipper.repository;
 
 import com.ccadro.hubshipper.entity.HubShipperCodRemittance;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
-
 @Repository
-public interface HubShipperCodRemittanceRepository extends JpaRepository<HubShipperCodRemittance, UUID> {
-    List<HubShipperCodRemittance> findByHubCodeOrderByRemittedAtDesc(String hubCode);
+public interface HubShipperCodRemittanceRepository
+    extends JpaRepository<HubShipperCodRemittance, UUID> {
+  @org.springframework.data.jpa.repository.Query(
+      "select r.hubCode from HubShipperCodRemittance r where r.receiptCode = :code")
+  java.util.Optional<String> findHubCodeByReceiptCode(
+      @org.springframework.data.repository.query.Param("code") String code);
 
-    List<HubShipperCodRemittance> findByShipperCodeOrderByRemittedAtDesc(String shipperCode);
+  java.util.Optional<HubShipperCodRemittance> findByReceiptCode(String receiptCode);
+
+  java.util.Optional<HubShipperCodRemittance>
+      findFirstByShipperCodeAndConfirmationStatusOrderByCreatedAtDesc(
+          String shipperCode, String confirmationStatus);
+
+  List<HubShipperCodRemittance> findByHubCodeOrderByRemittedAtDesc(String hubCode);
+
+  List<HubShipperCodRemittance> findByShipperCodeOrderByRemittedAtDesc(String shipperCode);
 }
-

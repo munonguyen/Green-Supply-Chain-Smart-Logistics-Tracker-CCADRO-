@@ -17,6 +17,14 @@ class JsonContractTest {
     ObjectMapper json;
 
     @Test
+    void workspaceDoesNotRevealReceiverOtpSecret() throws Exception {
+      var item=com.ccadro.hubshipper.entity.ContainerCargoManifestItem.builder().recipientOtpCode("6824").build();
+      var data=json.readTree(json.writeValueAsBytes(item));
+      assertThat(data.has("recipientOtpCode")).isFalse();
+      assertThat(data.path("requiresRecipientOtp").asBoolean()).isTrue();
+    }
+
+    @Test
     void preservesUnicodeAndIso8601Dates() throws Exception {
         Instant occurredAt = Instant.parse("2026-11-19T08:30:00Z");
         JsonNode document = json.readTree(json.writeValueAsBytes(ApiResponse.<Map<String, Object>>builder().code(1000).data(Map.of("occurredAt", occurredAt, "label", "Vận chuyển 🚚")).build()));

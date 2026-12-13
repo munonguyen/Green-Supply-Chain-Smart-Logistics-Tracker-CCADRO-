@@ -30,6 +30,8 @@ class HubShipperWorkspaceServiceTest {
   @Mock ContainerCargoManifestItemRepository manifestItemRepository;
 
   @Mock HubTaskRangeAssignmentRepository rangeAssignmentRepository;
+  @Mock HubShipperCodRemittanceRepository codRemittanceRepository;
+  @Mock HubShipperShiftSettlementRepository shiftSettlementRepository;
 
   @org.mockito.Spy
   com.ccadro.hubshipper.mapper.HubWorkspaceMapper mapper =
@@ -186,6 +188,7 @@ class HubShipperWorkspaceServiceTest {
             .assignedShipperCode("SHP-BN-001")
             .consigneeName("Nhà máy Cơ khí Tiên Sơn")
             .dispatchStatus("OUT_FOR_DELIVERY")
+            .arrivedAtStop(true)
             .build();
 
     HubShipperPolicy policy =
@@ -285,6 +288,7 @@ class HubShipperWorkspaceServiceTest {
             .hubCode("HUB-DINHBANG-BN")
             .assignedShipperCode("SHP-BN-002")
             .dispatchStatus("OUT_FOR_DELIVERY")
+            .arrivedAtStop(true)
             .build();
     when(manifestItemRepository.findByItemCode("PKG-DB-0004")).thenReturn(Optional.of(otherItem));
 
@@ -352,6 +356,7 @@ class HubShipperWorkspaceServiceTest {
             .cargoName("Sữa tươi Vinamilk 100%")
             .consigneeName("Siêu thị Từ Sơn")
             .deliveryZoneName("Từ Sơn - Bắc Ninh")
+            .dispatchStatus("AT_HUB")
             .isDeleted(false)
             .build();
     ContainerCargoManifestItem p2 =
@@ -361,6 +366,7 @@ class HubShipperWorkspaceServiceTest {
             .cargoName("Linh kiện điện tử Samsung")
             .consigneeName("Nhà máy Yên Phong")
             .deliveryZoneName("Yên Phong - Bắc Ninh")
+            .dispatchStatus("AT_HUB")
             .isDeleted(false)
             .build();
 
@@ -446,14 +452,13 @@ class HubShipperWorkspaceServiceTest {
                 .driverLicenseClass("C")
                 .vehicleRegistrationNo("99A-99999")
                 .avatarUrl("data:image/svg+xml;utf8,<svg/>")
-                .shiftStatus("ON_DELIVERY")
                 .build(),
             shipperSelf);
     assertEquals("0978 999 888", updated.getPhone());
     assertEquals("C", updated.getDriverLicenseClass());
     assertEquals("99A-99999", updated.getVehicleRegistrationNo());
     assertEquals("data:image/svg+xml;utf8,<svg/>", updated.getAvatarUrl());
-    assertEquals("ON_DELIVERY", updated.getShiftStatus());
+    assertEquals("AVAILABLE", updated.getShiftStatus());
 
     // 2. Shipper CANNOT approve their own KYC
     assertThrows(
@@ -486,6 +491,7 @@ class HubShipperWorkspaceServiceTest {
             .hubCode("HUB-DINHBANG-BN")
             .fullName("Nguyễn Văn Bắc")
             .shiftStatus("AVAILABLE")
+            .shiftCheckedInAt(java.time.Instant.now().minusSeconds(60))
             .currentLat(21.1145)
             .currentLng(105.9585)
             .completedOrdersMonth(148)
@@ -547,7 +553,11 @@ class HubShipperWorkspaceServiceTest {
     // 3. Check-in GPS arrival sets arrivedAtStop=true and moves shipper live GPS
     service.executeItemFieldAction(
         "PKG-DB-0002",
-        ItemFieldActionRequest.builder().action("CHECKIN_ARRIVAL").build(),
+        ItemFieldActionRequest.builder()
+            .action("CHECKIN_ARRIVAL")
+            .currentLat(21.1128)
+            .currentLng(105.9688)
+            .build(),
         shipperCtx);
     assertTrue(Boolean.TRUE.equals(pkg2.getArrivedAtStop()));
     assertEquals(21.1128, shipper.getCurrentLat());
@@ -567,6 +577,14 @@ class HubShipperWorkspaceServiceTest {
     assertEquals("OUT_FOR_DELIVERY", pkg2.getDispatchStatus());
     assertEquals("ON_DELIVERY", shipper.getShiftStatus());
 
+    service.executeItemFieldAction(
+        "PKG-DB-0002",
+        ItemFieldActionRequest.builder()
+            .action("CHECKIN_ARRIVAL")
+            .currentLat(21.1128)
+            .currentLng(105.9688)
+            .build(),
+        shipperCtx);
     // 5. Submit Photo POD with handoverMethod & measuredTempC -> DELIVERED_POD & unlocks shift
     service.submitItemTrackingAndPhotoPod(
         "PKG-DB-0002",
@@ -584,6 +602,7 @@ class HubShipperWorkspaceServiceTest {
     assertEquals("AVAILABLE", shipper.getShiftStatus());
     assertEquals(149, shipper.getCompletedOrdersMonth());
 
+    when(shiftSettlementRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
     // 6. Settle shift POD calculates base(38k) + weight(12k) + cold(22k) + gem(120k) = 192,000 VND
     var settlement =
         service.settleShiftPod(
@@ -605,6 +624,7 @@ class HubShipperWorkspaceServiceTest {
             .hubCode("HUB-DINHBANG-BN")
             .fullName("Nguyễn Văn Bắc")
             .shiftStatus("ON_DELIVERY")
+            .shiftCheckedInAt(java.time.Instant.now().minusSeconds(60))
             .codHoldingVnd(0L)
             .build();
 
@@ -622,6 +642,7 @@ class HubShipperWorkspaceServiceTest {
             .callAttemptsCount(1)
             .recipientOtpCode("6824")
             .dispatchStatus("OUT_FOR_DELIVERY")
+            .arrivedAtStop(true)
             .build();
 
     ContainerCargoManifestItem rtsItem =
@@ -636,6 +657,7 @@ class HubShipperWorkspaceServiceTest {
             .maxDeliveryAttempts(3)
             .callAttemptsCount(2)
             .dispatchStatus("OUT_FOR_DELIVERY")
+            .arrivedAtStop(true)
             .build();
 
     HubShipperPolicy policy =
@@ -706,6 +728,7 @@ class HubShipperWorkspaceServiceTest {
             .dispatchStatus("DELIVERED_POD")
             .proofImageUrl("data:image/svg+xml;utf8,<svg/>")
             .recipientOtpInput("6824")
+            .recipientPodName("Người nhận thực tế")
             .codCollectionMethod("COLLECTED_CASH")
             .build(),
         shipperCtx);
@@ -720,14 +743,19 @@ class HubShipperWorkspaceServiceTest {
     service.executeItemFieldAction(
         "PKG-DB-0003",
         ItemFieldActionRequest.builder().action("SCAN_HUB_RETURN").build(),
-        shipperCtx);
+        HubAuthContext.builder()
+            .username("operator")
+            .scope("ROLE_OPERATOR")
+            .assignedHubCode("HUB-DINHBANG-BN")
+            .build());
     assertEquals("RETURNED_TO_HUB", rtsItem.getDispatchStatus());
 
     // 4. End-Shift Gate 3 blocks checkout because 1,680,000 COD cash is still unremitted
     assertThrows(
         IllegalArgumentException.class, () -> service.endShiftCheckout("SHP-BN-001", shipperCtx));
 
-    // Remit COD cash -> codHoldingVnd drops to 0 and item codStatus becomes REMITTED
+    when(codRemittanceRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    // Request does not clear cash; independent evidence confirmation does.
     var receipt =
         service.remitCodCash(
             RemitCodCashRequest.builder()
@@ -737,10 +765,25 @@ class HubShipperWorkspaceServiceTest {
                 .build(),
             shipperCtx);
     assertEquals(1_680_000L, receipt.getRemittedAmountVnd());
+    assertEquals(1_680_000L, shipper.getCodHoldingVnd());
+    assertEquals("PENDING_CONFIRMATION", receipt.getConfirmationStatus());
+    when(codRemittanceRepository.findHubCodeByReceiptCode(receipt.getReceiptCode()))
+        .thenReturn(Optional.of(receipt.getHubCode()));
+    when(codRemittanceRepository.findByReceiptCode(receipt.getReceiptCode()))
+        .thenReturn(Optional.of(receipt));
+    var operator =
+        HubAuthContext.builder()
+            .username("operator")
+            .scope("ROLE_OPERATOR")
+            .assignedHubCode("HUB-DINHBANG-BN")
+            .build();
+    service.confirmCodRemittance(
+        receipt.getReceiptCode(), new ConfirmCodRequest("CASH-RECEIPT-2026-001"), operator);
     assertEquals(0L, shipper.getCodHoldingVnd());
     assertEquals("REMITTED", codItem.getCodStatus());
 
-    // 5. All 3 SPX End-Shift Gates green -> End Shift succeeds!
+    when(shiftSettlementRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+    // 5. All 3 gates green -> End Shift succeeds!
     var ended = service.endShiftCheckout("SHP-BN-001", shipperCtx);
     assertEquals("OFF_SHIFT", ended.getShiftStatus());
     assertNotNull(ended.getShiftEndedAt());
