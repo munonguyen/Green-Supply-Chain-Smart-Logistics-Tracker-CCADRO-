@@ -15,7 +15,7 @@
 <!-- iam -->
 <g id="node1" class="node">
 <title>iam</title>
-<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/identity-service/src/main/java/com/ccadro/identity/service/AuthenticationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/AuthenticationService.java" target="_blank">
+<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fkafka-relays-and-design-system/backend/identity-service/src/main/java/com/ccadro/identity/service/AuthenticationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/AuthenticationService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M643,-332C643,-332 350,-332 350,-332 344,-332 338,-326 338,-320 338,-320 338,-265 338,-265 338,-259 344,-253 350,-253 350,-253 643,-253 643,-253 649,-253 655,-259 655,-265 655,-265 655,-320 655,-320 655,-326 649,-332 643,-332"/>
 <text text-anchor="start" x="372" y="-309.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">ADMIN • Tài khoản và danh mục</text>
 <text text-anchor="start" x="352.5" y="-287.7" font-family="DejaVu Sans" font-size="11.00">Identity • 4 role trung tâm, doanh nghiệp, chi nhánh</text>
@@ -26,22 +26,22 @@
 <!-- mysql -->
 <g id="node10" class="node">
 <title>mysql</title>
-<path fill="#eef1f5" stroke="#718096" stroke-width="1.2" d="M969.5,-99C969.5,-99 715.5,-99 715.5,-99 709.5,-99 703.5,-93 703.5,-87 703.5,-87 703.5,-12 703.5,-12 703.5,-6 709.5,0 715.5,0 715.5,0 969.5,0 969.5,0 975.5,0 981.5,-6 981.5,-12 981.5,-12 981.5,-87 981.5,-87 981.5,-93 975.5,-99 969.5,-99"/>
-<text text-anchor="start" x="719.5" y="-76.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">MySQL chung • SQL V001–V013</text>
-<text text-anchor="start" x="717.5" y="-54.7" font-family="DejaVu Sans" font-size="11.00">Các service vẫn độc lập; dùng chung schema</text>
-<text text-anchor="start" x="723.5" y="-34.7" font-family="DejaVu Sans" font-size="11.00">Giao dịch nội bộ service; không coi mọi API</text>
-<text text-anchor="start" x="742.5" y="-14.7" font-family="DejaVu Sans" font-size="11.00">xuyên service là một giao dịch ACID</text>
+<path fill="#eef1f5" stroke="#718096" stroke-width="1.2" d="M967.5,-99C967.5,-99 713.5,-99 713.5,-99 707.5,-99 701.5,-93 701.5,-87 701.5,-87 701.5,-12 701.5,-12 701.5,-6 707.5,0 713.5,0 713.5,0 967.5,0 967.5,0 973.5,0 979.5,-6 979.5,-12 979.5,-12 979.5,-87 979.5,-87 979.5,-93 973.5,-99 967.5,-99"/>
+<text text-anchor="start" x="717.5" y="-76.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">MySQL chung • SQL V001–V013</text>
+<text text-anchor="start" x="715.5" y="-54.7" font-family="DejaVu Sans" font-size="11.00">Các service vẫn độc lập; dùng chung schema</text>
+<text text-anchor="start" x="721.5" y="-34.7" font-family="DejaVu Sans" font-size="11.00">Giao dịch nội bộ service; không coi mọi API</text>
+<text text-anchor="start" x="740.5" y="-14.7" font-family="DejaVu Sans" font-size="11.00">xuyên service là một giao dịch ACID</text>
 </g>
 <!-- iam&#45;&gt;mysql -->
 <g id="edge2" class="edge">
 <title>iam&#45;&gt;mysql</title>
-<path fill="none" stroke="#718096" stroke-width="1.1" d="M627.94,-252.89C639.63,-247.57 651,-241.62 661.5,-235 716.49,-200.33 767.21,-145.82 800.88,-105.02"/>
-<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="803.18,-106.07 805.72,-99.1 799.39,-102.97 803.18,-106.07"/>
+<path fill="none" stroke="#718096" stroke-width="1.1" d="M627.16,-252.87C638.77,-247.55 650.07,-241.61 660.5,-235 715.26,-200.3 765.69,-145.79 799.15,-105"/>
+<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="801.45,-106.06 803.96,-99.08 797.65,-102.97 801.45,-106.06"/>
 </g>
 <!-- hire -->
 <g id="node2" class="node">
 <title>hire</title>
-<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/identity-service/src/main/java/com/ccadro/identity/service/JobApplicationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/JobApplicationService.java" target="_blank">
+<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fkafka-relays-and-design-system/backend/identity-service/src/main/java/com/ccadro/identity/service/JobApplicationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/JobApplicationService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M945,-332C945,-332 672,-332 672,-332 666,-332 660,-326 660,-320 660,-320 660,-265 660,-265 660,-259 666,-253 672,-253 672,-253 945,-253 945,-253 951,-253 957,-259 957,-265 957,-265 957,-320 957,-320 957,-326 951,-332 945,-332"/>
 <text text-anchor="start" x="692.5" y="-309.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Tuyển dụng (nhánh nâng cao)</text>
 <text text-anchor="start" x="674.5" y="-287.7" font-family="DejaVu Sans" font-size="11.00">Nộp hồ sơ → duyệt giai đoạn → nhận việc/từ chối</text>
@@ -52,30 +52,30 @@
 <!-- hire&#45;&gt;mysql -->
 <g id="edge4" class="edge">
 <title>hire&#45;&gt;mysql</title>
-<path fill="none" stroke="#718096" stroke-width="1.1" d="M813.96,-252.78C819.56,-213.12 828.31,-151.09 834.65,-106.17"/>
-<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="837.09,-106.38 835.64,-99.11 832.24,-105.7 837.09,-106.38"/>
+<path fill="none" stroke="#718096" stroke-width="1.1" d="M813.64,-252.78C818.91,-213.12 827.14,-151.09 833.11,-106.17"/>
+<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="835.55,-106.37 834.05,-99.11 830.7,-105.73 835.55,-106.37"/>
 </g>
 <!-- asset -->
 <g id="node3" class="node">
 <title>asset</title>
-<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/asset-service/src/main/java/com/ccadro/asset/service/VehicleService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/service/VehicleService.java" target="_blank">
-<path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M637,-225C637,-225 362,-225 362,-225 356,-225 350,-219 350,-213 350,-213 350,-158 350,-158 350,-152 356,-146 362,-146 362,-146 637,-146 637,-146 643,-146 649,-152 649,-158 649,-158 649,-213 649,-213 649,-219 643,-225 637,-225"/>
-<text text-anchor="start" x="387.5" y="-202.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">OPERATOR • Đội xe và tài xế</text>
-<text text-anchor="start" x="386.5" y="-180.7" font-family="DejaVu Sans" font-size="11.00">Asset • hồ sơ, tải trọng, kiểm tra, bảo trì</text>
-<text text-anchor="start" x="364.5" y="-160.7" font-family="DejaVu Sans" font-size="11.00">Điều kiện không đạt → chặn phân công/xuất phát</text>
+<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fkafka-relays-and-design-system/backend/asset-service/src/main/java/com/ccadro/asset/service/VehicleService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/service/VehicleService.java" target="_blank">
+<path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M636,-225C636,-225 361,-225 361,-225 355,-225 349,-219 349,-213 349,-213 349,-158 349,-158 349,-152 355,-146 361,-146 361,-146 636,-146 636,-146 642,-146 648,-152 648,-158 648,-158 648,-213 648,-213 648,-219 642,-225 636,-225"/>
+<text text-anchor="start" x="386.5" y="-202.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">OPERATOR • Đội xe và tài xế</text>
+<text text-anchor="start" x="385.5" y="-180.7" font-family="DejaVu Sans" font-size="11.00">Asset • hồ sơ, tải trọng, kiểm tra, bảo trì</text>
+<text text-anchor="start" x="363.5" y="-160.7" font-family="DejaVu Sans" font-size="11.00">Điều kiện không đạt → chặn phân công/xuất phát</text>
 </a>
 </g>
 </g>
 <!-- asset&#45;&gt;mysql -->
 <g id="edge6" class="edge">
 <title>asset&#45;&gt;mysql</title>
-<path fill="none" stroke="#718096" stroke-width="1.1" d="M598.25,-145.92C633.46,-132.16 673.7,-116.45 711.21,-101.79"/>
-<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="712.56,-103.9 718.19,-99.07 710.77,-99.33 712.56,-103.9"/>
+<path fill="none" stroke="#718096" stroke-width="1.1" d="M596.96,-145.92C632.07,-132.16 672.19,-116.45 709.6,-101.79"/>
+<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="710.92,-103.9 716.55,-99.07 709.14,-99.34 710.92,-103.9"/>
 </g>
 <!-- incident -->
 <g id="node4" class="node">
 <title>incident</title>
-<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/incident-service/src/main/java/com/ccadro/incident/service/FieldIncidentService.java" xlink:title="backend/incident&#45;service/src/main/java/com/ccadro/incident/service/FieldIncidentService.java" target="_blank">
+<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fkafka-relays-and-design-system/backend/incident-service/src/main/java/com/ccadro/incident/service/FieldIncidentService.java" xlink:title="backend/incident&#45;service/src/main/java/com/ccadro/incident/service/FieldIncidentService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M1252.5,-429C1252.5,-429 1012.5,-429 1012.5,-429 1006.5,-429 1000.5,-423 1000.5,-417 1000.5,-417 1000.5,-362 1000.5,-362 1000.5,-356 1006.5,-350 1012.5,-350 1012.5,-350 1252.5,-350 1252.5,-350 1258.5,-350 1264.5,-356 1264.5,-362 1264.5,-362 1264.5,-417 1264.5,-417 1264.5,-423 1258.5,-429 1252.5,-429"/>
 <text text-anchor="start" x="1026.5" y="-406.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">DRIVER • Báo sự cố chuyến</text>
 <text text-anchor="start" x="1025.5" y="-384.7" font-family="DejaVu Sans" font-size="11.00">Incident • bằng chứng và nguyên nhân</text>
@@ -86,7 +86,7 @@
 <!-- notify -->
 <g id="node7" class="node">
 <title>notify</title>
-<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/notification-service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java" xlink:title="backend/notification&#45;service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java" target="_blank">
+<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fkafka-relays-and-design-system/backend/notification-service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java" xlink:title="backend/notification&#45;service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M1314.5,-225C1314.5,-225 1056.5,-225 1056.5,-225 1050.5,-225 1044.5,-219 1044.5,-213 1044.5,-213 1044.5,-158 1044.5,-158 1044.5,-152 1050.5,-146 1056.5,-146 1056.5,-146 1314.5,-146 1314.5,-146 1320.5,-146 1326.5,-152 1326.5,-158 1326.5,-158 1326.5,-213 1326.5,-213 1326.5,-219 1320.5,-225 1314.5,-225"/>
 <text text-anchor="start" x="1074.5" y="-202.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Thông báo / email / giám sát</text>
 <text text-anchor="start" x="1079" y="-180.7" font-family="DejaVu Sans" font-size="11.00">Notification • inbox sự kiện, retry, SSE</text>
@@ -104,13 +104,13 @@
 <!-- incident&#45;&gt;mysql -->
 <g id="edge8" class="edge">
 <title>incident&#45;&gt;mysql</title>
-<path fill="none" stroke="#718096" stroke-width="1.1" d="M1042.5,-349.95C1035.48,-344.62 1029,-338.66 1023.5,-332 965.66,-261.94 1018.69,-209.64 965.5,-136 956.93,-124.13 946.18,-113.35 934.63,-103.75"/>
-<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="935.88,-101.62 928.89,-99.13 932.81,-105.43 935.88,-101.62"/>
+<path fill="none" stroke="#718096" stroke-width="1.1" d="M1042.54,-349.92C1035.51,-344.6 1029.01,-338.64 1023.5,-332 965.42,-261.98 1018.08,-209.52 964.5,-136 955.83,-124.1 944.98,-113.31 933.32,-103.7"/>
+<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="934.54,-101.53 927.54,-99.08 931.48,-105.36 934.54,-101.53"/>
 </g>
 <!-- reroute -->
 <g id="node5" class="node">
 <title>reroute</title>
-<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/tracking-service/src/main/java/com/ccadro/tracking/service/RerouteProposalService.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/RerouteProposalService.java" target="_blank">
+<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fkafka-relays-and-design-system/backend/tracking-service/src/main/java/com/ccadro/tracking/service/RerouteProposalService.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/RerouteProposalService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M963,-429C963,-429 678,-429 678,-429 672,-429 666,-423 666,-417 666,-417 666,-362 666,-362 666,-356 672,-350 678,-350 678,-350 963,-350 963,-350 969,-350 975,-356 975,-362 975,-362 975,-417 975,-417 975,-423 969,-429 963,-429"/>
 <text text-anchor="start" x="751" y="-406.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Đề xuất đổi tuyến</text>
 <text text-anchor="start" x="693" y="-384.7" font-family="DejaVu Sans" font-size="11.00">Tracking phát hiện / tạo PENDING_DISPATCHER</text>
@@ -128,13 +128,13 @@
 <!-- reroute&#45;&gt;mysql -->
 <g id="edge10" class="edge">
 <title>reroute&#45;&gt;mysql</title>
-<path fill="none" stroke="#718096" stroke-width="1.1" d="M942.26,-349.98C948.44,-344.73 953.96,-338.77 958.5,-332 1007.01,-259.72 945.1,-163.94 894.76,-104.81"/>
-<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="896.36,-102.9 889.93,-99.2 892.65,-106.1 896.36,-102.9"/>
+<path fill="none" stroke="#718096" stroke-width="1.1" d="M942.26,-349.98C948.44,-344.73 953.96,-338.77 958.5,-332 1007.13,-259.54 944.36,-163.81 893.39,-104.74"/>
+<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="894.95,-102.8 888.5,-99.14 891.26,-106.02 894.95,-102.8"/>
 </g>
 <!-- chat -->
 <g id="node6" class="node">
 <title>chat</title>
-<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/chat-service/src/main/java/com/ccadro/chat/service/ConversationService.java" xlink:title="backend/chat&#45;service/src/main/java/com/ccadro/chat/service/ConversationService.java" target="_blank">
+<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fkafka-relays-and-design-system/backend/chat-service/src/main/java/com/ccadro/chat/service/ConversationService.java" xlink:title="backend/chat&#45;service/src/main/java/com/ccadro/chat/service/ConversationService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M289,-332C289,-332 12,-332 12,-332 6,-332 0,-326 0,-320 0,-320 0,-265 0,-265 0,-259 6,-253 12,-253 12,-253 289,-253 289,-253 295,-253 301,-259 301,-265 301,-265 301,-320 301,-320 301,-326 295,-332 289,-332"/>
 <text text-anchor="start" x="93.5" y="-309.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Trao đổi hỗ trợ</text>
 <text text-anchor="start" x="18" y="-287.7" font-family="DejaVu Sans" font-size="11.00">Chat • MySQL; thành viên có quyền mới đọc/gửi</text>
@@ -145,22 +145,22 @@
 <!-- chat&#45;&gt;mysql -->
 <g id="edge12" class="edge">
 <title>chat&#45;&gt;mysql</title>
-<path fill="none" stroke="#718096" stroke-width="1.1" d="M185.08,-252.83C219.86,-216.56 276.88,-163.85 337.5,-136 451.04,-83.83 592.09,-63.17 696.24,-55.15"/>
-<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="696.57,-57.58 703.36,-54.62 696.2,-52.7 696.57,-57.58"/>
+<path fill="none" stroke="#718096" stroke-width="1.1" d="M184.85,-252.83C219.41,-216.56 276.11,-163.85 336.5,-136 449.65,-83.81 590.28,-63.15 694.22,-55.13"/>
+<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="694.53,-57.56 701.32,-54.6 694.16,-52.68 694.53,-57.56"/>
 </g>
 <!-- notify&#45;&gt;mysql -->
 <g id="edge14" class="edge">
 <title>notify&#45;&gt;mysql</title>
-<path fill="none" stroke="#718096" stroke-width="1.1" d="M1096.13,-145.85C1073.2,-136.2 1048.51,-126.03 1025.5,-117 1012.52,-111.91 998.97,-106.73 985.37,-101.63"/>
-<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="986.11,-99.29 978.7,-99.13 984.39,-103.87 986.11,-99.29"/>
+<path fill="none" stroke="#718096" stroke-width="1.1" d="M1096.57,-145.97C1073.52,-136.27 1048.67,-126.04 1025.5,-117 1012.39,-111.88 998.69,-106.68 984.95,-101.57"/>
+<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="985.62,-99.2 978.2,-99.07 983.91,-103.8 985.62,-99.2"/>
 </g>
 <!-- kafka -->
 <g id="node12" class="node">
 <title>kafka</title>
-<path fill="#eef1f5" stroke="#718096" stroke-width="1.2" d="M1319,-89C1319,-89 1052,-89 1052,-89 1046,-89 1040,-83 1040,-77 1040,-77 1040,-22 1040,-22 1040,-16 1046,-10 1052,-10 1052,-10 1319,-10 1319,-10 1325,-10 1331,-16 1331,-22 1331,-22 1331,-77 1331,-77 1331,-83 1325,-89 1319,-89"/>
+<path fill="#eef1f5" stroke="#718096" stroke-width="1.2" d="M1322,-89C1322,-89 1049,-89 1049,-89 1043,-89 1037,-83 1037,-77 1037,-77 1037,-22 1037,-22 1037,-16 1043,-10 1049,-10 1049,-10 1322,-10 1322,-10 1328,-10 1334,-16 1334,-22 1334,-22 1334,-77 1334,-77 1334,-83 1328,-89 1322,-89"/>
 <text text-anchor="start" x="1101.5" y="-66.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Kafka + outbox/inbox</text>
-<text text-anchor="start" x="1070" y="-44.7" font-family="DejaVu Sans" font-size="11.00">Sự kiện bất đồng bộ, retry và chống trùng</text>
-<text text-anchor="start" x="1054.5" y="-24.7" font-family="DejaVu Sans" font-size="11.00">Không đồng nghĩa gửi email/settlement tức thời</text>
+<text text-anchor="start" x="1061" y="-44.7" font-family="DejaVu Sans" font-size="11.00">Cảnh báo / bằng chứng / email • retry và DLT</text>
+<text text-anchor="start" x="1051.5" y="-24.7" font-family="DejaVu Sans" font-size="11.00">Claim riêng, inbox chống trùng • một broker dev</text>
 </g>
 <!-- notify&#45;&gt;kafka -->
 <g id="edge20" class="edge">
@@ -171,7 +171,7 @@
 <!-- energy -->
 <g id="node8" class="node">
 <title>energy</title>
-<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fmysql-query-load-hardening/backend/carbon-service/src/main/java/com/ccadro/carbon/energy/EnergyService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/energy/EnergyService.java" target="_blank">
+<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fkafka-relays-and-design-system/backend/carbon-service/src/main/java/com/ccadro/carbon/energy/EnergyService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/energy/EnergyService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M1649,-235C1649,-235 1364,-235 1364,-235 1358,-235 1352,-229 1352,-223 1352,-223 1352,-148 1352,-148 1352,-142 1358,-136 1364,-136 1364,-136 1649,-136 1649,-136 1655,-136 1661,-142 1661,-148 1661,-148 1661,-223 1661,-223 1661,-229 1655,-235 1649,-235"/>
 <text text-anchor="start" x="1391" y="-212.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Hồ sơ năng lượng và quan sát</text>
 <text text-anchor="start" x="1366.5" y="-190.7" font-family="DejaVu Sans" font-size="11.00">Asset fuel / Carbon energy • mô hình, nhập dữ liệu</text>
@@ -183,8 +183,8 @@
 <!-- energy&#45;&gt;mysql -->
 <g id="edge16" class="edge">
 <title>energy&#45;&gt;mysql</title>
-<path fill="none" stroke="#718096" stroke-width="1.1" d="M1351.6,-138.57C1347.53,-137.67 1343.49,-136.81 1339.5,-136 1202.65,-108.21 1164.7,-124.99 1027.5,-99 1014.79,-96.59 1001.66,-93.79 988.54,-90.78"/>
-<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="989.06,-88.38 981.68,-89.19 987.95,-93.16 989.06,-88.38"/>
+<path fill="none" stroke="#718096" stroke-width="1.1" d="M1351.6,-138.57C1347.53,-137.67 1343.49,-136.81 1339.5,-136 1201.34,-108.02 1163,-125.25 1024.5,-99 1012.18,-96.66 999.46,-93.95 986.74,-91.03"/>
+<polygon fill="#718096" stroke="#718096" stroke-width="1.1" points="987.05,-88.59 979.68,-89.39 985.94,-93.36 987.05,-88.59"/>
 </g>
 <!-- gateway -->
 <g id="node9" class="node">
@@ -209,8 +209,8 @@
 <!-- gateway&#45;&gt;asset -->
 <g id="edge5" class="edge">
 <title>gateway&#45;&gt;asset</title>
-<path fill="none" stroke="#9b8c6d" stroke-width="1.1" stroke-dasharray="5,2" d="M674.27,-498.25C559.28,-484.47 407.11,-444.48 336.5,-332 317.83,-302.26 316.92,-282.14 336.5,-253 342.53,-244.03 349.99,-236.28 358.39,-229.56"/>
-<polygon fill="#9b8c6d" stroke="#9b8c6d" stroke-width="1.1" points="360.23,-231.25 364.35,-225.08 357.28,-227.33 360.23,-231.25"/>
+<path fill="none" stroke="#9b8c6d" stroke-width="1.1" stroke-dasharray="5,2" d="M674.27,-498.25C559.28,-484.47 407.11,-444.48 336.5,-332 317.83,-302.26 316.95,-282.16 336.5,-253 342.48,-244.08 349.9,-236.35 358.25,-229.66"/>
+<polygon fill="#9b8c6d" stroke="#9b8c6d" stroke-width="1.1" points="360.06,-231.36 364.17,-225.19 357.1,-227.45 360.06,-231.36"/>
 </g>
 <!-- gateway&#45;&gt;incident -->
 <g id="edge7" class="edge">

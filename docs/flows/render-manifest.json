@@ -1,15 +1,15 @@
 {
-  "sourceSha256": "bc490f6d024379df201a90d4023847cfc71a813b2eb202f14ff9876e16ad4626",
+  "sourceSha256": "8a29dc8a74eae89cfbd5cf4a04fef47cc9a1cc0b68bf5f3b9f3dfca2f70562a9",
   "files": {
-    "docs/flows/images/01-tong-quan.svg": "8f40c9cad829de47940e1d980f94ed6bb0c2db1732aaeec194f10426236404f1",
+    "docs/flows/images/01-tong-quan.svg": "85f19d2331a1ab6e58d7e31d5c183a96777c44fa1641fbfb4072d7b17baa81bc",
     "docs/flows/images/01-tong-quan.png": "bc45e25a2207be9a7614c0c709aaa2b5dc4adf7153ce55ea59fd0acfb94cd344",
-    "docs/flows/images/02-chuyen-xe-co2.svg": "124b3b331ff2d322f2fb462e9d7b600c4a2fbd1ae5e1d7e5d7d23f3c69b11a89",
+    "docs/flows/images/02-chuyen-xe-co2.svg": "8d602854fecad9caa6d4fc923164302bf9578895513b3bdb0ea97816a15cb6f5",
     "docs/flows/images/02-chuyen-xe-co2.png": "77736b164aa01b646e8fd1e350f3e03aef6acd9b896538721a6d7373dc835270",
-    "docs/flows/images/03-kho-hub-cod.svg": "b47c148ce0007fca0b0435115132cf02efaeddb41701647435cdd22849559b42",
+    "docs/flows/images/03-kho-hub-cod.svg": "7f0061ea96e4845c9ac8e5527563844831a8ac32435244f874eb4c919b66b7b7",
     "docs/flows/images/03-kho-hub-cod.png": "a115571d2ba48f7fe7a0859d65d036a3d08fd4f6b3f7ee7005b639e32dafa2ee",
-    "docs/flows/images/04-hop-dong-thanh-toan.svg": "a01fed6a21712d5145e78d78b8aeccdd3b02305acea5acef249f4739858e67f8",
+    "docs/flows/images/04-hop-dong-thanh-toan.svg": "eecca8f08144b50ac1f73fd5eead7c995f5e258f6a4abdcb0470791704f10194",
     "docs/flows/images/04-hop-dong-thanh-toan.png": "3c5a28fd6a5358a08e007502b8a714d49e3a042a0c9ab6564f5502cd9377930a",
-    "docs/flows/images/05-ho-tro-va-du-lieu.svg": "d56e04a6c52049763ea330402104612b3e78e9e8bfaef7e281eefc6787fc50f6",
-    "docs/flows/images/05-ho-tro-va-du-lieu.png": "84c41638c76517e51f7e256cf647e322f06706b5d2003687e82238ffd8ed0f7d"
+    "docs/flows/images/05-ho-tro-va-du-lieu.svg": "ae5874fa5b5ba4f145c85c67752392c2d658807270c2bab8380ad53ef78f8665",
+    "docs/flows/images/05-ho-tro-va-du-lieu.png": "67e1c3042c210b5fb47146d3e07a9bad5ada28c9396c9e02d515d9203f58feca"
   }
 }

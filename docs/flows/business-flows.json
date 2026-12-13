@@ -1,7 +1,7 @@
 {
   "version": 1,
   "reviewDate": "2026-12-13",
-  "branch": "fix/mysql-query-load-hardening",
+  "branch": "fix/kafka-relays-and-design-system",
   "legend": {
     "tested": "Có kiểm thử kịch bản liên quan; không có nghĩa toàn module đã nghiệm thu",
     "module": "Có mã triển khai; chưa nghiệm thu toàn chuỗi thực tế",
@@ -926,7 +926,7 @@
         {
           "id": "kafka",
           "title": "Kafka + outbox/inbox",
-          "detail": "Sự kiện bất đồng bộ, retry và chống trùng\nKhông đồng nghĩa gửi email/settlement tức thời",
+          "detail": "Cảnh báo / bằng chứng / email • retry và DLT\nClaim riêng, inbox chống trùng • một broker dev",
           "source": null,
           "kind": "infra"
         },

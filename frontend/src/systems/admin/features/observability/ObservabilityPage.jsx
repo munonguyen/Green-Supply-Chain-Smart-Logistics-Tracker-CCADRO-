@@ -178,7 +178,6 @@ export default function ObservabilityPage() {
             <Activity size={14} /> VERDANT / OPERATIONS INTELLIGENCE
           </span>
           <h1>Quan sát hệ thống</h1>
-          <RelayRecoveryPanel />
           <p>Từ sức khỏe dịch vụ đến bằng chứng của từng giao dịch.</p>
         </div>
         <div className="obs-header-actions">
@@ -204,6 +203,7 @@ export default function ObservabilityPage() {
           </button>
         </div>
       </header>
+      <RelayRecoveryPanel />
       <div className="obs-freshness">
         <span className="obs-live-dot" />
         Lấy mẫu mỗi 15 giây khi mở · Cập nhật {time(data.overview?.observedAt)}

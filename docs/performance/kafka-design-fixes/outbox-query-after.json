@@ -1,0 +1,24 @@
+{
+  "fixture": {
+    "schema": "kafka_query_audit_01f56038",
+    "rows": 50000,
+    "pendingPaymentRows": 20,
+    "synthetic": true
+  },
+  "method": "Exact payment claim SELECT from JdbcRelayQueue (default batch 5), EXPLAIN ANALYZE; transactions rolled back. No throughput/capacity claim. Baseline in baseline/outbox-query-plans.json.",
+  "sql": "SELECT * FROM outbox_event WHERE aggregate_type='PAYMENT_EVIDENCE' AND status='PENDING' AND next_attempt_at<=CURRENT_TIMESTAMP(6) ORDER BY next_attempt_at,created_at,id LIMIT 5 FOR UPDATE SKIP LOCKED",
+  "samples": [
+    {
+      "wallMs": 48.139,
+      "plan": "-> Limit: 5 row(s)  (cost=9.26 rows=5) (actual time=0.0859..0.126 rows=5 loops=1)\n    -> Index range scan on outbox_event using outbox_relay_ready over (aggregate_type = 'PAYMENT_EVIDENCE' AND status = 'PENDING' AND next_attempt_at <= '2026-12-13 17:35:02.324046'), with index condition: ((outbox_event.`status` = 'PENDING') and (outbox_event.aggregate_type = 'PAYMENT_EVIDENCE') and (outbox_event.next_attempt_at <= <cache>(now(6))))  (cost=9.26 rows=20) (actual time=0.0711..0.111 rows=5 loops=1)\n"
+    },
+    {
+      "wallMs": 33.923,
+      "plan": "-> Limit: 5 row(s)  (cost=9.26 rows=5) (actual time=0.093..0.125 rows=5 loops=1)\n    -> Index range scan on outbox_event using outbox_relay_ready over (aggregate_type = 'PAYMENT_EVIDENCE' AND status = 'PENDING' AND next_attempt_at <= '2026-12-13 17:35:02.381915'), with index condition: ((outbox_event.`status` = 'PENDING') and (outbox_event.aggregate_type = 'PAYMENT_EVIDENCE') and (outbox_event.next_attempt_at <= <cache>(now(6))))  (cost=9.26 rows=20) (actual time=0.091..0.123 rows=5 loops=1)\n"
+    },
+    {
+      "wallMs": 1.314,
+      "plan": "-> Limit: 5 row(s)  (cost=9.26 rows=5) (actual time=0.0414..0.0734 rows=5 loops=1)\n    -> Index range scan on outbox_event using outbox_relay_ready over (aggregate_type = 'PAYMENT_EVIDENCE' AND status = 'PENDING' AND next_attempt_at <= '2026-12-13 17:35:02.417045'), with index condition: ((outbox_event.`status` = 'PENDING') and (outbox_event.aggregate_type = 'PAYMENT_EVIDENCE') and (outbox_event.next_attempt_at <= <cache>(now(6))))  (cost=9.26 rows=20) (actual time=0.0401..0.0719 rows=5 loops=1)\n"
+    }
+  ]
+}

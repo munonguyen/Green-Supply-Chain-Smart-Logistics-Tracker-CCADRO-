@@ -185,6 +185,10 @@
         "mappingAnnotations": 4
       },
       {
+        "source": "backend/notification-service/src/main/java/com/ccadro/notification/controller/RelayRecoveryController.java",
+        "mappingAnnotations": 3
+      },
+      {
         "source": "backend/notification-service/src/main/java/com/ccadro/notification/controller/WorkflowMonitorController.java",
         "mappingAnnotations": 3
       }
