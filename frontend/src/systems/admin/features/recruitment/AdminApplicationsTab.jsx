@@ -1,3 +1,4 @@
+import { Button, Select, DataTable, Input } from '@/shared/components/ui/Controls';
 import Pagination from '../../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, hasBackendListSession } from '../../../../hooks/usePagedList';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -57,7 +58,11 @@ function suggestUsername(app) {
   return emailPrefix || `nv_${String(app?.applicationCode || 'ccadro').toLowerCase()}`;
 }
 
-export default function AdminApplicationsTab({ isAdmin = true, actorUsername = 'admin', onOnboardedSuccess }) {
+export default function AdminApplicationsTab({
+  isAdmin = true,
+  actorUsername = 'admin',
+  onOnboardedSuccess
+}) {
   const [localApplications, setApplications] = useState(() => getLocalApplications());
   const [branches, setBranches] = useState(() => getLocalBranches(false));
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -75,27 +80,41 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
   const [rejectModalApp, setRejectModalApp] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [saving, setSaving] = useState(false);
-  const remote = useRemoteList('applications',{q:searchQuery,status:statusFilter,roleCode:roleFilter},{enabled:hasBackendListSession()});
+  const remote = useRemoteList(
+    'applications',
+    { q: searchQuery, status: statusFilter, roleCode: roleFilter },
+    { enabled: hasBackendListSession() }
+  );
   const { enabled: remoteEnabled, reload: reloadPage } = remote;
   const applications = remote.enabled ? remote.items : localApplications;
   const loading = remote.enabled ? remote.loading : localLoading;
 
-
   const loadApplications = useCallback(async () => {
-    if(remoteEnabled){reloadPage();return;}
+    if (remoteEnabled) {
+      reloadPage();
+      return;
+    }
     setLoading(true);
     try {
       const [appRes, brRes] = await Promise.all([
         api.getApplications().catch(() => null),
         api.getBranches(false).catch(() => null)
       ]);
-      const appRows = Array.isArray(appRes?.result) ? appRes.result : Array.isArray(appRes) ? appRes : null;
+      const appRows = Array.isArray(appRes?.result)
+        ? appRes.result
+        : Array.isArray(appRes)
+          ? appRes
+          : null;
       if (appRows && appRows.length > 0) {
         setApplications(appRows);
       } else {
         setApplications(getLocalApplications());
       }
-      const brRows = Array.isArray(brRes?.result) ? brRes.result : Array.isArray(brRes) ? brRes : null;
+      const brRows = Array.isArray(brRes?.result)
+        ? brRes.result
+        : Array.isArray(brRes)
+          ? brRes
+          : null;
       if (brRows && brRows.length > 0) {
         setBranches(brRows);
       } else {
@@ -104,7 +123,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
     } finally {
       setLoading(false);
     }
-  }, [remoteEnabled,reloadPage]);
+  }, [remoteEnabled, reloadPage]);
 
   useEffect(() => {
     loadApplications();
@@ -116,9 +135,13 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
       (a) => a.applicationStatus === 'SUBMITTED' || a.applicationStatus === 'SCREENING'
     ).length;
     const testingOrCompliance = applications.filter(
-      (a) => a.applicationStatus === 'INTERVIEW_OR_DRIVE_TEST' || a.applicationStatus === 'COMPLIANCE_CHECKING'
+      (a) =>
+        a.applicationStatus === 'INTERVIEW_OR_DRIVE_TEST' ||
+        a.applicationStatus === 'COMPLIANCE_CHECKING'
     ).length;
-    const onboarded = applications.filter((a) => a.applicationStatus === 'APPROVED_ONBOARDED').length;
+    const onboarded = applications.filter(
+      (a) => a.applicationStatus === 'APPROVED_ONBOARDED'
+    ).length;
     return { total, newOrScreening, testingOrCompliance, onboarded };
   }, [applications]);
 
@@ -144,7 +167,11 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
       ])?.items || []
     );
   }, [applications, statusFilter, roleFilter, searchQuery]);
-  const applicationPage = useListPage(remote.enabled ? applications : localFilteredApplications,remote,[searchQuery,statusFilter,roleFilter]);
+  const applicationPage = useListPage(
+    remote.enabled ? applications : localFilteredApplications,
+    remote,
+    [searchQuery, statusFilter, roleFilter]
+  );
   const filteredApplications = applicationPage.items;
 
   const openStageModal = (app) => {
@@ -159,7 +186,9 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
               ? 'COMPLIANCE_CHECKING'
               : app.applicationStatus,
       screeningNotes: app.screeningNotes || '',
-      interviewScheduledAt: app.interviewScheduledAt ? String(app.interviewScheduledAt).slice(0, 16) : '',
+      interviewScheduledAt: app.interviewScheduledAt
+        ? String(app.interviewScheduledAt).slice(0, 16)
+        : '',
       interviewScore: app.interviewScore ?? 85,
       driveTestPassed: Boolean(app.driveTestPassed),
       healthCheckDeclared: Boolean(app.healthCheckDeclared),
@@ -188,7 +217,10 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
       const updated = res?.result || res;
       setApplications((prev) => prev.map((a) => (a.id === stageModalApp.id ? updated : a)));
       setStageModalApp(null);
-      setBanner({ ok: true, message: `Đã cập nhật vòng duyệt hồ sơ ${stageModalApp.applicationCode}.` });
+      setBanner({
+        ok: true,
+        message: `Đã cập nhật vòng duyệt hồ sơ ${stageModalApp.applicationCode}.`
+      });
     } catch (err) {
       if (err?.status >= 400 && err?.status < 500) {
         setBanner({ ok: false, message: err.message });
@@ -197,7 +229,10 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
           const updated = advanceLocalApplicationStage(stageModalApp.id, payload, actorUsername);
           setApplications((prev) => prev.map((a) => (a.id === stageModalApp.id ? updated : a)));
           setStageModalApp(null);
-          setBanner({ ok: true, message: `Đã cập nhật vòng duyệt hồ sơ ${stageModalApp.applicationCode} (Sandbox).` });
+          setBanner({
+            ok: true,
+            message: `Đã cập nhật vòng duyệt hồ sơ ${stageModalApp.applicationCode} (Sandbox).`
+          });
         } catch (localErr) {
           setBanner({ ok: false, message: localErr.message });
         }
@@ -212,11 +247,15 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
     setApproveForm({
       username: suggestUsername(app),
       temporaryPassword: 'Ccadro@2026',
-      department: DRIVER_ROLE_CODES.includes(app.roleCode) ? 'Đội Xe Vận Tải Xanh' : 'Phòng Nghiệp Vụ CCADRO',
+      department: DRIVER_ROLE_CODES.includes(app.roleCode)
+        ? 'Đội Xe Vận Tải Xanh'
+        : 'Phòng Nghiệp Vụ CCADRO',
       jobTitle: STAFF_ROLE_LABELS[app.roleCode] || app.roleCode,
       branchId: app.preferredBranchId || '',
       branchCode: app.preferredBranchCode || '',
-      assignedHubCode: app.roleCode?.startsWith('HUB_') ? app.preferredBranchCode || 'HUB-CATLAI' : '',
+      assignedHubCode: app.roleCode?.startsWith('HUB_')
+        ? app.preferredBranchCode || 'HUB-CATLAI'
+        : '',
       assignedShipperCode: '',
       assignedVehiclePlate: '',
       approvedSalaryVnd: app.expectedSalaryVnd || 20000000,
@@ -254,7 +293,9 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
       const res = await api.approveAndOnboardApplication(approveModalApp.id, payload);
       const data = res?.result || res;
       if (data?.application) {
-        setApplications((prev) => prev.map((a) => (a.id === approveModalApp.id ? data.application : a)));
+        setApplications((prev) =>
+          prev.map((a) => (a.id === approveModalApp.id ? data.application : a))
+        );
       } else {
         await loadApplications();
       }
@@ -321,25 +362,59 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12
+        }}
+      >
         <div>
-          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Briefcase size={18} color="#10b981" /> Tiếp Nhận Đơn Xin Việc &amp; Xác Nhận Onboarding (Lái Xe / Kiểm Soát / Hub)
+          <h3
+            style={{
+              margin: 0,
+              fontSize: '1.1rem',
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8
+            }}
+          >
+            <Briefcase size={18} color="#10b981" /> Tiếp Nhận Đơn Xin Việc &amp; Xác Nhận Onboarding
+            (Lái Xe / Kiểm Soát / Hub)
           </h3>
           <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            Quy trình Zero-Trust: Sơ loại -&gt; Phỏng vấn / Lái thử -&gt; Kiểm duyệt Compliance -&gt; Tự động tạo Hồ sơ Nhân viên &amp; Tài khoản IAM đổi mật khẩu lần đầu.
+            Quy trình Zero-Trust: Sơ loại -&gt; Phỏng vấn / Lái thử -&gt; Kiểm duyệt Compliance
+            -&gt; Tự động tạo Hồ sơ Nhân viên &amp; Tài khoản IAM đổi mật khẩu lần đầu.
           </p>
         </div>
-        <button type="button" className="btn btn-secondary" onClick={loadApplications} disabled={loading}>
+        <Button
+          type="button"
+          className="btn btn-secondary"
+          onClick={loadApplications}
+          disabled={loading}
+        >
           <RefreshCw size={15} /> {loading ? 'Đang tải...' : 'Làm mới danh sách'}
-        </button>
+        </Button>
       </div>
 
       {/* KPI Strip */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 12 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))',
+          gap: 12
+        }}
+      >
         <KpiStatCard label="Tổng Đơn Ứng Tuyển" value={kpis.total} />
         <KpiStatCard label="Mới Nộp / Đang Sơ Loại" value={kpis.newOrScreening} color="#38bdf8" />
-        <KpiStatCard label="Chờ Lái Thử / Compliance" value={kpis.testingOrCompliance} color="#f59e0b" />
+        <KpiStatCard
+          label="Chờ Lái Thử / Compliance"
+          value={kpis.testingOrCompliance}
+          color="#f59e0b"
+        />
         <KpiStatCard label="Đã Tiếp Nhận (Onboarded)" value={kpis.onboarded} color="#10b981" />
       </div>
 
@@ -354,10 +429,18 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
       </StatusBanner>
 
       {/* Filter Bar */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 10,
+          alignItems: 'center',
+          justifyContent: 'space-between'
+        }}
+      >
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {STATUS_FILTER_OPTIONS.map((opt) => (
-            <button
+            <Button
               key={opt.code}
               type="button"
               onClick={() => setStatusFilter(opt.code)}
@@ -365,11 +448,11 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
               style={{ fontSize: '0.78rem', padding: '6px 11px' }}
             >
               {opt.label}
-            </button>
+            </Button>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <select
+          <Select
             aria-label="Lọc theo vai trò ứng tuyển"
             value={roleFilter}
             onChange={(e) => setRoleFilter(e.target.value)}
@@ -381,7 +464,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                 {STAFF_ROLE_LABELS[rc] || rc}
               </option>
             ))}
-          </select>
+          </Select>
           <div style={{ minWidth: 0, flex: '1 1 250px', maxWidth: '100%' }}>
             <SearchToolbar
               value={searchQuery}
@@ -396,7 +479,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
 
       {/* Applications Table */}
       <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
-        <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <DataTable className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
             <tr>
               <th>Mã Đơn &amp; Ứng Viên</th>
@@ -410,7 +493,9 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
           <tbody>
             {filteredApplications.map((app) => {
               const meta = APPLICATION_STATUS_META[app.applicationStatus] || {};
-              const isClosed = app.applicationStatus === 'APPROVED_ONBOARDED' || app.applicationStatus === 'REJECTED';
+              const isClosed =
+                app.applicationStatus === 'APPROVED_ONBOARDED' ||
+                app.applicationStatus === 'REJECTED';
               const isDriver = DRIVER_ROLE_CODES.includes(app.roleCode);
               return (
                 <tr key={app.id}>
@@ -429,7 +514,8 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                       {app.preferredBranchName || app.preferredBranchCode || 'Chưa chọn chi nhánh'}
                     </div>
                     <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-                      KN: {app.experienceYears ?? 0} năm · Kỳ vọng: {formatVnd(app.expectedSalaryVnd)}
+                      KN: {app.experienceYears ?? 0} năm · Kỳ vọng:{' '}
+                      {formatVnd(app.expectedSalaryVnd)}
                     </div>
                   </td>
                   <td>
@@ -437,7 +523,8 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                       <div style={{ fontSize: '0.78rem', lineHeight: 1.5 }}>
                         <div>
                           <Truck size={13} style={{ verticalAlign: 'middle' }} /> GPLX:{' '}
-                          <strong>{app.licenseNumber || 'Thiếu'}</strong> (Hạng {app.licenseClass || '—'})
+                          <strong>{app.licenseNumber || 'Thiếu'}</strong> (Hạng{' '}
+                          {app.licenseClass || '—'})
                         </div>
                         <div>Hạn: {app.licenseExpiryDate || '—'}</div>
                         <div>
@@ -452,7 +539,9 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                           <strong>{app.certificationCode || 'Thiếu'}</strong>
                         </div>
                         <div>Hạn: {app.certificateExpiryDate || '—'}</div>
-                        <div style={{ color: 'var(--text-muted)' }}>{app.inspectionScope || '—'}</div>
+                        <div style={{ color: 'var(--text-muted)' }}>
+                          {app.inspectionScope || '—'}
+                        </div>
                       </div>
                     ) : (
                       <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -462,10 +551,20 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                   </td>
                   <td>
                     <div style={{ fontSize: '0.78rem', lineHeight: 1.5 }}>
-                      <div>Điểm PV: {app.interviewScore != null ? `${app.interviewScore}/100` : 'Chưa chấm'}</div>
+                      <div>
+                        Điểm PV:{' '}
+                        {app.interviewScore != null ? `${app.interviewScore}/100` : 'Chưa chấm'}
+                      </div>
                       {isDriver && (
-                        <div style={{ color: app.driveTestPassed ? '#10b981' : '#f59e0b', fontWeight: 700 }}>
-                          {app.driveTestPassed ? '✓ Đạt kiểm tra lái thử' : 'Chưa đạt / chưa lái thử'}
+                        <div
+                          style={{
+                            color: app.driveTestPassed ? '#10b981' : '#f59e0b',
+                            fontWeight: 700
+                          }}
+                        >
+                          {app.driveTestPassed
+                            ? '✓ Đạt kiểm tra lái thử'
+                            : 'Chưa đạt / chưa lái thử'}
                         </div>
                       )}
                       {app.createdUsername && (
@@ -483,26 +582,33 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                   </td>
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {!isClosed ? (
-                      <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                        <button
+                      <div
+                        style={{
+                          display: 'inline-flex',
+                          gap: 6,
+                          flexWrap: 'wrap',
+                          justifyContent: 'flex-end'
+                        }}
+                      >
+                        <Button
                           type="button"
                           className="btn btn-secondary"
                           style={{ padding: '5px 9px', fontSize: '0.75rem' }}
                           onClick={() => openStageModal(app)}
                         >
                           <ClipboardCheck size={13} /> Đánh Giá Vòng
-                        </button>
+                        </Button>
                         {isAdmin && (
-                          <button
+                          <Button
                             type="button"
                             className="btn btn-primary"
                             style={{ padding: '5px 10px', fontSize: '0.75rem' }}
                             onClick={() => openApproveModal(app)}
                           >
                             <UserCheck size={13} /> Xác Nhận Tiếp Nhận
-                          </button>
+                          </Button>
                         )}
-                        <button
+                        <Button
                           type="button"
                           className="btn btn-secondary"
                           style={{ padding: '5px 8px', fontSize: '0.75rem', color: '#ef4444' }}
@@ -512,10 +618,12 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                           }}
                         >
                           <XCircle size={13} /> Từ Chối
-                        </button>
+                        </Button>
                       </div>
                     ) : (
-                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Đã đóng hồ sơ</span>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                        Đã đóng hồ sơ
+                      </span>
                     )}
                   </td>
                 </tr>
@@ -523,41 +631,54 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
             })}
             {filteredApplications.length === 0 && (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}>
+                <td
+                  colSpan={6}
+                  style={{ textAlign: 'center', padding: 24, color: 'var(--text-muted)' }}
+                >
                   Không có hồ sơ ứng tuyển nào phù hợp với bộ lọc hiện tại.
                 </td>
               </tr>
             )}
           </tbody>
-        </table>
-        <Pagination {...applicationPage} label="hồ sơ ứng tuyển"/>
+        </DataTable>
+        <Pagination {...applicationPage} label="hồ sơ ứng tuyển" />
       </div>
 
       {/* Modal Chuyển Vòng / Phỏng vấn / Lái thử */}
       <ModalDialog
         isOpen={Boolean(stageModalApp)}
         onClose={() => setStageModalApp(null)}
-        title={stageModalApp ? `Đánh Giá Vòng Tuyển Dụng: ${stageModalApp.applicationCode} — ${stageModalApp.fullName}` : ''}
+        title={
+          stageModalApp
+            ? `Đánh Giá Vòng Tuyển Dụng: ${stageModalApp.applicationCode} — ${stageModalApp.fullName}`
+            : ''
+        }
       >
         {stageModalApp && (
           <form onSubmit={handleSaveStage}>
             <div style={{ display: 'grid', gap: 12 }}>
               <label style={sharedLabelStyle}>
                 Chuyển trạng thái hồ sơ
-                <select
+                <Select
                   value={stageForm.applicationStatus}
-                  onChange={(e) => setStageForm({ ...stageForm, applicationStatus: e.target.value })}
+                  onChange={(e) =>
+                    setStageForm({ ...stageForm, applicationStatus: e.target.value })
+                  }
                   style={sharedInputStyle}
                 >
                   <option value="SCREENING">Đang sơ loại HR (SCREENING)</option>
-                  <option value="INTERVIEW_OR_DRIVE_TEST">Phỏng vấn / Lái thử (INTERVIEW_OR_DRIVE_TEST)</option>
-                  <option value="COMPLIANCE_CHECKING">Chờ thẩm định Compliance (COMPLIANCE_CHECKING)</option>
-                </select>
+                  <option value="INTERVIEW_OR_DRIVE_TEST">
+                    Phỏng vấn / Lái thử (INTERVIEW_OR_DRIVE_TEST)
+                  </option>
+                  <option value="COMPLIANCE_CHECKING">
+                    Chờ thẩm định Compliance (COMPLIANCE_CHECKING)
+                  </option>
+                </Select>
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <label style={sharedLabelStyle}>
                   Điểm phỏng vấn / thực hành (0–100)
-                  <input
+                  <Input
                     type="number"
                     min="0"
                     max="100"
@@ -568,36 +689,44 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                 </label>
                 <label style={sharedLabelStyle}>
                   Lịch phỏng vấn / lái thử
-                  <input
+                  <Input
                     type="datetime-local"
                     value={stageForm.interviewScheduledAt}
-                    onChange={(e) => setStageForm({ ...stageForm, interviewScheduledAt: e.target.value })}
+                    onChange={(e) =>
+                      setStageForm({ ...stageForm, interviewScheduledAt: e.target.value })
+                    }
                     style={sharedInputStyle}
                   />
                 </label>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: '0.82rem' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input
+                  <Input
                     type="checkbox"
                     checked={Boolean(stageForm.driveTestPassed)}
-                    onChange={(e) => setStageForm({ ...stageForm, driveTestPassed: e.target.checked })}
+                    onChange={(e) =>
+                      setStageForm({ ...stageForm, driveTestPassed: e.target.checked })
+                    }
                   />
                   Đạt kiểm tra tay lái thực hành (Drive Test Passed)
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input
+                  <Input
                     type="checkbox"
                     checked={Boolean(stageForm.healthCheckDeclared)}
-                    onChange={(e) => setStageForm({ ...stageForm, healthCheckDeclared: e.target.checked })}
+                    onChange={(e) =>
+                      setStageForm({ ...stageForm, healthCheckDeclared: e.target.checked })
+                    }
                   />
                   Đã nộp giấy khám sức khỏe
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input
+                  <Input
                     type="checkbox"
                     checked={Boolean(stageForm.safetyTrainingDeclared)}
-                    onChange={(e) => setStageForm({ ...stageForm, safetyTrainingDeclared: e.target.checked })}
+                    onChange={(e) =>
+                      setStageForm({ ...stageForm, safetyTrainingDeclared: e.target.checked })
+                    }
                   />
                   Hoàn tất tập huấn An toàn EV / PCCC
                 </label>
@@ -613,12 +742,16 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
               </label>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setStageModalApp(null)}>
+              <Button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setStageModalApp(null)}
+              >
                 Đóng
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
+              </Button>
+              <Button type="submit" className="btn btn-primary" disabled={saving}>
                 {saving ? 'Đang lưu...' : 'Lưu Đánh Giá'}
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -628,8 +761,14 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
       <ModalDialog
         isOpen={Boolean(approveModalApp)}
         onClose={() => setApproveModalApp(null)}
-        title={approveModalApp ? `Xác Nhận Tiếp Nhận & Cấp Tài Khoản: ${approveModalApp.fullName}` : ''}
-        subtitle={approveModalApp ? `Đơn ${approveModalApp.applicationCode} · Vai trò: ${approveModalApp.roleCode}` : ''}
+        title={
+          approveModalApp ? `Xác Nhận Tiếp Nhận & Cấp Tài Khoản: ${approveModalApp.fullName}` : ''
+        }
+        subtitle={
+          approveModalApp
+            ? `Đơn ${approveModalApp.applicationCode} · Vai trò: ${approveModalApp.roleCode}`
+            : ''
+        }
         maxWidth={640}
       >
         {approveModalApp && (
@@ -654,7 +793,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <label style={sharedLabelStyle}>
                 Username cấp phát *
-                <input
+                <Input
                   required
                   value={approveForm.username}
                   onChange={(e) => setApproveForm({ ...approveForm, username: e.target.value })}
@@ -663,20 +802,26 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
               </label>
               <label style={sharedLabelStyle}>
                 Mật khẩu tạm (đổi lần đầu) *
-                <input
+                <Input
                   required
                   value={approveForm.temporaryPassword}
-                  onChange={(e) => setApproveForm({ ...approveForm, temporaryPassword: e.target.value })}
+                  onChange={(e) =>
+                    setApproveForm({ ...approveForm, temporaryPassword: e.target.value })
+                  }
                   style={sharedInputStyle}
                 />
               </label>
               <label style={sharedLabelStyle}>
                 Chi nhánh điều chuyển
-                <select
+                <Select
                   value={approveForm.branchCode}
                   onChange={(e) => {
                     const b = branches.find((x) => x.branchCode === e.target.value);
-                    setApproveForm({ ...approveForm, branchCode: e.target.value, branchId: b?.id || '' });
+                    setApproveForm({
+                      ...approveForm,
+                      branchCode: e.target.value,
+                      branchId: b?.id || ''
+                    });
                   }}
                   style={sharedInputStyle}
                 >
@@ -685,22 +830,24 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                       {b.branchName} ({b.branchCode})
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label style={sharedLabelStyle}>
                 Mức lương phê duyệt (VNĐ)
-                <input
+                <Input
                   type="number"
                   min="0"
                   step="500000"
                   value={approveForm.approvedSalaryVnd}
-                  onChange={(e) => setApproveForm({ ...approveForm, approvedSalaryVnd: e.target.value })}
+                  onChange={(e) =>
+                    setApproveForm({ ...approveForm, approvedSalaryVnd: e.target.value })
+                  }
                   style={sharedInputStyle}
                 />
               </label>
               <label style={sharedLabelStyle}>
                 Chức danh chính thức
-                <input
+                <Input
                   value={approveForm.jobTitle}
                   onChange={(e) => setApproveForm({ ...approveForm, jobTitle: e.target.value })}
                   style={sharedInputStyle}
@@ -708,7 +855,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
               </label>
               <label style={sharedLabelStyle}>
                 Loại hợp đồng
-                <select
+                <Select
                   value={approveForm.contractType}
                   onChange={(e) => setApproveForm({ ...approveForm, contractType: e.target.value })}
                   style={sharedInputStyle}
@@ -716,14 +863,16 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
                   <option value="PROBATION_60D">Thử việc 60 ngày</option>
                   <option value="FULL_TIME">Chính thức Toàn thời gian</option>
                   <option value="CONTRACT">Hợp đồng chuyên gia</option>
-                </select>
+                </Select>
               </label>
               {DRIVER_ROLE_CODES.includes(approveModalApp.roleCode) && (
                 <label style={sharedLabelStyle}>
                   Biển số xe bàn giao (nếu có)
-                  <input
+                  <Input
                     value={approveForm.assignedVehiclePlate}
-                    onChange={(e) => setApproveForm({ ...approveForm, assignedVehiclePlate: e.target.value })}
+                    onChange={(e) =>
+                      setApproveForm({ ...approveForm, assignedVehiclePlate: e.target.value })
+                    }
                     placeholder="51C-888.01"
                     style={sharedInputStyle}
                   />
@@ -732,9 +881,11 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
               {approveModalApp.roleCode?.startsWith('HUB_') && (
                 <label style={sharedLabelStyle}>
                   Mã Hub cô lập (assignedHubCode)
-                  <input
+                  <Input
                     value={approveForm.assignedHubCode}
-                    onChange={(e) => setApproveForm({ ...approveForm, assignedHubCode: e.target.value })}
+                    onChange={(e) =>
+                      setApproveForm({ ...approveForm, assignedHubCode: e.target.value })
+                    }
                     style={sharedInputStyle}
                   />
                 </label>
@@ -743,56 +894,79 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
 
             <div style={{ display: 'grid', gap: 6, marginTop: 12, fontSize: '0.82rem' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <input
+                <Input
                   type="checkbox"
                   checked={Boolean(approveForm.backgroundCheckPassed)}
-                  onChange={(e) => setApproveForm({ ...approveForm, backgroundCheckPassed: e.target.checked })}
+                  onChange={(e) =>
+                    setApproveForm({ ...approveForm, backgroundCheckPassed: e.target.checked })
+                  }
                 />
                 Xác nhận lý lịch / CCCD hợp lệ
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <input
+                <Input
                   type="checkbox"
                   checked={Boolean(approveForm.healthCheckPassed)}
-                  onChange={(e) => setApproveForm({ ...approveForm, healthCheckPassed: e.target.checked })}
+                  onChange={(e) =>
+                    setApproveForm({ ...approveForm, healthCheckPassed: e.target.checked })
+                  }
                 />
                 Xác nhận giấy khám sức khỏe đạt chuẩn
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <input
+                <Input
                   type="checkbox"
                   checked={Boolean(approveForm.safetyTrainingCertified)}
-                  onChange={(e) => setApproveForm({ ...approveForm, safetyTrainingCertified: e.target.checked })}
+                  onChange={(e) =>
+                    setApproveForm({ ...approveForm, safetyTrainingCertified: e.target.checked })
+                  }
                 />
                 Xác nhận đã cấp chứng chỉ tập huấn an toàn EV/PCCC
               </label>
               {CONTROLLER_ROLE_CODES.includes(approveModalApp.roleCode) && (
                 <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <input
+                  <Input
                     type="checkbox"
                     checked={Boolean(approveForm.canSignOffCompliance)}
-                    onChange={(e) => setApproveForm({ ...approveForm, canSignOffCompliance: e.target.checked })}
+                    onChange={(e) =>
+                      setApproveForm({ ...approveForm, canSignOffCompliance: e.target.checked })
+                    }
                   />
                   Cấp quyền ký duyệt chứng từ nghiệp vụ
                 </label>
               )}
-              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#10b981' }}>
-                <input
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontWeight: 700,
+                  color: '#10b981'
+                }}
+              >
+                <Input
                   type="checkbox"
                   checked={Boolean(approveForm.approveComplianceNow)}
-                  onChange={(e) => setApproveForm({ ...approveForm, approveComplianceNow: e.target.checked })}
+                  onChange={(e) =>
+                    setApproveForm({ ...approveForm, approveComplianceNow: e.target.checked })
+                  }
                 />
                 Phê duyệt Compliance đạt chuẩn (APPROVED) ngay khi tiếp nhận
               </label>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setApproveModalApp(null)}>
+              <Button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setApproveModalApp(null)}
+              >
                 Hủy
-              </button>
-              <button type="submit" className="btn btn-primary" disabled={saving}>
-                <CheckCircle2 size={15} /> {saving ? 'Đang cấp tài khoản...' : 'Xác Nhận Tiếp Nhận & Cấp TK'}
-              </button>
+              </Button>
+              <Button type="submit" className="btn btn-primary" disabled={saving}>
+                <CheckCircle2 size={15} />{' '}
+                {saving ? 'Đang cấp tài khoản...' : 'Xác Nhận Tiếp Nhận & Cấp TK'}
+              </Button>
             </div>
           </form>
         )}
@@ -802,7 +976,11 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
       <ModalDialog
         isOpen={Boolean(rejectModalApp)}
         onClose={() => setRejectModalApp(null)}
-        title={rejectModalApp ? `Từ Chối Hồ Sơ: ${rejectModalApp.applicationCode} — ${rejectModalApp.fullName}` : ''}
+        title={
+          rejectModalApp
+            ? `Từ Chối Hồ Sơ: ${rejectModalApp.applicationCode} — ${rejectModalApp.fullName}`
+            : ''
+        }
       >
         {rejectModalApp && (
           <form onSubmit={handleConfirmReject}>
@@ -818,12 +996,21 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
               />
             </label>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
-              <button type="button" className="btn btn-secondary" onClick={() => setRejectModalApp(null)}>
+              <Button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setRejectModalApp(null)}
+              >
                 Đóng
-              </button>
-              <button type="submit" className="btn btn-primary" style={{ background: '#dc2626' }} disabled={saving}>
+              </Button>
+              <Button
+                type="submit"
+                className="btn btn-primary"
+                style={{ background: '#dc2626' }}
+                disabled={saving}
+              >
                 Xác Nhận Từ Chối
-              </button>
+              </Button>
             </div>
           </form>
         )}

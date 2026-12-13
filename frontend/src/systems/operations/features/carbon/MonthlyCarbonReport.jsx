@@ -1,3 +1,4 @@
+import { Input, DataTable } from '@/shared/components/ui/Controls';
 import React, { useEffect, useState } from 'react';
 import { api } from '../../../../services/api';
 export default function MonthlyCarbonReport({ own = false }) {
@@ -37,7 +38,7 @@ export default function MonthlyCarbonReport({ own = false }) {
       </p>
       <label>
         Tháng{' '}
-        <input type="month" required value={month} onChange={(e) => setMonth(e.target.value)} />
+        <Input type="month" required value={month} onChange={(e) => setMonth(e.target.value)} />
       </label>
       {error && <p role="alert">{error}</p>}
       {data && (
@@ -47,7 +48,7 @@ export default function MonthlyCarbonReport({ own = false }) {
               ? `${data.tripCount} chuyến · ${Number(data.totalCo2Kg).toLocaleString('vi-VN')} kg CO₂ TTW`
               : 'Chưa có kết quả nhiên liệu hợp lệ trong tháng'}
           </p>
-          <table>
+          <DataTable>
             <thead>
               <tr>
                 <th>Chuyến</th>
@@ -72,7 +73,7 @@ export default function MonthlyCarbonReport({ own = false }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </>
       )}
     </section>

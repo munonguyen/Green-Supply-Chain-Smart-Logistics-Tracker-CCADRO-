@@ -1,16 +1,10 @@
+import { Input, Button } from '@/shared/components/ui/Controls';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import AuthPageHeader from './AuthPageHeader';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
-import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Lock,
-  User
-} from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, KeyRound, Lock, User } from 'lucide-react';
 import { useAuth, getDefaultPortalPath } from '../../../../context/AuthContext';
 import CcadroLogo from '../../../../shared/components/ui/CcadroLogo';
 import { IMAGES, VIDEOS } from '../../shared/landingContent';
@@ -175,7 +169,7 @@ export default function LoginPage() {
                     pointerEvents: 'none'
                   }}
                 />
-                <input
+                <Input
                   id="login-username"
                   type="text"
                   value={username}
@@ -223,7 +217,7 @@ export default function LoginPage() {
                     pointerEvents: 'none'
                   }}
                 />
-                <input
+                <Input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
@@ -243,7 +237,7 @@ export default function LoginPage() {
                     transition: 'border-color 0.2s ease'
                   }}
                 />
-                <button
+                <Button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
@@ -262,13 +256,14 @@ export default function LoginPage() {
                   }}
                 >
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
+                </Button>
               </div>
             </div>
 
             {requireBackend && (
               <p role="status" style={{ color: '#bae6fd', lineHeight: 1.5 }}>
-                Đăng nhập với máy chủ để khôi phục chat trực tuyến. Phiên cục bộ không thể gửi tin đến người khác.
+                Đăng nhập với máy chủ để khôi phục chat trực tuyến. Phiên cục bộ không thể gửi tin
+                đến người khác.
               </p>
             )}
             {error && (
@@ -288,7 +283,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            <button
+            <Button
               type="submit"
               disabled={loading}
               style={{
@@ -312,7 +307,7 @@ export default function LoginPage() {
               <Lock size={16} />
               <span>{loading ? 'Đang đăng nhập...' : 'Đăng Nhập'}</span>
               <ArrowRight size={16} />
-            </button>
+            </Button>
           </form>
 
           {/* Card Footer */}
