@@ -1,0 +1,40 @@
+{
+  "baseCommit": "3410e85ea7785fd951bc4123550c53c2296f020b",
+  "createdAtUtc": "2026-12-13T07:11:46.963530+00:00",
+  "cpuAffinity": 5,
+  "cpuMax": "400000 100000",
+  "memoryLimitBytes": "17179869184",
+  "database": "gateway_release_e2e_81858dc6",
+  "jvmApps": [
+    "identity-service",
+    "asset-service",
+    "shipment-service",
+    "payment-service",
+    "hub-shipper-service",
+    "api-gateway"
+  ],
+  "jvmHeapMiB": 192,
+  "jvmActiveProcessors": 2,
+  "hikariMaximum": 10,
+  "hikariMinimumIdle": 10,
+  "gatewayPerUserRequestsPerMinute": 120,
+  "dataset": {
+    "shipments": 50000,
+    "payments": 50000,
+    "containers": 10000,
+    "realAuthenticatedUsers": 100,
+    "tenants": 2
+  },
+  "transport": "new HTTP connection per request over loopback; no TLS/browser/think time",
+  "excluded": [
+    "Kafka/provider traffic",
+    "GPS ingestion",
+    "write-heavy application workload",
+    "multi-node failover"
+  ],
+  "secretsIncluded": false,
+  "diagnosticOverride": {
+    "GATEWAY_PUBLIC_REQUESTS": 100000,
+    "purpose": "separate backend capacity from shared-IP ingress quota; authentication and per-principal quota remain enabled"
+  }
+}

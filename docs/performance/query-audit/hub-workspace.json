@@ -1,0 +1,49 @@
+{
+  "hubItemsSeeded": 1000,
+  "samples": [
+    {
+      "query": "no filter",
+      "httpStatus": 200,
+      "ms": 2121.92,
+      "bytes": 1476700,
+      "manifestItems": 1000
+    },
+    {
+      "query": "no filter",
+      "httpStatus": 200,
+      "ms": 349.39,
+      "bytes": 1476700,
+      "manifestItems": 1000
+    },
+    {
+      "query": "no filter",
+      "httpStatus": 200,
+      "ms": 438.8,
+      "bytes": 1476700,
+      "manifestItems": 1000
+    },
+    {
+      "query": "&q=rareword",
+      "httpStatus": 200,
+      "ms": 310.2,
+      "bytes": 2176,
+      "manifestItems": 1
+    },
+    {
+      "query": "&q=rareword",
+      "httpStatus": 200,
+      "ms": 154.23,
+      "bytes": 2176,
+      "manifestItems": 1
+    },
+    {
+      "query": "&q=rareword",
+      "httpStatus": 200,
+      "ms": 142.54,
+      "bytes": 2176,
+      "manifestItems": 1
+    }
+  ],
+  "pollSecondsFromFrontend": 12,
+  "method": "Serial authenticated Gateway requests; not a concurrent hub workload"
+}

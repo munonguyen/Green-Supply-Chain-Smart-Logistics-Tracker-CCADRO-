@@ -9,6 +9,7 @@ MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring
 - [Lộ trình tham chiếu tháng 6–12/2026](docs/readiness/ROADMAP_JUNE_DECEMBER_2026_VI.md)
 - [Nhánh, commit và thứ tự review](docs/readiness/BRANCHES_AND_COMMITS_VI.md)
 - [MySQL, migration và cách đọc bảng](docs/simplification/MYSQL_ONLY_VI.md)
+- [Audit tìm kiếm MySQL, query và tải đồng thời](docs/performance/QUERY_CONCURRENCY_REVIEW_VI.md)
 
 ## Chọn đúng nhánh
 

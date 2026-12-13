@@ -1,0 +1,154 @@
+[
+  {
+    "digest": "SELECT `pt1_0` . `id` , `pt1_0` . `bank_account_no` , `pt1_0` . `bank_code` , `pt1_0` . `base_freight_vnd` , `pt1_0` . `card_last4` , `pt1_0` . `co2_saved_kg` , `pt1_0` . `confirmation_source` , `pt1_0` . `container_code` , `pt1_0` . `created_at` , `pt1_0` . `created_by_username` , `pt1_0` . `currency` , `pt1_0` . `customer_id` , `pt1_0` . `customer_name` , `pt1_0` . `deleted_at` , `pt1_0` . `deleted_by` , `pt1_0` . `destination_name` , `pt1_0` . `due_at` , `pt1_0` . `gateway_provider` , `pt1_0` . `gateway_reference` , `pt1_0` . `green_esg_discount_vnd` , `pt1_0` . `invoice_number` , `pt1_0` . `is_deleted` , `pt1_0` . `notes` , `pt1_0` . `origin_name` , `pt1_0` . `paid_at` , `pt1_0` . `payer_name` , `pt1_0` . `payment_method` , `pt1_0` . `payment_status` , `pt1_0` . `powertrain_type` , `pt1_0` . `qr_payload` , `pt1_0` . `receipt_email` , `pt1_0` . `search_document` , `pt1_0` . `shipment_code` , `pt1_0` . `total_amount_vnd` , `pt1_0` .",
+    "calls": 131,
+    "dbTotalMs": 91413.46,
+    "rowsExamined": 6338697,
+    "rowsSent": 69,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT COUNT ( `pt1_0` . `id` ) FROM `payment_transactions` `pt1_0` WHERE NOT ( `pt1_0` . `is_deleted` ) AND `pt1_0` . `search_document` LIKE ? ESCAPE ? AND `pt1_0` . `customer_id` = ?",
+    "calls": 131,
+    "dbTotalMs": 61067.75,
+    "rowsExamined": 6338697,
+    "rowsSent": 131,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT `r1_0` . `user_id` , `r1_1` . `name` , `r1_1` . `description` , `p1_0` . `role_name` , `p1_1` . `name` , `p1_1` . `description` , `r1_1` . `is_system_fixed` FROM `user_roles` `r1_0` JOIN `roles` `r1_1` ON `r1_1` . `name` = `r1_0` . `role_name` LEFT JOIN `role_permissions` `p1_0` ON `r1_1` . `name` = `p1_0` . `role_name` LEFT JOIN `permissions` `p1_1` ON `p1_1` . `name` = `p1_0` . `permission_name` WHERE `r1_0` . `user_id` = ?",
+    "calls": 352,
+    "dbTotalMs": 143.42,
+    "rowsExamined": 7766,
+    "rowsSent": 3540,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT `us1_0` . `id` , `us1_0` . `device_info` , `us1_0` . `expires_at` , `us1_0` . `family_id` , `us1_0` . `ip_address` , `us1_0` . `issued_at` , `us1_0` . `last_refreshed_at` , `us1_0` . `previous_refresh_token_hash` , `us1_0` . `refresh_token_hash` , `us1_0` . `revoke_reason` , `us1_0` . `revoked` , `us1_0` . `revoked_at` , `us1_0` . `user_id` , `us1_0` . `username` FROM `user_sessions` `us1_0` WHERE `us1_0` . `id` = ?",
+    "calls": 354,
+    "dbTotalMs": 120.83,
+    "rowsExamined": 354,
+    "rowsSent": 354,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT `u1_0` . `id` , `u1_0` . `assigned_hub_code` , `u1_0` . `assigned_shipper_code` , `u1_0` . `company_id` , `u1_0` . `company_name` , `u1_0` . `created_at` , `u1_0` . `customer_id` , `u1_0` . `deleted_at` , `u1_0` . `deleted_by` , `u1_0` . `department` , `u1_0` . `email` , `u1_0` . `failed_login_attempts` , `u1_0` . `first_name` , `u1_0` . `is_deleted` , `u1_0` . `job_title` , `u1_0` . `kyc_status` , `u1_0` . `last_login_at` , `u1_0` . `last_name` , `u1_0` . `locked_until` , `u1_0` . `must_change_password` , `u1_0` . `national_id` , `u1_0` . `notes` , `u1_0` . `password` , `u1_0` . `password_changed_at` , `u1_0` . `phone_number` , `u1_0` . `search_document` , `u1_0` . `status` , `u1_0` . `tax_code` , `u1_0` . `updated_at` , `u1_0` . `username` , `u1_0` . `work_address` FROM `users` `u1_0` WHERE `u1_0` . `username` = ?",
+    "calls": 354,
+    "dbTotalMs": 100.43,
+    "rowsExamined": 354,
+    "rowsSent": 354,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SET `autocommit` = ?",
+    "calls": 1041,
+    "dbTotalMs": 96.95,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT COALESCE ( `NULLIF` ( `u` . `customer_id` , ? ) , `c` . `company_code` ) AS `customer` FROM `users` `u` LEFT JOIN `companies` `c` ON `c` . `id` = `u` . `company_id` WHERE `u` . `username` = ? AND `u` . `is_deleted` = FALSE AND `u` . `status` = ?",
+    "calls": 131,
+    "dbTotalMs": 89.46,
+    "rowsExamined": 131,
+    "rowsSent": 131,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT COUNT ( * ) FROM `invalidated_tokens` `it1_0` WHERE `it1_0` . `id` = ?",
+    "calls": 354,
+    "dbTotalMs": 70.22,
+    "rowsExamined": 0,
+    "rowsSent": 354,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "COMMIT",
+    "calls": 521,
+    "dbTotalMs": 57.28,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SET SESSION TRANSACTION READ ONLY",
+    "calls": 485,
+    "dbTotalMs": 52.07,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT @@SESSION . `transaction_isolation`",
+    "calls": 131,
+    "dbTotalMs": 38.18,
+    "rowsExamined": 131,
+    "rowsSent": 131,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SET SESSION TRANSACTION READ WRITE",
+    "calls": 485,
+    "dbTotalMs": 37.66,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT `p` . * FROM `container_device_packet` AS `p` WHERE `p` . `forward_status` IN (...) AND ( `p` . `last_attempt_at` IS NULL OR `p` . `last_attempt_at` < NOW ( ) - INTERVAL ? SQL_TSI_SECOND ) AND NOT EXISTS ( SELECT ? FROM `container_device_packet` AS `previous` WHERE `previous` . `container_code` = `p` . `container_code` AND `previous` . `trip_id` = `p` . `trip_id` AND `previous` . `forward_status` IN (...) AND ( `previous` . `received_at` , `previous` . `event_id` ) < ( `p` . `received_at` , `p` . `event_id` ) ) ORDER BY CASE WHEN `p` . `received_at` IS NULL THEN ? ELSE ? END , `p` . `received_at` , CASE WHEN `p` . `event_id` IS NULL THEN ? ELSE ? END , `p` . `event_id` LIMIT ? FOR UPDATE OF `p` SKIP LOCKED",
+    "calls": 24,
+    "dbTotalMs": 20.93,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ",
+    "calls": 131,
+    "dbTotalMs": 11.17,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED",
+    "calls": 131,
+    "dbTotalMs": 11.02,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT `DIGEST` , `DIGEST_TEXT` , `COUNT_STAR` , `SUM_TIMER_WAIT` , `SUM_ROWS_EXAMINED` , `SUM_ROWS_SENT` , `SUM_NO_INDEX_USED` FROM `performance_schema` . `events_statements_summary_by_digest` WHERE SCHEMA_NAME = ?",
+    "calls": 1,
+    "dbTotalMs": 4.35,
+    "rowsExamined": 521,
+    "rowsSent": 521,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT * FROM `payment_evidence` WHERE `delivery_status` = ? AND `next_attempt_at` <= NOW ( ) ORDER BY `created_at` LIMIT ? FOR UPDATE SKIP LOCKED",
+    "calls": 2,
+    "dbTotalMs": 1.28,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  },
+  {
+    "digest": "SELECT `oe1_0` . `id` , `oe1_0` . `aggregate_id` , `oe1_0` . `aggregate_type` , `oe1_0` . `created_at` , `oe1_0` . `event_type` , `oe1_0` . `kafka_topic` , `oe1_0` . `payload_json` , `oe1_0` . `published_at` , `oe1_0` . `retry_count` , `oe1_0` . `status` FROM `outbox_event` `oe1_0` WHERE `oe1_0` . `status` = ? ORDER BY `oe1_0` . `created_at` LIMIT ?",
+    "calls": 2,
+    "dbTotalMs": 0.61,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 2
+  },
+  {
+    "digest": "SET NAMES `utf8mb4`",
+    "calls": 1,
+    "dbTotalMs": 0.13,
+    "rowsExamined": 0,
+    "rowsSent": 0,
+    "noIndexUsed": 0
+  }
+]
