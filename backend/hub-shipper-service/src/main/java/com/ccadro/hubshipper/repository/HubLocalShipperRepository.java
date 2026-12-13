@@ -11,6 +11,8 @@ import org.springframework.stereotype.Repository;
 public interface HubLocalShipperRepository extends JpaRepository<HubLocalShipper, UUID> {
   List<HubLocalShipper> findByHubCodeOrderByShipperCodeAsc(String hubCode);
 
+  Optional<HubLocalShipper> findFirstByHubCodeOrderByShipperCodeAsc(String hubCode);
+
   Optional<HubLocalShipper> findByShipperCode(String shipperCode);
 
   Optional<HubLocalShipper> findFirstByAccountUsernameIgnoreCase(String accountUsername);

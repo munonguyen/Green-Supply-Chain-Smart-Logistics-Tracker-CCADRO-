@@ -75,7 +75,8 @@ export default function ShipperFieldCockpit({
   onLogCall,
   onScanHubReturn,
   onCheckInShift,
-  onEndShift
+  onEndShift,
+  workspaceSummary
 }) {
   const [scanCode, setScanCode] = useState('');
   const [selectedStopCode, setSelectedStopCode] = useState('');
@@ -269,10 +270,16 @@ export default function ShipperFieldCockpit({
   const is3CallRuleViolated = isUncontactableReason && currentCallAttempts < 3;
 
   // 3-Gate Shift Checkout Validation
-  const gate1Pass = inTransitItems.length === 0;
-  const gate2Pass = unreturnedItems.length === 0;
+  const unresolvedCount = workspaceSummary
+    ? Number(workspaceSummary.assignedOrOutCount || 0)
+    : inTransitItems.length + readyPickupItems.length;
+  const unreturnedCount = workspaceSummary
+    ? Number(workspaceSummary.unreturnedCount || 0)
+    : unreturnedItems.length;
+  const gate1Pass = unresolvedCount === 0;
+  const gate2Pass = unreturnedCount === 0;
   const codHoldingCash = Number(activeShipper?.codHoldingVnd || 0);
-  const gate3Pass = codHoldingCash === 0;
+  const gate3Pass = codHoldingCash === 0 && !Number(workspaceSummary?.pendingQrCount || 0);
   const all3GatesPass = gate1Pass && gate2Pass && gate3Pass;
 
   const handleScanSubmit = (e) => {
@@ -398,7 +405,10 @@ export default function ShipperFieldCockpit({
 
           <div className="spx-progress-inline">
             <div style={{ fontSize: '0.76rem', fontWeight: 800 }}>
-              Hoàn tất: <span style={{ color: '#059669' }}>{deliveredCount}/{activeItems.length}</span> điểm ({progressPct}%)
+              Hoàn tất: {' '}
+              <span style={{ color: '#059669' }}>
+                {deliveredCount}/{activeItems.length}
+              </span>{' '} điểm ({progressPct}%)
               {ndrItems.length > 0 && (
                 <span style={{ color: '#ea580c', marginLeft: 6 }}>• {ndrItems.length} On-Hold</span>
               )}
@@ -678,7 +688,9 @@ export default function ShipperFieldCockpit({
             {/* COD & Cargo Information Card */}
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <strong style={{ fontSize: '1.05rem', fontWeight: 850 }}>{focusedStop.itemCode}</strong>
+                <strong style={{ fontSize: '1.05rem', fontWeight: 850 }}>
+                  {focusedStop.itemCode}
+                </strong>
                 {focusedStop.requiresColdChain && (
                   <span
                     style={{
@@ -697,7 +709,9 @@ export default function ShipperFieldCockpit({
                   </span>
                 )}
               </div>
-              <div style={{ fontSize: '0.84rem', fontWeight: 700, marginTop: 3 }}>{focusedStop.cargoName}</div>
+              <div style={{ fontSize: '0.84rem', fontWeight: 700, marginTop: 3 }}>
+                {focusedStop.cargoName}
+              </div>
             </div>
 
             {/* COD Banner (Cash / Dynamic QR / Paid 0đ) */}
@@ -780,7 +794,9 @@ export default function ShipperFieldCockpit({
                 <MapPin size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
                 NGƯỜI NHẬN: {focusedStop.consigneeName}
               </div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>{focusedStop.deliveryAddress}</div>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700 }}>
+                {focusedStop.deliveryAddress}
+              </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, fontSize: '0.75rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                   <PhoneCall size={12} color="#0284c7" />
@@ -815,11 +831,13 @@ export default function ShipperFieldCockpit({
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, fontSize: '0.73rem', opacity: 0.9, marginTop: 4 }}>
                 <span>
-                  {focusedStop.parcelCount} kiện · {focusedStop.weightKg} kg · Cự ly {liveLegMetrics.distanceKm} km (~{liveLegMetrics.etaMin} phút)
+                  {focusedStop.parcelCount} kiện · {focusedStop.weightKg} kg · Cự ly {' '}
+                  {liveLegMetrics.distanceKm} km (~{liveLegMetrics.etaMin} phút)
                 </span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <span style={{ padding: '2px 7px', borderRadius: 6, background: 'rgba(5, 150, 105, 0.12)', color: '#059669', fontWeight: 800, fontSize: '0.68rem' }}>
-                    Ngoại quan: {focusedStop.packageCondition === 'INTACT' || !focusedStop.packageCondition ? 'Nguyên vẹn' : 'Cảnh báo'}
+                    Ngoại quan: {' '}
+                    {focusedStop.packageCondition === 'INTACT' || !focusedStop.packageCondition ? 'Nguyên vẹn' : 'Cảnh báo'}
                   </span>
                   <span style={{ padding: '2px 7px', borderRadius: 6, background: (focusedStop.deliveryAttemptCount || 1) >= 3 ? 'rgba(220, 38, 38, 0.15)' : 'rgba(2, 132, 199, 0.12)', color: (focusedStop.deliveryAttemptCount || 1) >= 3 ? '#dc2626' : '#0284c7', fontWeight: 800, fontSize: '0.68rem' }}>
                     Lần phát {focusedStop.deliveryAttemptCount || 1}/{focusedStop.maxDeliveryAttempts || 3}
@@ -828,7 +846,8 @@ export default function ShipperFieldCockpit({
               </div>
               {currentCallAttempts > 0 && (
                 <div style={{ fontSize: '0.69rem', color: '#0284c7', fontWeight: 700, marginTop: 2 }}>
-                  📞 Lịch sử gọi: Đã thực hiện {currentCallAttempts} cuộc {focusedStop.lastCalledAt ? `(gần nhất: ${new Date(focusedStop.lastCalledAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})` : ''}
+                  📞 Lịch sử gọi: Đã thực hiện {currentCallAttempts} cuộc {' '}
+                  {focusedStop.lastCalledAt ? `(gần nhất: ${new Date(focusedStop.lastCalledAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})` : ''}
                 </div>
               )}
             </div>
@@ -952,7 +971,8 @@ export default function ShipperFieldCockpit({
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <ShieldAlert size={16} style={{ flexShrink: 0 }} />
                       <span>
-                        CẢNH BÁO QUY ĐỊNH GIAO HÀNG: Bắt buộc gọi tối thiểu 3 cuộc cách quãng cho người nhận trước khi chọn lý do Không liên lạc được! (Hiện tại: {currentCallAttempts}/3 cuộc).
+                        CẢNH BÁO QUY ĐỊNH GIAO HÀNG: Bắt buộc gọi tối thiểu 3 cuộc cách quãng cho người nhận trước khi chọn lý do Không liên lạc được! (Hiện tại: {' '}
+                        {currentCallAttempts}/3 cuộc).
                       </span>
                     </div>
                     <button
@@ -1216,7 +1236,8 @@ export default function ShipperFieldCockpit({
                     }}
                   >
                     <CheckCircle2 size={16} color="#059669" />
-                    Đã quét trả kho Bưu cục thành công (Thủ kho nhận: {focusedStop.hubReturnReceivedBy || 'Thủ kho Hub'})
+                    Đã quét trả kho Bưu cục thành công (Thủ kho nhận: {' '}
+                    {focusedStop.hubReturnReceivedBy || 'Thủ kho Hub'})
                   </div>
                 )}
 
@@ -1309,13 +1330,17 @@ export default function ShipperFieldCockpit({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {gate1Pass ? <CheckCircle2 size={16} color="#059669" /> : <XCircle size={16} color="#dc2626" />}
+                  {gate1Pass ? (
+                    <CheckCircle2 size={16} color="#059669" />
+                  ) : (
+                    <XCircle size={16} color="#dc2626" />
+                  )}
                   <div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 800 }}>Gate 1: Không còn kiện trên xe</div>
                     <div style={{ fontSize: '0.71rem', color: '#64748b' }}>
                       {gate1Pass
                         ? 'Đạt: 0 kiện OUT_FOR_DELIVERY'
-                        : `Chưa đạt: Còn ${inTransitItems.length} kiện đang đi giao chưa xử lý`}
+                        : `Chưa đạt: Còn ${unresolvedCount} kiện được giao chưa xử lý`}
                     </div>
                   </div>
                 </div>
@@ -1337,13 +1362,17 @@ export default function ShipperFieldCockpit({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {gate2Pass ? <CheckCircle2 size={16} color="#059669" /> : <XCircle size={16} color="#dc2626" />}
+                  {gate2Pass ? (
+                    <CheckCircle2 size={16} color="#059669" />
+                  ) : (
+                    <XCircle size={16} color="#dc2626" />
+                  )}
                   <div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 800 }}>Gate 2: Đã quét trả kho toàn bộ hàng tồn</div>
                     <div style={{ fontSize: '0.71rem', color: '#64748b' }}>
                       {gate2Pass
                         ? 'Đạt: 100% hàng On-Hold/Hoàn đã bàn giao Thủ kho'
-                        : `Chưa đạt: Còn ${unreturnedItems.length} kiện On-Hold/Chờ hoàn chưa quét trả kho Bưu cục`}
+                        : `Chưa đạt: Còn ${unreturnedCount} kiện On-Hold/Chờ hoàn chưa quét trả kho Bưu cục`}
                     </div>
                   </div>
                 </div>
@@ -1365,7 +1394,11 @@ export default function ShipperFieldCockpit({
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {gate3Pass ? <CheckCircle2 size={16} color="#059669" /> : <XCircle size={16} color="#dc2626" />}
+                  {gate3Pass ? (
+                    <CheckCircle2 size={16} color="#059669" />
+                  ) : (
+                    <XCircle size={16} color="#dc2626" />
+                  )}
                   <div>
                     <div style={{ fontSize: '0.78rem', fontWeight: 800 }}>Gate 3: Tiền mặt COD cầm tay = 0 ₫</div>
                     <div style={{ fontSize: '0.71rem', color: '#64748b' }}>

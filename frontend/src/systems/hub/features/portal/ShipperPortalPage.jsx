@@ -1,3 +1,5 @@
+import { useHubWorkspaceQuery } from '../../../../hooks/useHubWorkspaceQuery';
+import Pagination from '../../../../shared/components/pagination/Pagination';
 import { runHubCommand, readCurrentPosition } from './hubCommand';
 import CodConfirmationPanel from '../earnings/CodConfirmationPanel';
 import { AuthenticatedEventSource } from '../../../../utils/AuthenticatedEventSource.js';
@@ -1107,12 +1109,51 @@ export default function ShipperPortalPage() {
         setTimeout(() => setToast(null), 4200);
     }, []);
 
-    const refreshHubEcosystem = useCallback(async () => {
-        try {
-            if (!demoIdentity) {
-                const hubCode=selectedHubCode==='ALL'?undefined:selectedHubCode;
-                const workspace=await api.getHubShipperWorkspace({hubCode,includeDeleted:true});
-                const data=workspace.result ?? workspace.data;
+    const [remoteSummary, setRemoteSummary] = useState(null);
+  const [remoteActiveShipper, setRemoteActiveShipper] = useState(null);
+  const [pageMetadata, setPageMetadata] = useState({});
+  const [debouncedHubSearch, setDebouncedHubSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedHubSearch(searchQuery), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  const scopeKey = JSON.stringify([
+    selectedHubCode,
+    selectedShipperFilter,
+    dispatchStatusFilter,
+    showDeletedManifest,
+    debouncedHubSearch
+  ]);
+  const [pageSelection, setPageSelection] = useState({ scope: '', pages: {} });
+  const hubPages = pageSelection.scope === scopeKey ? pageSelection.pages : {};
+  const queryWorkspace = useHubWorkspaceQuery({
+    hubCode: selectedHubCode==='ALL'?undefined:selectedHubCode,
+    shipperCode: selectedShipperFilter === 'ALL' ? undefined : selectedShipperFilter,
+    status: dispatchStatusFilter,
+    deletedOnly: showDeletedManifest,
+    q: debouncedHubSearch,
+    size: 20,
+    ...hubPages
+  });
+
+    useEffect(() => {
+        if (demoIdentity) return;
+        setManifestItems([]);setShippers([]);setHandovers([]);setRangeAssignments([]);
+        setShiftSettlements([]);setCodRemittances([]);setRemoteSummary(null);
+        setRemoteActiveShipper(null);setPageMetadata({});setDbConnected(false);
+    }, [scopeKey, demoIdentity]);
+
+  const refreshHubEcosystem = useCallback(
+    async (force = false) => {
+      try {
+        if (!demoIdentity) {
+          const workspace=await queryWorkspace(force);
+          if (!workspace) return;
+          const result =workspace.result ?? workspace.data;
+          const data = result?.workspace;
+          setPageMetadata(result?.pages || {});
+          setRemoteSummary(result?.summary || null);
+          setRemoteActiveShipper(data?.activeShipper || null);
                 if(!data || !Array.isArray(data.manifestItems))throw new Error('Không nhận được dữ liệu hub đã xác thực');
                 setHubs(data.hub ? [data.hub] : []);setHandovers(data.incomingHandovers || []);
                 setManifestItems(data.manifestItems);setShippers(data.hubShippers || []);
@@ -1211,7 +1252,9 @@ export default function ShipperPortalPage() {
 
             if (workspaceData?.hub) {
                 setHubs((prev) =>
-                    prev.map((h) => (h.hubCode === workspaceData.hub.hubCode ? { ...h, ...workspaceData.hub } : h))
+                    prev.map((h) =>
+              h.hubCode === workspaceData.hub.hubCode ? { ...h, ...workspaceData.hub } : h
+            )
                 );
             }
             if (workspaceData?.policy) {
@@ -1238,14 +1281,19 @@ export default function ShipperPortalPage() {
             if(!demoIdentity){setDbConnected(false);return false;}
             // Demonstration data is restricted to explicit demo identity.
         }
-    }, [selectedHubCode, strictHubIsolationEnforced, user?.username, demoIdentity]);
+    }, [selectedHubCode, strictHubIsolationEnforced, user?.username, demoIdentity, queryWorkspace]);
 
     useEffect(() => {
         refreshHubEcosystem();
         const pollTimer = setInterval(() => {
-            refreshHubEcosystem();
-        }, 12000);
+      if (document.visibilityState !== 'hidden') refreshHubEcosystem();
+        }, 30000);
         return () => clearInterval(pollTimer);
+  }, [refreshHubEcosystem]);
+
+  const latestWorkspaceRefresh = useRef(refreshHubEcosystem);
+  useEffect(() => {
+    latestWorkspaceRefresh.current = refreshHubEcosystem;
     }, [refreshHubEcosystem]);
 
     // Real-time Server-Sent Events (SSE) subscription directly from hub-shipper-service (:8089 via API Gateway)
@@ -1268,7 +1316,8 @@ export default function ShipperPortalPage() {
         }
 
         let es = null;
-        try {
+    let refreshTimer;
+    try {
             es = new AuthenticatedEventSource(
                 api.getHubShipperStreamUrl({
                     hubCode: selectedHubCode,
@@ -1284,7 +1333,10 @@ export default function ShipperPortalPage() {
             });
             es.addEventListener('hub-workspace-update', () => {
                 setSseConnected(true);
-                refreshHubEcosystem();
+        clearTimeout(refreshTimer);
+        refreshTimer = setTimeout(() => {
+          if (document.visibilityState !== 'hidden') latestWorkspaceRefresh.current(true);
+        }, 250);
             });
             es.onerror = () => {
                 setSseConnected(false);
@@ -1294,9 +1346,10 @@ export default function ShipperPortalPage() {
         }
 
         return () => {
-            es?.close();
+      clearTimeout(refreshTimer);
+      es?.close();
         };
-    }, [selectedHubCode, refreshHubEcosystem]);
+    }, [selectedHubCode]);
 
     useEffect(() => {
         const unsub = subscribeDriverChat((nextMap) => {
@@ -1339,7 +1392,8 @@ export default function ShipperPortalPage() {
     );
 
     const activeShipperProfile = useMemo(() => {
-        if (isHubShipper && boundShipperDefault.shipperCode) {
+        if (!demoIdentity) return remoteActiveShipper;
+    if (isHubShipper && boundShipperDefault.shipperCode) {
             return (
                 hubShippers.find((s) => s.shipperCode === boundShipperDefault.shipperCode) ||
                 hubShippers[0] ||
@@ -1362,7 +1416,9 @@ export default function ShipperPortalPage() {
         }
         return hubShippers[0] || null;
     }, [
-        hubShippers,
+    demoIdentity,
+    remoteActiveShipper,
+    hubShippers,
         selectedShipperFilter,
         strictHubIsolationEnforced,
         isHubShipper,
@@ -1374,7 +1430,8 @@ export default function ShipperPortalPage() {
     // When logged in as HUB_SHIPPER / SHIPPER, enforce strict shipper-level item scoping
     const handleSoftDeleteManifestItem = useCallback(
         async (itemCode) => {
-            if (!demoIdentity) return runHubCommand(() => api.softDeleteHubManifestItem(itemCode), refreshHubEcosystem, showToast, 'Đã xóa kiện chưa phân công.');
+            if (!demoIdentity) return runHubCommand(() => api.softDeleteHubManifestItem(itemCode),
+          () => refreshHubEcosystem(true), showToast, 'Đã xóa kiện chưa phân công.');
             const actor = user?.username || 'hub_manager';
             const deletedAt = new Date().toISOString();
             setManifestItems((prev) => {
@@ -1396,7 +1453,8 @@ export default function ShipperPortalPage() {
 
     const handleRestoreManifestItem = useCallback(
         async (itemCode) => {
-            if (!demoIdentity) return runHubCommand(() => api.restoreHubManifestItem(itemCode), refreshHubEcosystem, showToast, 'Đã khôi phục kiện.');
+            if (!demoIdentity) return runHubCommand(() => api.restoreHubManifestItem(itemCode),
+          () => refreshHubEcosystem(true), showToast, 'Đã khôi phục kiện.');
             setManifestItems((prev) => {
                 const updated = prev.map((it) =>
                     it.itemCode === itemCode ? { ...it, isDeleted: false, deletedAt: null, deletedBy: null } : it
@@ -1416,7 +1474,8 @@ export default function ShipperPortalPage() {
 
     const handleUpdateShipperProfile = useCallback(
         async (shipperCode, payload) => {
-            if (!demoIdentity) return runHubCommand(() => api.updateHubShipperProfile(shipperCode,payload), refreshHubEcosystem, showToast, 'Đã lưu hồ sơ.');
+            if (!demoIdentity) return runHubCommand(() => api.updateHubShipperProfile(shipperCode,payload),
+          () => refreshHubEcosystem(true), showToast, 'Đã lưu hồ sơ.');
             try {
                 const res = await api.updateHubShipperProfile?.(shipperCode, payload).catch(() => null);
                 const serverShipper = res?.result ?? res?.data;
@@ -1437,7 +1496,8 @@ export default function ShipperPortalPage() {
 
     const handleVerifyShipperKyc = useCallback(
         async (shipperCode, payload) => {
-            if (!demoIdentity) return runHubCommand(() => api.verifyHubShipperKyc(shipperCode,payload), refreshHubEcosystem, showToast, 'Đã cập nhật kết quả kiểm tra hồ sơ.');
+            if (!demoIdentity) return runHubCommand(() => api.verifyHubShipperKyc(shipperCode,payload),
+          () => refreshHubEcosystem(true), showToast, 'Đã cập nhật kết quả kiểm tra hồ sơ.');
             try {
                 const res = await api.verifyHubShipperKyc?.(shipperCode, payload).catch(() => null);
                 const serverShipper = res?.result ?? res?.data;
@@ -1516,8 +1576,11 @@ export default function ShipperPortalPage() {
     ]);
 
     const deletedManifestCount = useMemo(
-        () => scopedManifestItemsBase.filter((item) => Boolean(item.isDeleted)).length,
-        [scopedManifestItemsBase]
+        () =>
+      !demoIdentity
+        ? Number(remoteSummary?.deletedItems || 0)
+        : scopedManifestItemsBase.filter((item) => Boolean(item.isDeleted)).length,
+        [demoIdentity, remoteSummary, scopedManifestItemsBase]
     );
 
     const activeOrDeletedManifestItems = useMemo(
@@ -1530,7 +1593,7 @@ export default function ShipperPortalPage() {
 
     const elasticManifestResult = useMemo(
         () =>
-            elasticSearchMatch(activeOrDeletedManifestItems, searchQuery, [
+            elasticSearchMatch(activeOrDeletedManifestItems, demoIdentity ? searchQuery : '', [
                 'itemCode',
                 'cargoName',
                 'consigneeName',
@@ -1540,7 +1603,7 @@ export default function ShipperPortalPage() {
                 'assignedShipperName',
                 'assignedShipperCode'
             ]),
-        [activeOrDeletedManifestItems, searchQuery]
+        [demoIdentity, activeOrDeletedManifestItems, searchQuery]
     );
 
     const enrichedManifestItems = useMemo(() => {
@@ -1582,7 +1645,16 @@ export default function ShipperPortalPage() {
     ]);
 
     const kpiStats = useMemo(() => {
-        const scopeItems = manifestItems.filter((i) => {
+    if (!demoIdentity)
+      return {
+        totalItems: 0,
+        inContainerCount: 0,
+        syncedToHubCount: 0,
+        assignedOrOutCount: 0,
+        deliveredCount: 0,
+        ...remoteSummary
+      };
+    const scopeItems = manifestItems.filter((i) => {
             if (selectedHubCode !== 'ALL' && i.hubCode !== selectedHubCode) return false;
             if (isHubShipper && boundShipperDefault.shipperCode) {
                 return i.assignedShipperCode === boundShipperDefault.shipperCode;
@@ -1602,14 +1674,17 @@ export default function ShipperPortalPage() {
             assignedOrOutCount,
             deliveredCount
         };
-    }, [manifestItems, selectedHubCode, isHubShipper, boundShipperDefault.shipperCode]);
+    }, [
+    demoIdentity,
+    remoteSummary,
+    manifestItems, selectedHubCode, isHubShipper, boundShipperDefault.shipperCode]);
 
     // Step 1: Send Container Cargo Manifest Data to the Hub System
     const handleIngestManifestToHub = async (containerCode) => {
         if (!containerCode) return;
         setSyncingAction(`INGEST_${containerCode}`);
         if(!demoIdentity){
-            try{await api.ingestContainerManifest(containerCode);await refreshHubEcosystem();showToast('Đã nhận thông báo hàng sắp đến. Cần biên bản nhận hàng thực tế trước khi phân công.');}
+            try{await api.ingestContainerManifest(containerCode);await refreshHubEcosystem(true);showToast('Đã nhận thông báo hàng sắp đến. Cần biên bản nhận hàng thực tế trước khi phân công.');}
             catch(error){showToast(error.message);}finally{setSyncingAction(null);}return;
         }
 
@@ -1674,8 +1749,8 @@ export default function ShipperPortalPage() {
     const handleAutoDispatchByProximity = async (hubCode, containerCode) => {
         setSyncingAction(`DISPATCH_${hubCode || containerCode}`);
         if(!demoIdentity){
-            try{await api.autoDispatchByProximity({hubCode,containerCode});await refreshHubEcosystem();showToast('Đã đối chiếu kết quả phân công từ hệ thống. Chỉ kiện đã nhận thực tế tại hub được phân công.');}
-            catch(error){showToast(error.message);}finally{setSyncingAction(null);}return;
+            setActiveTab('policy');setSyncingAction(null);
+            showToast('Chọn shipper và giao dải mã trong luồng hub đã kiểm tra tải trọng.');return;
         }
 
         try {
@@ -1772,7 +1847,7 @@ export default function ShipperPortalPage() {
 
     // Manual reassign to a specific shipper in the Hub
     const handleManualAssignShipper = async (item, shipperCode) => {
-        if(!demoIdentity){try{await api.assignHubTaskRange({hubCode:item.hubCode,shipperCode,fromItemCode:item.itemCode,toItemCode:item.itemCode,assignedBy:user?.username});await refreshHubEcosystem();showToast('Đã phân công theo xác nhận của hệ thống.');}catch(error){showToast(error.message);}return;}
+        if(!demoIdentity){try{await api.assignHubTaskRange({hubCode:item.hubCode,shipperCode,fromItemCode:item.itemCode,toItemCode:item.itemCode,assignedBy:user?.username});await refreshHubEcosystem(true);showToast('Đã phân công theo xác nhận của hệ thống.');}catch(error){showToast(error.message);}return;}
 
         const targetShipper = shippers.find((s) => s.shipperCode === shipperCode);
         if (!targetShipper) return;
@@ -1819,7 +1894,7 @@ export default function ShipperPortalPage() {
             try{
                 if(nextStatus!=='OUT_FOR_DELIVERY')throw new Error('Vui lòng hoàn tất bước xác nhận bằng chứng giao hàng.');
                 await api.executeHubItemFieldAction(item.itemCode,{action:'PICKUP_DEPART'});
-                await refreshHubEcosystem();showToast('Đã ghi nhận xuất trạm từ hệ thống.');
+                await refreshHubEcosystem(true);showToast('Đã ghi nhận xuất trạm từ hệ thống.');
             }catch(error){showToast(error.message);}return;
         }
 
@@ -1909,7 +1984,7 @@ export default function ShipperPortalPage() {
 
     // Hub-shipper-service (:8089): Assign Task by Item Code Range (fromItemCode -> toItemCode)
     const handleAssignCodeRange = async ({ hubCode, shipperCode, fromItemCode, toItemCode }) => {
-        if(!demoIdentity){try{await api.assignHubTaskRange({hubCode,shipperCode,fromItemCode,toItemCode,assignedBy:user?.username});await refreshHubEcosystem();showToast('Đã phân công dải mã được hệ thống xác nhận.');}catch(error){showToast(error.message);}return;}
+        if(!demoIdentity){try{await api.assignHubTaskRange({hubCode,shipperCode,fromItemCode,toItemCode,assignedBy:user?.username});await refreshHubEcosystem(true);showToast('Đã phân công dải mã được hệ thống xác nhận.');}catch(error){showToast(error.message);}return;}
 
         const shipper = shippers.find((s) => s.shipperCode === shipperCode && s.hubCode === hubCode);
         if (!shipper) {
@@ -2041,7 +2116,7 @@ export default function ShipperPortalPage() {
         podSignatureNote
     }) => {
         if(!demoIdentity){
-            try{await api.submitItemPhotoPod(itemCode,{dispatchStatus,proofImageUrl,proofImageCaption,recipientPodName,handoverMethod,measuredTempC,codCollectionMethod,recipientOtpInput,podSignatureNote});await refreshHubEcosystem();setPhotoPodModalItem(null);showToast('Đã xác thực bằng chứng và ghi nhận kết quả giao hàng.');}
+            try{await api.submitItemPhotoPod(itemCode,{dispatchStatus,proofImageUrl,proofImageCaption,recipientPodName,handoverMethod,measuredTempC,codCollectionMethod,recipientOtpInput,podSignatureNote});await refreshHubEcosystem(true);setPhotoPodModalItem(null);showToast('Đã xác thực bằng chứng và ghi nhận kết quả giao hàng.');}
             catch(error){showToast(error.message);}return;
         }
         const res = await Promise.resolve(
@@ -2153,7 +2228,8 @@ export default function ShipperPortalPage() {
     // GrabDriver / SPX Field Operations: Direct MySQL Persistence + Real-time SSE Sync
     const handleChangeShiftStatus = useCallback(
         async (shipperCode, nextShiftStatus) => {
-            if (!demoIdentity) return runHubCommand(() => nextShiftStatus==='OFF_SHIFT'?api.endHubShipperShift(shipperCode):nextShiftStatus==='AVAILABLE'?api.checkInHubShipperShift(shipperCode):api.updateHubShipperTelemetry(shipperCode,{shiftStatus:nextShiftStatus}), refreshHubEcosystem, showToast, 'Đã cập nhật ca theo phản hồi máy chủ.');
+            if (!demoIdentity) return runHubCommand(() => nextShiftStatus==='OFF_SHIFT'?api.endHubShipperShift(shipperCode):nextShiftStatus==='AVAILABLE'?api.checkInHubShipperShift(shipperCode):api.updateHubShipperTelemetry(shipperCode,{shiftStatus:nextShiftStatus}),
+          () => refreshHubEcosystem(true), showToast, 'Đã cập nhật ca theo phản hồi máy chủ.');
             if (!shipperCode) return;
             const activeInTransit = manifestItems.filter(
                 (m) =>
@@ -2201,7 +2277,8 @@ export default function ShipperPortalPage() {
             if (!demoIdentity) return runHubCommand(async () => {
                 const position = await readCurrentPosition();
                 return api.executeHubItemFieldAction(item.itemCode,{action:'CHECKIN_ARRIVAL',...position});
-            },refreshHubEcosystem,showToast,'Đã ghi nhận vị trí thiết bị tại điểm giao.');
+            },
+          () => refreshHubEcosystem(true),showToast,'Đã ghi nhận vị trí thiết bị tại điểm giao.');
             const timeLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
             const res = await Promise.resolve(
                 api.executeHubItemFieldAction?.(item.itemCode, {
@@ -2259,7 +2336,7 @@ export default function ShipperPortalPage() {
     const handleBatchPickupScan = useCallback(
         async (readyItems = []) => {
             if (!readyItems.length) return;
-            if(!demoIdentity){try{await api.batchPickupHubItems(readyItems.map(i=>i.itemCode));await refreshHubEcosystem();showToast('Đã xác nhận xuất trạm.');}catch(error){showToast(error.message);}return;}
+            if(!demoIdentity){try{await api.batchPickupHubItems(readyItems.map((i) =>i.itemCode));await refreshHubEcosystem(true);showToast('Đã xác nhận xuất trạm.');}catch(error){showToast(error.message);}return;}
 
             const itemCodes = readyItems.map((r) => r.itemCode);
             const codes = new Set(itemCodes);
@@ -2321,11 +2398,20 @@ export default function ShipperPortalPage() {
     );
 
     const handleScanSingleCode = useCallback(
-        (code) => {
+    async (code) => {
             const normalized = String(code || '').trim().toUpperCase();
             if (!normalized) return;
-            const found = cockpitRouteItems.find((i) => i.itemCode.toUpperCase() === normalized);
-            if (!found) {
+      let found = cockpitRouteItems.find((i) => i.itemCode.toUpperCase() === normalized);
+      if (!found && !demoIdentity) {
+        try {
+          const result = await api.getHubManifestItem(normalized);
+          found = result.data ?? result.result;
+        } catch (error) {
+          showToast(error.message);
+          return;
+        }
+      }
+      if (!found) {
                 showToast(`Không tìm thấy mã kiện ${normalized} trong lộ trình phân công của ca trực này.`);
                 return;
             }
@@ -2341,7 +2427,7 @@ export default function ShipperPortalPage() {
             showToast(`Kiện ${found.itemCode} đã hoàn tất giao hàng (POD).`);
         },
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [cockpitRouteItems, showToast]
+        [cockpitRouteItems, showToast, demoIdentity]
     );
 
     const handleReportNdrException = useCallback(
@@ -2349,8 +2435,9 @@ export default function ShipperPortalPage() {
             if (!item?.itemCode) return;
             if (!demoIdentity) return runHubCommand(() => api.executeHubItemFieldAction(item.itemCode,{
                 action: mode==='RTS'?'REPORT_RETURN_TO_HUB':'REPORT_ON_HOLD',reason
-            }),refreshHubEcosystem,showToast,'Đã ghi nhận kết quả giao thất bại theo chính sách.');
-            const currentAttempt = (item.deliveryAttemptCount || 1);
+            }),
+          () => refreshHubEcosystem(true),showToast,'Đã ghi nhận kết quả giao thất bại theo chính sách.');
+            const currentAttempt = item.deliveryAttemptCount || 1;
             const maxAttempts = item.maxDeliveryAttempts || 3;
             const isAutoRts = mode === 'ON_HOLD' && currentAttempt >= maxAttempts;
             const effectiveMode = isAutoRts ? 'RTS' : mode;
@@ -2381,8 +2468,8 @@ export default function ShipperPortalPage() {
                         ndrCount: (m.ndrCount || 0) + 1,
                         ndrReason: reason,
                         slaWindow: effectiveMode === 'RTS'
-                            ? (isAutoRts ? `Hết ${maxAttempts} lần phát — Tự động hoàn Bưu cục` : 'Chờ hoàn về Bưu cục')
-                            : `Hẹn giao lại (Lần ${currentAttempt}/${maxAttempts})`,
+                            ? isAutoRts ? `Hết ${maxAttempts} lần phát — Tự động hoàn Bưu cục` : 'Chờ hoàn về Bưu cục'
+                : `Hẹn giao lại (Lần ${currentAttempt}/${maxAttempts})`,
                         trackingHistoryJson: JSON.stringify([
                             ...timeline,
                             {
@@ -2441,7 +2528,8 @@ export default function ShipperPortalPage() {
 
     const handleLogCall = useCallback(
         async (item) => {
-            if (!demoIdentity) return runHubCommand(() => api.executeHubItemFieldAction(item.itemCode,{action:'LOG_CALL'}), refreshHubEcosystem, showToast, 'Đã ghi nhận khai báo cuộc gọi.');
+            if (!demoIdentity) return runHubCommand(() => api.executeHubItemFieldAction(item.itemCode,{action:'LOG_CALL'}),
+          () => refreshHubEcosystem(true), showToast, 'Đã ghi nhận khai báo cuộc gọi.');
             if (!item?.itemCode) return;
             const res = await Promise.resolve(
                 api.executeHubItemFieldAction?.(item.itemCode, { action: 'LOG_CALL' })
@@ -2482,7 +2570,8 @@ export default function ShipperPortalPage() {
 
     const handleScanHubReturn = useCallback(
         async (item) => {
-            if (!demoIdentity) return runHubCommand(() => api.executeHubItemFieldAction(item.itemCode,{action:'SCAN_HUB_RETURN'}), refreshHubEcosystem, showToast, 'Đã xác nhận nhận lại hàng tại hub.');
+            if (!demoIdentity) return runHubCommand(() => api.executeHubItemFieldAction(item.itemCode,{action:'SCAN_HUB_RETURN'}),
+          () => refreshHubEcosystem(true), showToast, 'Đã xác nhận nhận lại hàng tại hub.');
             if (!item?.itemCode) return;
             const nowIso = new Date().toISOString();
             const timeLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
@@ -2526,7 +2615,8 @@ export default function ShipperPortalPage() {
 
     const handleCheckInShift = useCallback(
         async (shipperCode) => {
-            if (!demoIdentity) return runHubCommand(() => api.checkInHubShipperShift(shipperCode), refreshHubEcosystem, showToast, 'Đã điểm danh ca.');
+            if (!demoIdentity) return runHubCommand(() => api.checkInHubShipperShift(shipperCode),
+          () => refreshHubEcosystem(true), showToast, 'Đã điểm danh ca.');
             if (!shipperCode) return;
             const res = await Promise.resolve(
                 api.checkInHubShipperShift?.(shipperCode)
@@ -2554,7 +2644,8 @@ export default function ShipperPortalPage() {
 
     const handleEndShift = useCallback(
         async (shipperCode) => {
-            if (!demoIdentity) return runHubCommand(() => api.endHubShipperShift(shipperCode), refreshHubEcosystem, showToast, 'Đã kết ca sau đối soát hàng và COD.');
+            if (!demoIdentity) return runHubCommand(() => api.endHubShipperShift(shipperCode),
+          () => refreshHubEcosystem(true), showToast, 'Đã kết ca sau đối soát hàng và COD.');
             if (!shipperCode) return;
             const res = await Promise.resolve(
                 api.endHubShipperShift?.(shipperCode)
@@ -2582,7 +2673,8 @@ export default function ShipperPortalPage() {
 
     const handleRemitCodCash = useCallback(
         async (payload) => {
-            if (!demoIdentity) return runHubCommand(() => api.remitHubShipperCod(payload), refreshHubEcosystem, showToast, 'Đã gửi yêu cầu nộp COD, chờ Điều hành xác nhận chứng từ. Công nợ chưa được xóa.');
+            if (!demoIdentity) return runHubCommand(() => api.remitHubShipperCod(payload),
+          () => refreshHubEcosystem(true), showToast, 'Đã gửi yêu cầu nộp COD, chờ Điều hành xác nhận chứng từ. Công nợ chưa được xóa.');
             const res = await Promise.resolve(
                 api.remitHubShipperCod?.(payload)
             ).catch(() => null);
@@ -2638,7 +2730,8 @@ export default function ShipperPortalPage() {
 
     const handleRetryNdrDelivery = useCallback(
         async (item) => {
-            if (!demoIdentity) return runHubCommand(() => api.executeHubItemFieldAction(item.itemCode,{action:'RETRY_NDR'}), refreshHubEcosystem, showToast, 'Đã ghi nhận giao lại.');
+            if (!demoIdentity) return runHubCommand(() => api.executeHubItemFieldAction(item.itemCode,{action:'RETRY_NDR'}),
+          () => refreshHubEcosystem(true), showToast, 'Đã ghi nhận giao lại.');
             if (!item?.itemCode) return;
             const timeLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
             const res = await Promise.resolve(
@@ -2687,7 +2780,8 @@ export default function ShipperPortalPage() {
 
     const handleSettleShiftPod = useCallback(
         async (shipper, calc) => {
-            if (!demoIdentity) return runHubCommand(() => api.settleHubShipperShift({hubCode:shipper.hubCode,shipperCode:shipper.shipperCode,note:`Đối soát ${calc.deliveredCount} POD`}), refreshHubEcosystem, showToast, 'Đã lưu phiếu đối soát nội bộ; chưa phải thanh toán ngân hàng.');
+            if (!demoIdentity) return runHubCommand(() => api.settleHubShipperShift({hubCode:shipper.hubCode,shipperCode:shipper.shipperCode,note:`Đối soát ${calc.deliveredCount} POD`}),
+          () => refreshHubEcosystem(true), showToast, 'Đã lưu phiếu đối soát nội bộ; chưa phải thanh toán ngân hàng.');
             if (!shipper?.shipperCode) return;
             const res = await Promise.resolve(
                 api.settleHubShipperShift?.({
@@ -2907,8 +3001,11 @@ export default function ShipperPortalPage() {
                                 {activeHub?.shortName || activeHub?.hubName}
                             </div>
                             <div style={{ fontSize: '0.72rem', opacity: 0.72, marginTop: 2, display: 'flex', justifyContent: 'space-between' }}>
-                                <span>Mã: <code>{activeHub?.hubCode}</code></span>
-                                <span><code>@{user?.username || 'shipper'}</code></span>
+                                <span>Mã: <code>{activeHub?.hubCode}</code>
+                </span>
+                                <span>
+                  <code>@{user?.username || 'shipper'}</code>
+                </span>
                             </div>
                         </div>
                     ) : (
@@ -3173,7 +3270,8 @@ export default function ShipperPortalPage() {
                                         {activeShipperProfile.fullName}
                                     </div>
                                     <div style={{ fontSize: '0.71rem', color: textMuted }}>
-                                        {activeShipperProfile.shipperCode} · {activeShipperProfile.vehiclePlate} · Hạng {activeShipperProfile.driverLicenseClass || 'B2'}
+                                        {activeShipperProfile.shipperCode} · {activeShipperProfile.vehiclePlate} · Hạng {' '}
+                    {activeShipperProfile.driverLicenseClass || 'B2'}
                                     </div>
                                 </div>
                             </div>
@@ -3576,7 +3674,7 @@ export default function ShipperPortalPage() {
                                     }}
                                 >
                                     <Sparkles size={13} />
-                                    2. Tự động chia đơn cho Shipper gần vị trí nhất
+                                    {demoIdentity ? '2. Tự động chia đơn cho Shipper gần vị trí nhất' : '2. Giao dải mã cho Shipper'}
                                 </button>
                             </div>
                         )}
@@ -3738,8 +3836,8 @@ export default function ShipperPortalPage() {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0, flex: '1 1 420px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                                     <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#059669', textTransform: 'uppercase' }}>
-                                        {strictHubIsolationEnforced ? '🔒 CÔ LẬP DỮ LIỆU TRỤ SỞ' : '📋 PHẠM VI & CHÍNH SÁCH SHIPPER'} •{' '}
-                                        {activePolicy.policyCode}
+                                        {strictHubIsolationEnforced ? '🔒 CÔ LẬP DỮ LIỆU TRỤ SỞ' : '📋 PHẠM VI & CHÍNH SÁCH SHIPPER'}{' '}
+                    • {activePolicy.policyCode}
                                     </span>
                                     {activeShipperProfile?.assignedCodeRangeFrom && (
                                         <span
@@ -3788,6 +3886,40 @@ export default function ShipperPortalPage() {
                                 <ClipboardList size={14} /> Chính sách & Giao dải mã ({rangeAssignments.filter((r) => r.hubCode === activeHub.hubCode).length})
                             </button>
                         </div>
+          )}
+
+          {!demoIdentity && (
+            <section aria-label="Phân trang dữ liệu hub" style={{ marginBottom: 16 }}>
+              <p>
+                Mỗi danh sách hiển thị tối đa 20 dòng. Tổng KPI lấy từ toàn bộ phạm vi được phép
+                xem; lộ trình và thao tác hàng loạt chỉ áp dụng các kiện đang hiển thị.
+              </p>
+              {Object.entries({
+                manifestItems: 'kiện hàng',
+                hubShippers: 'shipper',
+                rangeAssignments: 'phân công',
+                shiftSettlements: 'đối soát',
+                codRemittances: 'biên nhận COD',
+                incomingHandovers: 'hàng sắp đến'
+              }).map(
+                ([name, label]) =>
+                  pageMetadata[name] && (
+                    <Pagination
+                      key={name}
+                      label={label}
+                      pagination={pageMetadata[name]}
+                      page={hubPages[name + 'Page'] || 0}
+                      size={20}
+                      setPage={(page) =>
+                        setPageSelection({
+                          scope: scopeKey,
+                          pages: { ...hubPages, [name + 'Page']: page }
+                        })
+                      }
+                    />
+                  )
+              )}
+            </section>
                     )}
 
                     {/* 4 Bento KPI Cards */}
@@ -3890,8 +4022,10 @@ export default function ShipperPortalPage() {
                     {activeTab === 'dispatch' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
                             {/* SPX Express / GrabDriver Field Cockpit: Shift Toggle, Barcode Batch Scan, Multi-Stop Map & Next-Stop Card */}
-                            <ShipperFieldCockpit
-                                activeHub={activeHub}
+                            {(demoIdentity || isHubShipper || selectedShipperFilter !== 'ALL') && (
+                <ShipperFieldCockpit
+                  workspaceSummary={!demoIdentity ? remoteSummary : null}
+                  activeHub={activeHub}
                                 activeShipper={
                                     activeShipperProfile ||
                                     shippers.find((s) => s.shipperCode === selectedShipperFilter) ||
@@ -3915,6 +4049,7 @@ export default function ShipperPortalPage() {
                                 onCheckInShift={handleCheckInShift}
                                 onEndShift={handleEndShift}
                             />
+              )}
 
                             {/* Horizontal Strip of Assigned Local Shippers in this Hub (Manager / Auditor View Only) */}
                             {!isHubShipper && (
@@ -3946,7 +4081,7 @@ export default function ShipperPortalPage() {
                                                 letterSpacing: '0.06em'
                                             }}
                                         >
-                                            ĐỘI NGŨ SHIPPER TRỰC THUỘC {activeHub?.hubCode} ({hubShippers.length} SHIPPER)
+                                            ĐỘI NGŨ SHIPPER TRỰC THUỘC {activeHub?.hubCode} ({hubShippers.length}{' '} SHIPPER)
                                         </div>
                                         <div style={{ fontSize: '0.92rem', fontWeight: 800, marginTop: 2 }}>
                                             Vị trí được phân công của từng Shipper quanh Trụ sở (Nhấn vào Shipper để lọc đơn)
@@ -4090,7 +4225,8 @@ export default function ShipperPortalPage() {
                                                     }}
                                                 >
                                                     <span>
-                                                        {assignedItems.length} kiện · ★ {shipper.rating} · OTD {shipper.onTimeRatePct ?? 98.5}%
+                                                        {assignedItems.length} kiện · ★ {shipper.rating} · OTD {' '}
+                              {shipper.onTimeRatePct ?? 98.5}%
                                                     </span>
                                                     <button
                                                         type="button"
@@ -4396,12 +4532,15 @@ export default function ShipperPortalPage() {
                                                                 NGƯỜI GỬI • {item.senderPhone || '1900 6868'}
                                                             </div>
                                                             <div style={{ fontWeight: 700, marginTop: 1 }}>{item.senderName}</div>
-                                                            <div style={{ fontSize: '0.71rem', color: textMuted }}>{item.senderAddress}</div>
+                                                            <div style={{ fontSize: '0.71rem', color: textMuted }}>
+                                {item.senderAddress}
+                              </div>
                                                         </div>
 
                                                         <div>
                                                             <div style={{ fontSize: '0.66rem', fontWeight: 800, color: textMuted }}>
-                                                                NGƯỜI NHẬN & ĐỊA ĐIỂM GIAO ({item.parcelCount} kiện • {item.weightKg} kg)
+                                                                NGƯỜI NHẬN & ĐỊA ĐIỂM GIAO ({item.parcelCount} kiện • {' '}
+                                {item.weightKg} kg)
                                                             </div>
                                                             <div style={{ fontWeight: 800, marginTop: 2 }}>
                                                                 {item.consigneeName} • {item.consigneePhone}
@@ -4417,8 +4556,7 @@ export default function ShipperPortalPage() {
                                                                     marginTop: 4
                                                                 }}
                                                             >
-                                                                Phạm vi: {item.deliveryZoneName} • GPS ({item.deliveryLat.toFixed(4)},{' '}
-                                                                {item.deliveryLng.toFixed(4)})
+                                                                Phạm vi: {item.deliveryZoneName} • GPS ({item.deliveryLat.toFixed(4)},{item.deliveryLng.toFixed(4)})
                                                             </div>
                                                         </div>
                                                     </div>
@@ -4479,8 +4617,7 @@ export default function ShipperPortalPage() {
                                                                 </div>
                                                             </div>
                                                             <div style={{ fontSize: '0.71rem', color: textMuted }}>
-                                                                <strong>Quy chuẩn bàn giao:</strong> Kiểm đếm đủ {item.parcelCount} kiện ({item.weightKg} kg), chụp rõ tem{' '}
-                                                                <code>{item.itemCode}</code> trước khi bấm Hoàn tất POD.
+                                                                <strong>Quy chuẩn bàn giao:</strong> Kiểm đếm đủ {item.parcelCount}{' '} kiện ({item.weightKg} kg), chụp rõ tem<code>{item.itemCode}</code>{' '} trước khi bấm Hoàn tất POD.
                                                             </div>
                                                         </div>
                                                     ) : (
@@ -4622,7 +4759,7 @@ export default function ShipperPortalPage() {
                                                             </div>
                                                         ) : (
                                                             <span style={{ color: '#d97706', fontWeight: 700 }}>
-                                                                Chưa phân công Shipper — Bấm &ldquo;2. Tự động chia đơn cho Shipper gần vị trí nhất&rdquo; trên thanh công cụ
+                                                                Chưa phân công Shipper — Bấm &ldquo;{demoIdentity ? '2. Tự động chia đơn cho Shipper gần vị trí nhất' : '2. Giao dải mã cho Shipper'}&rdquo; trên thanh công cụ
                                                             </span>
                                                         )}
                                                     </div>
@@ -4852,7 +4989,9 @@ export default function ShipperPortalPage() {
           ══════════════════════════════════════════════════════════════════ */}
                     {activeTab === 'earnings' && (
                       <>
-                        {!demoIdentity && (isHubManager || isAdminRole) && <CodConfirmationPanel remittances={codRemittances} items={manifestItems} refresh={refreshHubEcosystem} />}
+                        {!demoIdentity && (isHubManager || isAdminRole) && (
+                <CodConfirmationPanel remittances={codRemittances} items={manifestItems} refresh={refreshHubEcosystem} />
+              )}
                         <ShipperEarningsAndSlaPanel
                             activeHub={activeHub}
                             activeShipper={activeShipperProfile}
@@ -5016,7 +5155,7 @@ export default function ShipperPortalPage() {
                                                                 cursor: 'pointer'
                                                             }}
                                                         >
-                                                            2. Tự động chia đơn cho Shipper {h.hubCode}
+                                                            {demoIdentity ? `2. Tự động chia đơn cho Shipper ${h.hubCode}` : '2. Giao dải mã cho Shipper'}
                                                         </button>
                                                     </>
                                                 )}
@@ -5316,11 +5455,18 @@ export default function ShipperPortalPage() {
                 />
             )}
 
-            {warehouseReceiptOpen && <div className="wh-workspace wh-overlay"><section className="wh-dialog" role="dialog" aria-modal="true" aria-label="Nhận hàng thực tế"><button onClick={()=>setWarehouseReceiptOpen(false)} disabled={receiving}>Đóng</button><ReceiptForm busy={receiving} onSubmit={async(code,body)=>{
+            {warehouseReceiptOpen && (
+        <div className="wh-workspace wh-overlay">
+          <section className="wh-dialog" role="dialog" aria-modal="true" aria-label="Nhận hàng thực tế">
+            <button onClick={()=>setWarehouseReceiptOpen(false)} disabled={receiving}>Đóng</button>
+            <ReceiptForm busy={receiving} onSubmit={async(code,body)=>{
                 setReceiving(true);
-                try{await api.warehouseMutation(`containers/${encodeURIComponent(code)}/manifest-receipt`,body);await refreshHubEcosystem();setWarehouseReceiptOpen(false);showToast('Đã nhận hàng thực tế tại hub. Có thể bắt đầu phân công.');}
+                try{await api.warehouseMutation(`containers/${encodeURIComponent(code)}/manifest-receipt`,body);await refreshHubEcosystem(true);setWarehouseReceiptOpen(false);showToast('Đã nhận hàng thực tế tại hub. Có thể bắt đầu phân công.');}
                 catch(error){showToast(error.message);}finally{setReceiving(false);}
-            }}/></section></div>}
+            }}/>
+          </section>
+        </div>
+      )}
             {/* Photo POD Zoom Lightbox */}
             {zoomedPhotoItem && (
                 <div

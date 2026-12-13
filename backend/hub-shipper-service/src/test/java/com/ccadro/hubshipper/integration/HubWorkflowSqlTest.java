@@ -425,4 +425,107 @@ class HubWorkflowSqlTest {
                     .build(),
                 driver));
   }
+
+  @Autowired com.ccadro.hubshipper.service.HubPagedWorkspaceService paged;
+  @Autowired com.ccadro.hubshipper.service.HubWorkflowLock locks;
+  @Autowired org.springframework.transaction.PlatformTransactionManager transactions;
+
+  @Test
+  void boundedWorkspaceUsesWholeScopeSummaryAndFindsBarcodeOffPage() {
+    String last = null;
+    for (int i = 0; i < 25; i++) last = item(0);
+    var first = paged.read(Map.of("hubCode", hub, "size", "10"), driver);
+    assertEquals(10, first.workspace().getManifestItems().size());
+    assertEquals(25L, ((Number) first.summary().get("totalItems")).longValue());
+    assertEquals(true, ((Map<?, ?>) first.pages().get("manifestItems")).get("hasNext"));
+    var second = paged.read(Map.of("hubCode", hub, "size", "10", "manifestItemsPage", "1"), driver);
+    var seen = new HashSet<String>();
+    first.workspace().getManifestItems().forEach(row -> seen.add(row.getItemCode()));
+    assertTrue(
+        second.workspace().getManifestItems().stream()
+            .noneMatch(row -> seen.contains(row.getItemCode())));
+    assertEquals(last, paged.item(last, driver).getItemCode());
+    assertThrows(
+        SecurityException.class, () -> paged.read(Map.of("hubCode", hub + "-OTHER"), driver));
+    assertThrows(
+        SecurityException.class,
+        () ->
+            paged.item(
+                first.workspace().getManifestItems().get(0).getItemCode(),
+                new HubAuthContext("other", "ROLE_DRIVER", hub, "OTHER")));
+    String search = first.workspace().getManifestItems().get(0).getItemCode();
+    assertEquals(
+        1,
+        paged
+            .read(Map.of("hubCode", hub, "q", search), driver)
+            .workspace()
+            .getManifestItems()
+            .size());
+    assertEquals(
+        0,
+        paged
+            .read(Map.of("hubCode", hub, "q", "%_"), driver)
+            .workspace()
+            .getManifestItems()
+            .size());
+    assertThrows(
+        org.springframework.web.server.ResponseStatusException.class,
+        () -> paged.read(Map.of("hubCode", hub, "size", "101"), driver));
+    // A page without unresolved items must never allow checkout of the other 25 assigned items.
+    assertThrows(IllegalArgumentException.class, () -> service.endShiftCheckout(shipper, driver));
+  }
+
+  @Test
+  void separateShippersInSameHubDoNotShareWalletMutex() throws Exception {
+    var second = shippers.findByShipperCode(shipper).orElseThrow();
+    second.setId(null);
+    second.setShipperCode(shipper + "-B");
+    second.setAccountUsername("other-driver");
+    shippers.saveAndFlush(second);
+    var tx = new org.springframework.transaction.support.TransactionTemplate(transactions);
+    var locked = new CountDownLatch(1);
+    var release = new CountDownLatch(1);
+    var pool = Executors.newFixedThreadPool(3);
+    try {
+      var held =
+          pool.submit(
+              () ->
+                  tx.execute(
+                      status -> {
+                        locks.shipper(shipper);
+                        locked.countDown();
+                        try {
+                          assertTrue(release.await(10, TimeUnit.SECONDS));
+                        } catch (InterruptedException error) {
+                          throw new RuntimeException(error);
+                        }
+                        return true;
+                      }));
+      assertTrue(locked.await(5, TimeUnit.SECONDS));
+      var same =
+          pool.submit(
+              () ->
+                  tx.execute(
+                      status -> {
+                        locks.shipper(shipper);
+                        return true;
+                      }));
+      var other =
+          pool.submit(
+              () ->
+                  tx.execute(
+                      status -> {
+                        locks.shipper(shipper + "-B");
+                        return true;
+                      }));
+      assertTrue(other.get(3, TimeUnit.SECONDS));
+      assertFalse(same.isDone());
+      release.countDown();
+      assertTrue(held.get(5, TimeUnit.SECONDS));
+      assertTrue(same.get(5, TimeUnit.SECONDS));
+    } finally {
+      release.countDown();
+      pool.shutdownNow();
+    }
+  }
 }
