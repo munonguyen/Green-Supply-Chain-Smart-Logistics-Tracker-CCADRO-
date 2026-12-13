@@ -196,3 +196,36 @@ it('does not invent an exact result count when rendering a slice', () => {
   expect(screen.queryByLabelText('Số dòng kiện hàng')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Trang sau kiện hàng' })).toBeEnabled();
 });
+
+it('uses a server continuation for next/back and clears it when filters change', async () => {
+  api.getListPage.mockImplementation((_, p) =>
+    Promise.resolve({
+      result: [{ id: p.after ? 'second' : 'first' }],
+      pagination: {
+        page: p.page,
+        size: 20,
+        totalElements: null,
+        totalPages: null,
+        hasNext: true,
+        nextCursor: p.after ? 'cursor-2' : 'cursor-1'
+      }
+    })
+  );
+  const { result, rerender } = renderHook(({ status }) => useRemoteList('shipments', { status }), {
+    initialProps: { status: 'A' }
+  });
+  await waitFor(() => expect(result.current.items[0]?.id).toBe('first'));
+  act(() => result.current.setPage(1));
+  await waitFor(() => expect(result.current.items[0]?.id).toBe('second'));
+  expect(api.getListPage).toHaveBeenLastCalledWith(
+    'shipments',
+    expect.objectContaining({ page: 1, after: 'cursor-1', includeTotal: false }),
+    expect.any(Object)
+  );
+  act(() => result.current.setPage(0));
+  await waitFor(() => expect(result.current.items[0]?.id).toBe('first'));
+  expect(api.getListPage.mock.calls.at(-1)[1]).not.toHaveProperty('after');
+  rerender({ status: 'B' });
+  await waitFor(() => expect(api.getListPage.mock.calls.at(-1)[1].status).toBe('B'));
+  expect(api.getListPage.mock.calls.at(-1)[1]).not.toHaveProperty('after');
+});
