@@ -8,6 +8,18 @@ import org.springframework.web.server.ResponseStatusException;
 
 class PageContractTest {
   @Test
+  void boundsSearchTermsBeforeBuildingMysqlJoins() {
+    var page = new PageInput();
+    page.setQ("a ".repeat(PageInput.MAX_SEARCH_TERMS));
+    assertSame(page, page.validate());
+    page.setQ("a ".repeat(PageInput.MAX_SEARCH_TERMS + 1));
+    var error = assertThrows(ResponseStatusException.class, page::validate);
+    assertEquals(400, error.getStatusCode().value());
+    page.setQ(" \t\n ");
+    assertSame(page, page.validate());
+  }
+
+  @Test
   void validatesBoundsAndDoesNotOverflowOffsets() {
     for (int size : new int[] {0, -1, 101, Integer.MAX_VALUE}) {
       var page = new PageInput();

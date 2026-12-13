@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class PageInput {
   public static final int DEFAULT_SIZE = 20;
   public static final int MAX_SIZE = 100;
+  public static final int MAX_SEARCH_TERMS = 32;
   private boolean includeTotal = true;
 
   public boolean isIncludeTotal() {
@@ -68,9 +69,10 @@ public class PageInput {
         || size < 1
         || size > MAX_SIZE
         || (long) page * size > Integer.MAX_VALUE
-        || (q != null && q.length() > 200))
+        || (q != null && (q.length() > 200 || q.strip().split("\\s+").length > MAX_SEARCH_TERMS)))
       throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST, "Trang không âm, kích thước 1–100 và từ khóa tối đa 200 ký tự.");
+          HttpStatus.BAD_REQUEST,
+          "Trang không âm, kích thước 1–100 và từ khóa tối đa 200 ký tự, 32 từ.");
     return this;
   }
 
