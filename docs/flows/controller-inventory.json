@@ -1,0 +1,257 @@
+[
+  {
+    "service": "asset-service",
+    "controllers": [
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/AssetController.java",
+        "mappingAnnotations": 50
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/ContainerControlController.java",
+        "mappingAnnotations": 4
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/ContainerDeviceController.java",
+        "mappingAnnotations": 5
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/ContainerDispatchNoteController.java",
+        "mappingAnnotations": 3
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/ContainerInspectionOverviewController.java",
+        "mappingAnnotations": 2
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/ContainerProfileController.java",
+        "mappingAnnotations": 2
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/ContainerSafetyInspectionController.java",
+        "mappingAnnotations": 3
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/PagedListController.java",
+        "mappingAnnotations": 7
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/TransportHistoryController.java",
+        "mappingAnnotations": 4
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/fuel/VehicleFuelController.java",
+        "mappingAnnotations": 12
+      },
+      {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseController.java",
+        "mappingAnnotations": 13
+      }
+    ]
+  },
+  {
+    "service": "carbon-service",
+    "controllers": [
+      {
+        "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/controller/CarbonController.java",
+        "mappingAnnotations": 14
+      },
+      {
+        "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/controller/PagedListController.java",
+        "mappingAnnotations": 3
+      },
+      {
+        "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/energy/EnergyController.java",
+        "mappingAnnotations": 10
+      }
+    ]
+  },
+  {
+    "service": "chat-service",
+    "controllers": [
+      {
+        "source": "backend/chat-service/src/main/java/com/ccadro/chat/controller/ChatController.java",
+        "mappingAnnotations": 12
+      }
+    ]
+  },
+  {
+    "service": "hub-shipper-service",
+    "controllers": [
+      {
+        "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/controller/HubShipperController.java",
+        "mappingAnnotations": 18
+      }
+    ]
+  },
+  {
+    "service": "identity-service",
+    "controllers": [
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/AdminDataController.java",
+        "mappingAnnotations": 2
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/AdminSystemController.java",
+        "mappingAnnotations": 2
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/AuthController.java",
+        "mappingAnnotations": 11
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/BranchController.java",
+        "mappingAnnotations": 7
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/CompanyApplicationController.java",
+        "mappingAnnotations": 6
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/CompanyController.java",
+        "mappingAnnotations": 6
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/DashboardSummaryController.java",
+        "mappingAnnotations": 3
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/HubIamController.java",
+        "mappingAnnotations": 7
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/JobApplicationController.java",
+        "mappingAnnotations": 5
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/PagedListController.java",
+        "mappingAnnotations": 13
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/PermissionController.java",
+        "mappingAnnotations": 4
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/PublicCareerController.java",
+        "mappingAnnotations": 4
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/RoleController.java",
+        "mappingAnnotations": 5
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/StaffProfileController.java",
+        "mappingAnnotations": 9
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/SystemStatusController.java",
+        "mappingAnnotations": 2
+      },
+      {
+        "source": "backend/identity-service/src/main/java/com/ccadro/identity/controller/UserController.java",
+        "mappingAnnotations": 12
+      }
+    ]
+  },
+  {
+    "service": "incident-service",
+    "controllers": [
+      {
+        "source": "backend/incident-service/src/main/java/com/ccadro/incident/controller/FieldIncidentController.java",
+        "mappingAnnotations": 12
+      },
+      {
+        "source": "backend/incident-service/src/main/java/com/ccadro/incident/controller/PagedListController.java",
+        "mappingAnnotations": 2
+      }
+    ]
+  },
+  {
+    "service": "notification-service",
+    "controllers": [
+      {
+        "source": "backend/notification-service/src/main/java/com/ccadro/notification/controller/BusinessEmailController.java",
+        "mappingAnnotations": 5
+      },
+      {
+        "source": "backend/notification-service/src/main/java/com/ccadro/notification/controller/EmergencyNotificationController.java",
+        "mappingAnnotations": 10
+      },
+      {
+        "source": "backend/notification-service/src/main/java/com/ccadro/notification/controller/PagedListController.java",
+        "mappingAnnotations": 2
+      },
+      {
+        "source": "backend/notification-service/src/main/java/com/ccadro/notification/controller/PaymentEvidenceController.java",
+        "mappingAnnotations": 4
+      },
+      {
+        "source": "backend/notification-service/src/main/java/com/ccadro/notification/controller/WorkflowMonitorController.java",
+        "mappingAnnotations": 3
+      }
+    ]
+  },
+  {
+    "service": "payment-service",
+    "controllers": [
+      {
+        "source": "backend/payment-service/src/main/java/com/ccadro/payment/controller/ContractController.java",
+        "mappingAnnotations": 10
+      },
+      {
+        "source": "backend/payment-service/src/main/java/com/ccadro/payment/controller/ContractReviewController.java",
+        "mappingAnnotations": 7
+      },
+      {
+        "source": "backend/payment-service/src/main/java/com/ccadro/payment/controller/PagedListController.java",
+        "mappingAnnotations": 7
+      },
+      {
+        "source": "backend/payment-service/src/main/java/com/ccadro/payment/controller/PaymentController.java",
+        "mappingAnnotations": 16
+      },
+      {
+        "source": "backend/payment-service/src/main/java/com/ccadro/payment/observability/FinancialObservabilityController.java",
+        "mappingAnnotations": 7
+      },
+      {
+        "source": "backend/payment-service/src/main/java/com/ccadro/payment/observability/PaymentJourneyController.java",
+        "mappingAnnotations": 2
+      }
+    ]
+  },
+  {
+    "service": "routing-service",
+    "controllers": [
+      {
+        "source": "backend/routing-service/src/main/java/com/ccadro/routing/controller/RoutingController.java",
+        "mappingAnnotations": 9
+      }
+    ]
+  },
+  {
+    "service": "shipment-service",
+    "controllers": [
+      {
+        "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/controller/PagedListController.java",
+        "mappingAnnotations": 5
+      },
+      {
+        "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/controller/ShipmentController.java",
+        "mappingAnnotations": 9
+      }
+    ]
+  },
+  {
+    "service": "tracking-service",
+    "controllers": [
+      {
+        "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/controller/PagedListController.java",
+        "mappingAnnotations": 2
+      },
+      {
+        "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/controller/TrackingController.java",
+        "mappingAnnotations": 17
+      }
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "sourceSha256": "2c4d7e5a965235794761642e0721d706a805f194e2d93bd51a18efd480ccf55c",
+  "files": {
+    "docs/flows/images/01-tong-quan.svg": "488d4f5f40ed1dde28835dead17d339b8f9dcc867e76b4288f3208102b0471a0",
+    "docs/flows/images/01-tong-quan.png": "bc45e25a2207be9a7614c0c709aaa2b5dc4adf7153ce55ea59fd0acfb94cd344",
+    "docs/flows/images/02-chuyen-xe-co2.svg": "00f7d9a669d7d91b2fcbb77f3727830889c41bf4c224ca2e2a3deff72d4a2d19",
+    "docs/flows/images/02-chuyen-xe-co2.png": "77736b164aa01b646e8fd1e350f3e03aef6acd9b896538721a6d7373dc835270",
+    "docs/flows/images/03-kho-hub-cod.svg": "48637a47a41219c8b95bb17a58795a5a2f44563a90dbc398a2e6d56a7e13e881",
+    "docs/flows/images/03-kho-hub-cod.png": "a115571d2ba48f7fe7a0859d65d036a3d08fd4f6b3f7ee7005b639e32dafa2ee",
+    "docs/flows/images/04-hop-dong-thanh-toan.svg": "6df83640f526e955611d1bd9f335529a105f7b3fb238d9e48ca02e46e818a029",
+    "docs/flows/images/04-hop-dong-thanh-toan.png": "3c5a28fd6a5358a08e007502b8a714d49e3a042a0c9ab6564f5502cd9377930a",
+    "docs/flows/images/05-ho-tro-va-du-lieu.svg": "4548130e462cd8467a82e40bd88687d392747f6a15f930179b5b6b76e3be935a",
+    "docs/flows/images/05-ho-tro-va-du-lieu.png": "0a93e77aaaa0aebfab1c328b8817e5217f7363c0e5a8b0438f09d4ceae06dc8a"
+  }
+}

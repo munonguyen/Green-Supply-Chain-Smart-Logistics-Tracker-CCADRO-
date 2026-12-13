@@ -64,3 +64,7 @@ flowchart LR
 5. Nếu công bố độ chính xác phát thải: thu dữ liệu nhiên liệu đã đối soát, hệ số phù hợp nhiên liệu/địa điểm/năm và đối chứng thực địa. Phép nhân đúng không chứng minh độ chính xác CO₂e.
 
 Bằng chứng setup mới ở artifact `development-setup` của CI nhánh readiness. Lượt cài sạch cục bộ đầu tiên bị Docker hết dung lượng khi tạo container; được ghi là **bị chặn**, không phải pass. Chỉ tài nguyên của lượt thử đó được dọn; dữ liệu MySQL/Redis cũ không bị dừng/xóa.
+
+## Bổ sung ngày 13/12/2026 — PR #7
+
+Bộ [flow toàn bộ nghiệp vụ](../flows/README.md) đối chiếu trạng thái/API/mã nguồn và phân biệt luồng core với nhánh nâng cao. Hub đã bổ sung xác nhận COD độc lập, giao dịch khóa theo hub, chặn đi tắt ca/POD và test MySQL/HTTP thật; UI live bỏ một số fallback thành công và bằng chứng mẫu. Bằng chứng mới tại [VERIFICATION_VI.md](../flows/VERIFICATION_VI.md). Không nâng kết luận thành toàn BRD/production hoàn chỉnh; luồng xuyên tất cả portal, provider thật và hiện trường vẫn cần nghiệm thu riêng. CI setup PR #6 đã đạt trên head `4cbb0ea` (run 49010397334); sự cố hết dung lượng cục bộ trước đó không được coi là pass.

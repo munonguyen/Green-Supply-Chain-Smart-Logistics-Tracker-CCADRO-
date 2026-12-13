@@ -1,0 +1,1071 @@
+{
+  "version": 1,
+  "reviewDate": "2026-12-13",
+  "branch": "fix/business-workflows-and-flow-docs",
+  "legend": {
+    "tested": "Có kiểm thử kịch bản liên quan; không có nghĩa toàn module đã nghiệm thu",
+    "module": "Có mã triển khai; chưa nghiệm thu toàn chuỗi thực tế",
+    "external": "Cần đối chứng hiện trường / provider thật",
+    "infra": "Hạ tầng hoặc ranh giới lưu trữ"
+  },
+  "flows": [
+    {
+      "id": "01-tong-quan",
+      "title": "VERDANT • Toàn bộ nghiệp vụ",
+      "scope": "MVP microservices • 4 vai trò chính • Luồng phụ chỉ chạy khi được sử dụng",
+      "direction": "TB",
+      "nodes": [
+        {
+          "id": "roles",
+          "title": "ADMIN · OPERATOR · DRIVER · CUSTOMER",
+          "detail": "Tài khoản / phạm vi doanh nghiệp, hub và tài xế",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/service/AuthenticationService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "book",
+          "title": "1. Khách tạo vận đơn",
+          "detail": "Shipment • dữ liệu hàng, lịch, điểm đi/đến\nIdempotency theo khách; chưa tạo thanh toán",
+          "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/service/ShipmentService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "dispatch",
+          "title": "2. Điều hành lập chuyến",
+          "detail": "Asset + Routing + Shipment\nKiểm tra xe/tài xế, tuyến và nguồn lực",
+          "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java",
+          "kind": "tested"
+        },
+        {
+          "id": "trip",
+          "title": "3. Tài xế vận chuyển",
+          "detail": "Tracking + Carbon/ePOD\nSCHEDULED → EN_ROUTE → DELIVERED",
+          "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/service/TripService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "close",
+          "title": "4. Kết thúc toàn chu kỳ",
+          "detail": "Khai tổng km và km rỗng • COMPLETED\nGiải phóng xe/tài xế trong cùng giao dịch",
+          "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/service/TripService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "carbon",
+          "title": "5. Ước tính và báo cáo CO₂",
+          "detail": "Carbon • diesel tiêu thụ khai báo × hệ số\nTTW_CO2, lưu phiên bản; tổng tháng UTC",
+          "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "warehouse",
+          "title": "Kho / Container",
+          "detail": "Nhập tồn → cấp hàng → load → xuất bến\nBàn giao, biên bản nhận thực tế tại hub",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "hub",
+          "title": "Giao hàng chặng cuối",
+          "detail": "Hub-shipper • nhận thực tế → phân công\nPOD / giao lại / hàng hoàn",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "cod",
+          "title": "Thu hộ COD và đóng ca",
+          "detail": "Tiền mặt / QR khai báo → chờ đối soát\nĐiều hành khác người gửi xác nhận",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "commercial",
+          "title": "Hồ sơ DN / Hợp đồng / Thanh toán",
+          "detail": "Identity + Payment + Notification\nNhánh thương mại riêng; PayOS/email cần nghiệm thu thật",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java",
+          "kind": "module"
+        },
+        {
+          "id": "support",
+          "title": "Hỗ trợ trong vận hành",
+          "detail": "Incident: báo và xử lý sự cố\nChat: hỗ trợ; Notification: cảnh báo / email",
+          "source": "backend/incident-service/src/main/java/com/ccadro/incident/service/FieldIncidentService.java",
+          "kind": "module"
+        },
+        {
+          "id": "iam",
+          "title": "Quản trị và danh mục",
+          "detail": "Identity: DN, chi nhánh, nhân sự, tuyển dụng\nAsset: xe, tài xế, bảo trì / kiểm tra",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/service/VehicleService.java",
+          "kind": "module"
+        },
+        {
+          "id": "db",
+          "title": "Dữ liệu và hạ tầng",
+          "detail": "React → Gateway → 11 service nghiệp vụ\nMySQL chung • Redis • Kafka • Eureka",
+          "source": null,
+          "kind": "infra"
+        }
+      ],
+      "edges": [
+        {
+          "source": "roles",
+          "target": "book",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "book",
+          "target": "dispatch",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "dispatch",
+          "target": "trip",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "trip",
+          "target": "close",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "close",
+          "target": "carbon",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "dispatch",
+          "target": "warehouse",
+          "label": "Có kho/container",
+          "conditional": true
+        },
+        {
+          "source": "warehouse",
+          "target": "trip",
+          "label": "Đủ điều kiện xuất bến",
+          "conditional": true
+        },
+        {
+          "source": "trip",
+          "target": "hub",
+          "label": "Nhánh có hàng giao qua hub; xem hình 03",
+          "conditional": true
+        },
+        {
+          "source": "hub",
+          "target": "cod",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "book",
+          "target": "commercial",
+          "label": "Khi dùng hợp đồng/thanh toán",
+          "conditional": true
+        },
+        {
+          "source": "trip",
+          "target": "support",
+          "label": "Ngoại lệ / phối hợp",
+          "conditional": true
+        },
+        {
+          "source": "roles",
+          "target": "iam",
+          "label": "Theo quyền",
+          "conditional": true
+        },
+        {
+          "source": "carbon",
+          "target": "db",
+          "label": "Các module ghi DB qua service",
+          "conditional": true
+        }
+      ]
+    },
+    {
+      "id": "02-chuyen-xe-co2",
+      "title": "Chuyến xe → Giao hàng → Ước tính CO₂",
+      "scope": "Chuyến đường dài và kiện last-mile có vòng đời khác nhau • ePOD chưa đóng chặng quay về",
+      "direction": "TB",
+      "nodes": [
+        {
+          "id": "book",
+          "title": "CUSTOMER • Tạo vận đơn",
+          "detail": "POST /api/v1/shipments\nPENDING • cùng key + cùng nội dung → cùng đơn",
+          "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/service/ShipmentService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "elig",
+          "title": "OPERATOR • Chọn xe, tài xế",
+          "detail": "Tải trọng, trạng thái, hồ sơ và checklist\nKhông gán chồng nguồn lực đang bận",
+          "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java",
+          "kind": "tested"
+        },
+        {
+          "id": "route",
+          "title": "Chọn tuyến dự kiến",
+          "detail": "Routing: các phương án và phiên bản tuyến\nOSRM không xác minh đường tải nặng thực địa",
+          "source": "backend/routing-service/src/main/java/com/ccadro/routing/service/RouteDecisionService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "schedule",
+          "title": "Điều phối chuyến",
+          "detail": "Saga lưu điều phối và chuyến SCHEDULED\nKiểm tra container/kho nếu có",
+          "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java",
+          "kind": "tested"
+        },
+        {
+          "id": "start",
+          "title": "DRIVER • Checklist và xuất phát",
+          "detail": "Tracking: chỉ chuyến được giao, đủ điều kiện\nSCHEDULED → EN_ROUTE",
+          "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/service/DriverTripAccess.java",
+          "kind": "tested"
+        },
+        {
+          "id": "gps",
+          "title": "GPS và giám sát hành trình",
+          "detail": "Lưu telemetry; theo dõi tuyến / cảnh báo\nTọa độ do thiết bị/client cung cấp",
+          "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/service/TelemetryIngestionService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "pod",
+          "title": "DRIVER • Xác nhận ePOD",
+          "detail": "POST /api/v1/carbon/pod\nĐúng chuyến/vận đơn; container bàn giao xong\nTrip + Shipment → DELIVERED",
+          "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/service/PodService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "return",
+          "title": "Tiếp tục chặng quay về / chạy rỗng",
+          "detail": "GPS còn được nhận khi DELIVERED\nXe và tài xế vẫn được giữ cho chuyến",
+          "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/service/TripService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "complete",
+          "title": "DRIVER / OPERATOR • Đóng chuyến",
+          "detail": "PUT /api/v1/tracking/trips/{id}/complete\n0 ≤ km rỗng ≤ tổng km; retry cùng dữ liệu\nCOMPLETED + giải phóng nguồn lực",
+          "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/service/TripService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "fuel",
+          "title": "Khai nhiên liệu tiêu thụ toàn chu kỳ",
+          "detail": "POST /api/v1/carbon/calculate • POST_TRIP_ACCOUNTING\nLít > 0 + căn cứ; gồm chạy rỗng, chờ, phụ trợ\nLượng dầu mua/đổ thêm không thay thế lượng tiêu thụ",
+          "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "calc",
+          "title": "Diesel: kg CO₂ = lít × 2.6971966546",
+          "detail": "EPA 2025: 10.21 kg CO₂/US gallon ÷ 3.785411784\n20 L → 53.9439 kg CO₂ • TTW_CO2\nKhông cộng thêm phát thải chạy rỗng",
+          "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "revision",
+          "title": "Lưu kết quả có phiên bản",
+          "detail": "CALCULATED • bản cũ cùng loại → SUPERSEDED\nNhiên liệu chưa hỗ trợ → BLOCKED, không hiện 0",
+          "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "report",
+          "title": "Báo cáo theo chuyến / tháng UTC",
+          "detail": "Chỉ bản sau chuyến hợp lệ hiện hành\nPhạm vi chủ đơn; không trộn PLANNING vào TTW",
+          "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/service/CarbonReportService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "planning",
+          "title": "Ước tính trước chuyến (tùy chọn)",
+          "detail": "PLANNING: tải × km có tải + km rỗng theo hệ số\nTIER_2_MODELED • không phải đo lường thực tế",
+          "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java",
+          "kind": "module"
+        },
+        {
+          "id": "limit",
+          "title": "Giới hạn công bố",
+          "detail": "Chưa đo CO₂ trực tiếp; chưa WTT/WTW đầy đủ\nChưa có sai số CO₂e thực địa hoặc chứng nhận ISO/GLEC",
+          "source": null,
+          "kind": "external"
+        }
+      ],
+      "edges": [
+        {
+          "source": "book",
+          "target": "elig",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "elig",
+          "target": "route",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "route",
+          "target": "schedule",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "schedule",
+          "target": "start",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "start",
+          "target": "gps",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "gps",
+          "target": "pod",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "pod",
+          "target": "return",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "return",
+          "target": "complete",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "complete",
+          "target": "fuel",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "fuel",
+          "target": "calc",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "calc",
+          "target": "revision",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "revision",
+          "target": "report",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "route",
+          "target": "planning",
+          "label": "Tham khảo",
+          "conditional": true
+        },
+        {
+          "source": "report",
+          "target": "limit",
+          "label": "Đọc cùng kết quả",
+          "conditional": false
+        }
+      ]
+    },
+    {
+      "id": "03-kho-hub-cod",
+      "title": "Kho / Container → Last-mile → COD → Kết ca",
+      "scope": "OPERATOR kiêm điều hành hub • DRIVER gắn mã shipper/hub • Không tạo thêm role bắt buộc",
+      "direction": "TB",
+      "nodes": [
+        {
+          "id": "stock",
+          "title": "Kho: ghi nhận nhập và tồn",
+          "detail": "Asset • nhận hàng, số lô, số lượng\nCấp hàng → giữ tồn → load và kiểm tra",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "container",
+          "title": "Container đường dài",
+          "detail": "Chuẩn bị, kiểm tra an toàn, gán chuyến\nXuất bến / bàn giao theo lifecycle container",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/service/ContainerControlService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "asn",
+          "title": "Thông báo hàng sắp đến (ASN)",
+          "detail": "Manifest có thể SYNCED_TO_HUB\nChưa phải xác nhận đã nhận hàng",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "receipt",
+          "title": "OPERATOR • Biên bản nhận thực tế",
+          "detail": "POST /api/v1/assets/containers/{code}/manifest-receipt\nĐúng item/số lượng; sau xuất bến\nKiện → AT_HUB",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/warehouse/WarehouseService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "assign",
+          "title": "OPERATOR • Phân công tại hub",
+          "detail": "Đúng hub, tải và điều kiện hàng\nAT_HUB → ASSIGNED_TO_SHIPPER",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "shift",
+          "title": "DRIVER • Điểm danh, quét nhận tải",
+          "detail": "Một ca/ngày trong MVP; retry không đặt lại đầu ca\nASSIGNED_TO_SHIPPER → OUT_FOR_DELIVERY",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "arrive",
+          "title": "Đến điểm giao",
+          "detail": "Vị trí client hợp lệ cách điểm giao ≤ 35m\nẢnh POD theo policy + tên người nhận + OTP nếu có\nĐây là dữ liệu khai báo, chưa chống giả GNSS",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "pod",
+          "title": "Giao thành công • DELIVERED_POD",
+          "detail": "Lưu bằng chứng; replay không thu tiền lần hai\nKhông đổi phương thức COD sau khi chốt",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "ndr",
+          "title": "Giao không thành công",
+          "detail": "REPORT_ON_HOLD / REPORT_NDR\nTheo lý do, số cuộc gọi khai báo, số lần giao\nNDR_RESCHEDULED hoặc RETURN_PENDING",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "retry",
+          "title": "Giao lại trong giới hạn",
+          "detail": "RETRY_NDR • tăng lần giao, reset check-in\nKhông vượt số lần tối đa",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "return",
+          "title": "OPERATOR • Nhận lại hàng hoàn",
+          "detail": "SCAN_HUB_RETURN → RETURNED_TO_HUB\nLưu người nhận thực tế; DRIVER không tự nhận kho",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "cash",
+          "title": "Tiền mặt thu hộ",
+          "detail": "POD → COLLECTED_CASH\nTăng codHoldingVnd đúng một lần",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "request",
+          "title": "DRIVER • Gửi yêu cầu nộp",
+          "detail": "PENDING_CONFIRMATION • chốt item và số tiền\nChưa trừ công nợ; gửi lại trả phiếu đang chờ",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "confirm",
+          "title": "OPERATOR khác người gửi • Đối soát",
+          "detail": "POST /cod-remittances/{receiptCode}/confirm\nChứng từ ≥ 10 ký tự; retry cùng chứng từ\nCONFIRMED + item REMITTED + trừ đúng số đã chốt",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "qr",
+          "title": "Khai báo COD bằng QR",
+          "detail": "QR_PENDING_CONFIRMATION\nChưa cộng tổng QR đã xác nhận",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "qrconfirm",
+          "title": "OPERATOR • Đối chiếu chứng từ QR",
+          "detail": "POST /items/{itemCode}/confirm-qr-cod\nĐộc lập shipper; COLLECTED_QR đúng một lần\nKhông phải callback ngân hàng tự động",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "end",
+          "title": "Kết ca và phiếu đối soát nội bộ",
+          "detail": "Không còn đơn đang giữ/giao; hàng hoàn đã nhận\nTiền mặt = 0; không còn QR chờ xác nhận\nPOD ca cũ không được tính lại; OFF_SHIFT",
+          "source": "backend/hub-shipper-service/src/main/java/com/ccadro/hubshipper/service/HubShipperWorkspaceService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "db",
+          "title": "Ghi MySQL trong giao dịch",
+          "detail": "Khóa theo hub; kiểm tra quyền trong backend\nPOD/chứng từ không bị xóa hoặc sửa ngược\nSSE báo thay đổi sau COMMIT",
+          "source": null,
+          "kind": "infra"
+        }
+      ],
+      "edges": [
+        {
+          "source": "stock",
+          "target": "container",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "container",
+          "target": "asn",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "asn",
+          "target": "receipt",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "receipt",
+          "target": "assign",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "assign",
+          "target": "shift",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "shift",
+          "target": "arrive",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "arrive",
+          "target": "pod",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "arrive",
+          "target": "ndr",
+          "label": "Ngoại lệ",
+          "conditional": true
+        },
+        {
+          "source": "ndr",
+          "target": "retry",
+          "label": "Còn lượt",
+          "conditional": true
+        },
+        {
+          "source": "retry",
+          "target": "arrive",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "ndr",
+          "target": "return",
+          "label": "Hết lượt / yêu cầu hoàn",
+          "conditional": true
+        },
+        {
+          "source": "pod",
+          "target": "cash",
+          "label": "Có COD tiền mặt",
+          "conditional": true
+        },
+        {
+          "source": "cash",
+          "target": "request",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "request",
+          "target": "confirm",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "pod",
+          "target": "qr",
+          "label": "Có COD QR",
+          "conditional": true
+        },
+        {
+          "source": "qr",
+          "target": "qrconfirm",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "confirm",
+          "target": "end",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "qrconfirm",
+          "target": "end",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "return",
+          "target": "end",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "pod",
+          "target": "end",
+          "label": "Không có COD",
+          "conditional": true
+        },
+        {
+          "source": "end",
+          "target": "db",
+          "label": "",
+          "conditional": false
+        }
+      ]
+    },
+    {
+      "id": "04-hop-dong-thanh-toan",
+      "title": "Doanh nghiệp → Hợp đồng → Thanh toán → Email",
+      "scope": "Nhánh thương mại có điều kiện • Tạo vận đơn không đồng nghĩa hợp đồng đã ký hoặc tiền đã nhận",
+      "direction": "TB",
+      "nodes": [
+        {
+          "id": "submit",
+          "title": "CUSTOMER • Hồ sơ doanh nghiệp",
+          "detail": "Identity: đăng ký, tài liệu đại diện\nPENDING_REVIEW",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java",
+          "kind": "module"
+        },
+        {
+          "id": "review",
+          "title": "ADMIN • Xác minh độc lập",
+          "detail": "APPROVED → liên kết doanh nghiệp\nREJECTED → bổ sung/nộp lại",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java",
+          "kind": "module"
+        },
+        {
+          "id": "msa",
+          "title": "Hợp đồng hợp tác MASTER_MSA",
+          "detail": "Phát hành, email bản gốc, người đại diện gửi bản ký\nNgười kiểm tra khác người gửi/phát hành duyệt",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java",
+          "kind": "module"
+        },
+        {
+          "id": "spot",
+          "title": "Hợp đồng chuyến SPOT_TRIP",
+          "detail": "MSA còn hiệu lực; lưu phiên bản và SHA-256\nEmail được provider chấp nhận trước bước nhận bản ký",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java",
+          "kind": "module"
+        },
+        {
+          "id": "signed",
+          "title": "Kiểm tra bản ký gửi lại",
+          "detail": "PENDING_REVIEW → chấp nhận / yêu cầu gửi lại\nPDF/text/hash hỗ trợ kiểm tra; chưa tự xác thực\nchứng thư hoặc thẩm quyền pháp lý",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java",
+          "kind": "module"
+        },
+        {
+          "id": "invoice",
+          "title": "Tạo hóa đơn / ý định thanh toán",
+          "detail": "Payment • kiểm tra khách, hợp đồng và số tiền\nChọn phương thức theo chính sách",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java",
+          "kind": "module"
+        },
+        {
+          "id": "payos",
+          "title": "Checkout PayOS",
+          "detail": "Mã order bền vững trước gọi mạng\nRetry cùng mã; redirect chỉ hiển thị kết quả",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/PayosService.java",
+          "kind": "module"
+        },
+        {
+          "id": "callback",
+          "title": "Webhook có chữ ký + đối soát API",
+          "detail": "HMAC đúng, đúng order và số tiền/trạng thái\nChỉ xác nhận PAID sau kiểm tra server",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/PayosService.java",
+          "kind": "module"
+        },
+        {
+          "id": "paid",
+          "title": "Ghi nhận PAID một lần",
+          "detail": "Lưu giao dịch, audit và yêu cầu chứng từ\nCallback lặp không ghi nhận thu tiền hai lần",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java",
+          "kind": "module"
+        },
+        {
+          "id": "outbox",
+          "title": "Outbox → Kafka → Inbox",
+          "detail": "Payment / Notification • retry và DLT\nChống xử lý sự kiện trùng",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentOutboxService.java",
+          "kind": "module"
+        },
+        {
+          "id": "email",
+          "title": "Notification → Nhà cung cấp email",
+          "detail": "Hợp đồng / chứng từ / trạng thái hồ sơ\nSENT = provider chấp nhận gửi; chưa chứng minh Inbox",
+          "source": "backend/notification-service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java",
+          "kind": "module"
+        },
+        {
+          "id": "manual",
+          "title": "Đối soát thủ công / Net-30 / hoàn tiền",
+          "detail": "Nhánh riêng theo quyền ADMIN và chính sách\nGhi audit; không xem là ngân hàng đã settlement",
+          "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java",
+          "kind": "module"
+        },
+        {
+          "id": "external",
+          "title": "Cổng nghiệm thu thực tế còn mở",
+          "detail": "PayOS/ngân hàng, broker & email provider thật\nChứng từ pháp lý và delivery Inbox cần đối chứng riêng",
+          "source": null,
+          "kind": "external"
+        }
+      ],
+      "edges": [
+        {
+          "source": "submit",
+          "target": "review",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "review",
+          "target": "msa",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "msa",
+          "target": "spot",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "spot",
+          "target": "signed",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "signed",
+          "target": "invoice",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "invoice",
+          "target": "payos",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "payos",
+          "target": "callback",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "callback",
+          "target": "paid",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "paid",
+          "target": "outbox",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "outbox",
+          "target": "email",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "review",
+          "target": "submit",
+          "label": "Cần bổ sung",
+          "conditional": true
+        },
+        {
+          "source": "signed",
+          "target": "spot",
+          "label": "Yêu cầu gửi lại",
+          "conditional": true
+        },
+        {
+          "source": "invoice",
+          "target": "manual",
+          "label": "Phương thức khác",
+          "conditional": true
+        },
+        {
+          "source": "manual",
+          "target": "outbox",
+          "label": "Theo trạng thái",
+          "conditional": true
+        },
+        {
+          "source": "email",
+          "target": "external",
+          "label": "",
+          "conditional": false
+        }
+      ]
+    },
+    {
+      "id": "05-ho-tro-va-du-lieu",
+      "title": "Các nghiệp vụ hỗ trợ và ranh giới dữ liệu",
+      "scope": "Giữ đủ service • Các nhánh hỗ trợ không tự thay thế xác nhận của người vận hành",
+      "direction": "TB",
+      "nodes": [
+        {
+          "id": "iam",
+          "title": "ADMIN • Tài khoản và danh mục",
+          "detail": "Identity • 4 role trung tâm, doanh nghiệp, chi nhánh\nNhân sự, khóa/khôi phục, thu hồi phiên",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/service/AuthenticationService.java",
+          "kind": "module"
+        },
+        {
+          "id": "hire",
+          "title": "Tuyển dụng (nhánh nâng cao)",
+          "detail": "Nộp hồ sơ → duyệt giai đoạn → nhận việc/từ chối\nCòn mã tương thích profile cũ; ngoài demo core",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/service/JobApplicationService.java",
+          "kind": "module"
+        },
+        {
+          "id": "asset",
+          "title": "OPERATOR • Đội xe và tài xế",
+          "detail": "Asset • hồ sơ, tải trọng, kiểm tra, bảo trì\nĐiều kiện không đạt → chặn phân công/xuất phát",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/service/VehicleService.java",
+          "kind": "module"
+        },
+        {
+          "id": "incident",
+          "title": "DRIVER • Báo sự cố chuyến",
+          "detail": "Incident • bằng chứng và nguyên nhân\nĐiều hành xử lý; lưu lịch sử / điểm vi phạm",
+          "source": "backend/incident-service/src/main/java/com/ccadro/incident/service/FieldIncidentService.java",
+          "kind": "module"
+        },
+        {
+          "id": "reroute",
+          "title": "Đề xuất đổi tuyến",
+          "detail": "Tracking phát hiện / tạo PENDING_DISPATCHER\nĐiều hành quyết định; Routing lưu phiên bản tuyến",
+          "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/service/RerouteProposalService.java",
+          "kind": "module"
+        },
+        {
+          "id": "chat",
+          "title": "Trao đổi hỗ trợ",
+          "detail": "Chat • MySQL; thành viên có quyền mới đọc/gửi\nSocket.IO; không tự thay đổi trạng thái nghiệp vụ",
+          "source": "backend/chat-service/src/main/java/com/ccadro/chat/service/ConversationService.java",
+          "kind": "module"
+        },
+        {
+          "id": "notify",
+          "title": "Thông báo / email / giám sát",
+          "detail": "Notification • inbox sự kiện, retry, SSE\nProvider chấp nhận ≠ người nhận đã nhận thư",
+          "source": "backend/notification-service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java",
+          "kind": "module"
+        },
+        {
+          "id": "energy",
+          "title": "Hồ sơ năng lượng và quan sát",
+          "detail": "Asset fuel / Carbon energy • mô hình, nhập dữ liệu\nDuyệt và kiểm chứng riêng; chưa tự thay thế\nnhiên liệu khai báo trong POST_TRIP_ACCOUNTING",
+          "source": "backend/carbon-service/src/main/java/com/ccadro/carbon/energy/EnergyService.java",
+          "kind": "module"
+        },
+        {
+          "id": "gateway",
+          "title": "Frontend → API Gateway",
+          "detail": "Xác thực, lọc quyền, giới hạn truy cập\nBackend tiếp tục kiểm tra chủ đơn / hub / tài xế",
+          "source": null,
+          "kind": "infra"
+        },
+        {
+          "id": "mysql",
+          "title": "MySQL chung • SQL V001–V012",
+          "detail": "Các service vẫn độc lập; dùng chung schema\nGiao dịch nội bộ service; không coi mọi API\nxuyên service là một giao dịch ACID",
+          "source": null,
+          "kind": "infra"
+        },
+        {
+          "id": "redis",
+          "title": "Redis",
+          "detail": "Cache / quota / phiên và thu hồi token\nKhông thay sổ nghiệp vụ SQL",
+          "source": null,
+          "kind": "infra"
+        },
+        {
+          "id": "kafka",
+          "title": "Kafka + outbox/inbox",
+          "detail": "Sự kiện bất đồng bộ, retry và chống trùng\nKhông đồng nghĩa gửi email/settlement tức thời",
+          "source": null,
+          "kind": "infra"
+        },
+        {
+          "id": "eureka",
+          "title": "Eureka / health / metrics",
+          "detail": "Đăng ký và tìm service, theo dõi khả dụng\n13 ứng dụng Java: 11 nghiệp vụ + Gateway + Eureka",
+          "source": null,
+          "kind": "infra"
+        }
+      ],
+      "edges": [
+        {
+          "source": "gateway",
+          "target": "iam",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "iam",
+          "target": "mysql",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "gateway",
+          "target": "hire",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "hire",
+          "target": "mysql",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "gateway",
+          "target": "asset",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "asset",
+          "target": "mysql",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "gateway",
+          "target": "incident",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "incident",
+          "target": "mysql",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "gateway",
+          "target": "reroute",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "reroute",
+          "target": "mysql",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "gateway",
+          "target": "chat",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "chat",
+          "target": "mysql",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "gateway",
+          "target": "notify",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "notify",
+          "target": "mysql",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "gateway",
+          "target": "energy",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "energy",
+          "target": "mysql",
+          "label": "",
+          "conditional": false
+        },
+        {
+          "source": "incident",
+          "target": "notify",
+          "label": "Cảnh báo",
+          "conditional": true
+        },
+        {
+          "source": "reroute",
+          "target": "notify",
+          "label": "Thông báo quyết định",
+          "conditional": true
+        },
+        {
+          "source": "gateway",
+          "target": "redis",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "notify",
+          "target": "kafka",
+          "label": "",
+          "conditional": true
+        },
+        {
+          "source": "eureka",
+          "target": "gateway",
+          "label": "Đăng ký / tìm service",
+          "conditional": true
+        }
+      ]
+    }
+  ]
+}
