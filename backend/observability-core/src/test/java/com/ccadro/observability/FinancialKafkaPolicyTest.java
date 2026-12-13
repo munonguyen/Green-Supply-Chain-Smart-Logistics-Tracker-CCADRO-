@@ -49,7 +49,7 @@ class FinancialKafkaPolicyTest {
   }
 
   @Test
-  void disabledObservationStillWiresTheFactoryRequiredByStoppedListeners() {
+  void disabledKafkaKeepsFactoryWiredWithoutBrokerMetadataCalls() {
     var consumers = mock(ConsumerFactory.class);
     var template = mock(KafkaTemplate.class);
     var producers = mock(ProducerFactory.class);
@@ -63,13 +63,25 @@ class FinancialKafkaPolicyTest {
         .withUserConfiguration(FinancialKafkaConfiguration.class)
         .withPropertyValues(
             "ccadro.observability.financial-kafka-enabled=true",
-            "ccadro.observability.kafka-observation-enabled=false",
-            "spring.kafka.listener.auto-startup=false")
+            "ccadro.observability.kafka-runtime-enabled=false",
+            "spring.kafka.listener.auto-startup=true")
+        .withBean(
+            KafkaAdmin.class,
+            () ->
+                new KafkaAdmin(
+                    Map.of(
+                        "bootstrap.servers",
+                        "127.0.0.1:1",
+                        "default.api.timeout.ms",
+                        1000,
+                        "request.timeout.ms",
+                        500)))
         .withBean(ConsumerFactory.class, () -> consumers)
         .withBean(KafkaTemplate.class, () -> template)
         .run(
             context -> {
               assertNull(context.getStartupFailure());
+              assertEquals("disabled", context.getBean(KafkaAdmin.class).clusterId());
               var factory =
                   context.getBean(
                       "financialKafkaListenerContainerFactory",

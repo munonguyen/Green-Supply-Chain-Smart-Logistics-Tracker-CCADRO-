@@ -31,7 +31,7 @@ spring:
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     listener:
-      auto-startup: ${KAFKA_LISTENER_AUTO_STARTUP:true}
+      auto-startup: ${KAFKA_LISTENER_AUTO_STARTUP:${CCADRO_PAYMENT_KAFKA_ENABLED:true}}
       missing-topics-fatal: false
     producer:
       acks: all
@@ -164,7 +164,8 @@ management.endpoint.health.probes.add-additional-paths: true
 
 ccadro.observability.financial-kafka-enabled: true
 # Keep the listener factory wired even when auto-startup is off; disable metadata observation.
-ccadro.observability.kafka-observation-enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
+ccadro.observability.kafka-runtime-enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
+management.health.kafka.enabled: ${CCADRO_PAYMENT_KAFKA_ENABLED:true}
 
 # Bound broker waits so an outage cannot hold a DB/outbox lock indefinitely.
 spring.kafka.producer.properties.max.block.ms: 3000
