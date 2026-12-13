@@ -1,3 +1,4 @@
+import HubFinancialLedger from '../earnings/HubFinancialLedger';
 import { useHubWorkspaceQuery } from '../../../../hooks/useHubWorkspaceQuery';
 import Pagination from '../../../../shared/components/pagination/Pagination';
 import { runHubCommand, readCurrentPosition } from './hubCommand';
@@ -2780,7 +2781,7 @@ export default function ShipperPortalPage() {
 
     const handleSettleShiftPod = useCallback(
         async (shipper, calc) => {
-            if (!demoIdentity) return runHubCommand(() => api.settleHubShipperShift({hubCode:shipper.hubCode,shipperCode:shipper.shipperCode,note:`Đối soát ${calc.deliveredCount} POD`}),
+            if (!demoIdentity) return runHubCommand(() => api.settleHubShipperShift({hubCode:shipper.hubCode,shipperCode:shipper.shipperCode,note:'Đối soát ca từ dữ liệu đầy đủ trong DB'}),
           () => refreshHubEcosystem(true), showToast, 'Đã lưu phiếu đối soát nội bộ; chưa phải thanh toán ngân hàng.');
             if (!shipper?.shipperCode) return;
             const res = await Promise.resolve(
@@ -4990,9 +4991,18 @@ export default function ShipperPortalPage() {
                     {activeTab === 'earnings' && (
                       <>
                         {!demoIdentity && (isHubManager || isAdminRole) && (
-                <CodConfirmationPanel remittances={codRemittances} items={manifestItems} refresh={refreshHubEcosystem} />
+                <CodConfirmationPanel paged remittances={codRemittances} items={manifestItems} refresh={()=>refreshHubEcosystem(true)} />
               )}
-                        <ShipperEarningsAndSlaPanel
+                        {!demoIdentity && <>
+                            {!isHubShipper && <label>Shipper đối soát <select value={selectedShipperFilter} onChange={event=>setSelectedShipperFilter(event.target.value)}>
+                                <option value="ALL">Chọn shipper</option>
+                                {hubShippers.map(shipper=><option key={shipper.shipperCode} value={shipper.shipperCode}>{shipper.fullName} ({shipper.shipperCode})</option>)}
+                            </select></label>}
+                            <HubFinancialLedger shipper={isHubShipper || selectedShipperFilter!=='ALL' ? activeShipperProfile : null}
+                                settlements={shiftSettlements} remittances={codRemittances} onSettle={handleSettleShiftPod}
+                                onRemit={handleRemitCodCash} readOnly={isReadOnlyAuditor} />
+                        </>}
+                        {demoIdentity && <ShipperEarningsAndSlaPanel
                             activeHub={activeHub}
                             activeShipper={activeShipperProfile}
                             hubShippers={hubShippers}
@@ -5004,7 +5014,7 @@ export default function ShipperPortalPage() {
                             isDark={isDark}
                             onSettleShiftPod={handleSettleShiftPod}
                             onRemitCodCash={handleRemitCodCash}
-                        />
+                        />}
                       </>
                     )}
 
