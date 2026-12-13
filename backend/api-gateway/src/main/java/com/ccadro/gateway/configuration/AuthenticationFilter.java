@@ -367,7 +367,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
       return roles.contains("CUSTOMER") || isOps;
     }
     if (path.startsWith(apiPrefix + "/hub-shipper")) {
-      return isHubMgr
+      return isOps || roles.contains("DRIVER") || isHubMgr
           || roles.contains("HUB_SHIPPER")
           || roles.contains("SHIPPER")
           || (verb.equals("GET") && roles.contains("HUB_AUDITOR"));

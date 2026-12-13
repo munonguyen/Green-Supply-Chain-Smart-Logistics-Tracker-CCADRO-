@@ -7,7 +7,7 @@ import { api } from '../services/api';
 vi.mock('../context/AuthContext', async (importOriginal) => ({
   ...(await importOriginal()),
   useAuth: () => ({
-    user: { username: 'hub-live', role: 'HUB_MANAGER', assignedHubCode: 'HUB-DINHBANG-BN' },
+    user: { username: 'hub-live', role: 'OPERATOR', assignedHubCode: 'HUB-DINHBANG-BN' },
     demoIdentity: false,
     accounts: [],
     hubAuthAuditLogs: [],
@@ -35,4 +35,13 @@ it('does not load demonstration manifests or assignments into a live disconnecte
   expect(screen.queryByTestId('manifest-item-WB-AMATA-8192-01')).not.toBeInTheDocument();
   expect(screen.queryByTestId('manifest-item-PKG-DB-0001')).not.toBeInTheDocument();
   expect(screen.queryByTestId('btn-ingest-manifest')).not.toBeInTheDocument();
+});
+
+it('loads the scoped OPERATOR workspace from the real data envelope without global asset reads',async()=>{
+  api.getDistributionHubs.mockClear();api.getShipperHandovers.mockClear();
+  api.getHubShipperWorkspace.mockResolvedValueOnce({code:1000,data:{isolatedHubCode:'HUB-DINHBANG-BN',
+    hub:{hubCode:'HUB-DINHBANG-BN',hubName:'Hub kiểm thử phạm vi',centerLat:21,centerLng:105,coverageRadiusKm:5,address:'Địa chỉ thử',companyName:'Doanh nghiệp thử'},manifestItems:[],hubShippers:[],incomingHandovers:[]}});
+  render(<MemoryRouter><ShipperPortalPage /></MemoryRouter>);
+  await waitFor(()=>expect(screen.getAllByText('Hub kiểm thử phạm vi').length).toBeGreaterThan(0));
+  expect(api.getDistributionHubs).not.toHaveBeenCalled();expect(api.getShipperHandovers).not.toHaveBeenCalled();
 });

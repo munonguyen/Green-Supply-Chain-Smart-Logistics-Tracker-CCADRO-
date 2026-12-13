@@ -18,7 +18,7 @@ Email đăng ký doanh nghiệp gửi tới email tài khoản đã nộp hồ s
 
 ## Lưu và xử lý công việc
 
-Thay đổi nghiệp vụ và sự kiện email được lưu cùng giao dịch PostgreSQL. Mỗi sự kiện dùng ID của bản ghi lịch sử, giúp phân biệt các lần bổ sung hồ sơ hoặc gửi lại hợp đồng.
+Thay đổi nghiệp vụ và sự kiện email được lưu cùng giao dịch MySQL trên nhánh hiện hành. Mỗi sự kiện dùng ID của bản ghi lịch sử, giúp phân biệt các lần bổ sung hồ sơ hoặc gửi lại hợp đồng.
 
 Thông báo nghiệp vụ đi qua business_email_outbox, Kafka, business_email_inbox và Brevo Transactional API. Topic mặc định ccadro.business.email.v1. Các email PDF hợp đồng và chứng từ thanh toán tiếp tục sử dụng outbox/inbox chuyên biệt hiện có.
 

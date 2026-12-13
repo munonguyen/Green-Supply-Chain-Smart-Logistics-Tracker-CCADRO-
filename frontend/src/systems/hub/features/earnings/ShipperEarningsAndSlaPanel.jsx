@@ -44,7 +44,7 @@ export default function ShipperEarningsAndSlaPanel({
   const [showRemitModal, setShowRemitModal] = useState(false);
   const [remitAmount, setRemitAmount] = useState('');
   const [remitMethod, setRemitMethod] = useState('CASH_TO_CASHIER'); // 'CASH_TO_CASHIER' | 'QR_BANK_TRANSFER'
-  const [cashierName, setCashierName] = useState('Thủ quỹ Bưu cục Đình Bảng');
+  const [cashierName, setCashierName] = useState('');
   const [remitNote, setRemitNote] = useState('Nộp quỹ tiền mặt COD ca làm việc');
 
   const shipper = useMemo(
@@ -103,7 +103,7 @@ export default function ShipperEarningsAndSlaPanel({
     const projectedToday =
       breakdown.reduce((acc, r) => acc + r.total, 0) + DAILY_GEM_BONUS_VND;
     const monthlyEstimated =
-      (shipper?.completedOrdersMonth || 135) * (BASE_STOP_FEE_VND + 18000) + 2400000;
+      (shipper?.completedOrdersMonth || 0) * (BASE_STOP_FEE_VND + 18000);
 
     const ndrItems = myItems.filter((i) => i.dispatchStatus === 'NDR_RESCHEDULED' || i.dispatchStatus === 'RETURN_PENDING');
     const lateSlaPenaltyCount = myItems.filter((i) => i.dispatchStatus === 'DELIVERED_POD' && i.slaBreached).length;
@@ -134,23 +134,22 @@ export default function ShipperEarningsAndSlaPanel({
   }, [myItems, shipper]);
 
   const handleOpenRemit = () => {
-    setRemitAmount(String(codHoldingCash > 0 ? codHoldingCash : 2450000));
+    setRemitAmount(String(codHoldingCash));
     setShowRemitModal(true);
   };
 
-  const handleConfirmRemit = (e) => {
+  const handleConfirmRemit = async (e) => {
     e.preventDefault();
     const amt = Number(remitAmount);
     if (!amt || amt <= 0) return;
-    onRemitCodCash?.({
+    const result = await onRemitCodCash?.({
       hubCode: shipper?.hubCode || activeHub?.hubCode || 'HUB-DINHBANG-BN',
       shipperCode: shipper?.shipperCode || 'SHP-BN-001',
       remittedAmountVnd: amt,
-      remittanceMethod: remitMethod,
-      cashierName,
+      paymentChannel: remitMethod === 'QR_BANK_TRANSFER' ? 'BANK_QR_TRANSFER' : 'HUB_CASHIER',
       note: remitNote
     });
-    setShowRemitModal(false);
+    if (result) setShowRemitModal(false);
   };
 
   if (!shipper) return null;
@@ -165,6 +164,7 @@ export default function ShipperEarningsAndSlaPanel({
       aria-label="Trung tâm thu nhập, thưởng SLA và đối soát chứng từ Shipper"
       style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
     >
+      <p role="note">Thu nhập trên giao diện là tham khảo theo cấu hình MVP. Phiếu đối soát lưu trên máy chủ mới là kết quả nội bộ; chưa phải lương đã chuyển khoản.</p>
       {/* Manager Switcher */}
       {!isHubShipper && hubShippers.length > 1 && (
         <div
@@ -244,7 +244,7 @@ export default function ShipperEarningsAndSlaPanel({
               <button
                 type="button"
                 data-testid="btn-open-remit-modal"
-                onClick={handleOpenRemit}
+                onClick={handleOpenRemit} disabled={codHoldingCash <= 0}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -282,9 +282,9 @@ export default function ShipperEarningsAndSlaPanel({
                     type="button"
                     data-testid="btn-settle-shift-pod"
                     disabled={isSettled || calc.deliveredCount === 0}
-                    onClick={() => {
-                      setSettledOptimistic(true);
-                      onSettleShiftPod?.(shipper, calc);
+                    onClick={async () => {
+                      const saved = await onSettleShiftPod?.(shipper, calc);
+                      if (saved?.settlementCode) setSettledOptimistic(true);
                     }}
                     className="btn btn-primary"
                     style={{ fontSize: '0.78rem', padding: '10px 15px', display: 'inline-flex', alignItems: 'center', gap: 7 }}
@@ -479,11 +479,11 @@ export default function ShipperEarningsAndSlaPanel({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     <ArrowDownLeft size={15} color="#059669" />
                     <div>
-                      <strong>{remit.remittanceCode}</strong>
+                      <strong>{remit.receiptCode || remit.remittanceCode}</strong>
                       <span style={{ color: textMuted, marginLeft: 8 }}>
-                        {remit.remittanceMethod === 'QR_BANK_TRANSFER'
+                        {remit.paymentChannel === 'BANK_QR_TRANSFER'
                           ? 'VietQR định danh Bưu cục'
-                          : `Thủ quỹ nhận: ${remit.cashierName || 'Thủ quỹ Bưu cục'}`}
+                          : `Người xác nhận: ${remit.cashierConfirmedBy || 'Chưa có'}`}
                       </span>
                     </div>
                   </div>
@@ -504,7 +504,7 @@ export default function ShipperEarningsAndSlaPanel({
                         fontWeight: 800
                       }}
                     >
-                      ✓ {remit.status || 'CONFIRMED'}
+                      {remit.confirmationStatus === 'CONFIRMED' ? 'Đã đối soát' : remit.confirmationStatus === 'PENDING_CONFIRMATION' ? 'Chờ xác nhận' : 'Dữ liệu cũ chưa xác minh'}
                     </span>
                   </div>
                 </div>
@@ -687,7 +687,7 @@ export default function ShipperEarningsAndSlaPanel({
                   type="number"
                   required
                   data-testid="input-remit-amount"
-                  value={remitAmount}
+                  value={remitAmount} readOnly
                   onChange={(e) => setRemitAmount(e.target.value)}
                   style={{
                     width: '100%',
@@ -747,11 +747,10 @@ export default function ShipperEarningsAndSlaPanel({
               {remitMethod === 'CASH_TO_CASHIER' && (
                 <div>
                   <label style={{ fontSize: '0.74rem', fontWeight: 750, color: textMuted }}>
-                    Họ tên Thủ quỹ tiếp nhận tại Bưu cục:
+                    Người dự kiến tiếp nhận (tham khảo, không phải xác nhận):
                   </label>
                   <input
                     type="text"
-                    required
                     value={cashierName}
                     onChange={(e) => setCashierName(e.target.value)}
                     style={{

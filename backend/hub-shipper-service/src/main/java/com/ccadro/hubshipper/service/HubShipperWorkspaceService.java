@@ -40,6 +40,8 @@ public class HubShipperWorkspaceService {
   private static final long WEIGHT_SURCHARGE_PER_100KG_VND = 12_000L;
   private static final long DAILY_GEM_BONUS_VND = 120_000L;
 
+  HubWorkflowLock workflowLock;
+  HubInboundQuery inboundQuery;
   HubWorkspaceMapper workspaceMapper;
   LocalDistributionHubRepository hubRepository;
   HubShipperPolicyRepository policyRepository;
@@ -70,7 +72,9 @@ public class HubShipperWorkspaceService {
         null,
         new HubIsolationValidator(),
         null,
-        new ObjectMapper());
+        new ObjectMapper(),
+        null,
+        null);
   }
 
   @Autowired
@@ -85,7 +89,11 @@ public class HubShipperWorkspaceService {
       @Autowired(required = false) HubShipperCodRemittanceRepository codRemittanceRepository,
       @Autowired(required = false) HubIsolationValidator hubIsolationValidator,
       @Autowired(required = false) HubShipperRealtimeBroadcaster realtimeBroadcaster,
-      @Autowired(required = false) ObjectMapper objectMapper) {
+      @Autowired(required = false) ObjectMapper objectMapper,
+      HubWorkflowLock workflowLock,
+      HubInboundQuery inboundQuery) {
+    this.inboundQuery = inboundQuery;
+    this.workflowLock = workflowLock;
     this.workspaceMapper = workspaceMapper;
     this.hubRepository = hubRepository;
     this.policyRepository = policyRepository;
@@ -234,21 +242,30 @@ public class HubShipperWorkspaceService {
                     new ElasticSearchSupport.WeightedField(m.getSenderName(), 3.0),
                     new ElasticSearchSupport.WeightedField(m.getContainerCode(), 3.0)));
 
-    return workspaceMapper.workspace(
-        finalHubCode,
-        hub,
-        policy,
-        activeShipper,
-        hubShippers,
-        rangeAssignments,
-        manifestItems,
-        shiftSettlements,
-        codRemittances);
+    if (authContext.isShipperScoped() && activeShipper != null)
+      hubShippers = List.of(activeShipper);
+    var response =
+        workspaceMapper.workspace(
+            finalHubCode,
+            hub,
+            policy,
+            activeShipper,
+            hubShippers,
+            rangeAssignments,
+            manifestItems,
+            shiftSettlements,
+            codRemittances);
+    response.setIncomingHandovers(
+        authContext.isShipperScoped() || inboundQuery == null
+            ? List.of()
+            : inboundQuery.forHub(finalHubCode));
+    return response;
   }
 
   /** Điểm danh nhận ca làm việc đầu ngày tại Bưu cục (SPX Station Check-in). */
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubLocalShipper checkInHubShift(String shipperCode, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.shipper(shipperCode);
     HubLocalShipper shipper =
         shipperRepository
             .findByShipperCode(shipperCode.trim())
@@ -256,6 +273,12 @@ public class HubShipperWorkspaceService {
                 () -> new IllegalArgumentException("Không tìm thấy Shipper: " + shipperCode));
     hubIsolationValidator.validateShipperProfileEditAccess(authContext, shipper);
 
+    if (shipper.getShiftCheckedInAt() != null && shipper.getShiftEndedAt() == null) return shipper;
+    if (shipper.getShiftEndedAt() != null
+        && shipper.getShiftEndedAt().atZone(VN_ZONE).toLocalDate().equals(LocalDate.now(VN_ZONE)))
+      throw new IllegalArgumentException("MVP hỗ trợ một ca/ngày; ca hôm nay đã kết thúc");
+    if (Objects.requireNonNullElse(shipper.getCodHoldingVnd(), 0L) > 0)
+      throw new IllegalArgumentException("Cần đối soát COD trước khi mở ca mới");
     Instant now = Instant.now();
     long inTransit =
         countShipperItemsByStatus(
@@ -271,14 +294,15 @@ public class HubShipperWorkspaceService {
     return saved;
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubTaskRangeAssignment assignTaskByCodeRange(AssignTaskRangeRequest request) {
     return assignTaskByCodeRange(request, null);
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubTaskRangeAssignment assignTaskByCodeRange(
       AssignTaskRangeRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.hub(request.getHubCode());
     String hubCode = request.getHubCode().trim();
     hubIsolationValidator.validateManagerRangeAuthority(authContext, hubCode);
     HubLocalShipper shipper =
@@ -408,9 +432,10 @@ public class HubShipperWorkspaceService {
   }
 
   /** Quét nhận tải xuất trạm hàng loạt tại Bưu cục (SPX Inbound/Outbound Load Scan). */
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public List<ContainerCargoManifestItem> batchPickupItems(
       BatchPickupScanRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.items(request.getItemCodes());
     hubIsolationValidator.requireAuthenticatedContext(authContext);
     String condition =
         hasText(request.getPackageCondition())
@@ -434,10 +459,13 @@ public class HubShipperWorkspaceService {
               .orElseThrow(
                   () -> new IllegalArgumentException("Không tìm thấy mã kiện: " + rawCode));
       hubIsolationValidator.validatePhotoPodMutationAccess(authContext, item);
-      if ("DELIVERED_POD".equalsIgnoreCase(item.getDispatchStatus())
-          || "RETURNED_TO_HUB".equalsIgnoreCase(item.getDispatchStatus())) {
+      requireActiveShift(item.getAssignedShipperCode());
+      if ("OUT_FOR_DELIVERY".equals(item.getDispatchStatus())) {
+        updatedItems.add(item);
         continue;
       }
+      if (!"ASSIGNED_TO_SHIPPER".equals(item.getDispatchStatus()))
+        throw new IllegalArgumentException("Chỉ nhận tải kiện đã được phân công");
       int maxAtt = item.getMaxDeliveryAttempts() != null ? item.getMaxDeliveryAttempts() : 3;
       int nextAtt =
           Math.min(
@@ -492,13 +520,14 @@ public class HubShipperWorkspaceService {
   }
 
   /**
-   * Thực thi đầy đủ thao tác nghiệp vụ hiện trường chuẩn SPX Express vào PostgreSQL: PICKUP_DEPART,
+   * Thực thi đầy đủ thao tác nghiệp vụ hiện trường chuẩn SPX Express vào MySQL: PICKUP_DEPART,
    * LOG_CALL, CHECKIN_ARRIVAL, REPORT_ON_HOLD / REPORT_NDR, REPORT_RETURN_TO_HUB, SCAN_HUB_RETURN,
    * RETRY_NDR
    */
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public ContainerCargoManifestItem executeItemFieldAction(
       String itemCode, ItemFieldActionRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.items(List.of(itemCode));
     hubIsolationValidator.requireAuthenticatedContext(authContext);
     ContainerCargoManifestItem item =
         manifestItemRepository
@@ -511,12 +540,14 @@ public class HubShipperWorkspaceService {
     Instant now = Instant.now();
     int maxAtt = item.getMaxDeliveryAttempts() != null ? item.getMaxDeliveryAttempts() : 3;
 
+    if ("DELIVERED_POD".equals(item.getDispatchStatus()))
+      throw new IllegalArgumentException("POD đã chốt; không được thay đổi qua field-action");
     switch (action) {
       case "PICKUP_DEPART" -> {
-        if ("DELIVERED_POD".equalsIgnoreCase(item.getDispatchStatus())) {
-          throw new IllegalArgumentException(
-              "Kiện hàng đã giao hoàn tất POD, không thể xuất trạm lại.");
-        }
+        requireActiveShift(item.getAssignedShipperCode());
+        if ("OUT_FOR_DELIVERY".equals(item.getDispatchStatus())) return item;
+        if (!"ASSIGNED_TO_SHIPPER".equals(item.getDispatchStatus()))
+          throw new IllegalArgumentException("Chỉ xuất trạm kiện đã được phân công");
         String cond =
             hasText(request.getPackageCondition())
                 ? request.getPackageCondition().trim().toUpperCase(Locale.ROOT)
@@ -550,6 +581,8 @@ public class HubShipperWorkspaceService {
         syncShipperShiftAndGpsAfterMutation(item.getAssignedShipperCode(), null, null, true, now);
       }
       case "LOG_CALL" -> {
+        if (!"OUT_FOR_DELIVERY".equals(item.getDispatchStatus()))
+          throw new IllegalArgumentException("Chỉ ghi cuộc gọi cho kiện đang giao");
         int calls = (item.getCallAttemptsCount() != null ? item.getCallAttemptsCount() : 0) + 1;
         item.setCallAttemptsCount(calls);
         item.setLastCalledAt(now);
@@ -568,6 +601,21 @@ public class HubShipperWorkspaceService {
           throw new IllegalArgumentException(
               "Phải quét nhận kiện xuất trạm (OUT_FOR_DELIVERY) trước khi Check-in tới điểm giao.");
         }
+        if (request.getCurrentLat() == null
+            || request.getCurrentLng() == null
+            || !Double.isFinite(request.getCurrentLat())
+            || !Double.isFinite(request.getCurrentLng())
+            || Math.abs(request.getCurrentLat()) > 90
+            || Math.abs(request.getCurrentLng()) > 180
+            || item.getDeliveryLat() == null
+            || item.getDeliveryLng() == null
+            || calculateHaversineKm(
+                    request.getCurrentLat(),
+                    request.getCurrentLng(),
+                    item.getDeliveryLat(),
+                    item.getDeliveryLng())
+                > 0.035)
+          throw new IllegalArgumentException("Cần tọa độ khai báo hợp lệ trong 35 m điểm giao");
         if (!Boolean.TRUE.equals(item.getArrivedAtStop())) {
           item.setArrivedAtStop(true);
           item.setArrivedAt(now);
@@ -575,7 +623,7 @@ public class HubShipperWorkspaceService {
               appendTimelineStep(
                   item.getTrackingHistoryJson(),
                   "ARRIVED_AT_STOP",
-                  "Check-in GPS tại điểm giao " + item.getConsigneeName() + " (sai số < 35m)"));
+                  "Check-in tọa độ khai báo tại điểm giao " + item.getConsigneeName()));
         }
         Double targetLat =
             request.getCurrentLat() != null ? request.getCurrentLat() : item.getDeliveryLat();
@@ -682,13 +730,15 @@ public class HubShipperWorkspaceService {
                     + " — Phải mang về quét trả Thủ kho Bưu cục cuối ca"));
       }
       case "SCAN_HUB_RETURN" -> {
+        hubIsolationValidator.validateManagerItemAccess(
+            authContext, item, "xác nhận nhận hàng hoàn");
         if (!"RETURN_PENDING".equalsIgnoreCase(item.getDispatchStatus())
             && !"NDR_RESCHEDULED".equalsIgnoreCase(item.getDispatchStatus())) {
           throw new IllegalArgumentException(
               "Chỉ kiện Hàng Giữ (On-Hold) hoặc Chờ Hoàn (RETURN_PENDING) mới cần quét bàn giao trả"
                   + " kho Bưu cục.");
         }
-        String receiver = "Thủ kho Bưu cục " + item.getHubCode();
+        String receiver = authContext.username();
         item.setDispatchStatus("RETURNED_TO_HUB");
         item.setReturnedToHubAt(now);
         item.setHubReturnReceivedBy(receiver);
@@ -702,6 +752,12 @@ public class HubShipperWorkspaceService {
                     + " — Hoàn tất trách nhiệm giữ hàng trong ca"));
       }
       case "RETRY_NDR" -> {
+        requireActiveShift(item.getAssignedShipperCode());
+        if (Objects.requireNonNullElse(item.getDeliveryAttemptCount(), 0) >= maxAtt)
+          throw new IllegalArgumentException("Đã hết số lần giao; phải trả hub");
+        item.setArrivedAtStop(false);
+        item.setArrivedAt(null);
+        item.setCallAttemptsCount(0);
         if (!"NDR_RESCHEDULED".equalsIgnoreCase(item.getDispatchStatus())) {
           throw new IllegalArgumentException(
               "Chỉ kiện đang ở trạng thái Giữ hàng (On-Hold) mới được mở giao lại trong ca.");
@@ -749,24 +805,54 @@ public class HubShipperWorkspaceService {
    * Hoàn tất giao hàng (Photo POD + Thu hộ COD Tiền mặt/QR Động SPX + OTP/Chữ ký + Nhiệt độ Chuỗi
    * lạnh).
    */
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public ContainerCargoManifestItem submitItemTrackingAndPhotoPod(
       String itemCode, SubmitPhotoPodRequest request) {
     return submitItemTrackingAndPhotoPod(itemCode, request, null);
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public ContainerCargoManifestItem submitItemTrackingAndPhotoPod(
       String itemCode, SubmitPhotoPodRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.items(List.of(itemCode));
     hubIsolationValidator.requireAuthenticatedContext(authContext);
     ContainerCargoManifestItem item =
         manifestItemRepository
-            .findByItemCode(itemCode.trim())
+            .findByItemCode(itemCode.trim().toUpperCase(Locale.ROOT))
             .orElseThrow(
                 () -> new IllegalArgumentException("Không tìm thấy mã kiện hàng: " + itemCode));
     hubIsolationValidator.validatePhotoPodMutationAccess(authContext, item);
 
     String nextStatus = request.getDispatchStatus().trim().toUpperCase(Locale.ROOT);
+    if ("DELIVERED_POD".equalsIgnoreCase(item.getDispatchStatus())) {
+      String originalMethod =
+          "REMITTED".equals(item.getCodStatus())
+              ? "COLLECTED_CASH"
+              : "QR_PENDING_CONFIRMATION".equals(item.getCodStatus())
+                  ? "COLLECTED_QR"
+                  : item.getCodStatus();
+      if (!"DELIVERED_POD".equals(nextStatus)
+          || (hasText(request.getCodCollectionMethod())
+              && !request.getCodCollectionMethod().equalsIgnoreCase(originalMethod))
+          || (hasText(request.getProofImageUrl())
+              && !request.getProofImageUrl().equals(item.getProofImageUrl()))
+          || (hasText(request.getRecipientPodName())
+              && !request.getRecipientPodName().equals(item.getRecipientPodName())))
+        throw new IllegalArgumentException(
+            "POD đã chốt; không được sửa trạng thái, người nhận hoặc phương thức COD");
+      return item;
+    }
+    if (!"DELIVERED_POD".equals(nextStatus))
+      throw new IllegalArgumentException("Dùng field-action cho xuất trạm, giữ hàng và hoàn hàng");
+    if (!"OUT_FOR_DELIVERY".equals(item.getDispatchStatus())
+        || !Boolean.TRUE.equals(item.getArrivedAtStop()))
+      throw new IllegalArgumentException("Phải xuất trạm và check-in điểm giao trước khi nộp POD");
+    if (!hasText(request.getRecipientPodName()))
+      throw new IllegalArgumentException("Nhập tên người nhận thực tế");
+    if (hasText(item.getRecipientOtpCode())
+        && !item.getRecipientOtpCode().equals(request.getRecipientOtpInput()))
+      throw new IllegalArgumentException("Cần OTP đúng của người nhận");
+
     Optional<HubShipperPolicy> policyOpt = policyRepository.findByHubCode(item.getHubCode());
     boolean requirePhoto =
         policyOpt.map(p -> Boolean.TRUE.equals(p.getRequirePhotoPod())).orElse(true);
@@ -819,11 +905,11 @@ public class HubShipperWorkspaceService {
       resolvedCodMethod =
           hasText(request.getCodCollectionMethod())
               ? request.getCodCollectionMethod().trim().toUpperCase(Locale.ROOT)
-              : "COLLECTED_CASH";
-      if (!Set.of("COLLECTED_CASH", "COLLECTED_QR").contains(resolvedCodMethod)) {
-        resolvedCodMethod = "COLLECTED_CASH";
-      }
-      item.setCodStatus(resolvedCodMethod);
+              : "";
+      if (!Set.of("COLLECTED_CASH", "COLLECTED_QR").contains(resolvedCodMethod))
+        throw new IllegalArgumentException("Chọn rõ COD tiền mặt hoặc QR, không tự mặc định");
+      item.setCodStatus(
+          "COLLECTED_QR".equals(resolvedCodMethod) ? "QR_PENDING_CONFIRMATION" : "COLLECTED_CASH");
     }
 
     if ("DELIVERED_POD".equals(nextStatus)) {
@@ -843,7 +929,7 @@ public class HubShipperWorkspaceService {
       String codInfo =
           codAmt > 0
               ? ("COLLECTED_QR".equals(resolvedCodMethod)
-                  ? " • Đã thu COD QR động " + String.format("%,d", codAmt) + "đ"
+                  ? " • Khai báo COD QR chờ đối soát " + String.format("%,d", codAmt) + "đ"
                   : " • Đã thu tiền mặt COD " + String.format("%,d", codAmt) + "đ")
               : "";
       item.setTrackingHistoryJson(
@@ -868,15 +954,11 @@ public class HubShipperWorkspaceService {
               shipper -> {
                 if (codAmt > 0) {
                   if ("COLLECTED_QR".equals(finalCodMethod)) {
-                    long prevQr =
-                        shipper.getCodCollectedQrTodayVnd() != null
-                            ? shipper.getCodCollectedQrTodayVnd()
-                            : 0L;
-                    shipper.setCodCollectedQrTodayVnd(prevQr + codAmt);
+                    // QR is a declaration until an independent operator checks evidence.
                   } else {
                     long prevCash =
                         shipper.getCodHoldingVnd() != null ? shipper.getCodHoldingVnd() : 0L;
-                    shipper.setCodHoldingVnd(prevCash + codAmt);
+                    shipper.setCodHoldingVnd(Math.addExact(prevCash, codAmt));
                   }
                 }
                 shipperRepository.save(shipper);
@@ -901,9 +983,10 @@ public class HubShipperWorkspaceService {
    * Đưa số dư tiền mặt cầm tay (cod_holding_vnd) về 0 ₫ để mở khóa Kết ca & nhận tuyến ngày tiếp
    * theo.
    */
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubShipperCodRemittance remitCodCash(
       RemitCodCashRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.shipper(request.getShipperCode());
     HubLocalShipper shipper =
         shipperRepository
             .findByShipperCode(request.getShipperCode().trim())
@@ -913,82 +996,155 @@ public class HubShipperWorkspaceService {
                         "Không tìm thấy Shipper: " + request.getShipperCode()));
     hubIsolationValidator.validateShipperProfileEditAccess(authContext, shipper);
 
-    long holding = shipper.getCodHoldingVnd() != null ? shipper.getCodHoldingVnd() : 0L;
-    if (holding <= 0L) {
-      throw new IllegalArgumentException(
-          "Số dư tiền mặt COD đang giữ trên người bằng 0 ₫, không có công nợ COD cần nộp.");
-    }
-
-    String channel =
-        hasText(request.getPaymentChannel())
-            ? request.getPaymentChannel().trim().toUpperCase(Locale.ROOT)
-            : "HUB_CASHIER";
-    Instant now = Instant.now();
-
-    List<ContainerCargoManifestItem> cashItems =
+    hubIsolationValidator.validateShipperBelongsToHub(request.getHubCode(), shipper);
+    if (codRemittanceRepository == null)
+      throw new IllegalStateException("COD repository unavailable");
+    var pending =
+        codRemittanceRepository.findFirstByShipperCodeAndConfirmationStatusOrderByCreatedAtDesc(
+            shipper.getShipperCode(), "PENDING_CONFIRMATION");
+    if (pending.isPresent()) return pending.get();
+    long holding = Objects.requireNonNullElse(shipper.getCodHoldingVnd(), 0L);
+    var cashItems =
         manifestItemRepository.findByHubCodeOrderByItemCodeAsc(shipper.getHubCode()).stream()
-            .filter(i -> !Boolean.TRUE.equals(i.getIsDeleted()))
-            .filter(i -> shipper.getShipperCode().equalsIgnoreCase(i.getAssignedShipperCode()))
-            .filter(i -> "COLLECTED_CASH".equalsIgnoreCase(i.getCodStatus()))
+            .filter(i -> shipper.getShipperCode().equals(i.getAssignedShipperCode()))
+            .filter(i -> "COLLECTED_CASH".equals(i.getCodStatus()))
             .toList();
-
-    for (ContainerCargoManifestItem ci : cashItems) {
-      ci.setCodStatus("REMITTED");
-      ci.setTrackingHistoryJson(
-          appendTimelineStep(
-              ci.getTrackingHistoryJson(),
-              "COD_REMITTED",
-              "Shipper đã nộp đối soát tiền mặt COD về "
-                  + ("BANK_QR_TRANSFER".equals(channel)
-                      ? "TK Định danh Công ty"
-                      : "Thủ quỹ Bưu cục")));
-      ci.setUpdatedAt(now);
-    }
-    if (!cashItems.isEmpty()) {
-      manifestItemRepository.saveAll(cashItems);
-    }
-
-    String itemCsv =
+    long amount =
         cashItems.stream()
-            .map(ContainerCargoManifestItem::getItemCode)
-            .collect(Collectors.joining(","));
-
-    shipper.setCodHoldingVnd(0L);
-    long prevRemitted =
-        shipper.getCodRemittedTodayVnd() != null ? shipper.getCodRemittedTodayVnd() : 0L;
-    shipper.setCodRemittedTodayVnd(prevRemitted + holding);
-    shipper.setUpdatedAt(now);
-    shipperRepository.save(shipper);
-
-    HubShipperCodRemittance receipt =
+            .mapToLong(i -> Objects.requireNonNullElse(i.getCodAmountVnd(), 0L))
+            .sum();
+    if (holding <= 0 || amount != holding)
+      throw new IllegalArgumentException("Số dư COD phải khớp tổng kiện tiền mặt chưa nộp");
+    String channel =
+        Objects.toString(request.getPaymentChannel(), "HUB_CASHIER")
+            .trim()
+            .toUpperCase(Locale.ROOT);
+    if (!Set.of("HUB_CASHIER", "BANK_QR_TRANSFER").contains(channel))
+      throw new IllegalArgumentException("Kênh nộp COD không hợp lệ");
+    Instant now = Instant.now();
+    var receipt =
         HubShipperCodRemittance.builder()
-            .receiptCode(
-                "RCP-COD-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT))
+            .receiptCode("RCP-COD-" + UUID.randomUUID())
             .hubCode(shipper.getHubCode())
             .shipperCode(shipper.getShipperCode())
             .shipperName(shipper.getFullName())
-            .remittedAmountVnd(holding)
+            .remittedAmountVnd(amount)
             .paymentChannel(channel)
-            .cashierConfirmedBy(
-                "BANK_QR_TRANSFER".equals(channel)
-                    ? "Hệ thống Ngân hàng Định danh SPX/VietQR"
-                    : "Thủ quỹ Bưu cục " + shipper.getHubCode())
-            .itemCodesCsv(itemCsv)
-            .note(
-                hasText(request.getNote())
-                    ? request.getNote().trim()
-                    : "Nộp sạch 100% tiền mặt COD thu hộ trong ca")
+            .requestedBy(authContext.username())
+            .confirmationStatus("PENDING_CONFIRMATION")
+            .itemCodesCsv(
+                cashItems.stream()
+                    .map(ContainerCargoManifestItem::getItemCode)
+                    .sorted()
+                    .collect(Collectors.joining(",")))
+            .note(request.getNote())
             .remittedAt(now)
             .createdAt(now)
             .build();
-
-    HubShipperCodRemittance saved =
-        codRemittanceRepository != null ? codRemittanceRepository.save(receipt) : receipt;
+    var saved = codRemittanceRepository.save(receipt);
     emitRealtime(
         shipper.getHubCode(),
         shipper.getShipperCode(),
-        "COD_CASH_REMITTED",
+        "COD_REMIT_REQUESTED",
         saved.getReceiptCode());
+    return saved;
+  }
+
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+  public HubShipperCodRemittance confirmCodRemittance(
+      String receiptCode, ConfirmCodRequest request, HubAuthContext actor) {
+    var hub =
+        codRemittanceRepository
+            .findHubCodeByReceiptCode(receiptCode)
+            .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biên nhận"));
+    if (workflowLock != null) workflowLock.hub(hub);
+    // First entity load is after the hub mutex, avoiding a stale persistence-context snapshot.
+    var receipt = codRemittanceRepository.findByReceiptCode(receiptCode).orElseThrow();
+    hubIsolationValidator.validateManagerRangeAuthority(actor, receipt.getHubCode());
+    if (actor.username().equals(receipt.getRequestedBy()))
+      throw new SecurityException("Người gửi không được tự xác nhận nộp COD");
+    if (!hasText(request.evidenceReference()) || request.evidenceReference().trim().length() < 10)
+      throw new IllegalArgumentException("Cần mã chứng từ đối soát tối thiểu 10 ký tự");
+    if ("CONFIRMED".equals(receipt.getConfirmationStatus())) {
+      if (!request.evidenceReference().trim().equals(receipt.getConfirmationReference()))
+        throw new IllegalArgumentException("Biên nhận đã chốt với chứng từ khác");
+      return receipt;
+    }
+    if (!"PENDING_CONFIRMATION".equals(receipt.getConfirmationStatus()))
+      throw new IllegalArgumentException("Biên nhận cũ chưa có quy trình xác nhận mới");
+    var shipper = shipperRepository.findByShipperCode(receipt.getShipperCode()).orElseThrow();
+    var codes = new HashSet<>(Arrays.asList(receipt.getItemCodesCsv().split(",")));
+    var items =
+        manifestItemRepository.findByHubCodeOrderByItemCodeAsc(receipt.getHubCode()).stream()
+            .filter(i -> codes.contains(i.getItemCode()))
+            .toList();
+    long amount =
+        items.stream().mapToLong(i -> Objects.requireNonNullElse(i.getCodAmountVnd(), 0L)).sum();
+    if (items.size() != codes.size()
+        || items.stream()
+            .anyMatch(
+                i ->
+                    !"COLLECTED_CASH".equals(i.getCodStatus())
+                        || !shipper.getShipperCode().equals(i.getAssignedShipperCode()))
+        || amount != receipt.getRemittedAmountVnd()
+        || Objects.requireNonNullElse(shipper.getCodHoldingVnd(), 0L) < amount)
+      throw new IllegalArgumentException("Kiện/số dư đã thay đổi; cần đối soát lại");
+    Instant now = Instant.now();
+    for (var item : items) {
+      item.setCodStatus("REMITTED");
+      item.setCodConfirmedBy(actor.username());
+      item.setCodConfirmedAt(now);
+      item.setCodConfirmationReference(request.evidenceReference().trim());
+      item.setUpdatedAt(now);
+    }
+    manifestItemRepository.saveAll(items);
+    shipper.setCodHoldingVnd(shipper.getCodHoldingVnd() - amount);
+    shipper.setCodRemittedTodayVnd(
+        Math.addExact(Objects.requireNonNullElse(shipper.getCodRemittedTodayVnd(), 0L), amount));
+    shipper.setUpdatedAt(now);
+    shipperRepository.save(shipper);
+    receipt.setConfirmationStatus("CONFIRMED");
+    receipt.setCashierConfirmedBy(actor.username());
+    receipt.setConfirmedAt(now);
+    receipt.setConfirmationReference(request.evidenceReference().trim());
+    var saved = codRemittanceRepository.save(receipt);
+    emitRealtime(receipt.getHubCode(), receipt.getShipperCode(), "COD_CASH_CONFIRMED", receiptCode);
+    return saved;
+  }
+
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+  public ContainerCargoManifestItem confirmQrCod(
+      String itemCode, ConfirmCodRequest request, HubAuthContext actor) {
+    if (workflowLock != null) workflowLock.items(List.of(itemCode));
+    var item =
+        manifestItemRepository
+            .findByItemCode(itemCode.trim().toUpperCase(Locale.ROOT))
+            .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy kiện"));
+    hubIsolationValidator.validateManagerItemAccess(actor, item, "xác nhận COD QR");
+    if (!hasText(request.evidenceReference()) || request.evidenceReference().trim().length() < 10)
+      throw new IllegalArgumentException("Cần chứng từ đối soát QR");
+    var shipper = shipperRepository.findByShipperCode(item.getAssignedShipperCode()).orElseThrow();
+    if (actor.username().equals(shipper.getAccountUsername()))
+      throw new SecurityException("Không tự xác nhận QR của mình");
+    if ("COLLECTED_QR".equals(item.getCodStatus())) {
+      if (!request.evidenceReference().trim().equals(item.getCodConfirmationReference()))
+        throw new IllegalArgumentException("QR đã chốt với chứng từ khác");
+      return item;
+    }
+    if (!"DELIVERED_POD".equals(item.getDispatchStatus())
+        || !"QR_PENDING_CONFIRMATION".equals(item.getCodStatus()))
+      throw new IllegalArgumentException("Kiện chưa có COD QR chờ xác nhận");
+    item.setCodStatus("COLLECTED_QR");
+    item.setCodConfirmedBy(actor.username());
+    item.setCodConfirmedAt(Instant.now());
+    item.setCodConfirmationReference(request.evidenceReference().trim());
+    shipper.setCodCollectedQrTodayVnd(
+        Math.addExact(
+            Objects.requireNonNullElse(shipper.getCodCollectedQrTodayVnd(), 0L),
+            item.getCodAmountVnd()));
+    shipperRepository.save(shipper);
+    var saved = manifestItemRepository.save(item);
+    emitRealtime(item.getHubCode(), item.getAssignedShipperCode(), "COD_QR_CONFIRMED", itemCode);
     return saved;
   }
 
@@ -997,8 +1153,9 @@ public class HubShipperWorkspaceService {
    * OUT_FOR_DELIVERY trên xe 2) Đã quét trả 100% đơn Giữ hàng (On-Hold) & Hàng Hoàn
    * (RETURN_PENDING) cho Thủ kho Bưu cục 3) Số dư tiền mặt COD cầm tay (cod_holding_vnd) = 0 ₫
    */
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubLocalShipper endShiftCheckout(String shipperCode, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.shipper(shipperCode);
     HubLocalShipper shipper =
         shipperRepository
             .findByShipperCode(shipperCode.trim())
@@ -1012,9 +1169,14 @@ public class HubShipperWorkspaceService {
             .filter(i -> shipper.getShipperCode().equalsIgnoreCase(i.getAssignedShipperCode()))
             .toList();
 
+    if (myItems.stream().anyMatch(i -> "QR_PENDING_CONFIRMATION".equals(i.getCodStatus())))
+      throw new IllegalArgumentException("Còn COD QR chờ Điều hành xác nhận chứng từ");
     long inTransit =
         myItems.stream()
-            .filter(i -> "OUT_FOR_DELIVERY".equalsIgnoreCase(i.getDispatchStatus()))
+            .filter(
+                i ->
+                    Set.of("OUT_FOR_DELIVERY", "ASSIGNED_TO_SHIPPER")
+                        .contains(i.getDispatchStatus()))
             .count();
     if (inTransit > 0) {
       throw new IllegalArgumentException(
@@ -1053,7 +1215,13 @@ public class HubShipperWorkspaceService {
     HubLocalShipper saved = shipperRepository.save(shipper);
 
     boolean hasDelivered =
-        myItems.stream().anyMatch(i -> "DELIVERED_POD".equalsIgnoreCase(i.getDispatchStatus()));
+        myItems.stream()
+            .anyMatch(
+                i ->
+                    "DELIVERED_POD".equalsIgnoreCase(i.getDispatchStatus())
+                        && i.getDeliveredAt() != null
+                        && shipper.getShiftCheckedInAt() != null
+                        && !i.getDeliveredAt().isBefore(shipper.getShiftCheckedInAt()));
     if (hasDelivered) {
       settleShiftPod(
           SettleShiftPodRequest.builder()
@@ -1069,9 +1237,10 @@ public class HubShipperWorkspaceService {
     return saved;
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubLocalShipper updateShipperTelemetryAndShift(
       String shipperCode, ShipperTelemetryUpdateRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.shipper(shipperCode);
     HubLocalShipper shipper =
         shipperRepository
             .findByShipperCode(shipperCode.trim())
@@ -1082,21 +1251,9 @@ public class HubShipperWorkspaceService {
     Instant now = Instant.now();
     if (hasText(request.getShiftStatus())) {
       String targetShift = request.getShiftStatus().trim().toUpperCase(Locale.ROOT);
-      long activeInTransit =
-          countShipperItemsByStatus(
-              shipper.getHubCode(), shipper.getShipperCode(), Set.of("OUT_FOR_DELIVERY"));
-      if (activeInTransit > 0 && !"ON_DELIVERY".equals(targetShift)) {
+      if (!targetShift.equals(shipper.getShiftStatus()))
         throw new IllegalArgumentException(
-            "Không thể chuyển sang "
-                + targetShift
-                + " khi đang có "
-                + activeInTransit
-                + " kiện hàng Đang đi giao (OUT_FOR_DELIVERY) trên xe!");
-      }
-      shipper.setShiftStatus(targetShift);
-      if ("AVAILABLE".equals(targetShift) && shipper.getShiftCheckedInAt() == null) {
-        shipper.setShiftCheckedInAt(now);
-      }
+            "Dùng điểm danh/kết ca hoặc thao tác kiện hàng để đổi trạng thái ca");
     }
     if (request.getCurrentLat() != null && request.getCurrentLng() != null) {
       shipper.setCurrentLat(request.getCurrentLat());
@@ -1113,9 +1270,10 @@ public class HubShipperWorkspaceService {
     return saved;
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubShipperShiftSettlement settleShiftPod(
       SettleShiftPodRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.shipper(request.getShipperCode());
     HubLocalShipper shipper =
         shipperRepository
             .findByShipperCode(request.getShipperCode().trim())
@@ -1131,9 +1289,32 @@ public class HubShipperWorkspaceService {
             .filter(i -> shipper.getShipperCode().equalsIgnoreCase(i.getAssignedShipperCode()))
             .toList();
 
+    if (myItems.stream()
+            .anyMatch(
+                i ->
+                    Set.of(
+                            "OUT_FOR_DELIVERY",
+                            "NDR_RESCHEDULED",
+                            "RETURN_PENDING",
+                            "ASSIGNED_TO_SHIPPER")
+                        .contains(i.getDispatchStatus()))
+        || myItems.stream()
+            .anyMatch(
+                i ->
+                    Set.of("COLLECTED_CASH", "QR_PENDING_CONFIRMATION")
+                        .contains(Objects.toString(i.getCodStatus(), "")))
+        || (shipper.getCodHoldingVnd() != null && shipper.getCodHoldingVnd() > 0))
+      throw new IllegalArgumentException(
+          "Chưa thể quyết toán: còn hàng/chứng từ/COD chưa đối soát");
+    if (shipper.getShiftCheckedInAt() == null)
+      throw new IllegalArgumentException("Chưa có ca đang đối soát");
     List<ContainerCargoManifestItem> delivered =
         myItems.stream()
             .filter(i -> "DELIVERED_POD".equalsIgnoreCase(i.getDispatchStatus()))
+            .filter(
+                i ->
+                    i.getDeliveredAt() != null
+                        && !i.getDeliveredAt().isBefore(shipper.getShiftCheckedInAt()))
             .toList();
 
     if (delivered.isEmpty()) {
@@ -1153,11 +1334,22 @@ public class HubShipperWorkspaceService {
       weightFee += Math.round((w / 100.0) * WEIGHT_SURCHARGE_PER_100KG_VND);
     }
 
-    boolean questUnlocked = !myItems.isEmpty() && delivered.size() >= myItems.size();
+    var shiftItems =
+        myItems.stream()
+            .filter(
+                i ->
+                    (i.getAssignedAt() != null
+                            && !i.getAssignedAt().isBefore(shipper.getShiftCheckedInAt()))
+                        || (i.getDeliveredAt() != null
+                            && !i.getDeliveredAt().isBefore(shipper.getShiftCheckedInAt()))
+                        || (i.getReturnedToHubAt() != null
+                            && !i.getReturnedToHubAt().isBefore(shipper.getShiftCheckedInAt())))
+            .toList();
+    boolean questUnlocked = !shiftItems.isEmpty() && delivered.size() == shiftItems.size();
     long gemBonus = questUnlocked ? DAILY_GEM_BONUS_VND : 0L;
     long totalEarned = baseFee + coldBonus + weightFee + gemBonus;
 
-    String shiftDate = LocalDate.now(VN_ZONE).toString();
+    String shiftDate = shipper.getShiftCheckedInAt().atZone(VN_ZONE).toLocalDate().toString();
     Instant now = Instant.now();
 
     HubShipperShiftSettlement settlement =
@@ -1181,7 +1373,7 @@ public class HubShipperWorkspaceService {
                         .build());
 
     settlement.setDeliveredPodCount(delivered.size());
-    settlement.setTotalStopsCount(myItems.size());
+    settlement.setTotalStopsCount(shiftItems.size());
     settlement.setBaseFeeVnd(baseFee);
     settlement.setWeightSurchargeVnd(weightFee);
     settlement.setColdChainBonusVnd(coldBonus);
@@ -1209,15 +1401,19 @@ public class HubShipperWorkspaceService {
     return saved;
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public ContainerCargoManifestItem softDeleteManifestItem(
       String itemCode, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.items(List.of(itemCode));
     ContainerCargoManifestItem item =
         manifestItemRepository
-            .findByItemCode(itemCode.trim())
+            .findByItemCode(itemCode.trim().toUpperCase(Locale.ROOT))
             .orElseThrow(
                 () -> new IllegalArgumentException("Không tìm thấy kiện hàng: " + itemCode));
     hubIsolationValidator.validateManagerItemAccess(authContext, item, "xóa mềm");
+    if (!Set.of("AT_HUB", "SYNCED_TO_HUB").contains(Objects.toString(item.getDispatchStatus(), "")))
+      throw new IllegalArgumentException(
+          "Chỉ xóa kiện chưa phân công; phải giữ chứng từ vận hành/COD");
     Instant now = Instant.now();
     item.setIsDeleted(true);
     item.setDeletedAt(now);
@@ -1232,13 +1428,14 @@ public class HubShipperWorkspaceService {
     return saved;
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public ContainerCargoManifestItem restoreManifestItem(
       String itemCode, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.items(List.of(itemCode));
     hubIsolationValidator.requireAuthenticatedContext(authContext);
     ContainerCargoManifestItem item =
         manifestItemRepository
-            .findByItemCode(itemCode.trim())
+            .findByItemCode(itemCode.trim().toUpperCase(Locale.ROOT))
             .orElseThrow(
                 () -> new IllegalArgumentException("Không tìm thấy kiện hàng: " + itemCode));
     hubIsolationValidator.validateManagerItemAccess(authContext, item, "khôi phục");
@@ -1252,9 +1449,10 @@ public class HubShipperWorkspaceService {
     return saved;
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubLocalShipper updateShipperProfile(
       String shipperCode, UpdateShipperProfileRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.shipper(shipperCode);
     HubLocalShipper shipper =
         shipperRepository
             .findByShipperCode(shipperCode.trim())
@@ -1301,8 +1499,10 @@ public class HubShipperWorkspaceService {
       shipper.setInsuranceExpiryDate(request.getInsuranceExpiryDate().trim());
     if (hasText(request.getHealthCheckExpiryDate()))
       shipper.setHealthCheckExpiryDate(request.getHealthCheckExpiryDate().trim());
-    if (hasText(request.getShiftStatus()))
-      shipper.setShiftStatus(request.getShiftStatus().trim().toUpperCase(Locale.ROOT));
+    if (hasText(request.getShiftStatus())
+        && !request.getShiftStatus().trim().equalsIgnoreCase(shipper.getShiftStatus()))
+      throw new IllegalArgumentException(
+          "Hồ sơ không được thay đổi trạng thái ca; dùng điểm danh/kết ca");
     shipper.setUpdatedAt(Instant.now());
     HubLocalShipper saved = shipperRepository.save(shipper);
     emitRealtime(
@@ -1313,9 +1513,10 @@ public class HubShipperWorkspaceService {
     return saved;
   }
 
-  @Transactional
+  @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
   public HubLocalShipper verifyShipperKyc(
       String shipperCode, VerifyShipperKycRequest request, HubAuthContext authContext) {
+    if (workflowLock != null) workflowLock.shipper(shipperCode);
     HubLocalShipper shipper =
         shipperRepository
             .findByShipperCode(shipperCode.trim())
@@ -1430,9 +1631,27 @@ public class HubShipperWorkspaceService {
   }
 
   private void emitRealtime(String hubCode, String shipperCode, String eventType, String refCode) {
-    if (realtimeBroadcaster != null) {
-      realtimeBroadcaster.broadcastMutation(hubCode, shipperCode, eventType, refCode);
-    }
+    if (realtimeBroadcaster == null) return;
+    if (org.springframework.transaction.support.TransactionSynchronizationManager
+        .isSynchronizationActive()) {
+      org.springframework.transaction.support.TransactionSynchronizationManager
+          .registerSynchronization(
+              new org.springframework.transaction.support.TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                  realtimeBroadcaster.broadcastMutation(hubCode, shipperCode, eventType, refCode);
+                }
+              });
+    } else realtimeBroadcaster.broadcastMutation(hubCode, shipperCode, eventType, refCode);
+  }
+
+  private void requireActiveShift(String code) {
+    var shipper =
+        shipperRepository
+            .findByShipperCode(code)
+            .orElseThrow(() -> new IllegalArgumentException("Chưa gán shipper"));
+    if (shipper.getShiftCheckedInAt() == null || shipper.getShiftEndedAt() != null)
+      throw new IllegalArgumentException("Shipper phải điểm danh ca trước khi nhận tải");
   }
 
   private boolean hasText(String s) {

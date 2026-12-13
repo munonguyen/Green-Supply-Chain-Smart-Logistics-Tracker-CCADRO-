@@ -6,34 +6,53 @@ import com.ccadro.hubshipper.entity.*;
 import java.util.List;
 import org.mapstruct.*;
 
-@Mapper(componentModel="spring", unmappedTargetPolicy=ReportingPolicy.ERROR)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface HubWorkspaceMapper {
-    @Mapping(target="isolatedHubCode", source="hubCode")
-    @Mapping(target="strictHubIsolationEnforced", constant="true")
-    @Mapping(target="shiftSettlements", ignore=true)
-    @Mapping(target="codRemittances", ignore=true)
-    HubShipperWorkspaceResponse workspace(String hubCode, LocalDistributionHub hub, HubShipperPolicy policy,
-            HubLocalShipper activeShipper, List<HubLocalShipper> hubShippers,
-            List<HubTaskRangeAssignment> rangeAssignments, List<ContainerCargoManifestItem> manifestItems);
+  @Mapping(target = "incomingHandovers", ignore = true)
+  @Mapping(target = "isolatedHubCode", source = "hubCode")
+  @Mapping(target = "strictHubIsolationEnforced", constant = "true")
+  @Mapping(target = "shiftSettlements", ignore = true)
+  @Mapping(target = "codRemittances", ignore = true)
+  HubShipperWorkspaceResponse workspace(
+      String hubCode,
+      LocalDistributionHub hub,
+      HubShipperPolicy policy,
+      HubLocalShipper activeShipper,
+      List<HubLocalShipper> hubShippers,
+      List<HubTaskRangeAssignment> rangeAssignments,
+      List<ContainerCargoManifestItem> manifestItems);
 
-    @Mapping(target="isolatedHubCode", source="hubCode")
-    @Mapping(target="strictHubIsolationEnforced", constant="true")
-    @Mapping(target="codRemittances", ignore=true)
-    HubShipperWorkspaceResponse workspace(String hubCode, LocalDistributionHub hub, HubShipperPolicy policy,
-            HubLocalShipper activeShipper, List<HubLocalShipper> hubShippers,
-            List<HubTaskRangeAssignment> rangeAssignments, List<ContainerCargoManifestItem> manifestItems,
-            List<HubShipperShiftSettlement> shiftSettlements);
+  @Mapping(target = "incomingHandovers", ignore = true)
+  @Mapping(target = "isolatedHubCode", source = "hubCode")
+  @Mapping(target = "strictHubIsolationEnforced", constant = "true")
+  @Mapping(target = "codRemittances", ignore = true)
+  HubShipperWorkspaceResponse workspace(
+      String hubCode,
+      LocalDistributionHub hub,
+      HubShipperPolicy policy,
+      HubLocalShipper activeShipper,
+      List<HubLocalShipper> hubShippers,
+      List<HubTaskRangeAssignment> rangeAssignments,
+      List<ContainerCargoManifestItem> manifestItems,
+      List<HubShipperShiftSettlement> shiftSettlements);
 
-    @Mapping(target="isolatedHubCode", source="hubCode")
-    @Mapping(target="strictHubIsolationEnforced", constant="true")
-    HubShipperWorkspaceResponse workspace(String hubCode, LocalDistributionHub hub, HubShipperPolicy policy,
-            HubLocalShipper activeShipper, List<HubLocalShipper> hubShippers,
-            List<HubTaskRangeAssignment> rangeAssignments, List<ContainerCargoManifestItem> manifestItems,
-            List<HubShipperShiftSettlement> shiftSettlements, List<HubShipperCodRemittance> codRemittances);
+  @Mapping(target = "incomingHandovers", ignore = true)
+  @Mapping(target = "isolatedHubCode", source = "hubCode")
+  @Mapping(target = "strictHubIsolationEnforced", constant = "true")
+  HubShipperWorkspaceResponse workspace(
+      String hubCode,
+      LocalDistributionHub hub,
+      HubShipperPolicy policy,
+      HubLocalShipper activeShipper,
+      List<HubLocalShipper> hubShippers,
+      List<HubTaskRangeAssignment> rangeAssignments,
+      List<ContainerCargoManifestItem> manifestItems,
+      List<HubShipperShiftSettlement> shiftSettlements,
+      List<HubShipperCodRemittance> codRemittances);
 
-    @Mapping(target="username", source="username")
-    @Mapping(target="scope", source="scope")
-    @Mapping(target="assignedHubCode", source="hubCode")
-    @Mapping(target="assignedShipperCode", source="shipperCode")
-    HubAuthContext authContext(String username, String scope, String hubCode, String shipperCode);
+  @Mapping(target = "username", source = "username")
+  @Mapping(target = "scope", source = "scope")
+  @Mapping(target = "assignedHubCode", source = "hubCode")
+  @Mapping(target = "assignedShipperCode", source = "shipperCode")
+  HubAuthContext authContext(String username, String scope, String hubCode, String shipperCode);
 }

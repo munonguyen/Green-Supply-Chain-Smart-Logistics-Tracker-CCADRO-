@@ -4,6 +4,7 @@
 
 | Nhánh | Vai trò / hành động |
 |---|---|
+| `fix/business-workflows-and-flow-docs` / PR #7 | Kế thừa #6: sửa giao dịch hub/COD/POD/ca, UI live và bộ ảnh [flow nghiệp vụ](../flows/README.md). |
 | `chore/project-readiness-and-setup` | Đợt tổng quan hiện tại: setup an toàn, smoke trung thực, audit và lộ trình. PR mới dựa trên PR #5. |
 | `simplify/core-roles-keep-services` / PR #5 | Nguồn ứng dụng hiện hành: các service chính, 4 role, MySQL kể cả Chat, chu kỳ chuyến và ước tính CO₂ TTW. |
 | `fix/gateway-production-hardening` / PR #2 | Nền Gateway/platform của #5. Review nền này trước #5. |
@@ -14,7 +15,7 @@
 
 Có nhánh không chung tổ tiên do lần tái lập lịch sử trước đây. `main` cũ và head hiện hành không có merge-base; không tự force-push `main`, không dùng merge `ours` hay `--allow-unrelated-histories` để giả vờ đã tích hợp. Việc chọn default branch/phát hành cần quyết định riêng sau review. Tài liệu này không thay đổi nhánh mặc định.
 
-Thứ tự review: **PR #2 → PR #5 → PR readiness**. Các PR đang xếp chồng; merge/retarget theo thứ tự, chạy lại CI khi base thay đổi. Không ghép PR #3/#4 chỉ để “đủ nhánh”.
+Thứ tự review: **PR #2 → PR #5 → PR #6 → PR #7**. Các PR đang xếp chồng; merge/retarget theo thứ tự, chạy lại CI khi base thay đổi. Không ghép PR #3/#4 chỉ để “đủ nhánh”.
 
 ## Ba nhóm commit cho đợt này
 

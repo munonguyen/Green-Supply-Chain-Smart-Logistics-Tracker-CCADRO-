@@ -1,9 +1,9 @@
 name: Core roles and logistics carbon checks
 on:
   push:
-    branches: ['simplify/core-roles-keep-services', 'chore/project-readiness-and-setup']
+    branches: ['simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'fix/business-workflows-and-flow-docs']
   pull_request:
-    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services']
+    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup']
 permissions:
   contents: read
 concurrency:
@@ -39,6 +39,9 @@ jobs:
           GATEWAY_REDIS_TEST_PORT: '6379'
           CHAT_TEST_MYSQL_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=true
           MYSQL_TEST_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&useAffectedRows=true
+          HUB_TEST_MYSQL_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=true
+          HUB_TEST_MYSQL_USER: root
+          HUB_TEST_MYSQL_PASSWORD: ci_isolated_carbon_only
           MYSQL_TEST_USER: root
           MYSQL_TEST_PASSWORD: ci_isolated_carbon_only
           WAREHOUSE_TEST_URL: jdbc:mysql://localhost:3306/warehouse_fix_sql_ci?connectionTimeZone=UTC&useAffectedRows=true
@@ -90,6 +93,7 @@ jobs:
         run: |
           bash -n scripts/*.sh scripts/lib/dev-env.sh
           python3 -m unittest discover -s scripts/tests -v
+          python3 scripts/generate-business-flows.py --check
       - name: Fresh development setup and 13-service startup
         run: python3 scripts/verify-project-setup.py
       - uses: actions/upload-artifact@v4

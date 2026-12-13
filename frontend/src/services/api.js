@@ -997,6 +997,10 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+  confirmHubShipperCod: (receiptCode, payload) =>
+    fetchJson(`/api/v1/hub-shipper/cod-remittances/${encodeURIComponent(receiptCode)}/confirm`, {method:'POST',body:JSON.stringify(payload)}),
+  confirmHubQrCod: (itemCode, payload) =>
+    fetchJson(`/api/v1/hub-shipper/items/${encodeURIComponent(itemCode)}/confirm-qr-cod`, {method:'POST',body:JSON.stringify(payload)}),
   executeHubItemFieldAction: (itemCode, payload) =>
     fetchJson(`/api/v1/hub-shipper/items/${encodeURIComponent(itemCode)}/field-action`, {
       method: 'POST',

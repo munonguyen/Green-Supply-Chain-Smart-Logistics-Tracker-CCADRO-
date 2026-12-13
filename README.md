@@ -4,6 +4,7 @@ MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring
 
 **Luồng chính đã được kiểm thử:** tạo vận đơn → chọn tuyến → phân công xe/tài xế → checklist/xuất phát → giao hàng → kết thúc cả chu kỳ → khai nhiên liệu diesel → ước tính CO₂ TTW → báo cáo tháng. Đây chưa phải hệ thống hoàn chỉnh toàn bộ BRD hoặc vận hành production.
 
+- [Bộ hình flow toàn bộ nghiệp vụ: PNG, SVG và HTML phóng to](docs/flows/README.md)
 - [Đánh giá toàn hệ thống, bằng chứng và phần còn thiếu](docs/readiness/SYSTEM_REVIEW_VI.md)
 - [Lộ trình tham chiếu tháng 6–12/2026](docs/readiness/ROADMAP_JUNE_DECEMBER_2026_VI.md)
 - [Nhánh, commit và thứ tự review](docs/readiness/BRANCHES_AND_COMMITS_VI.md)
@@ -11,10 +12,10 @@ MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring
 
 ## Chọn đúng nhánh
 
-`main`/`develop` là các mốc cũ. Các sửa MySQL và CO₂ hiện ở `simplify/core-roles-keep-services` (PR #5); sửa setup/đánh giá/lộ trình ở `chore/project-readiness-and-setup`, kế thừa PR #5. Chọn nhánh này khi làm theo README:
+`main`/`develop` là các mốc cũ. Các sửa MySQL và CO₂ hiện ở `simplify/core-roles-keep-services` (PR #5); sửa setup/đánh giá/lộ trình ở `chore/project-readiness-and-setup` (PR #6); sửa hub/COD/POD và bộ flow ở `fix/business-workflows-and-flow-docs` (PR #7), kế thừa #6. Chọn nhánh mới này khi làm theo README:
 
 ```bash
-git clone --branch chore/project-readiness-and-setup https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
+git clone --branch fix/business-workflows-and-flow-docs https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
 cd Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-
 ```
 
@@ -28,7 +29,7 @@ Linux/WSL2, Bash 4+, Java 17, Maven 3.9+, Node 22 LTS/npm, Python 3 có venv, Do
 make setup
 ```
 
-Lệnh tạo `.env` và secret ngẫu nhiên nếu chưa có, chờ MySQL/Redis/Kafka, chạy Flyway V001–V011, cài Python tools vào `.venv`, đóng gói JAR và build frontend. Không tự seed dữ liệu giả, tạo mật khẩu mặc định hoặc bật sandbox thanh toán thành giao dịch thật.
+Lệnh tạo `.env` và secret ngẫu nhiên nếu chưa có, chờ MySQL/Redis/Kafka, chạy Flyway V001–V012, cài Python tools vào `.venv`, đóng gói JAR và build frontend. Không tự seed dữ liệu giả, tạo mật khẩu mặc định hoặc bật sandbox thanh toán thành giao dịch thật.
 
 Tạo Admin đầu tiên trên DB **chưa có user**. Nạp `.env` rồi nhập mật khẩu khi được hỏi:
 

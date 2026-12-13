@@ -42,6 +42,30 @@ class AuthenticationFilterTest {
   }
 
   @Test
+  void coreRolesCanReachHubButCustomerCannot() {
+    for (String scope : new String[] {"ROLE_OPERATOR", "ROLE_DRIVER", "ROLE_ADMIN"}) {
+      Boolean allowed =
+          org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+              filter,
+              "isAuthorized",
+              "/api/v1/hub-shipper/workspace",
+              HttpMethod.GET,
+              scope,
+              "COMPANY-A");
+      assertEquals(Boolean.TRUE, allowed, scope);
+    }
+    Boolean denied =
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+            filter,
+            "isAuthorized",
+            "/api/v1/hub-shipper/workspace",
+            HttpMethod.GET,
+            "ROLE_CUSTOMER",
+            "COMPANY-A");
+    assertEquals(Boolean.FALSE, denied);
+  }
+
+  @Test
   void operationsDashboardOnlyAllowsDispatchReaders() {
     for (String role : new String[] {"ROLE_OPERATOR", "ROLE_DISPATCHER"}) {
       Boolean allowed =
@@ -633,36 +657,61 @@ class AuthenticationFilterTest {
             "POST",
             java.util.Set.of("DRIVER")));
   }
+
   @Test
   void identityInfrastructureFailureIs503AndDownstreamFailureIsNotCaughtAs401() {
-    var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/shipments")
-        .header("Authorization", "Bearer token").build());
-    when(identityService.introspect("token")).thenReturn(Mono.error(new IllegalStateException("offline")));
+    var exchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.get("/api/v1/shipments")
+                .header("Authorization", "Bearer token")
+                .build());
+    when(identityService.introspect("token"))
+        .thenReturn(Mono.error(new IllegalStateException("offline")));
     StepVerifier.create(filter.filter(exchange, filterChain)).verifyComplete();
     assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exchange.getResponse().getStatusCode());
     verifyNoInteractions(filterChain);
-    when(identityService.introspect("token")).thenReturn(Mono.just(ApiResponse.<IntrospectResponse>builder()
-        .result(IntrospectResponse.builder().valid(true).username("operator").scope("ROLE_OPERATOR").build()).build()));
+    when(identityService.introspect("token"))
+        .thenReturn(
+            Mono.just(
+                ApiResponse.<IntrospectResponse>builder()
+                    .result(
+                        IntrospectResponse.builder()
+                            .valid(true)
+                            .username("operator")
+                            .scope("ROLE_OPERATOR")
+                            .build())
+                    .build()));
     var downstream = new IllegalStateException("upstream failed");
     when(filterChain.filter(any())).thenReturn(Mono.error(downstream));
-    var authenticated = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/shipments")
-        .header("Authorization", "Bearer token").build());
-    StepVerifier.create(filter.filter(authenticated, filterChain)).expectErrorMatches(e -> e == downstream).verify();
+    var authenticated =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.get("/api/v1/shipments")
+                .header("Authorization", "Bearer token")
+                .build());
+    StepVerifier.create(filter.filter(authenticated, filterChain))
+        .expectErrorMatches(e -> e == downstream)
+        .verify();
     assertNull(authenticated.getResponse().getStatusCode());
   }
 
   @Test
   void redisRevocationFailureFailsClosedBeforeIntrospection() {
     var redis = mock(ReactiveStringRedisTemplate.class);
-    when(redis.hasKey(anyString())).thenReturn(Mono.error(new IllegalStateException("Redis offline")));
+    when(redis.hasKey(anyString()))
+        .thenReturn(Mono.error(new IllegalStateException("Redis offline")));
     var guarded = new AuthenticationFilter(identityService, new ObjectMapper(), redis);
     guarded.apiPrefix = "/api/v1";
-    String payload = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("{\"jti\":\"test\"}".getBytes());
-    var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/shipments")
-        .header("Authorization", "Bearer header." + payload + ".signature").build());
+    String payload =
+        java.util.Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString("{\"jti\":\"test\"}".getBytes());
+    var exchange =
+        MockServerWebExchange.from(
+            MockServerHttpRequest.get("/api/v1/shipments")
+                .header("Authorization", "Bearer header." + payload + ".signature")
+                .build());
     StepVerifier.create(guarded.filter(exchange, filterChain)).verifyComplete();
     assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exchange.getResponse().getStatusCode());
     verifyNoInteractions(identityService, filterChain);
   }
-
 }

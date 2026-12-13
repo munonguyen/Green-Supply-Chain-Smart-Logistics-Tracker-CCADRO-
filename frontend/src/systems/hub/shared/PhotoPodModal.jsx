@@ -36,26 +36,27 @@ export default function PhotoPodModal({
   policy,
   isDark,
   onClose,
-  onConfirmPod
+  onConfirmPod,
+  demoIdentity = false
 }) {
   const codAmount = Number(item?.codAmountVnd || 0);
-  const [proofImageUrl, setProofImageUrl] = useState(item?.proofImageUrl || SAMPLE_POD_IMAGE_SVG);
+  const [proofImageUrl, setProofImageUrl] = useState(item?.proofImageUrl || (demoIdentity ? SAMPLE_POD_IMAGE_SVG : ''));
   const [proofImageCaption, setProofImageCaption] = useState(
     item?.proofImageCaption ||
       `Đã giao đủ ${item?.parcelCount || 1} kiện (${item?.itemCode}) tại ${item?.consigneeName}`
   );
   const [recipientPodName, setRecipientPodName] = useState(
-    item?.recipientPodName || `${item?.consigneeName || 'Người nhận'} (Đã ký nhận POD)`
+    item?.recipientPodName || (demoIdentity ? `${item?.consigneeName || 'Người nhận'} (Đã ký nhận POD)` : '')
   );
   const [handoverMethod, setHandoverMethod] = useState(
     item?.requiresColdChain ? 'COLD_DOCK_GATE' : 'DIRECT_CONSIGNEE'
   );
   const [measuredTempC, setMeasuredTempC] = useState(
-    item?.requiresColdChain ? String(item?.requiredTempC ?? 4) : ''
+    item?.requiresColdChain && demoIdentity ? String(item?.requiredTempC ?? 4) : ''
   );
-  const [codCollectionMethod, setCodCollectionMethod] = useState('COLLECTED_CASH');
+  const [codCollectionMethod, setCodCollectionMethod] = useState(demoIdentity ? 'COLLECTED_CASH' : '');
   const [recipientOtpInput, setRecipientOtpInput] = useState('');
-  const [eSigned, setESigned] = useState(true);
+  const [eSigned, setESigned] = useState(demoIdentity);
   const [recipientRelationship, setRecipientRelationship] = useState('SELF');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -94,6 +95,8 @@ export default function PhotoPodModal({
       setErrorMsg('Kiện hàng Chuỗi lạnh bắt buộc ghi nhận nhiệt độ thùng bảo ôn (°C) khi bàn giao.');
       return;
     }
+    if (!demoIdentity && codAmount > 0 && !codCollectionMethod) {setErrorMsg('Chọn phương thức COD thực tế.');return;}
+    if (!demoIdentity && (item.requiresRecipientOtp || item.recipientOtpCode) && !recipientOtpInput.trim()) {setErrorMsg('Nhập OTP từ người nhận.');return;}
     if (
       recipientOtpInput.trim() !== '' &&
       item.recipientOtpCode &&
@@ -111,9 +114,9 @@ export default function PhotoPodModal({
     const codSuffix =
       codAmount > 0
         ? codCollectionMethod === 'COLLECTED_QR'
-          ? ` • Đã thu COD QR động: ${formatVnd(codAmount)}`
+          ? ` • Khai báo COD QR chờ đối soát: ${formatVnd(codAmount)}`
           : ` • Đã thu tiền mặt COD: ${formatVnd(codAmount)}`
-        : ' • Đơn 0đ (Đã thanh toán trước)';
+        : ' • Không thu hộ COD';
 
     const baseCaption = proofImageCaption.trim();
     const enrichedCaption = baseCaption.includes('[Bàn giao:')
@@ -131,7 +134,7 @@ export default function PhotoPodModal({
       measuredTempC: item.requiresColdChain ? Number(measuredTempC) : null,
       codCollectionMethod: codAmount > 0 ? codCollectionMethod : 'NONE',
       recipientOtpInput: recipientOtpInput.trim() || undefined,
-      podSignatureNote: eSigned ? `Đã ký điện tử xác nhận bởi ${recipientPodName.trim()}` : undefined
+      podSignatureNote: eSigned ? `Người giao khai báo đã nhận xác nhận của ${recipientPodName.trim()}` : undefined
     });
   };
 
@@ -427,12 +430,12 @@ export default function PhotoPodModal({
                   }}
                 >
                   <div>
-                    <div style={{ fontWeight: 800 }}>📍 GPS: {item.deliveryLat ? `${item.deliveryLat.toFixed(5)}, ${item.deliveryLng.toFixed(5)}` : '21.11680, 105.96120'}</div>
+                    <div style={{ fontWeight: 800 }}>📍 Điểm giao dự kiến: {item.deliveryLat != null && item.deliveryLng != null ? `${item.deliveryLat.toFixed(5)}, ${item.deliveryLng.toFixed(5)}` : 'Chưa có tọa độ'}</div>
                     <div style={{ opacity: 0.85 }}>Mã: {item.itemCode} • Bưu cục: {item.hubCode}</div>
                   </div>
                   <div style={{ textAlign: 'right', opacity: 0.85 }}>
                     <div>{new Date().toLocaleTimeString('vi-VN')} · {new Date().toLocaleDateString('vi-VN')}</div>
-                    <div style={{ color: '#34d399', fontWeight: 800 }}>✓ Geotag Timestamp Valid</div>
+                    <div style={{ color: '#34d399', fontWeight: 800 }}>Vị trí trên ảnh chưa được xác minh tự động</div>
                   </div>
                 </div>
                 <button
@@ -468,12 +471,12 @@ export default function PhotoPodModal({
                 }}
               >
                 <ImagePlus size={22} style={{ margin: '0 auto 6px' }} />
-                Chưa có ảnh xác thực giao hàng. Chọn mẫu chụp bên dưới hoặc tải ảnh từ điện thoại Shipper.
+                Chưa có ảnh xác thực giao hàng. Tải ảnh thực tế từ điện thoại Shipper.
               </div>
             )}
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-              {SAMPLE_POD_PRESETS.map((preset) => (
+              {demoIdentity && SAMPLE_POD_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
@@ -587,7 +590,7 @@ export default function PhotoPodModal({
                 <input
                   type="text"
                   data-testid="input-pod-otp"
-                  placeholder={item.recipientOtpCode ? `Nhập mã OTP (Mã đối chiếu: ${item.recipientOtpCode})` : 'Nhập OTP 4 số (nếu có)'}
+                  placeholder={demoIdentity && item.recipientOtpCode ? `Mã mẫu: ${item.recipientOtpCode}` : 'Nhập OTP từ người nhận (nếu được yêu cầu)'}
                   value={recipientOtpInput}
                   onChange={(e) => setRecipientOtpInput(e.target.value)}
                   style={{
@@ -605,7 +608,7 @@ export default function PhotoPodModal({
               <div>
                 <label style={{ display: 'block', fontSize: '0.74rem', fontWeight: 800, marginBottom: 4 }}>
                   <PenTool size={12} style={{ verticalAlign: '-2px', marginRight: 4, color: '#059669' }} />
-                  Chữ ký điện tử người nhận (e-Signature)
+                  Người giao khai báo đã nhận xác nhận
                 </label>
                 <button
                   type="button"
@@ -624,7 +627,7 @@ export default function PhotoPodModal({
                     textAlign: 'left'
                   }}
                 >
-                  {eSigned ? '✓ Khách đã ký xác nhận điện tử trên màn hình' : 'Nhấn để thu chữ ký điện tử khách hàng'}
+                  {eSigned ? '✓ Đã khai báo người nhận xác nhận' : 'Xác nhận theo khai báo người giao'}
                 </button>
               </div>
             </div>

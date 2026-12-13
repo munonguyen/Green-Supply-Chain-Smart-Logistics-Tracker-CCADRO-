@@ -52,8 +52,22 @@ class LauncherPreflightTest(unittest.TestCase):
    self.assertGreater(listener.fileno(),0)
 
 class SmokeTruthTest(unittest.TestCase):
+ def test_migration_version_tracks_source_instead_of_fixed_smoke_version(self):
+  with tempfile.TemporaryDirectory() as directory:
+   root=pathlib.Path(directory);migrations=root/'backend/db/mysql';migrations.mkdir(parents=True)
+   (migrations/'V011__old.sql').touch();(migrations/'V012__cod.sql').touch()
+   with patch.object(smoke,'ROOT',root):self.assertEqual(smoke.latest_migration_version(),12)
+ def test_migration_check_rejects_older_or_newer_database(self):
+  expected=smoke.latest_migration_version()
+  for actual in [expected-1,expected,expected+1]:
+   def output(command,**kwargs):
+    return str(actual) if command[-1].startswith('SELECT version') else self.output(command,**kwargs)
+   with patch.object(smoke.subprocess,'check_output',side_effect=output),patch.object(smoke,'fetch',return_value=(200,{})):
+    checks=smoke.smoke('http://127.0.0.1:1','http://127.0.0.1:1','token')
+   self.assertEqual(next(c['passed'] for c in checks if c['check']=='MySQL migrations match source'),actual==expected)
+
  def output(self,command,**kwargs):
-  if command[-1].startswith('SELECT version'):return '011'
+  if command[-1].startswith('SELECT version'):return str(smoke.latest_migration_version())
   if command[-1].startswith('SELECT ST_Length'):return '1555.448'
   return 'PONG'
  def test_offline_backend_is_failure_not_skip(self):
