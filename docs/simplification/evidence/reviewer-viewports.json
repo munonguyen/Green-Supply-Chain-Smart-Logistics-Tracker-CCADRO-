@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "count": 18,
+  "checks": [
+    "chromium 1440 applications fit",
+    "chromium 1440 quality form fits",
+    "chromium 1440 no JS errors",
+    "chromium 390 applications fit",
+    "chromium 390 quality form fits",
+    "chromium 390 no JS errors",
+    "chromium 320 applications fit",
+    "chromium 320 quality form fits",
+    "chromium 320 no JS errors",
+    "webkit 1440 applications fit",
+    "webkit 1440 quality form fits",
+    "webkit 1440 no JS errors",
+    "webkit 390 applications fit",
+    "webkit 390 quality form fits",
+    "webkit 390 no JS errors",
+    "webkit 320 applications fit",
+    "webkit 320 quality form fits",
+    "webkit 320 no JS errors"
+  ]
+}

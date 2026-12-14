@@ -1,0 +1,50 @@
+{
+  "passed": true,
+  "count": 7,
+  "checks": [
+    {
+      "check": "Reviewer advances INTERVIEW_OR_DRIVE_TEST",
+      "passed": true,
+      "observed": {
+        "status": 200,
+        "message": "Đã cập nhật tiến độ hồ sơ ứng tuyển"
+      }
+    },
+    {
+      "check": "Reviewer advances COMPLIANCE_CHECKING",
+      "passed": true,
+      "observed": {
+        "status": 200,
+        "message": "Đã cập nhật tiến độ hồ sơ ứng tuyển"
+      }
+    },
+    {
+      "check": "Concurrent approvals have exactly one success",
+      "passed": true,
+      "observed": [
+        200,
+        400
+      ]
+    },
+    {
+      "check": "Onboarding marks application and requires password change",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Onboarding records the reviewer",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Exactly one candidate record in users",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Exactly one candidate record in staff_profiles",
+      "passed": true,
+      "observed": null
+    }
+  ]
+}
