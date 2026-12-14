@@ -88,11 +88,11 @@ def start():
   for name in list(pending):
    try:
     port=18888 if name=='api-gateway' else 18000+SERVICES.index(name)
-    code,_,_=request(port,'/livez')
+    code,_,_=request(port,'/livez' if name=='api-gateway' else '/readyz')
     if code==200:pending.remove(name)
    except (OSError,http.client.HTTPException):pass
   if pending:time.sleep(1)
- if pending:raise RuntimeError('Services not live; inspect private local logs: '+','.join(sorted(pending)))
+ if pending:raise RuntimeError('Services not ready; inspect private local logs: '+','.join(sorted(pending)))
  print('Real stack ready; credentials retained only in private local state')
 def stop():
  if not STATE.exists():return

@@ -43,6 +43,6 @@ mvn -B -f backend/pom.xml verify
 python scripts/verify-simple-carbon.py --business-guards
 ```
 
-Runner thứ hai dùng 11 JVM nghiệp vụ + Gateway, JWT IAM thật, MySQL/Redis thật trong môi trường thử; OSRM trả đường từ fixture. Các chỗ chèn SQL đều là tạo dữ liệu synthetic, trạng thái crash hoặc lịch sử cũ có chủ đích. Báo cáo nằm tại `docs/simplification/evidence/simple-carbon.json`. Exception/khởi động thiếu service không được tính là nghiệm thu thành công.
+Runner thứ hai dùng 11 JVM nghiệp vụ + Gateway, JWT IAM thật, MySQL/Redis thật trong môi trường thử; OSRM trả đường từ fixture. Runner chờ readiness của DB. Khi pool trả 503, test chỉ cho gửi lại tối đa 3 lần nếu có `Retry-After` hợp lệ, giữ nguyên payload/Idempotency-Key; 500 hoặc hết lượt vẫn thất bại. Số lượt và trạng thái đầu/cuối được lưu trong bằng chứng. Các chỗ chèn SQL đều là tạo dữ liệu synthetic, trạng thái crash hoặc lịch sử cũ có chủ đích. Báo cáo nằm tại `docs/simplification/evidence/simple-carbon.json`. Exception/khởi động thiếu service không được tính là nghiệm thu thành công.
 
 CO₂ tiếp tục là **ước tính TTW CO₂ từ diesel tiêu thụ khai báo**, có hệ số và phiên bản. Thiếu WTT/khí khác không công bố WTW CO₂e. Những sửa này không xác nhận độ chính xác hiện trường, tải production hay HA Kafka.

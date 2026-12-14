@@ -606,8 +606,8 @@ public class PaymentService {
         anyLive
             ? "Đã cấu hình cổng thanh toán bên thứ 3 (VNPay/PayOS)."
             : "Đang chạy sổ cái Sandbox nội bộ & VietQR tĩnh. Để tự động trừ tiền/nhận biến động số"
-                  + " dư thật, cần cấu hình VNPay (CCADRO_VNPAY_TMN_CODE +"
-                  + " CCADRO_VNPAY_HASH_SECRET) hoặc PayOS/SePay.");
+                + " dư thật, cần cấu hình VNPay (CCADRO_VNPAY_TMN_CODE +"
+                + " CCADRO_VNPAY_HASH_SECRET) hoặc PayOS/SePay.");
   }
 
   @Transactional

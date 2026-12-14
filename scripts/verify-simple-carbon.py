@@ -9,6 +9,7 @@ import tempfile
 import subprocess
 import uuid
 import argparse
+import time
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--business-guards", action="store_true", help="Include all 11 business services and workflow guard regressions")
@@ -51,8 +52,25 @@ try:
         return stack.request(18888,'/api/v1/shipments','POST',payload,tokens[actor],{'Idempotency-Key':request_key})
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         replies=list(pool.map(lambda _:book(),range(12)))
+    initial_statuses=[r[0] for r in replies]
+    def retry_after(response):
+        headers={k.lower():v for k,v in response[2].items()}
+        return headers.get('retry-after')
+    check('concurrent booking gives success or explicit retryable backpressure',
+          all(r[0]==200 or (r[0]==503 and retry_after(r) and retry_after(r).isdigit() and 0<int(retry_after(r))<=5) for r in replies),
+          {'statuses':initial_statuses})
+    # Bounded client retries retain the exact payload and Idempotency-Key. A 500,
+    # an unexpected status or a missing Retry-After fails rather than being hidden.
+    for index,response in enumerate(replies):
+        for attempt in range(3):
+            if response[0]!=503:break
+            delay=retry_after(response)
+            if delay is None or not delay.isdigit() or not 0<int(delay)<=5:break
+            time.sleep(int(delay))
+            response=book()
+        replies[index]=response
     ids={r[1].get('result',{}).get('id') for r in replies}
-    check('12 concurrent booking retries create one shipment',all(r[0]==200 for r in replies) and len(ids)==1 and None not in ids,{'statuses':[r[0] for r in replies],'distinctIds':len(ids)})
+    check('12 concurrent booking retries create one shipment',all(r[0]==200 for r in replies) and len(ids)==1 and None not in ids,{'initialStatuses':initial_statuses,'finalStatuses':[r[0] for r in replies],'distinctIds':len(ids)})
     persisted=replies[0][1]['result']
     check('booking details round-trip through API',all(persisted.get(k)==booking[k] for k in ['cargoType','isHazardous','pickupTimePlanned','deliveryDeadline','notes','requestedPowertrain','containerTypeRequired']))
     with stack.db(config) as connection,connection.cursor() as cur:
