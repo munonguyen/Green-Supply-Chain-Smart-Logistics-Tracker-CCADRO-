@@ -22,19 +22,28 @@ import org.springframework.web.bind.annotation.*;
 public class PagedListController {
   private final EntityManager em;
   private final FieldIncidentMapper incidents;
+  private final com.ccadro.incident.service.IncidentActorAccess access;
 
   @GetMapping("/incidents/page")
   public PageEnvelope<PageResult<FieldIncidentResponse>> incidents(
       @ModelAttribute PageInput input,
       @RequestParam(required = false) String status,
       @RequestParam(required = false) String severity,
-      @RequestParam(required = false) UUID tripId) {
+      @RequestParam(required = false) UUID tripId,
+      @RequestHeader("X-Auth-Username") String actor,
+      @RequestHeader("X-Auth-Scope") String scope) {
+    UUID own = access.driverFilter(actor, scope);
+    access.requireTrip(tripId, actor, scope);
+    if (own != null) {
+      input.setIncludeDeleted(false);
+      input.setDeletedOnly(false);
+    }
     return PageEnvelope.of(
         JpaPages.query(
                 em,
                 FieldIncident.class,
                 input,
-                filters("status", status, "severity", severity, "tripId", tripId))
+                filters("status", status, "severity", severity, "tripId", tripId, "driverId", own))
             .map(incidents::toResponse));
   }
 }

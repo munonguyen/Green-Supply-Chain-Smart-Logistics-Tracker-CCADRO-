@@ -87,33 +87,34 @@ public class TelemetryIngestionService {
 
   @Transactional
   public TelemetryEvent ingestTelemetry(IngestTelemetryRequest req) {
+    Trip trip =
+        tripRepository
+            .findForDeviceTelemetry(req.getTripId())
+            .orElseThrow(
+                () ->
+                    new com.ccadro.tracking.exception.AppException(
+                        com.ccadro.tracking.exception.ErrorCode.TRIP_NOT_FOUND));
     if (req.getExternalEventId() != null) {
-      var trip =
-          tripRepository
-              .findForDeviceTelemetry(req.getTripId())
-              .orElseThrow(
-                  () ->
-                      new com.ccadro.tracking.exception.AppException(
-                          com.ccadro.tracking.exception.ErrorCode.TRIP_NOT_FOUND));
       var previous = telemetryEventRepository.findByExternalEventId(req.getExternalEventId());
       if (previous.isPresent()) {
-        if (!req.getTripId().equals(previous.get().getTripId())) {
+        if (!req.getTripId().equals(previous.get().getTripId()))
           throw new com.ccadro.tracking.exception.AppException(
               com.ccadro.tracking.exception.ErrorCode.INVALID_REQUEST_ARGUMENT,
               "Mã gói tin đã thuộc chuyến khác");
-        }
         return previous.get();
       }
-      if (Boolean.TRUE.equals(trip.getIsDeleted())
-          || !java.util.List.of("EN_ROUTE", "DELAYED", "DELIVERED").contains(trip.getStatus())
-          || !trip.getVehicleId().equals(req.getVehicleId())
-          || (req.getRouteVersionId() != null
-              && !req.getRouteVersionId().equals(trip.getActiveRouteVersionId()))) {
-        throw new com.ccadro.tracking.exception.AppException(
-            com.ccadro.tracking.exception.ErrorCode.INVALID_REQUEST_ARGUMENT,
-            "Chuyến không còn nhận gói tin thiết bị");
-      }
     }
+    // Packet identity controls deduplication, never the departure/assignment gate.
+    if (Boolean.TRUE.equals(trip.getIsDeleted())
+        || !List.of("EN_ROUTE", "DELAYED", "DELIVERED").contains(trip.getStatus())
+        || trip.getVehicleId() == null
+        || !trip.getVehicleId().equals(req.getVehicleId())
+        || (req.getRouteVersionId() != null
+            && !req.getRouteVersionId().equals(trip.getActiveRouteVersionId())))
+      throw new com.ccadro.tracking.exception.AppException(
+          com.ccadro.tracking.exception.ErrorCode.INVALID_REQUEST_ARGUMENT,
+          "Chỉ nhận GPS đúng xe/tuyến của chuyến đã xuất phát và chưa đóng");
+    if (req.getRouteVersionId() == null) req.setRouteVersionId(trip.getActiveRouteVersionId());
     TelemetryEvent event = trackingMapper.toEntity(req);
 
     // 1. SOP-10: GPS Quality Gate (chống nhiễu nhảy tọa độ / tốc độ âm hoặc vượt ngưỡng
@@ -238,16 +239,6 @@ public class TelemetryIngestionService {
     }
 
     boolean changed = false;
-    if ("SCHEDULED".equalsIgnoreCase(trip.getStatus())
-        && speedKmh != null
-        && speedKmh.doubleValue() > 2.0) {
-      trip.setStatus("EN_ROUTE");
-      if (trip.getStartTime() == null) {
-        trip.setStartTime(Instant.now());
-      }
-      changed = true;
-    }
-
     try {
       List<Object[]> coordsRows = tripRepository.findDestinationCoordinatesByTripId(tripId);
       if (coordsRows != null && !coordsRows.isEmpty()) {

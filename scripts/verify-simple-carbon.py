@@ -8,13 +8,20 @@ import pathlib
 import tempfile
 import subprocess
 import uuid
+import argparse
+import time
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--business-guards", action="store_true", help="Include all 11 business services and workflow guard regressions")
+args = parser.parse_args()
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('simple_stack',ROOT/'infra/gateway/real-stack.py')
 stack=importlib.util.module_from_spec(spec);spec.loader.exec_module(stack)
 stack.STATE=pathlib.Path(tempfile.mkdtemp(prefix='verdant-simple-carbon-'))/'state.json'
-stack.SERVICES=stack.SERVICES[:6]
-tokens={};checks=[]
+if not args.business_guards:
+    stack.SERVICES=stack.SERVICES[:6]
+tokens={};checks=[];completed=False
 def check(label,condition,observed=None):
     checks.append({'check':label,'passed':bool(condition),'observed':observed})
     print(('PASS ' if condition else 'FAIL ')+label,flush=True)
@@ -45,8 +52,25 @@ try:
         return stack.request(18888,'/api/v1/shipments','POST',payload,tokens[actor],{'Idempotency-Key':request_key})
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         replies=list(pool.map(lambda _:book(),range(12)))
+    initial_statuses=[r[0] for r in replies]
+    def retry_after(response):
+        headers={k.lower():v for k,v in response[2].items()}
+        return headers.get('retry-after')
+    check('concurrent booking gives success or explicit retryable backpressure',
+          all(r[0]==200 or (r[0]==503 and retry_after(r) and retry_after(r).isdigit() and 0<int(retry_after(r))<=5) for r in replies),
+          {'statuses':initial_statuses})
+    # Bounded client retries retain the exact payload and Idempotency-Key. A 500,
+    # an unexpected status or a missing Retry-After fails rather than being hidden.
+    for index,response in enumerate(replies):
+        for attempt in range(3):
+            if response[0]!=503:break
+            delay=retry_after(response)
+            if delay is None or not delay.isdigit() or not 0<int(delay)<=5:break
+            time.sleep(int(delay))
+            response=book()
+        replies[index]=response
     ids={r[1].get('result',{}).get('id') for r in replies}
-    check('12 concurrent booking retries create one shipment',all(r[0]==200 for r in replies) and len(ids)==1 and None not in ids,{'statuses':[r[0] for r in replies],'distinctIds':len(ids)})
+    check('12 concurrent booking retries create one shipment',all(r[0]==200 for r in replies) and len(ids)==1 and None not in ids,{'initialStatuses':initial_statuses,'finalStatuses':[r[0] for r in replies],'distinctIds':len(ids)})
     persisted=replies[0][1]['result']
     check('booking details round-trip through API',all(persisted.get(k)==booking[k] for k in ['cargoType','isHazardous','pickupTimePlanned','deliveryDeadline','notes','requestedPowertrain','containerTypeRequired']))
     with stack.db(config) as connection,connection.cursor() as cur:
@@ -163,9 +187,14 @@ try:
     check('blocked source correction removes stale result',report['tripCount']==0)
     call('cannot export fake zero report','/carbon/reports/export?month='+month,'POST',expected=(422,))
     call('OPERATOR review reaches data validation rather than role denial','/carbon/energy/observations/'+str(uuid.uuid4())+'/review','POST',{'approve':True,'evidenceReference':'Synthetic independent review'},expected=(422,))
+    if args.business_guards:
+        guard_spec = importlib.util.spec_from_file_location('business_guards', ROOT/'scripts/business-guard-scenarios.py')
+        guards = importlib.util.module_from_spec(guard_spec); guard_spec.loader.exec_module(guards)
+        guards.run(stack, config, tokens, check)
     check('workflow finished',True)
+    completed=True
 finally:
-    evidence={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'workingTreeDirty':bool(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=ROOT,text=True).strip()),'scope':'Synthetic seven-JVM/IAM/MySQL/Redis workflow; OSRM replay; no field CO2 accuracy claim','checks':checks,'passed':all(c['passed'] for c in checks),'count':len(checks)}
+    evidence={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'workingTreeDirty':bool(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=ROOT,text=True).strip()),'scope':f'Synthetic {len(stack.SERVICES)+1}-JVM/IAM/MySQL/Redis workflow; OSRM replay; no field CO2 accuracy claim','checks':checks,'passed':completed and all(c['passed'] for c in checks),'count':len(checks)}
     target=ROOT/'docs/simplification/evidence/simple-carbon.json';target.parent.mkdir(parents=True,exist_ok=True);target.write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n')
     if stack.STATE.exists():stack.stop()
     print(json.dumps({'passed':evidence['passed'],'count':len(checks),'evidence':str(target)}),flush=True)

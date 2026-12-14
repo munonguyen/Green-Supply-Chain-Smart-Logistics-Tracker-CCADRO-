@@ -14,10 +14,10 @@ MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring
 
 ## Chọn đúng nhánh
 
-`main`/`develop` là các mốc cũ. Các sửa MySQL và CO₂ hiện ở `simplify/core-roles-keep-services` (PR #5); sửa setup/đánh giá/lộ trình ở `chore/project-readiness-and-setup` (PR #6); sửa hub/COD/POD và bộ flow ở `fix/business-workflows-and-flow-docs` (PR #7), kế thừa #6. Nhánh `fix/mysql-query-load-hardening` kế thừa báo cáo #8 và sửa query, phân trang, khóa hub và xử lý quá tải. Chọn nhánh này khi làm theo README:
+`main`/`develop` là các mốc cũ. Các sửa MySQL và CO₂ hiện ở `simplify/core-roles-keep-services` (PR #5); sửa setup/đánh giá/lộ trình ở `chore/project-readiness-and-setup` (PR #6); sửa hub/COD/POD và bộ flow ở `fix/business-workflows-and-flow-docs` (PR #7), kế thừa #6. Nhánh `fix/mysql-query-load-hardening` kế thừa báo cáo #8 và sửa query, phân trang, khóa hub và xử lý quá tải. Nhánh `fix/business-workflow-guards` kế thừa #10, bổ sung các chốt nghiệp vụ và kiểm thử SQL. Chọn nhánh này khi làm theo README:
 
 ```bash
-git clone --branch fix/mysql-query-load-hardening https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
+git clone --branch fix/business-workflow-guards https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
 cd Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-
 ```
 
@@ -31,7 +31,7 @@ Linux/WSL2, Bash 4+, Java 17, Maven 3.9+, Node 22 LTS/npm, Python 3 có venv, Do
 make setup
 ```
 
-Lệnh tạo `.env` và secret ngẫu nhiên nếu chưa có, chờ MySQL/Redis/Kafka, chạy Flyway V001–V014, cài Python tools vào `.venv`, đóng gói JAR và build frontend. Không tự seed dữ liệu giả, tạo mật khẩu mặc định hoặc bật sandbox thanh toán thành giao dịch thật.
+Lệnh tạo `.env` và secret ngẫu nhiên nếu chưa có, chờ MySQL/Redis/Kafka, chạy Flyway V001–V015, cài Python tools vào `.venv`, đóng gói JAR và build frontend. Không tự seed dữ liệu giả, tạo mật khẩu mặc định hoặc bật sandbox thanh toán thành giao dịch thật.
 
 Tạo Admin đầu tiên trên DB **chưa có user**. Nạp `.env` rồi nhập mật khẩu khi được hỏi:
 
@@ -95,3 +95,5 @@ CO₂ sau chuyến diesel = lít đã tiêu thụ khai báo toàn chu kỳ × h�
 Frontend đặt portal ở `frontend/src/systems/{admin,operations,driver,customer,hub}`; hub và các tài khoản cũ giữ các đường tương thích riêng. Không dùng mô tả monolith, tài khoản `admin/123` hoặc checklist “mọi UC đã hoàn tất” trong tài liệu cũ để nghiệm thu bản hiện hành.
 
 Các thay đổi relay, Kafka bền vững trên môi trường dev và design system: [hướng dẫn triển khai và bằng chứng](docs/performance/KAFKA_DESIGN_FIXES_VI.md).
+
+Các chốt quyền tài xế, Net-30, bảo dưỡng, GPS và phục hồi điều phối: [hướng dẫn nghiệp vụ và migration V015](docs/business-workflow-guards/README_VI.md).

@@ -15,6 +15,7 @@ class LegacyHubWriteTest {
     var controller =
         new AssetController(
             service,
+            mock(com.ccadro.asset.service.DriverDutyAccess.class),
             mock(com.ccadro.asset.service.DriverDispatchEligibility.class),
             mock(org.springframework.jdbc.core.JdbcTemplate.class));
     for (Runnable command :

@@ -66,7 +66,8 @@ public final class EmergencyRelay {
       KafkaTemplate<String, String> kafka,
       JdbcRelayQueue.Queue kind,
       String notificationUrl,
-      boolean kafkaEnabled) {
+      boolean kafkaEnabled,
+      String internalToken) {
     var http = new org.springframework.http.client.SimpleClientHttpRequestFactory();
     http.setConnectTimeout(2000);
     http.setReadTimeout(5000);
@@ -90,6 +91,7 @@ public final class EmergencyRelay {
             client
                 .post()
                 .uri("/api/v1/notifications/dispatch")
+                .header("X-Internal-Token", internalToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(text)
                 .retrieve()
@@ -99,6 +101,7 @@ public final class EmergencyRelay {
           client
               .post()
               .uri("/api/v1/notifications/dispatch")
+              .header("X-Internal-Token", internalToken)
               .contentType(MediaType.APPLICATION_JSON)
               .body(text)
               .retrieve()

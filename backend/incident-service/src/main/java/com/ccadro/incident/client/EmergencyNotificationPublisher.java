@@ -72,6 +72,10 @@ public class EmergencyNotificationPublisher {
       "${ccadro.alerts.kafka-enabled:${CCADRO_ALERT_KAFKA_ENABLED:${SPRING_KAFKA_LISTENER_AUTO_STARTUP:true}}}")
   boolean kafkaEnabled = true;
 
+  @NonFinal
+  @Value("${ccadro.internal-token:${CCADRO_INTERNAL_TOKEN:}}")
+  String internalToken = "";
+
   @org.springframework.scheduling.annotation.Scheduled(
       fixedDelayString = "${ccadro.alerts.poll-ms:5000}")
   public void publishPendingAlerts() {
@@ -81,6 +85,7 @@ public class EmergencyNotificationPublisher {
         kafkaTemplate,
         com.ccadro.messaging.JdbcRelayQueue.Queue.INCIDENT_ALERT,
         notificationServiceUrl,
-        kafkaEnabled);
+        kafkaEnabled,
+        internalToken);
   }
 }

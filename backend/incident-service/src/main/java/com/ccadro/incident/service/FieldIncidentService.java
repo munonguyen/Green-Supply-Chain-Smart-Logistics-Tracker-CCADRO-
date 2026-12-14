@@ -13,21 +13,20 @@ import com.ccadro.incident.exception.AppException;
 import com.ccadro.incident.exception.ErrorCode;
 import com.ccadro.incident.mapper.FieldIncidentMapper;
 import com.ccadro.incident.repository.FieldIncidentRepository;
+import java.util.List;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.UUID;
-
 /**
- * Facade & Domain Service quản lý sự cố hiện trường (Field Incident Service - UC16, UC17, UC18):
- * - Báo cáo sự cố hiện trường từ xe chở hàng kèm bằng chứng (UC16).
- * - Phát thông báo khẩn cấp qua Apache Kafka -> notification-service (:8087).
- * - Ủy quyền thẩm định ngoại lệ sang ExceptionResolutionService (UC17).
- * - Ủy quyền quản trị điểm phạt sang DemeritGovernanceService (UC18).
+ * Facade & Domain Service quản lý sự cố hiện trường (Field Incident Service - UC16, UC17, UC18): -
+ * Báo cáo sự cố hiện trường từ xe chở hàng kèm bằng chứng (UC16). - Phát thông báo khẩn cấp qua
+ * Apache Kafka -> notification-service (:8087). - Ủy quyền thẩm định ngoại lệ sang
+ * ExceptionResolutionService (UC17). - Ủy quyền quản trị điểm phạt sang DemeritGovernanceService
+ * (UC18).
  */
 @Service
 @Transactional(readOnly = true)
@@ -35,129 +34,146 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class FieldIncidentService {
 
-    FieldIncidentRepository fieldIncidentRepository;
-    FieldIncidentMapper fieldIncidentMapper;
-    EmergencyNotificationPublisher notificationPublisher;
-    ExceptionResolutionService exceptionResolutionService;
-    DemeritGovernanceService demeritGovernanceService;
+  FieldIncidentRepository fieldIncidentRepository;
+  FieldIncidentMapper fieldIncidentMapper;
+  EmergencyNotificationPublisher notificationPublisher;
+  ExceptionResolutionService exceptionResolutionService;
+  DemeritGovernanceService demeritGovernanceService;
 
-    public List<FieldIncidentResponse> getAllIncidents() {
-        return getAllIncidents(null, false);
-    }
+  public List<FieldIncidentResponse> getAllIncidents() {
+    return getAllIncidents(null, false);
+  }
 
-    public List<FieldIncidentResponse> getAllIncidents(String q, boolean includeDeleted) {
-        List<FieldIncident> active = fieldIncidentRepository.findAll().stream()
+  public List<FieldIncidentResponse> getAllIncidents(String q, boolean includeDeleted) {
+    return getAllIncidents(q, includeDeleted, null);
+  }
+
+  public List<FieldIncidentResponse> getAllIncidents(
+      String q, boolean includeDeleted, UUID driverId) {
+    List<FieldIncident> active =
+        (driverId == null
+                ? fieldIncidentRepository.findAll()
+                : fieldIncidentRepository.findByDriverId(driverId))
+            .stream()
                 .filter(inc -> includeDeleted || !Boolean.TRUE.equals(inc.getIsDeleted()))
                 .toList();
-        List<FieldIncident> ranked = ElasticSearchSupport.filterAndRank(
-                active,
-                q,
-                inc -> List.of(
-                        new ElasticSearchSupport.WeightedField(inc.getIncidentCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(inc.getIncidentType(), 3.5),
-                        new ElasticSearchSupport.WeightedField(inc.getSeverity(), 2.5),
-                        new ElasticSearchSupport.WeightedField(inc.getDescription(), 3.0),
-                        new ElasticSearchSupport.WeightedField(inc.getStatus(), 2.0)
-                )
-        );
-        return fieldIncidentMapper.toResponseList(ranked);
+    List<FieldIncident> ranked =
+        ElasticSearchSupport.filterAndRank(
+            active,
+            q,
+            inc ->
+                List.of(
+                    new ElasticSearchSupport.WeightedField(inc.getIncidentCode(), 5.0),
+                    new ElasticSearchSupport.WeightedField(inc.getIncidentType(), 3.5),
+                    new ElasticSearchSupport.WeightedField(inc.getSeverity(), 2.5),
+                    new ElasticSearchSupport.WeightedField(inc.getDescription(), 3.0),
+                    new ElasticSearchSupport.WeightedField(inc.getStatus(), 2.0)));
+    return fieldIncidentMapper.toResponseList(ranked);
+  }
+
+  public FieldIncidentResponse getIncidentById(UUID id) {
+    return fieldIncidentMapper.toResponse(findIncidentOrThrow(id));
+  }
+
+  public List<FieldIncidentResponse> getIncidentsByTripId(UUID tripId) {
+    return fieldIncidentMapper.toResponseList(fieldIncidentRepository.findByTripId(tripId));
+  }
+
+  /**
+   * UC16 & BRULE-17: Tài xế báo cáo sự cố hiện trường kèm tọa độ GPS và bằng chứng. Quy tắc bất
+   * biến BRULE-17: Báo cáo sự cố tuyệt đối KHÔNG tự động chuyển thành điểm phạt nhân sự.
+   */
+  @Transactional
+  public FieldIncidentResponse createIncident(FieldIncidentCreateRequest request) {
+    FieldIncident incident = fieldIncidentMapper.toEntity(request);
+
+    String code = request.getIncidentCode();
+    if (code == null || code.isBlank()) {
+      code = "INC-" + System.currentTimeMillis();
+    } else if (fieldIncidentRepository.findByIncidentCode(code).isPresent()) {
+      throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mã sự cố đã tồn tại: " + code);
+    }
+    incident.setIncidentCode(code);
+
+    if (incident.getSeverity() == null || incident.getSeverity().isBlank()) {
+      incident.setSeverity("MODERATE");
+    }
+    if (incident.getEvidenceUrls() == null || incident.getEvidenceUrls().isBlank()) {
+      incident.setEvidenceUrls("[]");
     }
 
-    public FieldIncidentResponse getIncidentById(UUID id) {
-        return fieldIncidentMapper.toResponse(findIncidentOrThrow(id));
-    }
+    FieldIncident saved = fieldIncidentRepository.save(incident);
 
-    public List<FieldIncidentResponse> getIncidentsByTripId(UUID tripId) {
-        return fieldIncidentMapper.toResponseList(fieldIncidentRepository.findByTripId(tripId));
-    }
+    // Phát thông báo sự cố khẩn cấp qua Kafka -> notification-service (:8087)
+    String notifSeverity = "CRITICAL".equalsIgnoreCase(saved.getSeverity()) ? "CRITICAL" : "HIGH";
+    notificationPublisher.publishEmergencyEvent(
+        "INCIDENT_CRITICAL",
+        notifSeverity,
+        "DISPATCHER",
+        saved.getTripId(),
+        saved.getId(),
+        "[SỰ CỐ HIỆN TRƯỜNG UC16] "
+            + saved.getIncidentType()
+            + " ("
+            + saved.getIncidentCode()
+            + ")",
+        saved.getDescription(),
+        saved.getLatitude(),
+        saved.getLongitude(),
+        "{\"incidentCode\":\""
+            + saved.getIncidentCode()
+            + "\",\"incidentType\":\""
+            + saved.getIncidentType()
+            + "\"}");
 
-    /**
-     * UC16 & BRULE-17: Tài xế báo cáo sự cố hiện trường kèm tọa độ GPS và bằng chứng.
-     * Quy tắc bất biến BRULE-17: Báo cáo sự cố tuyệt đối KHÔNG tự động chuyển thành điểm phạt nhân sự.
-     */
-    @Transactional
-    public FieldIncidentResponse createIncident(FieldIncidentCreateRequest request) {
-        FieldIncident incident = fieldIncidentMapper.toEntity(request);
+    return fieldIncidentMapper.toResponse(saved);
+  }
 
-        String code = request.getIncidentCode();
-        if (code == null || code.isBlank()) {
-            code = "INC-" + System.currentTimeMillis();
-        } else if (fieldIncidentRepository.findByIncidentCode(code).isPresent()) {
-            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mã sự cố đã tồn tại: " + code);
-        }
-        incident.setIncidentCode(code);
+  // --- Delegation sang ExceptionResolutionService (UC17) ---
+  @Transactional
+  public ExceptionResolution resolveIncident(UUID incidentId, ExceptionResolutionRequest request) {
+    return exceptionResolutionService.resolveIncident(incidentId, request);
+  }
 
-        if (incident.getSeverity() == null || incident.getSeverity().isBlank()) {
-            incident.setSeverity("MODERATE");
-        }
-        if (incident.getEvidenceUrls() == null || incident.getEvidenceUrls().isBlank()) {
-            incident.setEvidenceUrls("[]");
-        }
+  public List<ExceptionResolution> getResolutionsByIncidentId(UUID incidentId) {
+    return exceptionResolutionService.getResolutionsByIncidentId(incidentId);
+  }
 
-        FieldIncident saved = fieldIncidentRepository.save(incident);
+  // --- Delegation sang DemeritGovernanceService (UC18) ---
+  public List<DemeritRecord> getDemeritsByDriverId(UUID driverId) {
+    return demeritGovernanceService.getDemeritsByDriverId(driverId);
+  }
 
-        // Phát thông báo sự cố khẩn cấp qua Kafka -> notification-service (:8087)
-        String notifSeverity = "CRITICAL".equalsIgnoreCase(saved.getSeverity()) ? "CRITICAL" : "HIGH";
-        notificationPublisher.publishEmergencyEvent(
-                "INCIDENT_CRITICAL",
-                notifSeverity,
-                "DISPATCHER",
-                saved.getTripId(),
-                saved.getId(),
-                "[SỰ CỐ HIỆN TRƯỜNG UC16] " + saved.getIncidentType() + " (" + saved.getIncidentCode() + ")",
-                saved.getDescription(),
-                saved.getLatitude(),
-                saved.getLongitude(),
-                "{\"incidentCode\":\"" + saved.getIncidentCode() + "\",\"incidentType\":\"" + saved.getIncidentType() + "\"}"
-        );
+  public DriverDemeritSummaryResponse getDriverDemeritSummary(UUID driverId) {
+    return demeritGovernanceService.getDriverDemeritSummary(driverId);
+  }
 
-        return fieldIncidentMapper.toResponse(saved);
-    }
+  @Transactional
+  public DemeritRecord reviewDemeritRecord(UUID demeritId, DemeritReviewRequest request) {
+    return demeritGovernanceService.reviewDemeritRecord(demeritId, request);
+  }
 
-    // --- Delegation sang ExceptionResolutionService (UC17) ---
-    @Transactional
-    public ExceptionResolution resolveIncident(UUID incidentId, ExceptionResolutionRequest request) {
-        return exceptionResolutionService.resolveIncident(incidentId, request);
-    }
+  @Transactional
+  public FieldIncidentResponse softDeleteIncident(UUID id, String deletedBy) {
+    FieldIncident incident = findIncidentOrThrow(id);
+    incident.setIsDeleted(true);
+    incident.setDeletedAt(java.time.Instant.now());
+    incident.setDeletedBy(deletedBy != null && !deletedBy.isBlank() ? deletedBy : "SAFETY_MANAGER");
+    return fieldIncidentMapper.toResponse(fieldIncidentRepository.save(incident));
+  }
 
-    public List<ExceptionResolution> getResolutionsByIncidentId(UUID incidentId) {
-        return exceptionResolutionService.getResolutionsByIncidentId(incidentId);
-    }
+  @Transactional
+  public FieldIncidentResponse restoreIncident(UUID id) {
+    FieldIncident incident = findIncidentOrThrow(id);
+    incident.setIsDeleted(false);
+    incident.setDeletedAt(null);
+    incident.setDeletedBy(null);
+    return fieldIncidentMapper.toResponse(fieldIncidentRepository.save(incident));
+  }
 
-    // --- Delegation sang DemeritGovernanceService (UC18) ---
-    public List<DemeritRecord> getDemeritsByDriverId(UUID driverId) {
-        return demeritGovernanceService.getDemeritsByDriverId(driverId);
-    }
-
-    public DriverDemeritSummaryResponse getDriverDemeritSummary(UUID driverId) {
-        return demeritGovernanceService.getDriverDemeritSummary(driverId);
-    }
-
-    @Transactional
-    public DemeritRecord reviewDemeritRecord(UUID demeritId, DemeritReviewRequest request) {
-        return demeritGovernanceService.reviewDemeritRecord(demeritId, request);
-    }
-
-    @Transactional
-    public FieldIncidentResponse softDeleteIncident(UUID id, String deletedBy) {
-        FieldIncident incident = findIncidentOrThrow(id);
-        incident.setIsDeleted(true);
-        incident.setDeletedAt(java.time.Instant.now());
-        incident.setDeletedBy(deletedBy != null && !deletedBy.isBlank() ? deletedBy : "SAFETY_MANAGER");
-        return fieldIncidentMapper.toResponse(fieldIncidentRepository.save(incident));
-    }
-
-    @Transactional
-    public FieldIncidentResponse restoreIncident(UUID id) {
-        FieldIncident incident = findIncidentOrThrow(id);
-        incident.setIsDeleted(false);
-        incident.setDeletedAt(null);
-        incident.setDeletedBy(null);
-        return fieldIncidentMapper.toResponse(fieldIncidentRepository.save(incident));
-    }
-
-    private FieldIncident findIncidentOrThrow(UUID id) {
-        return fieldIncidentRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.FIELD_INCIDENT_NOT_FOUND));
-    }
+  private FieldIncident findIncidentOrThrow(UUID id) {
+    return fieldIncidentRepository
+        .findById(id)
+        .orElseThrow(() -> new AppException(ErrorCode.FIELD_INCIDENT_NOT_FOUND));
+  }
 }

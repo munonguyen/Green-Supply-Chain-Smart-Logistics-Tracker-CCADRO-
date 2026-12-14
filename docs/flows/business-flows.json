@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "reviewDate": "2026-12-13",
-  "branch": "fix/kafka-relays-and-design-system",
+  "reviewDate": "2026-12-14",
+  "branch": "fix/business-workflow-guards",
   "legend": {
     "tested": "Có kiểm thử kịch bản liên quan; không có nghĩa toàn module đã nghiệm thu",
     "module": "Có mã triển khai; chưa nghiệm thu toàn chuỗi thực tế",
@@ -32,7 +32,7 @@
         {
           "id": "dispatch",
           "title": "2. Điều hành lập chuyến",
-          "detail": "Asset + Routing + Shipment\nKiểm tra xe/tài xế, tuyến và nguồn lực",
+          "detail": "Kiểm tra xe/tài xế, khóa chọn tuyến\nLệnh gián đoạn: đối soát, phục hồi cùng mã",
           "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java",
           "kind": "tested"
         },
@@ -88,7 +88,7 @@
         {
           "id": "support",
           "title": "Hỗ trợ trong vận hành",
-          "detail": "Incident: báo và xử lý sự cố\nChat: hỗ trợ; Notification: cảnh báo / email",
+          "detail": "Incident: báo và xử lý sự cố\nChat: hỗ trợ; Notification: cảnh báo / email\nTài xế chỉ ghi/đọc báo cáo của mình",
           "source": "backend/incident-service/src/main/java/com/ccadro/incident/service/FieldIncidentService.java",
           "kind": "module"
         },
@@ -211,14 +211,14 @@
         {
           "id": "route",
           "title": "Chọn tuyến dự kiến",
-          "detail": "Routing: các phương án và phiên bản tuyến\nOSRM không xác minh đường tải nặng thực địa",
+          "detail": "Khóa theo vận đơn • phiên bản duy nhất\nOSRM chưa xác minh đường tải nặng thực địa",
           "source": "backend/routing-service/src/main/java/com/ccadro/routing/service/RouteDecisionService.java",
           "kind": "tested"
         },
         {
           "id": "schedule",
           "title": "Điều phối chuyến",
-          "detail": "Saga lưu điều phối và chuyến SCHEDULED\nKiểm tra container/kho nếu có",
+          "detail": "Giữ nguồn lực → SCHEDULED, không xóa đang chạy\nClaim quá hạn: ADMIN đối soát → retry cùng mã",
           "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java",
           "kind": "tested"
         },
@@ -232,7 +232,7 @@
         {
           "id": "gps",
           "title": "GPS và giám sát hành trình",
-          "detail": "Lưu telemetry; theo dõi tuyến / cảnh báo\nTọa độ do thiết bị/client cung cấp",
+          "detail": "GPS không tự xuất phát • đúng xe/tuyến\nCó/thiếu event ID đều qua kiểm tra trạng thái",
           "source": "backend/tracking-service/src/main/java/com/ccadro/tracking/service/TelemetryIngestionService.java",
           "kind": "tested"
         },
@@ -693,7 +693,7 @@
         {
           "id": "invoice",
           "title": "Tạo hóa đơn / ý định thanh toán",
-          "detail": "Payment • kiểm tra khách, hợp đồng và số tiền\nChọn phương thức theo chính sách",
+          "detail": "Net-30 lưu MSA gốc; không xóa hóa đơn còn nợ\nThanh toán hoàn hạn mức đúng hợp đồng",
           "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java",
           "kind": "module"
         },
@@ -870,7 +870,7 @@
         {
           "id": "incident",
           "title": "DRIVER • Báo sự cố chuyến",
-          "detail": "Incident • bằng chứng và nguyên nhân\nĐiều hành xử lý; lưu lịch sử / điểm vi phạm",
+          "detail": "Incident • bằng chứng và nguyên nhân\nĐiều hành xử lý; lưu lịch sử / điểm vi phạm\nTài xế chỉ ghi/đọc báo cáo của mình",
           "source": "backend/incident-service/src/main/java/com/ccadro/incident/service/FieldIncidentService.java",
           "kind": "module"
         },

@@ -70,7 +70,7 @@ def start():
  road_log=open(STATE.parent/'road-fixture.log','wb')
  road=subprocess.Popen(['python3',str(ROOT/'infra/gateway/road-fixture.py')],stdout=road_log,stderr=subprocess.STDOUT,start_new_session=True)
  road_log.close();config['roadPid']=road.pid
- common.update({'SERVER_ADDRESS':'127.0.0.1','DB_HOST':'127.0.0.1','DB_PORT':'3306','DB_NAME':config['database'],'DB_USER':'root','DB_PASSWORD':os.environ.get('E2E_MYSQL_ROOT_PASSWORD','ccadro_isolated_audit_only'),'JWT_SIGNER_KEY':config['jwt'],'JWT_SECRET':config['jwt'],'CCADRO_INTERNAL_TOKEN':config['internal'],'CCADRO_PAYMENT_WEBHOOK_SECRET':config['webhook'],'CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM':'false','EUREKA_CLIENT_ENABLED':'false','ROUTING_PROVIDER':'mock','SPRING_KAFKA_LISTENER_AUTO_STARTUP':'false','SPRING_KAFKA_ADMIN_AUTO_CREATE':'false','SPRING_KAFKA_BOOTSTRAP_SERVERS':'127.0.0.1:19092','SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE':'3','SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE':'1','SPRING_DATA_REDIS_DATABASE':'3','CCADRO_GATEWAY_MANAGEMENT_PORT':'19888','CHAT_PORT':'18010','CHAT_SOCKET_PORT':'18011','CHAT_SOCKET_URL':'ws://127.0.0.1:18011','CHAT_SOCKET_HTTP_URL':'http://127.0.0.1:18011','CCADRO_SOCKET_HEARTBEAT_MS':'1000','GATEWAY_SECURITY_AUTH_REQUESTS':'20','CCADRO_PAYMENT_KAFKA_ENABLED':'false','MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED':'false'})
+ common.update({'SERVER_ADDRESS':'127.0.0.1','DB_HOST':'127.0.0.1','DB_PORT':'3306','DB_NAME':config['database'],'DB_USER':'root','DB_PASSWORD':os.environ.get('E2E_MYSQL_ROOT_PASSWORD','ccadro_isolated_audit_only'),'JWT_SIGNER_KEY':config['jwt'],'JWT_SECRET':config['jwt'],'CCADRO_INTERNAL_TOKEN':config['internal'],'CCADRO_PAYMENT_WEBHOOK_SECRET':config['webhook'],'CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM':'false','EUREKA_CLIENT_ENABLED':'false','ROUTING_PROVIDER':'mock','SPRING_KAFKA_LISTENER_AUTO_STARTUP':'false','SPRING_KAFKA_ADMIN_AUTO_CREATE':'false','SPRING_KAFKA_BOOTSTRAP_SERVERS':'127.0.0.1:19092','SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE':'3','SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE':'1','SPRING_DATA_REDIS_DATABASE':'3','CCADRO_GATEWAY_MANAGEMENT_PORT':'19888','CHAT_PORT':'18010','CHAT_SOCKET_PORT':'18011','CHAT_SOCKET_URL':'ws://127.0.0.1:18011','CHAT_SOCKET_HTTP_URL':'http://127.0.0.1:18011','CCADRO_SOCKET_HEARTBEAT_MS':'1000','GATEWAY_SECURITY_AUTH_REQUESTS':'20','CCADRO_PAYMENT_KAFKA_ENABLED':'false','CCADRO_ALERT_KAFKA_ENABLED':'false','CCADRO_BUSINESS_EMAIL_ENABLED':'false','CCADRO_BREVO_API_KEY':'','MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED':'false'})
  for i,name in enumerate(SERVICES):
   url='http://127.0.0.1:'+str(18000+i);common[name.upper().replace('-','_')+'_URL']=url
   common['SERVICES_'+name.removesuffix('-service').upper().replace('-','_')+'_URL']=url
@@ -88,11 +88,11 @@ def start():
   for name in list(pending):
    try:
     port=18888 if name=='api-gateway' else 18000+SERVICES.index(name)
-    code,_,_=request(port,'/livez')
+    code,_,_=request(port,'/livez' if name=='api-gateway' else '/readyz')
     if code==200:pending.remove(name)
    except (OSError,http.client.HTTPException):pass
   if pending:time.sleep(1)
- if pending:raise RuntimeError('Services not live; inspect private local logs: '+','.join(sorted(pending)))
+ if pending:raise RuntimeError('Services not ready; inspect private local logs: '+','.join(sorted(pending)))
  print('Real stack ready; credentials retained only in private local state')
 def stop():
  if not STATE.exists():return

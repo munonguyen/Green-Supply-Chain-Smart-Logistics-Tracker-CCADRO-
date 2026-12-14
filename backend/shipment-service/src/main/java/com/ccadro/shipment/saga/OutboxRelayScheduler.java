@@ -23,6 +23,9 @@ public class OutboxRelayScheduler {
   @Value("${ccadro.outbox.relay-enabled:true}")
   private boolean relayEnabled = true;
 
+  @Value("${ccadro.internal-token:${CCADRO_INTERNAL_TOKEN:}}")
+  private String internalToken = "";
+
   @Scheduled(fixedDelayString = "${ccadro.outbox.poll-interval-ms:15000}")
   public void processPendingOutboxEvents() {
     if (!relayEnabled) return;
@@ -38,6 +41,7 @@ public class OutboxRelayScheduler {
         client
             .post()
             .uri("/api/v1/notifications/dispatch")
+            .header("X-Internal-Token", internalToken)
             .contentType(MediaType.APPLICATION_JSON)
             .body(
                 Map.of(
