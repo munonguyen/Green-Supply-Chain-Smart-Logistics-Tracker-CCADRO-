@@ -130,6 +130,7 @@ export default function PagedDashboard() {
   const [selectedResource, setResource] = useState('shipments');
   const resource = tabs.some(([key]) => key === selectedResource) ? selectedResource : 'shipments';
   const [search, setSearch] = useState('');
+  const [mapOpen, setMapOpen] = useState(false);
   const [snapshot, setSnapshot] = useState(null);
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -233,46 +234,6 @@ export default function PagedDashboard() {
           </article>
         ))}
       </section>
-      <section className="card paged-dashboard-map">
-        <header>
-          <h3>Đội xe đang hoạt động</h3>
-          <Link to="/operations/tracking">
-            Mở giám sát <ArrowUpRight size={15} />
-          </Link>
-        </header>
-        <RealTimeFleetMap3D height={340} />
-      </section>
-      {isAdmin && snapshot && (
-        <section className="paged-dashboard-finance">
-          <p>
-            Chờ thu <strong>{money(snapshot.finance.pending_vnd)}</strong>
-          </p>
-          <p>
-            Công nợ <strong>{money(snapshot.finance.net30_vnd)}</strong>
-          </p>
-          <p>
-            Doanh nghiệp <strong>{counts.companies}</strong>
-          </p>
-          <p>
-            Nhân sự <strong>{counts.staff}</strong>
-          </p>
-        </section>
-      )}
-      {isAdmin && snapshot && (
-        <section className="paged-dashboard-monthly card" aria-label="Doanh thu theo tháng">
-          <h3>Doanh thu đã ghi nhận theo tháng</h3>
-          {snapshot.monthlyRevenue.length ? (
-            snapshot.monthlyRevenue.map((month) => (
-              <p key={month.month}>
-                <span>{month.month}</span>
-                <strong>{money(month.paid_vnd)}</strong>
-              </p>
-            ))
-          ) : (
-            <p>Chưa có doanh thu trong 6 tháng gần đây.</p>
-          )}
-        </section>
-      )}
       <section className="card paged-dashboard-list">
         <div className="paged-dashboard-tabs" role="tablist" aria-label="Danh sách điều hành">
           {tabs.map(([key, label]) => (
@@ -310,11 +271,24 @@ export default function PagedDashboard() {
               </tr>
             </thead>
             <tbody>
+              {rows.length === 0 && (
+                <tr>
+                  <td colSpan={COLUMNS[resource].length} role="status">
+                    {remote.loading
+                      ? 'Đang tải danh sách…'
+                      : remote.error
+                        ? 'Chưa tải được dữ liệu. Xem lỗi và thử lại bên dưới.'
+                        : 'Chưa có dữ liệu phù hợp với bộ lọc.'}
+                  </td>
+                </tr>
+              )}
               {rows.map((row) => (
                 <tr key={row.id || row.transactionCode || row.contractNumber}>
                   {COLUMNS[resource].map(([key]) => (
                     <td key={key}>
-                      {key.endsWith('Vnd') ? money(row[key]) : LABELS[row[key]] || row[key] || '—'}
+                      {key.endsWith('Vnd')
+                        ? money(row[key])
+                        : LABELS[row[key]] || (row[key] ?? '—')}
                     </td>
                   ))}
                 </tr>
@@ -323,7 +297,59 @@ export default function PagedDashboard() {
           </table>
         </div>
         <Pagination {...list} label={current[1].toLowerCase()} />
+      </section>{' '}
+      <section className="card paged-dashboard-map">
+        <header>
+          <button
+            type="button"
+            className="dashboard-map-toggle"
+            aria-expanded={mapOpen}
+            aria-controls="dashboard-fleet-map"
+            onClick={() => setMapOpen((open) => !open)}
+          >
+            {mapOpen ? 'Thu gọn bản đồ đội xe' : 'Xem bản đồ đội xe'}
+          </button>
+          <Link to="/operations/tracking">
+            Mở giám sát <ArrowUpRight size={15} />
+          </Link>
+        </header>
+        {mapOpen && (
+          <div id="dashboard-fleet-map">
+            <RealTimeFleetMap3D height={320} />
+          </div>
+        )}
       </section>
+      {isAdmin && snapshot && (
+        <section className="paged-dashboard-finance">
+          <p>
+            Chờ thu <strong>{money(snapshot.finance.pending_vnd)}</strong>
+          </p>
+          <p>
+            Công nợ <strong>{money(snapshot.finance.net30_vnd)}</strong>
+          </p>
+          <p>
+            Doanh nghiệp <strong>{counts.companies}</strong>
+          </p>
+          <p>
+            Nhân sự <strong>{counts.staff}</strong>
+          </p>
+        </section>
+      )}
+      {isAdmin && snapshot && (
+        <section className="paged-dashboard-monthly card" aria-label="Doanh thu theo tháng">
+          <h3>Doanh thu đã ghi nhận theo tháng</h3>
+          {snapshot.monthlyRevenue.length ? (
+            snapshot.monthlyRevenue.map((month) => (
+              <p key={month.month}>
+                <span>{month.month}</span>
+                <strong>{money(month.paid_vnd)}</strong>
+              </p>
+            ))
+          ) : (
+            <p>Chưa có doanh thu trong 6 tháng gần đây.</p>
+          )}
+        </section>
+      )}
     </main>
   );
 }

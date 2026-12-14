@@ -1,5 +1,6 @@
 import React from 'react';
 import './pagination.css';
+import { useRetryDelay } from '../../../hooks/useRetryDelay';
 
 export default function Pagination({
   pagination,
@@ -10,8 +11,10 @@ export default function Pagination({
   loading = false,
   error = '',
   reload,
+  retryAt = null,
   label = 'danh sách'
 }) {
+  const retrySeconds = useRetryDelay(retryAt);
   const exact = pagination?.totalElements != null;
   const count = pagination?.content?.length ?? pagination?.numberOfElements ?? 0;
   const total = Number(pagination?.totalElements || 0);
@@ -30,8 +33,8 @@ export default function Pagination({
           <span role="alert">
             {error}{' '}
             {reload && (
-              <button type="button" onClick={reload}>
-                Thử lại
+              <button type="button" onClick={reload} disabled={retrySeconds > 0}>
+                {retrySeconds > 0 ? `Thử lại sau ${retrySeconds}s` : 'Thử lại'}
               </button>
             )}
           </span>

@@ -1,0 +1,316 @@
+/* Shared operational layout. Marketing pages and external portals retain their own layout. */
+.lv-console {
+  --radius-lg: 12px;
+  --shadow-card: 0 2px 8px #0000000a;
+  --text-control: 0.875rem;
+  --control-radius: 7px;
+  --control-padding: 10px 12px;
+  font-size: 14px;
+}
+[data-theme='light'] .lv-console {
+  --bg-primary: #f5f7f6;
+  --bg-secondary: #fff;
+  --bg-card: #fff;
+  --bg-card-hover: #edf4ef;
+  --text-main: #1b3329;
+  --text-primary: #1b3329;
+  --text-secondary: #435b4f;
+  --text-muted: #52695d;
+  --text-dim: #607568;
+  --lv-line: #dce5df;
+  --border-color: #dce5df;
+  --accent-green: #087d5b;
+  --accent-green-light: #087d5b;
+  --accent-blue: #1d6c9e;
+  --accent-blue-light: #1d6c9e;
+  --action-foreground: #fff;
+  --lv-active: #e7f2eb;
+  --lv-active-ink: #066448;
+}
+.lv-console .sidebar {
+  width: 248px;
+  height: 100dvh;
+}
+.lv-console .sidebar.collapsed {
+  width: 76px;
+}
+.lv-console .sidebar-header {
+  min-height: 72px;
+  padding: 16px 18px;
+}
+.lv-console .sidebar-nav {
+  padding: 8px 12px 20px;
+}
+.lv-console .sidebar .nav-link {
+  min-height: 42px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  font-weight: 550;
+}
+.lv-console .sidebar .nav-link.active {
+  font-weight: 700;
+  border-color: var(--lv-line);
+}
+.lv-console .sidebar-section-title {
+  font-size: 10px;
+  letter-spacing: 1px;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.lv-console .main-content {
+  min-width: 0;
+}
+.lv-console .topbar {
+  min-height: 72px;
+  height: 72px;
+  padding: 0 24px;
+  box-shadow: none;
+}
+.lv-console .topbar-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.lv-console .topbar-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.8px;
+}
+.lv-console .topbar-actions {
+  gap: 6px;
+}
+.lv-console .topbar-btn {
+  min-height: 38px;
+  border-radius: 7px;
+}
+.lv-console .topbar-status-pill {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--lv-line);
+  font-size: 11px;
+}
+.lv-console .page-body {
+  padding: 24px;
+  max-width: 1440px;
+}
+.lv-console .card {
+  border-radius: 12px;
+  backdrop-filter: none;
+  box-shadow: var(--shadow-card);
+}
+.lv-console :is(h2, h3) {
+  letter-spacing: -0.5px;
+  line-height: 1.4;
+}
+.lv-console .page-body h2 {
+  font-size: 24px;
+}
+.lv-console .ds-input {
+  min-height: 44px;
+}
+.lv-console :is(.ds-button, .lv-primary, .lv-refresh, .btn) {
+  min-height: 40px;
+  box-shadow: none;
+}
+.lv-console .lv-primary {
+  background: var(--accent-green);
+  color: #fff;
+  border-color: var(--accent-green);
+}
+.lv-console .lv-primary:hover {
+  filter: brightness(0.93);
+}
+.lv-console .paged-dashboard .lv-hero {
+  min-height: 0;
+  padding: 24px;
+  background: var(--bg-card);
+  background-image: none;
+  border: 1px solid var(--lv-line);
+  border-radius: 12px;
+  color: var(--text-main);
+}
+.lv-console .paged-dashboard .lv-hero h2 {
+  color: var(--text-main);
+  font-size: 28px;
+  letter-spacing: -0.8px;
+  margin: 8px 0;
+}
+.lv-console .paged-dashboard .lv-hero p {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.lv-console .paged-dashboard .lv-hero-date {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.lv-console .paged-dashboard-metrics {
+  gap: 12px;
+  margin: 20px 0;
+}
+.lv-console .paged-dashboard-metrics article {
+  padding: 18px;
+  gap: 8px;
+}
+.lv-console .paged-dashboard-metrics article > svg {
+  color: var(--accent-green);
+}
+.lv-console .paged-dashboard-metrics strong {
+  font-size: 27px;
+}
+.lv-console .paged-dashboard-metrics small {
+  font-size: 12px;
+}
+.lv-console .paged-dashboard-list {
+  margin-top: 0;
+}
+.lv-console .paged-dashboard-tabs {
+  gap: 6px;
+  border-bottom: 1px solid var(--lv-line);
+  padding-bottom: 12px;
+}
+.lv-console .paged-dashboard-tabs button {
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.lv-console .paged-dashboard-tabs button[aria-selected='true'] {
+  color: var(--lv-active-ink);
+  background: var(--lv-active);
+  border-color: var(--lv-line);
+}
+.lv-console .paged-dashboard-table :is(th, td) {
+  padding: 14px 12px;
+  line-height: 1.55;
+}
+.lv-console .paged-dashboard-table th {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  background: var(--bg-card-hover);
+}
+.lv-console .paged-dashboard-table tbody tr:hover {
+  background: var(--bg-card-hover);
+}
+.lv-console .dashboard-map-toggle {
+  padding: 0;
+  color: var(--text-main);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  text-align: left;
+}
+.lv-console .paged-dashboard-map {
+  margin-bottom: 0;
+}
+.lv-console .paged-dashboard-map header {
+  margin: 0;
+}
+.lv-console #dashboard-fleet-map {
+  margin-top: 18px;
+}
+.lv-console .shipments-main-title {
+  font-size: 24px;
+}
+.lv-console .shipments-workspace :is(button, .shipment-kpi-card):hover {
+  transform: none;
+  box-shadow: none;
+}
+.lv-console .shipments-btn-create {
+  background: var(--accent-green);
+  border: 1px solid var(--accent-green);
+  color: white;
+}
+.lv-console .shipments-table-wrapper {
+  min-width: 0;
+}
+.lv-console .shipments-kpi-grid {
+  gap: 12px;
+}
+.lv-console .shipment-kpi-card {
+  box-shadow: none;
+  border-radius: 12px;
+}
+.lv-console .shipment-kpi-card h3 {
+  font-size: 24px;
+}
+.lv-console :is(.data-table, .ds-table) th {
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+.lv-console :is(.data-table, .ds-table) td {
+  line-height: 1.55;
+}
+.lv-console .search-field {
+  min-width: 0;
+}
+.lv-console .search-field__control {
+  box-shadow: none;
+}
+.lv-console :focus-visible {
+  outline: 2px solid var(--accent-green);
+  outline-offset: 3px;
+}
+@media (max-width: 1200px) {
+  .lv-console .topbar-status-pill {
+    display: none;
+  }
+  .lv-console .topbar {
+    padding: 0 16px;
+  }
+}
+@media (max-width: 1024px) {
+  .lv-console .sidebar {
+    width: 268px;
+  }
+  .lv-console .sidebar.collapsed {
+    width: 268px;
+  }
+}
+@media (max-width: 700px) {
+  .lv-console .topbar {
+    height: 64px;
+    min-height: 64px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .lv-console .topbar-title {
+    font-size: 16px;
+  }
+  .lv-console .topbar-eyebrow {
+    display: none;
+  }
+  .lv-console .page-body {
+    padding: 18px 12px 44px;
+  }
+  .lv-console .paged-dashboard .lv-hero {
+    padding: 20px;
+  }
+  .lv-console .paged-dashboard .lv-hero h2 {
+    font-size: 24px;
+  }
+  .lv-console .paged-dashboard-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lv-console .paged-dashboard-metrics article {
+    padding: 14px;
+  }
+  .lv-console .paged-dashboard-metrics strong {
+    font-size: 23px;
+  }
+  .lv-console .paged-dashboard-list {
+    padding: 16px;
+  }
+  .lv-console .ds-input {
+    font-size: 16px;
+  }
+}
+
+.lv-console .paged-dashboard-toolbar > a { flex-shrink: 0; white-space: nowrap; }
+@media (max-width: 700px) {
+  .lv-console .topbar { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: 44px 40px; align-content: center; height: 96px; min-height: 96px; gap: 0; }
+  .lv-console .topbar-left { width: calc(100% - 74px); }
+  .lv-console .topbar-actions { flex-wrap: nowrap; width: 100%; justify-content: flex-start; gap: 6px; }
+  .lv-console .topbar-actions .topbar-account { position: absolute; top: 6px; right: 12px; }
+  .lv-console .topbar-actions .topbar-btn { min-width: 36px; min-height: 36px; padding: 8px; }
+  .lv-console .topbar-title-group { min-width: 0; }
+}

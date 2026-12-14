@@ -1,3 +1,4 @@
+import { useRetryDelay } from '../../../../hooks/useRetryDelay';
 import Pagination from '../../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
@@ -101,12 +102,16 @@ export default function ShipmentsPage() {
     { q: searchQuery, status: statusFilter, deletedOnly: showDeleted },
     { enabled: Boolean(token) && !demoIdentity }
   );
+  const retrySeconds = useRetryDelay(remote.retryAt);
   const summary = useListSummary('shipments', remote.enabled);
   const shipments = remote.enabled ? remote.items : localShipments;
   const loading = remote.enabled ? remote.loading : localLoading;
   const loadError = remote.enabled
     ? remote.error
-      ? new Error(remote.error)
+      ? Object.assign(new Error(remote.error), {
+          status: remote.errorStatus,
+          retryAt: remote.retryAt
+        })
       : null
     : localLoadError;
   const visibleIds = remote.enabled ? remote.items.map((item) => item.id).join(',') : '';
@@ -317,7 +322,14 @@ export default function ShipmentsPage() {
       return (
         <span className="shipment-status-pill status-transit">
           <span className="live-pulse-dot" />
-          <span>Đang Lưu Thông 3D</span>
+          <span>Đang vận chuyển</span>
+        </span>
+      );
+    }
+    if (status === 'CANCELLED' || status === 'DELIVERED' || status === 'DRAFT') {
+      return (
+        <span className="shipment-status-pill status-planned">
+          {{ CANCELLED: 'Đã hủy', DELIVERED: 'Đã giao hàng', DRAFT: 'Nháp' }[status]}
         </span>
       );
     }
@@ -332,7 +344,11 @@ export default function ShipmentsPage() {
     return (
       <span className="shipment-status-pill status-planned">
         <Clock size={13} />
-        <span>Chờ Điều Phối</span>
+        <span>
+          {['PENDING', 'PLANNED'].includes(status)
+            ? 'Chờ điều phối'
+            : status || 'Chưa có trạng thái'}
+        </span>
       </span>
     );
   };
@@ -375,6 +391,7 @@ export default function ShipmentsPage() {
         <button
           type="button"
           className="btn btn-secondary"
+          disabled={retrySeconds > 0}
           onClick={() => {
             setLoadError(null);
             setLoading(true);

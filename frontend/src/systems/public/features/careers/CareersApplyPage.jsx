@@ -17,6 +17,7 @@ import {
 import { api } from '../../../../services/api';
 import { Button, Input, Select } from '../../../../shared/components/ui/Controls';
 import './CareersApplyPage.css';
+import { useRetryDelay } from '../../../../hooks/useRetryDelay';
 import { isClientHttpError, unwrapApiData } from '../../../../utils/formatters';
 import {
   APPLICATION_STATUS_META,
@@ -81,9 +82,19 @@ function normalizeOpening(opening) {
 }
 
 export default function CareersApplyPage() {
+  const demoMode = import.meta.env.VITE_DEMO_MODE === 'true';
   const [activeTab, setActiveTab] = useState('apply');
-  const [openings, setOpenings] = useState(PUBLIC_CAREER_OPENINGS);
-  const [branches, setBranches] = useState(() => getLocalBranches(false));
+  const [catalogueLoading, setCatalogueLoading] = useState(false);
+  const [catalogueError, setCatalogueError] = useState('');
+  const [catalogueRevision, setCatalogueRevision] = useState(0);
+  const [catalogueRetryAt, setCatalogueRetryAt] = useState(null);
+  const [submitRetryAt, setSubmitRetryAt] = useState(null);
+  const [lookupRetryAt, setLookupRetryAt] = useState(null);
+  const catalogueWait = useRetryDelay(catalogueRetryAt);
+  const submitWait = useRetryDelay(submitRetryAt);
+  const lookupWait = useRetryDelay(lookupRetryAt);
+  const [openings, setOpenings] = useState(() => (demoMode ? PUBLIC_CAREER_OPENINGS : []));
+  const [branches, setBranches] = useState(() => (demoMode ? getLocalBranches(false) : []));
   const [form, setForm] = useState(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -97,9 +108,14 @@ export default function CareersApplyPage() {
 
   useEffect(() => {
     let mounted = true;
+    setCatalogueLoading(true);
+    setCatalogueError('');
+    setCatalogueRetryAt(null);
     (async () => {
       try {
         const res = await api.getCareerOpenings();
+        if (!Array.isArray(res?.result) && !Array.isArray(res))
+          throw new Error('Danh mục tuyển dụng chưa có phản hồi hợp lệ.');
         const rows = Array.isArray(res?.result) ? res.result : Array.isArray(res) ? res : [];
         if (mounted && (Array.isArray(res?.result) || Array.isArray(res))) {
           setOpenings(rows.map(normalizeOpening));
@@ -110,14 +126,21 @@ export default function CareersApplyPage() {
             ]);
           }
         }
-      } catch {
-        // Keep PUBLIC_CAREER_OPENINGS local fallback
+      } catch (error) {
+        if (mounted && !demoMode) {
+          setOpenings([]);
+          setBranches([]);
+          setCatalogueRetryAt(error.retryAt || null);
+          setCatalogueError(error.message || 'Không tải được danh mục tuyển dụng.');
+        }
+      } finally {
+        if (mounted) setCatalogueLoading(false);
       }
     })();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [demoMode, catalogueRevision]);
 
   useEffect(() => {
     if (
@@ -167,6 +190,8 @@ export default function CareersApplyPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitWait > 0) return;
+    setSubmitRetryAt(null);
     setSubmitError('');
     setReceipt(null);
     if (!form.fullName.trim() || !form.email.trim() || !form.phone.trim()) {
@@ -189,12 +214,9 @@ export default function CareersApplyPage() {
       const res = await api.submitPublicApplication(payload);
       setReceipt(unwrapApiData(res));
     } catch (err) {
-      if (
-        ((form.roleCode === 'DRIVER' && import.meta.env.VITE_DEMO_MODE !== 'true') ||
-          isClientHttpError(err)) &&
-        err?.message
-      ) {
-        setSubmitError(err.message);
+      setSubmitRetryAt(err.retryAt || null);
+      if (!demoMode || isClientHttpError(err)) {
+        setSubmitError(err.message || 'Chưa nộp được hồ sơ. Vui lòng thử lại.');
       } else {
         try {
           const localReceipt = submitLocalApplication(payload);
@@ -210,6 +232,8 @@ export default function CareersApplyPage() {
 
   const handleLookup = async (e) => {
     e.preventDefault();
+    if (lookupWait > 0) return;
+    setLookupRetryAt(null);
     setLookupError('');
     setLookupResult(null);
     if (!lookupCode.trim() || !lookupCredential.trim()) {
@@ -221,19 +245,14 @@ export default function CareersApplyPage() {
       const res = await api.lookupCareerStatus(lookupCode.trim(), lookupCredential.trim());
       setLookupResult(unwrapApiData(res));
     } catch (err) {
-      if (isClientHttpError(err)) {
-        try {
-          const localMatch = lookupLocalCareerStatus(lookupCode.trim(), lookupCredential.trim());
-          setLookupResult(localMatch);
-        } catch {
-          setLookupError(err.message || 'Không tìm thấy hồ sơ khớp với thông tin xác thực.');
-        }
+      setLookupRetryAt(err.retryAt || null);
+      if (!demoMode) {
+        setLookupError(err.message || 'Chưa tra cứu được hồ sơ. Vui lòng thử lại.');
       } else {
         try {
-          const localMatch = lookupLocalCareerStatus(lookupCode.trim(), lookupCredential.trim());
-          setLookupResult(localMatch);
-        } catch (localErr) {
-          setLookupError(localErr.message || 'Không tìm thấy hồ sơ.');
+          setLookupResult(lookupLocalCareerStatus(lookupCode.trim(), lookupCredential.trim()));
+        } catch (localError) {
+          setLookupError(localError.message || 'Không tìm thấy hồ sơ.');
         }
       }
     } finally {
@@ -366,7 +385,23 @@ export default function CareersApplyPage() {
                 <span>{openings.length}</span>
               </div>
               <p className="careers-muted">Chọn một vị trí để xem yêu cầu và hoàn thiện hồ sơ.</p>
-              {openings.length === 0 ? (
+              {catalogueError && (
+                <div className="careers-empty" role="alert">
+                  {catalogueError}
+                  <button
+                    type="button"
+                    disabled={catalogueWait > 0}
+                    onClick={() => setCatalogueRevision((value) => value + 1)}
+                  >
+                    {catalogueWait > 0 ? `Thử lại sau ${catalogueWait}s` : 'Thử tải lại'}
+                  </button>
+                </div>
+              )}
+              {catalogueError ? null : catalogueLoading && openings.length === 0 ? (
+                <p role="status" className="careers-muted">
+                  Đang tải vị trí tuyển dụng…
+                </p>
+              ) : openings.length === 0 && !catalogueError ? (
                 <p className="careers-empty">
                   Hiện chưa có vị trí đang mở. Bạn có thể quay lại sau để xem thông tin mới.
                 </p>
@@ -469,6 +504,7 @@ export default function CareersApplyPage() {
               {submitError && (
                 <div className="careers-feedback careers-feedback-error" role="alert">
                   {submitError}
+                  {submitWait > 0 && ` Thử lại sau ${submitWait} giây.`}
                 </div>
               )}
 
@@ -712,7 +748,15 @@ export default function CareersApplyPage() {
                     Kiểm tra thông tin trước khi gửi. Bạn sẽ nhận mã hồ sơ và PIN để theo dõi tiến
                     độ.
                   </p>
-                  <Button type="submit" busy={submitting} disabled={!activeOpening}>
+                  <Button
+                    type="submit"
+                    busy={submitting}
+                    disabled={
+                      submitWait > 0 ||
+                      !activeOpening ||
+                      (!demoMode && (catalogueLoading || Boolean(catalogueError)))
+                    }
+                  >
                     {submitting ? 'Đang gửi hồ sơ...' : 'Gửi Hồ Sơ Ứng Tuyển'}
                     <ArrowRight size={17} aria-hidden="true" />
                   </Button>
@@ -762,7 +806,7 @@ export default function CareersApplyPage() {
                   placeholder="Email hoặc Mã PIN 6 số"
                 />
               </CareerField>
-              <Button type="submit" busy={lookupLoading}>
+              <Button type="submit" busy={lookupLoading} disabled={lookupWait > 0}>
                 {lookupLoading ? 'Đang tra cứu...' : 'Kiểm Tra'}
                 <ArrowRight size={16} aria-hidden="true" />
               </Button>
@@ -770,6 +814,7 @@ export default function CareersApplyPage() {
             {lookupError && (
               <div className="careers-feedback careers-feedback-error" role="alert">
                 {lookupError}
+                {lookupWait > 0 && ` Thử lại sau ${lookupWait} giây.`}
               </div>
             )}
             {lookupResult && (

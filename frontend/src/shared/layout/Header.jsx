@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { api, gatewayUrl } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { businessRoleLabels } from '../../config/businessRoles';
 import { useTheme } from '../../context/ThemeContext';
 import UserAccountMenu from '../components/account/UserAccountMenu';
 import AccountSettingsModal from '../components/account/AccountSettingsModal';
@@ -79,7 +80,7 @@ export default function Header({
   onToggleSidebar
 }) {
   const navigate = useNavigate();
-  const { user } = useAuth() || {};
+  const { user, demoIdentity } = useAuth() || {};
   const { toggleTheme, isDark } = useTheme();
   const [openPanel, setOpenPanel] = useState(false);
   const [openBroadcastModal, setOpenBroadcastModal] = useState(false);
@@ -87,7 +88,9 @@ export default function Header({
   const [openSettings, setOpenSettings] = useState(false);
   const [openFinder, setOpenFinder] = useState(false);
   const [messengerThreads, setMessengerThreads] = useState(() => loadChatThreadsMap());
-  const [notifications, setNotifications] = useState(INITIAL_DEMO_NOTIFICATIONS);
+  const [notifications, setNotifications] = useState(() =>
+    demoIdentity ? INITIAL_DEMO_NOTIFICATIONS : []
+  );
   const roleMeta = getRoleHeaderMeta(user?.role || 'ADMIN');
 
   useEffect(() => {
@@ -112,12 +115,10 @@ export default function Header({
     return subscribeDriverChat(sync);
   }, []);
 
-  const unreadMessengerCount = getUnreadCountForViewer(
-    messengerThreads,
-    user?.role || 'ADMIN'
-  );
+  const unreadMessengerCount = getUnreadCountForViewer(messengerThreads, user?.role || 'ADMIN');
 
   useEffect(() => {
+    if (!demoIdentity) return undefined;
     const syncRoleNotifs = () => {
       const busItems = getNotificationsForViewer(user, loadStoredRoleNotifications());
       setNotifications((prev) => {
@@ -130,15 +131,16 @@ export default function Header({
     };
     syncRoleNotifs();
     return subscribeRoleNotifications(syncRoleNotifs);
-  }, [user]);
+  }, [user, demoIdentity]);
 
   useEffect(() => {
     let isMounted = true;
+    setNotifications(demoIdentity ? INITIAL_DEMO_NOTIFICATIONS : []);
     api
       .getNotifications()
       .then((res) => {
         const list = res?.result || (Array.isArray(res) ? res : null);
-        if (isMounted && Array.isArray(list) && list.length > 0) {
+        if (isMounted && Array.isArray(list)) {
           mergeIncomingBackendNotifications(list);
           setNotifications(list);
         }
@@ -148,8 +150,7 @@ export default function Header({
       });
 
     if (typeof window !== 'undefined' && typeof window.EventSource !== 'undefined') {
-      const baseStreamUrl =
-        gatewayUrl('/api/v1/notifications/stream');
+      const baseStreamUrl = gatewayUrl('/api/v1/notifications/stream');
       const jwtToken =
         window.localStorage.getItem('ccadro_token') ||
         window.localStorage.getItem('ccadro_access_token_v1') ||
@@ -188,7 +189,7 @@ export default function Header({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [user?.username, demoIdentity]);
 
   const unreadCount = notifications.filter((n) => n.status !== 'ACKNOWLEDGED').length;
   const prevUnreadRef = useRef(unreadCount);
@@ -217,7 +218,7 @@ export default function Header({
         n.id === id ? { ...n, status: 'ACKNOWLEDGED', acknowledgedBy: 'DISPATCHER_ADMIN' } : n
       )
     );
-    api.acknowledgeNotification(id).catch(() => { });
+    api.acknowledgeNotification(id).catch(() => {});
   };
 
   const handleSimulateKafkaEmergency = () => {
@@ -248,7 +249,7 @@ export default function Header({
       latitude: newAlert.latitude,
       longitude: newAlert.longitude
     });
-    api.dispatchEmergencyNotification(newAlert).catch(() => { });
+    api.dispatchEmergencyNotification(newAlert).catch(() => {});
   };
 
   return (
@@ -267,7 +268,7 @@ export default function Header({
         )}
         <div className="topbar-title-group">
           <div className="topbar-eyebrow">
-            <span>{roleMeta.badgeLabel}</span>
+            <span>{businessRoleLabels[user?.role] || roleMeta.shortBadge}</span>
           </div>
           <h1 className="topbar-title" title={title}>
             {title}
@@ -280,13 +281,15 @@ export default function Header({
           className="topbar-status-pill"
           title={`${roleMeta.statusTitle} • ${roleMeta.statusSub}`}
         >
-          <span className="radar-dot" aria-hidden="true"></span>
+          {demoIdentity && <span className="radar-dot" aria-hidden="true"></span>}
           <ShieldCheck size={14} />
-          <span>{roleMeta.statusTitle}</span>
-          <span className="topbar-status-sub">
-            <Cpu size={13} />
-            <span>{roleMeta.statusSub}</span>
-          </span>
+          <span>{demoIdentity ? roleMeta.statusTitle : 'Phiên làm việc'}</span>
+          {demoIdentity && (
+            <span className="topbar-status-sub">
+              <Cpu size={13} />
+              <span>{roleMeta.statusSub}</span>
+            </span>
+          )}
         </div>
 
         {roleMeta.canBroadcastAlert && (
@@ -423,7 +426,9 @@ export default function Header({
 
         <span className="topbar-divider" aria-hidden="true" />
 
+        <div className="topbar-account">
         <UserAccountMenu variant="portal" compact />
+        </div>
 
         <AnimatePresence>
           {openPanel && (
@@ -442,7 +447,9 @@ export default function Header({
                 background: isDark ? '#0f172a' : '#ffffff',
                 border: '1px solid var(--border-color)',
                 borderRadius: '12px',
-                boxShadow: isDark ? '0 20px 40px rgba(0,0,0,0.65)' : '0 20px 40px rgba(15,23,42,0.16)',
+                boxShadow: isDark
+                  ? '0 20px 40px rgba(0,0,0,0.65)'
+                  : '0 20px 40px rgba(15,23,42,0.16)',
                 padding: '14px',
                 zIndex: 1000
               }}
@@ -558,7 +565,9 @@ export default function Header({
                         {n.broadcastType === 'MANUAL_BROADCAST' ? (
                           <span
                             style={{
-                              background: isDark ? 'rgba(234, 88, 12, 0.2)' : 'rgba(234, 88, 12, 0.1)',
+                              background: isDark
+                                ? 'rgba(234, 88, 12, 0.2)'
+                                : 'rgba(234, 88, 12, 0.1)',
                               border: '1px solid #ea580c',
                               color: isDark ? '#fdba74' : '#c2410c',
                               fontSize: '0.68rem',
@@ -572,7 +581,9 @@ export default function Header({
                         ) : (
                           <span
                             style={{
-                              background: isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(59, 130, 246, 0.08)',
+                              background: isDark
+                                ? 'rgba(59, 130, 246, 0.15)'
+                                : 'rgba(59, 130, 246, 0.08)',
                               border: '1px solid #3b82f6',
                               color: isDark ? '#93c5fd' : '#1d4ed8',
                               fontSize: '0.68rem',
@@ -597,14 +608,22 @@ export default function Header({
                     </div>
 
                     {n.targetAudience && (
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
+                      <div
+                        style={{
+                          fontSize: '0.72rem',
+                          color: 'var(--text-muted)',
+                          marginBottom: '4px'
+                        }}
+                      >
                         👥 Đối tượng:{' '}
                         <strong style={{ color: 'var(--text-main)' }}>{n.targetAudience}</strong>
                         {n.targetCorridor && (
                           <span>
                             {' '}
                             • Tuyến:{' '}
-                            <strong style={{ color: 'var(--text-main)' }}>{n.targetCorridor}</strong>
+                            <strong style={{ color: 'var(--text-main)' }}>
+                              {n.targetCorridor}
+                            </strong>
                           </span>
                         )}
                       </div>
@@ -712,15 +731,9 @@ export default function Header({
         isDark={isDark}
       />
 
-      <AccountSettingsModal
-        isOpen={openSettings}
-        onClose={() => setOpenSettings(false)}
-      />
+      <AccountSettingsModal isOpen={openSettings} onClose={() => setOpenSettings(false)} />
 
-      <CommandFinder
-        isOpen={openFinder}
-        onClose={() => setOpenFinder(false)}
-      />
+      <CommandFinder isOpen={openFinder} onClose={() => setOpenFinder(false)} />
     </header>
   );
 }

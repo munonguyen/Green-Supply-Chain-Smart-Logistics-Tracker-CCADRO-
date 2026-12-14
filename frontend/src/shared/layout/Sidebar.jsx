@@ -105,84 +105,131 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
           }
         }}
       >
-        {['ADMIN', 'REVIEWER'].includes(user?.role) && <NavLink to="/review" title="Kiểm duyệt & chất lượng" className={({isActive}) => `nav-link ${isActive ? 'active' : ''}`}><ClipboardCheck size={17}/><span>Kiểm duyệt & chất lượng</span></NavLink>}
+        {['ADMIN', 'REVIEWER'].includes(user?.role) && (
+          <NavLink
+            to="/review"
+            title="Kiểm duyệt & chất lượng"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <ClipboardCheck size={17} />
+            <span>Kiểm duyệt & chất lượng</span>
+          </NavLink>
+        )}
         {/* SECTION 1: OPERATIONS */}
         <div className="sidebar-section-title">Vận hành đội xe</div>
 
-        {user?.role==='ADMIN' && <NavLink to="/admin/observability" title="Quan sát hệ thống" className={({isActive})=>`nav-link ${isActive?'active':''}`}><Radio size={17}/><span>Quan sát hệ thống</span></NavLink>}
+        {user?.role === 'ADMIN' && (
+          <NavLink
+            to="/admin/observability"
+            title="Quan sát hệ thống"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <Radio size={17} />
+            <span>Quan sát hệ thống</span>
+          </NavLink>
+        )}
         <NavLink
           to="/"
-          title="Trang Chủ Website"
+          title="Trang chủ"
           className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           end
         >
           <Home size={17} />
-          <span>Trang Chủ Website</span>
+          <span>Trang chủ</span>
         </NavLink>
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(user?.role) && <NavLink
-          to="/portal"
-          title="Trung Tâm Giám Sát"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          end
-        >
-          <LayoutDashboard size={17} />
-          <span>Trung Tâm Giám Sát</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(
+          user?.role
+        ) && (
+          <NavLink
+            to="/portal"
+            title="Tổng quan"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            end
+          >
+            <LayoutDashboard size={17} />
+            <span>Tổng quan</span>
+          </NavLink>
+        )}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'].includes(user?.role) && <NavLink
-          to="/shipments"
-          title="Quản Lý Vận Đơn"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          end
-        >
-          <Package size={17} />
-          <span>Quản Lý Vận Đơn</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'].includes(user?.role) && (
+          <NavLink
+            to="/shipments"
+            title="Vận đơn"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            end
+          >
+            <Package size={17} />
+            <span>Vận đơn</span>
+          </NavLink>
+        )}
 
-        {['ADMIN','OPERATOR','DISPATCHER','CUSTOMER'].includes(user?.role) && <NavLink to="/warehouses" className={({isActive})=>`nav-link ${isActive?'active':''}`}><Building2 size={17}/><span>Kho & Phiếu Hàng</span></NavLink>}
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'].includes(user?.role) && <NavLink
-          to="/containers"
-          title="Quản lý Container"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-        >
-          <Truck size={17} />
-          <span>Quản lý Container</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'CUSTOMER'].includes(user?.role) && (
+          <NavLink
+            to="/warehouses"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <Building2 size={17} />
+            <span>Kho & bàn giao</span>
+          </NavLink>
+        )}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'].includes(user?.role) && (
+          <NavLink
+            to="/containers"
+            title="Quản lý Container"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <Truck size={17} />
+            <span>Quản lý Container</span>
+          </NavLink>
+        )}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'].includes(user?.role) && <NavLink
-          to="/container-inspections"
-          title="Kiểm tra Container"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-        ><ClipboardCheck size={17} /><span>Kiểm tra Container</span></NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER'].includes(user?.role) && (
+          <NavLink
+            to="/container-inspections"
+            title="Kiểm tra Container"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <ClipboardCheck size={17} />
+            <span>Kiểm tra Container</span>
+          </NavLink>
+        )}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role) && <NavLink
-          to="/shipments/new"
-          title="Tạo Đơn Hàng Mới"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-        >
-          <PlusCircle size={17} />
-          <span>Tạo Đơn Hàng Mới</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role) && (
+          <NavLink
+            to="/shipments/new"
+            title="Tạo vận đơn"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <PlusCircle size={17} />
+            <span>Tạo vận đơn</span>
+          </NavLink>
+        )}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role) && <NavLink
-          to="/operations/dispatch"
-          title="Điều Phối & Xuất Bến"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-        >
-          <Navigation size={17} />
-          <span>Điều Phối & Xuất Bến</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role) && (
+          <NavLink
+            to="/operations/dispatch"
+            title="Điều phối chuyến"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <Navigation size={17} />
+            <span>Điều phối chuyến</span>
+          </NavLink>
+        )}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(user?.role) && <NavLink
-          to="/operations/tracking"
-          title="Giám Sát GPS & Lệch Tuyến"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-          end
-        >
-          <Radio size={17} />
-          <span>Giám Sát GPS & Lệch Tuyến</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(
+          user?.role
+        ) && (
+          <NavLink
+            to="/operations/tracking"
+            title="Theo dõi hành trình"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            end
+          >
+            <Radio size={17} />
+            <span>Theo dõi hành trình</span>
+          </NavLink>
+        )}
 
         {user?.role === 'DRIVER' && (
           <NavLink
@@ -196,48 +243,68 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
         )}
 
         {/* SECTION 2: GREEN INTELLIGENCE */}
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(user?.role) && <div className="sidebar-section-title">Lộ trình & phát thải</div>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(
+          user?.role
+        ) && <div className="sidebar-section-title">Lộ trình & phát thải</div>}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role) && <NavLink
-          to="/operations/planning"
-          title="Tối Ưu Tuyến Đường Xanh"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-        >
-          <Route size={17} />
-          <span>Tối Ưu Tuyến Đường Xanh</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER'].includes(user?.role) && (
+          <NavLink
+            to="/operations/planning"
+            title="Lập kế hoạch tuyến"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <Route size={17} />
+            <span>Lập kế hoạch tuyến</span>
+          </NavLink>
+        )}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'].includes(user?.role) && <NavLink
-          to="/operations/carbon"
-          title="Kiểm Toán Phát Thải GLEC"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-        >
-          <Leaf size={17} />
-          <span>Kiểm Toán Phát Thải GLEC</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'].includes(user?.role) && (
+          <NavLink
+            to="/operations/carbon"
+            title="Ước tính phát thải"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <Leaf size={17} />
+            <span>Ước tính phát thải</span>
+          </NavLink>
+        )}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'].includes(user?.role) && <NavLink
-          to="/analytics/benchmark"
-          title="Đối Sánh Hành Lang"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-        >
-          <BarChart3 size={17} />
-          <span>Đối Sánh Hành Lang</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'ESG_AUDITOR'].includes(user?.role) && (
+          <NavLink
+            to="/analytics/benchmark"
+            title="Đối chiếu phát thải"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <BarChart3 size={17} />
+            <span>Đối chiếu phát thải</span>
+          </NavLink>
+        )}
 
-        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(user?.role) && <NavLink
-          to="/vehicle-fuels"
-          title="Nhiên Liệu & CO₂ Đội Xe"
-          className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-        >
-          <Fuel size={17} />
-          <span>Nhiên Liệu &amp; CO₂ Xe</span>
-        </NavLink>}
+        {['ADMIN', 'OPERATOR', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR'].includes(
+          user?.role
+        ) && (
+          <NavLink
+            to="/vehicle-fuels"
+            title="Nhiên Liệu & CO₂ Đội Xe"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            <Fuel size={17} />
+            <span>Nhiên Liệu &amp; CO₂ Xe</span>
+          </NavLink>
+        )}
 
         {/* SECTION 3: GOVERNANCE & SECURITY */}
-        {['ADMIN', 'SAFETY_MANAGER', 'CUSTOMER', 'HUB_MANAGER', 'HUB_SHIPPER', 'HUB_AUDITOR', 'SHIPPER'].includes(
-          user?.role
-        ) && <div className="sidebar-section-title">Quản Trị Tổ Chức &amp; An Toàn</div>}
+        {[
+          'ADMIN',
+          'SAFETY_MANAGER',
+          'CUSTOMER',
+          'HUB_MANAGER',
+          'HUB_SHIPPER',
+          'HUB_AUDITOR',
+          'SHIPPER'
+        ].includes(user?.role) && (
+          <div className="sidebar-section-title">Quản Trị Tổ Chức &amp; An Toàn</div>
+        )}
 
         {user?.role === 'ADMIN' && (
           <>

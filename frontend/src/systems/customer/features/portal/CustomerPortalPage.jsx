@@ -105,6 +105,7 @@ import CustomerPortalOverviewPanel from './panels/CustomerPortalOverviewPanel';
 import CustomerPortalTrackingPanel from './panels/CustomerPortalTrackingPanel';
 import CustomerPortalContainersPanel from './panels/CustomerPortalContainersPanel';
 import CustomerPortalDriversPanel from './panels/CustomerPortalDriversPanel';
+import LiveCustomerDrivers, { LiveCustomerDriverDialog } from './panels/LiveCustomerDrivers';
 import CustomerPortalBookingPanel from './panels/CustomerPortalBookingPanel';
 import CustomerPortalOrdersPanel from './panels/CustomerPortalOrdersPanel';
 import CustomerPortalHubsPanel from './panels/CustomerPortalHubsPanel';
@@ -1448,6 +1449,9 @@ export default function CustomerPortalPage() {
           ...found,
           contextContainer: cont
         });
+      } else if (serverLists) {
+        setDriverActionNotice('Mở danh sách tài xế để lấy hồ sơ được phân công từ máy chủ.');
+        setActiveTab('drivers');
       } else {
         setSelectedDriverModal({
           id: `drv-cont-${cont.containerCode}`,
@@ -1484,7 +1488,7 @@ export default function CustomerPortalPage() {
         });
       }
     },
-    [enrichedDrivers]
+    [enrichedDrivers, serverLists]
   );
 
   const handleCopyPhone = useCallback((phone) => {
@@ -3457,7 +3461,7 @@ export default function CustomerPortalPage() {
           {/* ══════════════════════════════════════════════════════════════════
               TAB: QUẢN LÝ ĐỘI NGŨ NGƯỜI LÁI XE (GRAB DRIVER PROFILE & HOS)
           ══════════════════════════════════════════════════════════════════ */}
-          {activeTab === 'drivers' && (
+          {activeTab === 'drivers' && (serverLists ? <LiveCustomerDrivers list={driverRemote} search={driverSearch} setSearch={setDriverSearch} status={driverStatusFilter} setStatus={setDriverStatusFilter} onSelect={setSelectedDriverModal} /> : (
             <CustomerPortalDriversPanel
               cardBg={cardBg}
               cardBorder={cardBorder}
@@ -3487,7 +3491,7 @@ export default function CustomerPortalPage() {
               setAssignModalDriver={setAssignModalDriver}
               handleToggleDriverStatus={handleToggleDriverStatus}
             />
-          )}
+          ))}
 
           {/* ══════════════════════════════════════════════════════════════════
               TAB 3: BOOK GREEN SHIPMENT (TẠO VẬN ĐƠN & TỐI ƯU TUYẾN UC05)
@@ -4185,7 +4189,8 @@ export default function CustomerPortalPage() {
       )}
 
       {/* ── MODAL 1: HỒ SƠ TÀI XẾ CHUẨN GRAB DRIVER & THÔNG TIN CÁ NHÂN ── */}
-      {selectedDriverModal && (
+      {serverLists && selectedDriverModal && <LiveCustomerDriverDialog driver={selectedDriverModal} authorName={user?.companyName || user?.fullName || user?.username} onClose={() => setSelectedDriverModal(null)} onChanged={driverRemote.reload} />}
+      {!serverLists && selectedDriverModal && (
         <div
           style={{
             position: 'fixed',

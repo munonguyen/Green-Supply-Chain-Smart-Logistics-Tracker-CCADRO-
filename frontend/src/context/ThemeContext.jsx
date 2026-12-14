@@ -7,12 +7,13 @@ export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     try {
       if (typeof window !== 'undefined' && window.localStorage) {
-        return window.localStorage.getItem('ccadro_theme') || 'dark';
+        const saved = window.localStorage.getItem('ccadro_theme');
+        return ['light', 'dark'].includes(saved) ? saved : 'light';
       }
     } catch (_) {
       // ignore storage errors
     }
-    return 'dark';
+    return 'light';
   });
 
   useEffect(() => {

@@ -78,14 +78,22 @@ export function validateComplianceForApproval(staff) {
     }
     if (role === 'DRIVER') {
       if (!staff.dateOfBirth) missing.push('Ngày sinh');
-      if (!staff.licenseIssueDate || staff.licenseIssueDate > todayStr) missing.push('Ngày cấp GPLX hợp lệ');
+      if (!staff.licenseIssueDate || staff.licenseIssueDate > todayStr)
+        missing.push('Ngày cấp GPLX hợp lệ');
       if (!['CE', 'FC'].includes(staff.licenseClass)) missing.push('Hạng CE hoặc FC chuyển tiếp');
-      if (staff.licenseClass === 'FC' && staff.licenseIssueDate >= '2025-01-01') missing.push('FC phải được cấp trước 01/01/2025');
-      if (staff.licenseIssueDate && staff.licenseExpiryDate && staff.licenseIssueDate >= staff.licenseExpiryDate) missing.push('Ngày hết hạn phải sau ngày cấp');
+      if (staff.licenseClass === 'FC' && staff.licenseIssueDate >= '2025-01-01')
+        missing.push('FC phải được cấp trước 01/01/2025');
+      if (
+        staff.licenseIssueDate &&
+        staff.licenseExpiryDate &&
+        staff.licenseIssueDate >= staff.licenseExpiryDate
+      )
+        missing.push('Ngày hết hạn phải sau ngày cấp');
       if (staff.licenseClass === 'CE' && staff.dateOfBirth && staff.licenseIssueDate) {
         const birth = new Date(staff.dateOfBirth + 'T00:00:00');
         birth.setFullYear(birth.getFullYear() + 24);
-        if (birth > new Date(staff.licenseIssueDate + 'T00:00:00')) missing.push('Đủ 24 tuổi tại ngày cấp hạng CE');
+        if (birth > new Date(staff.licenseIssueDate + 'T00:00:00'))
+          missing.push('Đủ 24 tuổi tại ngày cấp hạng CE');
       }
     }
     if (!staff?.healthCheckPassed) missing.push('Giấy khám sức khỏe đạt chuẩn');
@@ -316,7 +324,8 @@ export const INITIAL_STAFF_SEED = [
     verificationStatus: 'APPROVED',
     verifiedBy: 'admin',
     verifiedAt: '2026-11-03T10:00:00Z',
-    verificationNotes: 'Đã kiểm duyệt chứng chỉ thanh tra kỹ thuật & thẩm quyền ký duyệt an toàn / sự cố.',
+    verificationNotes:
+      'Đã kiểm duyệt chứng chỉ thanh tra kỹ thuật & thẩm quyền ký duyệt an toàn / sự cố.',
     backgroundCheckPassed: true,
     safetyTrainingCertified: true,
     certificationCode: 'HSE-AN-TOAN-2026-003',
@@ -661,7 +670,8 @@ export function getLocalBranches(includeDeleted = false) {
   const staff = readStore(STAFF_STORAGE_KEY, INITIAL_STAFF_SEED).filter((s) => !s.isDeleted);
   const enriched = branches.map((b) => ({
     ...b,
-    activeStaffCount: staff.filter((s) => s.branchId === b.id || s.branchCode === b.branchCode).length
+    activeStaffCount: staff.filter((s) => s.branchId === b.id || s.branchCode === b.branchCode)
+      .length
   }));
   return includeDeleted ? enriched : enriched.filter((b) => !b.isDeleted);
 }
@@ -690,7 +700,10 @@ export function buildRoleBreakdown(staffList = []) {
   const active = staffList.filter((s) => !s.isDeleted);
   const roles = new Set([...STAFF_ROLE_ORDER, ...active.map((s) => s.roleCode).filter(Boolean)]);
   return Array.from(roles)
-    .filter((roleCode) => STAFF_ROLE_ORDER.includes(roleCode) || active.some((s) => s.roleCode === roleCode))
+    .filter(
+      (roleCode) =>
+        STAFF_ROLE_ORDER.includes(roleCode) || active.some((s) => s.roleCode === roleCode)
+    )
     .map((roleCode) => {
       const members = active.filter((s) => s.roleCode === roleCode);
       return {
@@ -771,7 +784,8 @@ export const PUBLIC_CAREER_OPENINGS = [
     department: 'Đội Xe Đường Dài & Vận Tải Xanh',
     salaryRangeVnd: '20.000.000 – 28.000.000 ₫/tháng',
     badge: 'Đang tuyển gấp',
-    requirementsSummary: 'Bắt buộc GPLX hạng FC/C/C1/CE còn hiệu lực, khám sức khỏe định kỳ & sẵn sàng tập huấn an toàn Pin EV / PCCC.'
+    requirementsSummary:
+      'Bắt buộc GPLX hạng FC/C/C1/CE còn hiệu lực, khám sức khỏe định kỳ & sẵn sàng tập huấn an toàn Pin EV / PCCC.'
   },
   {
     roleCode: 'HUB_SHIPPER',
@@ -779,7 +793,8 @@ export const PUBLIC_CAREER_OPENINGS = [
     department: 'Giao Nhận Chặng Cuối Hub',
     salaryRangeVnd: '13.500.000 – 18.000.000 ₫/tháng',
     badge: 'Tuyển liên tục',
-    requirementsSummary: 'GPLX A1/A2/B1/B2 còn hạn, rành tuyến nội đô và chụp ảnh ePOD chuẩn SLA Hub.'
+    requirementsSummary:
+      'GPLX A1/A2/B1/B2 còn hạn, rành tuyến nội đô và chụp ảnh ePOD chuẩn SLA Hub.'
   },
   {
     roleCode: 'SAFETY_MANAGER',
@@ -787,7 +802,8 @@ export const PUBLIC_CAREER_OPENINGS = [
     department: 'An Toàn Vận Hành & HSE',
     salaryRangeVnd: '26.000.000 – 36.000.000 ₫/tháng',
     badge: 'Kiểm soát trọng yếu',
-    requirementsSummary: 'Chứng chỉ An toàn lao động / PCCC / HSE còn hạn & kinh nghiệm thẩm định an toàn trước chuyến.'
+    requirementsSummary:
+      'Chứng chỉ An toàn lao động / PCCC / HSE còn hạn & kinh nghiệm thẩm định an toàn trước chuyến.'
   },
   {
     roleCode: 'ESG_AUDITOR',
@@ -795,7 +811,8 @@ export const PUBLIC_CAREER_OPENINGS = [
     department: 'Phát Triển Bền Vững ESG',
     salaryRangeVnd: '24.000.000 – 33.000.000 ₫/tháng',
     badge: 'Chuẩn GLEC v3',
-    requirementsSummary: 'Chứng chỉ ISO 14083 / GLEC v3 / GHG Protocol & kinh nghiệm ký duyệt chứng từ phát thải.'
+    requirementsSummary:
+      'Chứng chỉ ISO 14083 / GLEC v3 / GHG Protocol & kinh nghiệm ký duyệt chứng từ phát thải.'
   },
   {
     roleCode: 'HUB_AUDITOR',
@@ -803,7 +820,8 @@ export const PUBLIC_CAREER_OPENINGS = [
     department: 'Kiểm Soát Nội Bộ Hub',
     salaryRangeVnd: '19.000.000 – 26.000.000 ₫/tháng',
     badge: 'Toàn quốc',
-    requirementsSummary: 'Chứng chỉ kiểm soát nội bộ / QA logistics, đối soát tồn kho Hub-to-Hub & audit SLA.'
+    requirementsSummary:
+      'Chứng chỉ kiểm soát nội bộ / QA logistics, đối soát tồn kho Hub-to-Hub & audit SLA.'
   },
   {
     roleCode: 'DISPATCHER',
@@ -811,7 +829,8 @@ export const PUBLIC_CAREER_OPENINGS = [
     department: 'Trung Tâm Điều Hành NOC',
     salaryRangeVnd: '21.000.000 – 29.000.000 ₫/tháng',
     badge: 'Tuyển 24/7',
-    requirementsSummary: 'Kinh nghiệm điều phối tuyến đường dài, xử lý tái định tuyến & giám sát đội xe.'
+    requirementsSummary:
+      'Kinh nghiệm điều phối tuyến đường dài, xử lý tái định tuyến & giám sát đội xe.'
   },
   {
     roleCode: 'HUB_MANAGER',
@@ -819,7 +838,8 @@ export const PUBLIC_CAREER_OPENINGS = [
     department: 'Quản Lý Trạm Trung Chuyển',
     salaryRangeVnd: '27.000.000 – 38.000.000 ₫/tháng',
     badge: 'Quản lý trạm',
-    requirementsSummary: 'Kinh nghiệm vận hành trạm trung chuyển >= 3 năm, quản lý Shipper & chỉ tiêu SLA.'
+    requirementsSummary:
+      'Kinh nghiệm vận hành trạm trung chuyển >= 3 năm, quản lý Shipper & chỉ tiêu SLA.'
   }
 ];
 
@@ -846,7 +866,8 @@ export const INITIAL_APPLICATIONS_SEED = [
     licenseExpiryDate: '2029-12-31',
     healthCheckDeclared: true,
     safetyTrainingDeclared: true,
-    candidateNotes: 'Có 7 năm chạy đầu kéo container cảng Cát Lái - Cái Mép, sẵn sàng nhận xe tải điện.',
+    candidateNotes:
+      'Có 7 năm chạy đầu kéo container cảng Cát Lái - Cái Mép, sẵn sàng nhận xe tải điện.',
     applicationStatus: 'COMPLIANCE_CHECKING',
     screeningNotes: 'HR sơ loại đạt; Lái thử đầu kéo điện tại Depot đạt 94/100 điểm.',
     interviewScheduledAt: '2026-11-16T09:00:00Z',
@@ -959,7 +980,9 @@ export function getLocalApplications() {
   return readStore(APPLICATIONS_STORAGE_KEY, INITIAL_APPLICATIONS_SEED).map((app) => ({
     ...app,
     preferredBranchName: app.preferredBranchId
-      ? branchNameById.get(app.preferredBranchId) || app.preferredBranchName || app.preferredBranchCode
+      ? branchNameById.get(app.preferredBranchId) ||
+        app.preferredBranchName ||
+        app.preferredBranchCode
       : app.preferredBranchName || app.preferredBranchCode
   }));
 }
@@ -971,7 +994,9 @@ export function saveLocalApplications(list) {
 
 export function submitLocalApplication(payload) {
   const list = getLocalApplications();
-  const roleCode = String(payload?.roleCode || '').trim().toUpperCase();
+  const roleCode = String(payload?.roleCode || '')
+    .trim()
+    .toUpperCase();
   if (!PUBLIC_CAREER_ROLE_CODES.includes(roleCode)) {
     throw new Error('Vai trò này không cho phép nộp đơn ứng tuyển công khai.');
   }
@@ -989,7 +1014,9 @@ export function submitLocalApplication(payload) {
     applicationCode,
     lookupPin,
     fullName: String(payload?.fullName || '').trim(),
-    email: String(payload?.email || '').trim().toLowerCase(),
+    email: String(payload?.email || '')
+      .trim()
+      .toLowerCase(),
     phone: String(payload?.phone || '').trim(),
     nationalId: String(payload?.nationalId || '').trim(),
     dateOfBirth: payload?.dateOfBirth || null,
@@ -1029,8 +1056,12 @@ export function submitLocalApplication(payload) {
 }
 
 export function lookupLocalCareerStatus(applicationCode, credential) {
-  const code = String(applicationCode || '').trim().toUpperCase();
-  const secret = String(credential || '').trim().toLowerCase();
+  const code = String(applicationCode || '')
+    .trim()
+    .toUpperCase();
+  const secret = String(credential || '')
+    .trim()
+    .toLowerCase();
   const found = getLocalApplications().find(
     (app) =>
       app.applicationCode?.toUpperCase() === code &&
@@ -1047,6 +1078,17 @@ export function advanceLocalApplicationStage(appId, patch, actor = 'admin') {
   const list = getLocalApplications();
   const idx = list.findIndex((a) => a.id === appId);
   if (idx === -1) throw new Error('Không tìm thấy hồ sơ ứng tuyển.');
+  const current = list[idx].applicationStatus;
+  const order = ['SUBMITTED', 'SCREENING', 'INTERVIEW_OR_DRIVE_TEST', 'COMPLIANCE_CHECKING'];
+  const target = patch.applicationStatus || current;
+  if (
+    !order.includes(current) ||
+    (target !== current &&
+      target !== order[order.indexOf(current) + 1] &&
+      !['REJECTED', 'WITHDRAWN'].includes(target))
+  ) {
+    throw new Error('Không được bỏ qua, quay lại vòng tuyển dụng hoặc sửa hồ sơ đã đóng.');
+  }
   const updated = {
     ...list[idx],
     ...patch,
@@ -1067,9 +1109,13 @@ export function approveLocalApplication(appId, decision = {}, actor = 'admin') {
   if (app.applicationStatus === 'APPROVED_ONBOARDED' || app.applicationStatus === 'REJECTED') {
     throw new Error('Hồ sơ đã đóng, không thể xác nhận lại.');
   }
+  if (app.applicationStatus !== 'COMPLIANCE_CHECKING')
+    throw new Error('Phải chuyển hồ sơ sang thẩm định trước khi tiếp nhận.');
   const roleCode = String(app.roleCode || '').toUpperCase();
-  if (DRIVER_ROLE_CODES.includes(roleCode) && !app.driveTestPassed && !decision.bypassDriveTest) {
-    throw new Error('Ứng viên nhóm Lái xe / Shipper phải hoàn thành kiểm tra tay lái (Lái thử đạt chuẩn) trước khi tiếp nhận.');
+  if (DRIVER_ROLE_CODES.includes(roleCode) && !app.driveTestPassed) {
+    throw new Error(
+      'Ứng viên nhóm Lái xe / Shipper phải hoàn thành kiểm tra tay lái (Lái thử đạt chuẩn) trước khi tiếp nhận.'
+    );
   }
 
   const branches = getLocalBranches(false);
@@ -1089,7 +1135,8 @@ export function approveLocalApplication(appId, decision = {}, actor = 'admin') {
     licenseExpiryDate: decision.licenseExpiryDate ?? app.licenseExpiryDate,
     healthCheckPassed: decision.healthCheckPassed ?? Boolean(app.healthCheckDeclared),
     healthCheckDate: decision.healthCheckDate || new Date().toISOString().slice(0, 10),
-    safetyTrainingCertified: decision.safetyTrainingCertified ?? Boolean(app.safetyTrainingDeclared),
+    safetyTrainingCertified:
+      decision.safetyTrainingCertified ?? Boolean(app.safetyTrainingDeclared),
     certificationCode: decision.certificationCode ?? app.certificationCode,
     certificateExpiryDate: decision.certificateExpiryDate ?? app.certificateExpiryDate,
     issuingAuthority: decision.issuingAuthority ?? app.issuingAuthority,
@@ -1107,11 +1154,16 @@ export function approveLocalApplication(appId, decision = {}, actor = 'admin') {
   const currentStaff = getLocalStaff(true);
   const rawBaseUsername =
     decision.username ||
-    app.email?.split('@')[0]?.replace(/[^a-zA-Z0-9._-]/g, '').toLowerCase() ||
+    app.email
+      ?.split('@')[0]
+      ?.replace(/[^a-zA-Z0-9._-]/g, '')
+      .toLowerCase() ||
     `staff${currentStaff.length + 1}`;
   let username = rawBaseUsername;
   let suffix = 1;
-  while (currentStaff.some((s) => String(s.username || '').toLowerCase() === username.toLowerCase())) {
+  while (
+    currentStaff.some((s) => String(s.username || '').toLowerCase() === username.toLowerCase())
+  ) {
     suffix += 1;
     username = `${rawBaseUsername}${suffix}`;
   }
@@ -1139,12 +1191,16 @@ export function approveLocalApplication(appId, decision = {}, actor = 'admin') {
     nationalId: app.nationalId,
     roleCode,
     staffCategory: resolveStaffCategory(roleCode),
-    department: decision.department || (DRIVER_ROLE_CODES.includes(roleCode) ? 'Đội Xe Vận Tải Xanh' : 'Phòng Nghiệp Vụ CCADRO'),
+    department:
+      decision.department ||
+      (DRIVER_ROLE_CODES.includes(roleCode) ? 'Đội Xe Vận Tải Xanh' : 'Phòng Nghiệp Vụ CCADRO'),
     jobTitle: decision.jobTitle || STAFF_ROLE_LABELS[roleCode] || roleCode,
     branchId: resolvedBranch?.id || app.preferredBranchId || null,
     branchCode: resolvedBranch?.branchCode || app.preferredBranchCode || '',
     branchName: resolvedBranch?.branchName || app.preferredBranchName || '',
-    assignedHubCode: decision.assignedHubCode || (roleCode.startsWith('HUB_') ? resolvedBranch?.branchCode || 'HUB-CATLAI' : ''),
+    assignedHubCode:
+      decision.assignedHubCode ||
+      (roleCode.startsWith('HUB_') ? resolvedBranch?.branchCode || 'HUB-CATLAI' : ''),
     assignedShipperCode: decision.assignedShipperCode || '',
     assignedVehiclePlate: decision.assignedVehiclePlate || '',
     contractType: decision.contractType || 'PROBATION_60D',
@@ -1194,7 +1250,8 @@ export function rejectLocalApplication(appId, reason, actor = 'admin') {
   const updated = {
     ...list[idx],
     applicationStatus: 'REJECTED',
-    rejectionReason: String(reason || '').trim() || 'Hồ sơ chưa đáp ứng tiêu chuẩn tuyển dụng của vị trí.',
+    rejectionReason:
+      String(reason || '').trim() || 'Hồ sơ chưa đáp ứng tiêu chuẩn tuyển dụng của vị trí.',
     reviewedBy: actor,
     updatedAt: new Date().toISOString()
   };

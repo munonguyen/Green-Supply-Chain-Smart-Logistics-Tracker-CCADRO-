@@ -36,10 +36,13 @@ export function useRemoteList(resource, filters = {}, { enabled = true, refreshM
     items: [],
     pagination: null,
     error: '',
+    retryAt: null,
     loading: false
   });
   const [search, setSearch] = useState(filters.q || '');
   const identity = window.localStorage.getItem('ccadro_token') || '';
+  const cooldown = useRef({ identity, until: 0 });
+  if (cooldown.current.identity !== identity) cooldown.current = { identity, until: 0 };
   const pendingSearch = filters.q || '';
   useEffect(() => {
     const timer = setTimeout(() => setSearch(pendingSearch), 300);
@@ -62,66 +65,98 @@ export function useRemoteList(resource, filters = {}, { enabled = true, refreshM
     if (!enabled) return undefined;
     const epoch = ++generation.current;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
-    setState((s) => ({
-      ...s,
-      key: requestKey,
-      contextKey,
-      items: s.contextKey === contextKey ? s.items : [],
-      pagination: s.contextKey === contextKey ? s.pagination : null,
-      loading: true,
-      error: ''
-    }));
-    api
-      .getListPage(
-        resource,
-        { ...JSON.parse(serialized), page, ...(after ? { after } : {}) },
-        { signal: controller.signal }
-      )
-      .then((response) => {
-        if (epoch !== generation.current || controller.signal.aborted) return;
-        const last = Math.max(0, Number(response.pagination.totalPages) - 1);
-        if (response.pagination.totalElements != null && page > last) {
-          setPosition({ key, page: last });
-          return;
-        }
-        if (response.pagination.totalElements == null && page > 0 && response.result.length === 0) {
-          setPosition({ key, page: page - 1 });
-          return;
-        }
-        if (cursorHistory.current.key === key && response.pagination.nextCursor)
-          cursorHistory.current.values[page + 1] = response.pagination.nextCursor;
-        setState({
-          key: requestKey,
-          contextKey,
-          items: response.result,
-          pagination: response.pagination,
-          loading: false,
-          error: ''
-        });
-      })
-      .catch((error) => {
-        if (epoch !== generation.current) return;
-        if (controller.signal.aborted && !error?.message) return;
-        setState({
-          key: requestKey,
-          contextKey,
-          items: [],
-          pagination: null,
-          loading: false,
-          error: controller.signal.aborted
-            ? 'Hết thời gian tải danh sách. Vui lòng thử lại.'
-            : error.message
-        });
-      })
-      .finally(() => clearTimeout(timeout));
+    let timeout;
+    const send = () => {
+      if (controller.signal.aborted) return;
+      timeout = setTimeout(() => controller.abort(), 20000);
+      setState((s) => ({
+        ...s,
+        key: requestKey,
+        contextKey,
+        items: s.contextKey === contextKey ? s.items : [],
+        pagination: s.contextKey === contextKey ? s.pagination : null,
+        loading: true,
+        error: '',
+        retryAt: null
+      }));
+      api
+        .getListPage(
+          resource,
+          { ...JSON.parse(serialized), page, ...(after ? { after } : {}) },
+          { signal: controller.signal }
+        )
+        .then((response) => {
+          if (epoch !== generation.current || controller.signal.aborted) return;
+          const last = Math.max(0, Number(response.pagination.totalPages) - 1);
+          if (response.pagination.totalElements != null && page > last) {
+            setPosition({ key, page: last });
+            return;
+          }
+          if (
+            response.pagination.totalElements == null &&
+            page > 0 &&
+            response.result.length === 0
+          ) {
+            setPosition({ key, page: page - 1 });
+            return;
+          }
+          if (cursorHistory.current.key === key && response.pagination.nextCursor)
+            cursorHistory.current.values[page + 1] = response.pagination.nextCursor;
+          setState({
+            key: requestKey,
+            contextKey,
+            items: response.result,
+            pagination: response.pagination,
+            loading: false,
+            error: '',
+            retryAt: null
+          });
+        })
+        .catch((error) => {
+          if (epoch !== generation.current) return;
+          if (controller.signal.aborted && !error?.message) return;
+          const retryAt = error.retryAt || (error.status === 429 ? Date.now() + 1000 : null);
+          cooldown.current.until = Math.max(cooldown.current.until, retryAt || 0);
+          setState({
+            key: requestKey,
+            contextKey,
+            items: [],
+            pagination: null,
+            loading: false,
+            retryAt,
+            errorStatus: error.status,
+            error: controller.signal.aborted
+              ? 'Hết thời gian tải danh sách. Vui lòng thử lại.'
+              : error.message
+          });
+        })
+        .finally(() => clearTimeout(timeout));
+    };
+    const wait = Math.max(0, cooldown.current.until - Date.now());
+    let deferred;
+    if (wait > 0) {
+      setState((old) => ({
+        ...old,
+        key: requestKey,
+        contextKey,
+        items: [],
+        pagination: null,
+        loading: false,
+        retryAt: cooldown.current.until,
+        error: old.error || 'Vui lòng chờ trước khi tải lại.'
+      }));
+      deferred = setTimeout(send, wait);
+    } else send();
     return () => {
       generation.current += 1;
+      clearTimeout(deferred);
       clearTimeout(timeout);
       controller.abort();
     };
   }, [enabled, key, contextKey, page, after, requestKey, resource, serialized]);
-  const reload = useCallback(() => setRevision((n) => n + 1), []);
+  const reload = useCallback(() => {
+    if (Date.now() >= cooldown.current.until) setRevision((n) => n + 1);
+  }, []);
   useEffect(() => {
     if (!enabled) return undefined;
     // Successful writes invalidate open lists, including their related summary queries.
@@ -152,6 +187,8 @@ export function useRemoteList(resource, filters = {}, { enabled = true, refreshM
     pagination: visible ? state.pagination : null,
     loading: enabled && (!current || state.loading || pendingSearch !== search),
     error: current ? state.error : '',
+    retryAt: current ? state.retryAt : null,
+    errorStatus: current ? state.errorStatus : null,
     page,
     size,
     setPage,
