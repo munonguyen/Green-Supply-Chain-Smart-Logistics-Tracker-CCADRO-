@@ -18,11 +18,11 @@ public interface ShipmentRepository extends JpaRepository<Shipment, UUID> {
 
   @Query(
       value =
-          "SELECT EXISTS(SELECT 1 FROM dispatch_order WHERE shipment_id=:id AND status IN"
-              + " ('PROCESSING','ASSIGNED')) OR EXISTS(SELECT 1 FROM trip WHERE shipment_id=:id AND"
+          "SELECT (SELECT COUNT(*) FROM dispatch_order WHERE shipment_id=:id AND status IN"
+              + " ('PROCESSING','ASSIGNED')) + (SELECT COUNT(*) FROM trip WHERE shipment_id=:id AND"
               + " status NOT IN ('COMPLETED','CANCELLED'))",
       nativeQuery = true)
-  boolean hasOpenOperations(@Param("id") UUID id);
+  long countOpenOperations(@Param("id") UUID id);
 
   Optional<Shipment> findByShipmentCode(String shipmentCode);
 

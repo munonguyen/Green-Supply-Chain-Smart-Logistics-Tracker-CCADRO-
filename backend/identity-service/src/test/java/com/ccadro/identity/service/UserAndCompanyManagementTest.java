@@ -125,7 +125,7 @@ class UserAndCompanyManagementTest {
     UUID id = UUID.randomUUID();
     var company = Company.builder().id(id).companyCode("QA-A").companyName("Old").build();
     when(companyRepository.findForUpdate(id)).thenReturn(Optional.of(company));
-    when(companyRepository.hasCustomerReferences(id, "QA-A")).thenReturn(true);
+    when(companyRepository.countCustomerReferenceKinds(id, "QA-A")).thenReturn(1L);
     var error =
         assertThrows(
             org.springframework.web.server.ResponseStatusException.class,

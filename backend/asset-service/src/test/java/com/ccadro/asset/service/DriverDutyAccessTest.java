@@ -57,7 +57,7 @@ class DriverDutyAccessTest {
         ResponseStatusException.class,
         () -> access.change(id, DriverStatus.AVAILABLE, "admin", "ROLE_ADMIN"));
     driver(DriverStatus.AVAILABLE);
-    when(drivers.hasOpenTrip(id)).thenReturn(true);
+    when(drivers.countOpenTrips(id)).thenReturn(1L);
     assertThrows(
         ResponseStatusException.class,
         () -> access.change(id, DriverStatus.INACTIVE, "owner", "ROLE_DRIVER"));

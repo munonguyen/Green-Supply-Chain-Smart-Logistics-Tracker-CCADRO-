@@ -144,6 +144,9 @@ def run(stack, config, tokens, check):
     # Model the durable first-commit state after process loss. Never edit real operational data.
     sql("UPDATE vehicle SET fuel_type='DIESEL' WHERE id=%s", (config['vehicle'],))
     shipment = booking()['id']
+    call('unassigned shipment can still be archived', '/shipments/' + shipment, 'DELETE', actor='operator')
+    check('unassigned archival is persisted', sql('SELECT is_deleted FROM shipment WHERE id=%s', (shipment,))[0][0] == 1)
+    call('restore unassigned shipment', '/shipments/' + shipment + '/restore', 'POST', actor='operator')
     route, initial_route_payload = plan(shipment)
     code, saga = unique('RECOVER-'), str(uuid.uuid4())
     payload = {'dispatchCode': code, 'shipmentId': shipment, 'vehicleId': config['vehicle'], 'driverId': config['driver']}

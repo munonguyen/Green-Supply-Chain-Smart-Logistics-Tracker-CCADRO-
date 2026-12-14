@@ -32,7 +32,7 @@ public class DriverDutyAccess {
       throw error(HttpStatus.FORBIDDEN);
     if (!Set.of(DriverStatus.AVAILABLE, DriverStatus.INACTIVE).contains(next)
         || Set.of(DriverStatus.ASSIGNED, DriverStatus.ON_TRIP).contains(driver.getStatus())
-        || drivers.hasOpenTrip(id))
+        || drivers.countOpenTrips(id) > 0)
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Trạng thái chuyến phải đổi qua điều phối/xuất phát/kết thúc");
     return service.updateDriverStatus(id, next);

@@ -20,10 +20,10 @@ public interface DriverRepository extends JpaRepository<Driver, UUID> {
 
   @org.springframework.data.jpa.repository.Query(
       value =
-          "SELECT EXISTS(SELECT 1 FROM trip WHERE driver_id=:id AND status IN"
-              + " ('SCHEDULED','EN_ROUTE','DELIVERED','DELAYED','IN_TRANSIT'))",
+          "SELECT COUNT(*) FROM trip WHERE driver_id=:id AND status IN"
+              + " ('SCHEDULED','EN_ROUTE','DELIVERED','DELAYED','IN_TRANSIT')",
       nativeQuery = true)
-  boolean hasOpenTrip(@org.springframework.data.repository.query.Param("id") UUID id);
+  long countOpenTrips(@org.springframework.data.repository.query.Param("id") UUID id);
 
   Optional<Driver> findByDriverCode(String driverCode);
 

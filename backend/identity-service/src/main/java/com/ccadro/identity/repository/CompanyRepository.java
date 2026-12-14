@@ -22,12 +22,12 @@ public interface CompanyRepository extends JpaRepository<Company, UUID> {
 
   @org.springframework.data.jpa.repository.Query(
       value =
-          "SELECT EXISTS(SELECT 1 FROM users WHERE company_id=:id OR customer_id=:code) OR"
-              + " EXISTS(SELECT 1 FROM shipment WHERE customer_id=:code) OR EXISTS(SELECT 1 FROM"
-              + " payment_transactions WHERE customer_id=:code) OR EXISTS(SELECT 1 FROM"
+          "SELECT EXISTS(SELECT 1 FROM users WHERE company_id=:id OR customer_id=:code) +"
+              + " EXISTS(SELECT 1 FROM shipment WHERE customer_id=:code) + EXISTS(SELECT 1 FROM"
+              + " payment_transactions WHERE customer_id=:code) + EXISTS(SELECT 1 FROM"
               + " b2b_contracts WHERE customer_id=:code)",
       nativeQuery = true)
-  boolean hasCustomerReferences(
+  long countCustomerReferenceKinds(
       @org.springframework.data.repository.query.Param("id") UUID id,
       @org.springframework.data.repository.query.Param("code") String code);
 }

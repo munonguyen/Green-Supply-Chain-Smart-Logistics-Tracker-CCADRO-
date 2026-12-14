@@ -141,7 +141,7 @@ public class ShipmentService {
             .orElseThrow(() -> new AppException(ErrorCode.SHIPMENT_NOT_FOUND));
     if (!java.util.Set.of("DRAFT", "PENDING", "PLANNED", "CANCELLED", "COMPLETED")
             .contains(shipment.getStatus())
-        || shipmentRepository.hasOpenOperations(id))
+        || shipmentRepository.countOpenOperations(id) > 0)
       throw new org.springframework.web.server.ResponseStatusException(
           org.springframework.http.HttpStatus.CONFLICT,
           "Không xóa vận đơn đã phân công hoặc đang vận chuyển");

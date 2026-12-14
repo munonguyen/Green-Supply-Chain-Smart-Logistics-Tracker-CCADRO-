@@ -114,7 +114,7 @@ public class CompanyService {
         throw new AppException(ErrorCode.USER_EXISTED, "Mã doanh nghiệp đã tồn tại: " + nextCode);
       }
       if (!nextCode.equals(company.getCompanyCode())
-          && companyRepository.hasCustomerReferences(id, company.getCompanyCode()))
+          && companyRepository.countCustomerReferenceKinds(id, company.getCompanyCode()) > 0)
         throw new org.springframework.web.server.ResponseStatusException(
             org.springframework.http.HttpStatus.CONFLICT,
             "Mã doanh nghiệp đã được sử dụng; chỉ sửa tên/liên hệ");

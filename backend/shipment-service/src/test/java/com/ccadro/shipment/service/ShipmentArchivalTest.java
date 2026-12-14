@@ -29,7 +29,7 @@ class ShipmentArchivalTest {
       assertThrows(ResponseStatusException.class, () -> service.softDeleteShipment(id, "operator"));
     }
     shipment.setStatus("PLANNED");
-    when(repository.hasOpenOperations(id)).thenReturn(true);
+    when(repository.countOpenOperations(id)).thenReturn(1L);
     assertThrows(ResponseStatusException.class, () -> service.softDeleteShipment(id, "operator"));
     assertFalse(shipment.getIsDeleted());
     verify(repository, never()).save(any());
