@@ -1,15 +1,14 @@
 package com.ccadro.shipment.entity;
 
 import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
-import java.time.Instant;
-import java.util.UUID;
-
 /**
- * Nhật ký trạng thái phiên giao dịch phân tán Orchestration Saga (UC06).
- * Theo dõi từng bước tiến và hỗ trợ bù trừ (Compensating Transactions) khi có bước thất bại.
+ * Nhật ký trạng thái phiên giao dịch phân tán Orchestration Saga (UC06). Theo dõi từng bước tiến và
+ * hỗ trợ bù trừ (Compensating Transactions) khi có bước thất bại.
  */
 @Entity
 @Table(name = "saga_state_log")
@@ -21,38 +20,43 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class SagaStateLog {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
-    UUID id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.AUTO)
+  UUID id;
 
-    @Column(name = "saga_type", nullable = false, length = 50)
-    @Builder.Default
-    String sagaType = "TRIP_DISPATCH_SAGA_UC06";
+  @Column(name = "claim_token")
+  UUID claimToken;
 
-    @Column(name = "shipment_id", nullable = false)
-    UUID shipmentId;
+  @Column(name = "claim_expires_at")
+  Instant claimExpiresAt;
 
-    @Column(name = "vehicle_id", nullable = false)
-    UUID vehicleId;
+  @Column(name = "saga_type", nullable = false, length = 50)
+  @Builder.Default
+  String sagaType = "TRIP_DISPATCH_SAGA_UC06";
 
-    @Column(name = "driver_id", nullable = false)
-    UUID driverId;
+  @Column(name = "shipment_id", nullable = false)
+  UUID shipmentId;
 
-    @Column(name = "current_step", nullable = false, length = 50)
-    String currentStep;
+  @Column(name = "vehicle_id", nullable = false)
+  UUID vehicleId;
 
-    @Column(name = "saga_status", nullable = false, length = 30)
-    String sagaStatus;
+  @Column(name = "driver_id", nullable = false)
+  UUID driverId;
 
-    @Column(name = "failure_reason", columnDefinition = "TEXT")
-    String failureReason;
+  @Column(name = "current_step", nullable = false, length = 50)
+  String currentStep;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    @Builder.Default
-    Instant createdAt = Instant.now();
+  @Column(name = "saga_status", nullable = false, length = 30)
+  String sagaStatus;
 
-    @Column(name = "updated_at", nullable = false)
-    @Builder.Default
-    Instant updatedAt = Instant.now();
+  @Column(name = "failure_reason", columnDefinition = "TEXT")
+  String failureReason;
+
+  @Column(name = "created_at", nullable = false, updatable = false)
+  @Builder.Default
+  Instant createdAt = Instant.now();
+
+  @Column(name = "updated_at", nullable = false)
+  @Builder.Default
+  Instant updatedAt = Instant.now();
 }
-
