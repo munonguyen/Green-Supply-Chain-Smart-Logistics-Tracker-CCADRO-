@@ -97,3 +97,5 @@ Frontend đặt portal ở `frontend/src/systems/{admin,operations,driver,custom
 Các thay đổi relay, Kafka bền vững trên môi trường dev và design system: [hướng dẫn triển khai và bằng chứng](docs/performance/KAFKA_DESIGN_FIXES_VI.md).
 
 Các chốt quyền tài xế, Net-30, bảo dưỡng, GPS và phục hồi điều phối: [hướng dẫn nghiệp vụ và migration V015](docs/business-workflow-guards/README_VI.md).
+
+Kiến trúc và kế hoạch mở rộng hiện hành: [MySQL, Redis quota, sharding/replication](docs/ARCHITECTURE_CURRENT_VI.md). Không dùng các đề xuất PostgreSQL cũ làm cấu hình triển khai hiện tại.

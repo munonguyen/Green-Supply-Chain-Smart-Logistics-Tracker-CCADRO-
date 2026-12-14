@@ -1,4 +1,6 @@
 # CCADRO Enterprise Microservices Architecture Specification
+
+> Tài liệu thiết kế lịch sử. Cấu hình hiện hành dùng MySQL và năm role trung tâm; xem [kiến trúc hiện hành](ARCHITECTURE_CURRENT_VI.md) trước khi dùng tài liệu này để triển khai.
 **Hệ Thống Giám Sát Chuỗi Cung Ứng Xanh & Điều Vận Logistics Thông Minh**
 *Green Supply Chain & Smart Logistics Tracker (CCADRO)*
 

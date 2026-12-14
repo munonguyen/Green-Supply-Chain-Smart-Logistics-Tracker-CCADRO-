@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "reviewDate": "2026-12-14",
-  "branch": "fix/business-workflow-guards",
+  "branch": "fix/workflow-ui-and-capacity-controls",
   "legend": {
     "tested": "Có kiểm thử kịch bản liên quan; không có nghĩa toàn module đã nghiệm thu",
     "module": "Có mã triển khai; chưa nghiệm thu toàn chuỗi thực tế",
@@ -12,12 +12,12 @@
     {
       "id": "01-tong-quan",
       "title": "VERDANT • Toàn bộ nghiệp vụ",
-      "scope": "MVP microservices • 4 vai trò chính • Luồng phụ chỉ chạy khi được sử dụng",
+      "scope": "MVP microservices • 5 vai trò chính • Luồng phụ chỉ chạy khi được sử dụng",
       "direction": "TB",
       "nodes": [
         {
           "id": "roles",
-          "title": "ADMIN · OPERATOR · DRIVER · CUSTOMER",
+          "title": "ADMIN · OPERATOR · REVIEWER · DRIVER · CUSTOMER",
           "detail": "Tài khoản / phạm vi doanh nghiệp, hub và tài xế",
           "source": "backend/identity-service/src/main/java/com/ccadro/identity/service/AuthenticationService.java",
           "kind": "tested"
@@ -105,6 +105,13 @@
           "detail": "React → Gateway → 11 service nghiệp vụ\nMySQL chung • Redis • Kafka • Eureka",
           "source": null,
           "kind": "infra"
+        },
+        {
+          "id": "review",
+          "title": "Kiểm duyệt & chất lượng",
+          "detail": "REVIEWER: thẩm định / tiếp nhận ứng viên\nĐánh giá khách → biện pháp → phản hồi / đóng",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/service/QualityReviewService.java",
+          "kind": "tested"
         }
       ],
       "edges": [
@@ -185,6 +192,12 @@
           "target": "db",
           "label": "Các module ghi DB qua service",
           "conditional": true
+        },
+        {
+          "source": "roles",
+          "target": "review",
+          "label": "Role được Admin cấp",
+          "conditional": false
         }
       ]
     },
@@ -1064,6 +1077,114 @@
           "target": "gateway",
           "label": "Đăng ký / tìm service",
           "conditional": true
+        }
+      ]
+    },
+    {
+      "id": "06-kiem-duyet-chat-luong",
+      "title": "REVIEWER • Ứng tuyển và chất lượng dịch vụ",
+      "scope": "5 role trung tâm • kiểm tra từng bước • khóa/version • không sửa điểm và nội dung gốc",
+      "direction": "TB",
+      "nodes": [
+        {
+          "id": "grant",
+          "title": "Admin cấp role REVIEWER",
+          "detail": "Không tự đăng ký công khai role kiểm duyệt\nKhông có quyền IAM / điều phối / thanh toán",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/entity/BusinessRole.java",
+          "kind": "tested"
+        },
+        {
+          "id": "apply",
+          "title": "Ứng viên nộp hồ sơ",
+          "detail": "Careers thật: backend lỗi không tạo biên nhận local\nDữ liệu bắt buộc theo vị trí tuyển dụng",
+          "source": "frontend/src/systems/public/features/careers/CareersApplyPage.jsx",
+          "kind": "tested"
+        },
+        {
+          "id": "stages",
+          "title": "Thẩm định từng vòng",
+          "detail": "SUBMITTED → SCREENING → INTERVIEW_OR_DRIVE_TEST\n→ COMPLIANCE_CHECKING; không nhảy hoặc quay vòng",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/validate/JobApplicationValidator.java",
+          "kind": "tested"
+        },
+        {
+          "id": "approve",
+          "title": "Tiếp nhận đúng một lần",
+          "detail": "Đủ điều kiện + lái thử đạt với tài xế\nKhóa hồ sơ → User/Staff → yêu cầu đổi mật khẩu",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/service/JobApplicationService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "feedback",
+          "title": "Khách gửi đánh giá tài xế",
+          "detail": "Dùng id thật từ API; chờ server xác nhận\nThiếu hồ sơ/số liệu thì báo chưa cung cấp",
+          "source": "frontend/src/systems/customer/features/portal/panels/LiveCustomerDrivers.jsx",
+          "kind": "tested"
+        },
+        {
+          "id": "handle",
+          "title": "Reviewer tiếp nhận và ghi biện pháp",
+          "detail": "OPEN → IN_PROGRESS → RESOLVED\nĐóng hồ sơ cần kết quả; không tự phạt tài xế",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/service/QualityReviewService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "record",
+          "title": "Transaction + version + audit",
+          "detail": "Ghi đồng thời: một thành công, một HTTP 409\nGiữ nguyên điểm và nhận xét gốc của khách",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/service/QualityReviewService.java",
+          "kind": "tested"
+        },
+        {
+          "id": "reply",
+          "title": "Khách xem phản hồi đã lưu",
+          "detail": "Trạng thái và kết quả từ DB\nKhông công bố biện pháp nội bộ / người xử lý",
+          "source": "backend/asset-service/src/main/java/com/ccadro/asset/dto/response/DriverReviewResponse.java",
+          "kind": "tested"
+        }
+      ],
+      "edges": [
+        {
+          "source": "grant",
+          "target": "stages",
+          "label": "Thẩm quyền",
+          "conditional": false
+        },
+        {
+          "source": "apply",
+          "target": "stages",
+          "label": "Hồ sơ",
+          "conditional": false
+        },
+        {
+          "source": "stages",
+          "target": "approve",
+          "label": "Đủ điều kiện",
+          "conditional": false
+        },
+        {
+          "source": "grant",
+          "target": "handle",
+          "label": "Thẩm quyền",
+          "conditional": false
+        },
+        {
+          "source": "feedback",
+          "target": "handle",
+          "label": "Mới nhận",
+          "conditional": false
+        },
+        {
+          "source": "handle",
+          "target": "record",
+          "label": "Lưu xử lý",
+          "conditional": false
+        },
+        {
+          "source": "record",
+          "target": "reply",
+          "label": "Kết quả cho khách",
+          "conditional": false
         }
       ]
     }

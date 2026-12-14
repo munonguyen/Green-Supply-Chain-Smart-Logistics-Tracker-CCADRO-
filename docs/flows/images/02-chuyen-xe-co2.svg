@@ -15,7 +15,7 @@
 <!-- book -->
 <g id="node1" class="node">
 <title>book</title>
-<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/shipment-service/src/main/java/com/ccadro/shipment/service/ShipmentService.java" xlink:title="backend/shipment&#45;service/src/main/java/com/ccadro/shipment/service/ShipmentService.java" target="_blank">
+<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/shipment-service/src/main/java/com/ccadro/shipment/service/ShipmentService.java" xlink:title="backend/shipment&#45;service/src/main/java/com/ccadro/shipment/service/ShipmentService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M559,-1687C559,-1687 281,-1687 281,-1687 275,-1687 269,-1681 269,-1675 269,-1675 269,-1620 269,-1620 269,-1614 275,-1608 281,-1608 281,-1608 559,-1608 559,-1608 565,-1608 571,-1614 571,-1620 571,-1620 571,-1675 571,-1675 571,-1681 565,-1687 559,-1687"/>
 <text text-anchor="start" x="319" y="-1664.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">CUSTOMER • Tạo vận đơn</text>
 <text text-anchor="start" x="354" y="-1642.7" font-family="DejaVu Sans" font-size="11.00">POST /api/v1/shipments</text>
@@ -26,7 +26,7 @@
 <!-- elig -->
 <g id="node2" class="node">
 <title>elig</title>
-<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java" xlink:title="backend/shipment&#45;service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java" target="_blank">
+<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java" xlink:title="backend/shipment&#45;service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M532,-1571C532,-1571 308,-1571 308,-1571 302,-1571 296,-1565 296,-1559 296,-1559 296,-1504 296,-1504 296,-1498 302,-1492 308,-1492 308,-1492 532,-1492 532,-1492 538,-1492 544,-1498 544,-1504 544,-1504 544,-1559 544,-1559 544,-1565 538,-1571 532,-1571"/>
 <text text-anchor="start" x="310" y="-1548.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">OPERATOR • Chọn xe, tài xế</text>
 <text text-anchor="start" x="311" y="-1526.7" font-family="DejaVu Sans" font-size="11.00">Tải trọng, trạng thái, hồ sơ và checklist</text>
@@ -43,7 +43,7 @@
 <!-- route -->
 <g id="node3" class="node">
 <title>route</title>
-<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/routing-service/src/main/java/com/ccadro/routing/service/RouteDecisionService.java" xlink:title="backend/routing&#45;service/src/main/java/com/ccadro/routing/service/RouteDecisionService.java" target="_blank">
+<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/routing-service/src/main/java/com/ccadro/routing/service/RouteDecisionService.java" xlink:title="backend/routing&#45;service/src/main/java/com/ccadro/routing/service/RouteDecisionService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M548,-1455C548,-1455 292,-1455 292,-1455 286,-1455 280,-1449 280,-1443 280,-1443 280,-1388 280,-1388 280,-1382 286,-1376 292,-1376 292,-1376 548,-1376 548,-1376 554,-1376 560,-1382 560,-1388 560,-1388 560,-1443 560,-1443 560,-1449 554,-1455 548,-1455"/>
 <text text-anchor="start" x="344.5" y="-1432.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Chọn tuyến dự kiến</text>
 <text text-anchor="start" x="307" y="-1410.7" font-family="DejaVu Sans" font-size="11.00">Khóa theo vận đơn • phiên bản duy nhất</text>
@@ -60,7 +60,7 @@
 <!-- schedule -->
 <g id="node4" class="node">
 <title>schedule</title>
-<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java" xlink:title="backend/shipment&#45;service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java" target="_blank">
+<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/shipment-service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java" xlink:title="backend/shipment&#45;service/src/main/java/com/ccadro/shipment/saga/TripDispatchSagaOrchestrator.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M316.5,-1329C316.5,-1329 29.5,-1329 29.5,-1329 23.5,-1329 17.5,-1323 17.5,-1317 17.5,-1317 17.5,-1262 17.5,-1262 17.5,-1256 23.5,-1250 29.5,-1250 29.5,-1250 316.5,-1250 316.5,-1250 322.5,-1250 328.5,-1256 328.5,-1262 328.5,-1262 328.5,-1317 328.5,-1317 328.5,-1323 322.5,-1329 316.5,-1329"/>
 <text text-anchor="start" x="105.5" y="-1306.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Điều phối chuyến</text>
 <text text-anchor="start" x="32" y="-1284.7" font-family="DejaVu Sans" font-size="11.00">Giữ nguồn lực → SCHEDULED, không xóa đang chạy</text>
@@ -77,7 +77,7 @@
 <!-- planning -->
 <g id="node14" class="node">
 <title>planning</title>
-<g id="a_node14"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" target="_blank">
+<g id="a_node14"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M640.5,-1329C640.5,-1329 365.5,-1329 365.5,-1329 359.5,-1329 353.5,-1323 353.5,-1317 353.5,-1317 353.5,-1262 353.5,-1262 353.5,-1256 359.5,-1250 365.5,-1250 365.5,-1250 640.5,-1250 640.5,-1250 646.5,-1250 652.5,-1256 652.5,-1262 652.5,-1262 652.5,-1317 652.5,-1317 652.5,-1323 646.5,-1329 640.5,-1329"/>
 <text text-anchor="start" x="374.5" y="-1306.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Ước tính trước chuyến (tùy chọn)</text>
 <text text-anchor="start" x="368" y="-1284.7" font-family="DejaVu Sans" font-size="11.00">PLANNING: tải × km có tải + km rỗng theo hệ số</text>
@@ -95,7 +95,7 @@
 <!-- start -->
 <g id="node5" class="node">
 <title>start</title>
-<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/tracking-service/src/main/java/com/ccadro/tracking/service/DriverTripAccess.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/DriverTripAccess.java" target="_blank">
+<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/tracking-service/src/main/java/com/ccadro/tracking/service/DriverTripAccess.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/DriverTripAccess.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M300.5,-1213C300.5,-1213 45.5,-1213 45.5,-1213 39.5,-1213 33.5,-1207 33.5,-1201 33.5,-1201 33.5,-1146 33.5,-1146 33.5,-1140 39.5,-1134 45.5,-1134 45.5,-1134 300.5,-1134 300.5,-1134 306.5,-1134 312.5,-1140 312.5,-1146 312.5,-1146 312.5,-1201 312.5,-1201 312.5,-1207 306.5,-1213 300.5,-1213"/>
 <text text-anchor="start" x="48" y="-1190.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">DRIVER • Checklist và xuất phát</text>
 <text text-anchor="start" x="51.5" y="-1168.7" font-family="DejaVu Sans" font-size="11.00">Tracking: chỉ chuyến được giao, đủ điều kiện</text>
@@ -112,7 +112,7 @@
 <!-- gps -->
 <g id="node6" class="node">
 <title>gps</title>
-<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/tracking-service/src/main/java/com/ccadro/tracking/service/TelemetryIngestionService.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/TelemetryIngestionService.java" target="_blank">
+<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/tracking-service/src/main/java/com/ccadro/tracking/service/TelemetryIngestionService.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/TelemetryIngestionService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M301,-1097C301,-1097 45,-1097 45,-1097 39,-1097 33,-1091 33,-1085 33,-1085 33,-1030 33,-1030 33,-1024 39,-1018 45,-1018 45,-1018 301,-1018 301,-1018 307,-1018 313,-1024 313,-1030 313,-1030 313,-1085 313,-1085 313,-1091 307,-1097 301,-1097"/>
 <text text-anchor="start" x="66.5" y="-1074.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">GPS và giám sát hành trình</text>
 <text text-anchor="start" x="61" y="-1052.7" font-family="DejaVu Sans" font-size="11.00">GPS không tự xuất phát • đúng xe/tuyến</text>
@@ -129,7 +129,7 @@
 <!-- pod -->
 <g id="node7" class="node">
 <title>pod</title>
-<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/carbon-service/src/main/java/com/ccadro/carbon/service/PodService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/PodService.java" target="_blank">
+<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/carbon-service/src/main/java/com/ccadro/carbon/service/PodService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/PodService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M305.5,-981C305.5,-981 40.5,-981 40.5,-981 34.5,-981 28.5,-975 28.5,-969 28.5,-969 28.5,-894 28.5,-894 28.5,-888 34.5,-882 40.5,-882 40.5,-882 305.5,-882 305.5,-882 311.5,-882 317.5,-888 317.5,-894 317.5,-894 317.5,-969 317.5,-969 317.5,-975 311.5,-981 305.5,-981"/>
 <text text-anchor="start" x="75.5" y="-958.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">DRIVER • Xác nhận ePOD</text>
 <text text-anchor="start" x="105.5" y="-936.7" font-family="DejaVu Sans" font-size="11.00">POST /api/v1/carbon/pod</text>
@@ -147,7 +147,7 @@
 <!-- return -->
 <g id="node8" class="node">
 <title>return</title>
-<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/tracking-service/src/main/java/com/ccadro/tracking/service/TripService.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/TripService.java" target="_blank">
+<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/tracking-service/src/main/java/com/ccadro/tracking/service/TripService.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/TripService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M311,-845C311,-845 35,-845 35,-845 29,-845 23,-839 23,-833 23,-833 23,-778 23,-778 23,-772 29,-766 35,-766 35,-766 311,-766 311,-766 317,-766 323,-772 323,-778 323,-778 323,-833 323,-833 323,-839 317,-845 311,-845"/>
 <text text-anchor="start" x="37" y="-822.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Tiếp tục chặng quay về / chạy rỗng</text>
 <text text-anchor="start" x="78" y="-800.7" font-family="DejaVu Sans" font-size="11.00">GPS còn được nhận khi DELIVERED</text>
@@ -164,7 +164,7 @@
 <!-- complete -->
 <g id="node9" class="node">
 <title>complete</title>
-<g id="a_node9"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/tracking-service/src/main/java/com/ccadro/tracking/service/TripService.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/TripService.java" target="_blank">
+<g id="a_node9"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/tracking-service/src/main/java/com/ccadro/tracking/service/TripService.java" xlink:title="backend/tracking&#45;service/src/main/java/com/ccadro/tracking/service/TripService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M313.5,-729C313.5,-729 32.5,-729 32.5,-729 26.5,-729 20.5,-723 20.5,-717 20.5,-717 20.5,-642 20.5,-642 20.5,-636 26.5,-630 32.5,-630 32.5,-630 313.5,-630 313.5,-630 319.5,-630 325.5,-636 325.5,-642 325.5,-642 325.5,-717 325.5,-717 325.5,-723 319.5,-729 313.5,-729"/>
 <text text-anchor="start" x="35" y="-706.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">DRIVER / OPERATOR • Đóng chuyến</text>
 <text text-anchor="start" x="62.5" y="-684.7" font-family="DejaVu Sans" font-size="11.00">PUT /api/v1/tracking/trips/{id}/complete</text>
@@ -182,7 +182,7 @@
 <!-- fuel -->
 <g id="node10" class="node">
 <title>fuel</title>
-<g id="a_node10"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" target="_blank">
+<g id="a_node10"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M334,-593C334,-593 12,-593 12,-593 6,-593 0,-587 0,-581 0,-581 0,-506 0,-506 0,-500 6,-494 12,-494 12,-494 334,-494 334,-494 340,-494 346,-500 346,-506 346,-506 346,-581 346,-581 346,-587 340,-593 334,-593"/>
 <text text-anchor="start" x="34.5" y="-570.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Khai nhiên liệu tiêu thụ toàn chu kỳ</text>
 <text text-anchor="start" x="14" y="-548.7" font-family="DejaVu Sans" font-size="11.00">POST /api/v1/carbon/calculate • POST_TRIP_ACCOUNTING</text>
@@ -200,7 +200,7 @@
 <!-- calc -->
 <g id="node11" class="node">
 <title>calc</title>
-<g id="a_node11"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" target="_blank">
+<g id="a_node11"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M315,-457C315,-457 31,-457 31,-457 25,-457 19,-451 19,-445 19,-445 19,-370 19,-370 19,-364 25,-358 31,-358 31,-358 315,-358 315,-358 321,-358 327,-364 327,-370 327,-370 327,-445 327,-445 327,-451 321,-457 315,-457"/>
 <text text-anchor="start" x="33" y="-434.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Diesel: kg CO₂ = lít × 2.6971966546</text>
 <text text-anchor="start" x="36" y="-412.7" font-family="DejaVu Sans" font-size="11.00">EPA 2025: 10.21 kg CO₂/US gallon ÷ 3.785411784</text>
@@ -218,7 +218,7 @@
 <!-- revision -->
 <g id="node12" class="node">
 <title>revision</title>
-<g id="a_node12"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" target="_blank">
+<g id="a_node12"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/carbon-service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/EmissionAccountingService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M309.5,-321C309.5,-321 36.5,-321 36.5,-321 30.5,-321 24.5,-315 24.5,-309 24.5,-309 24.5,-254 24.5,-254 24.5,-248 30.5,-242 36.5,-242 36.5,-242 309.5,-242 309.5,-242 315.5,-242 321.5,-248 321.5,-254 321.5,-254 321.5,-309 321.5,-309 321.5,-315 315.5,-321 309.5,-321"/>
 <text text-anchor="start" x="75" y="-298.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Lưu kết quả có phiên bản</text>
 <text text-anchor="start" x="40.5" y="-276.7" font-family="DejaVu Sans" font-size="11.00">CALCULATED • bản cũ cùng loại → SUPERSEDED</text>
@@ -235,7 +235,7 @@
 <!-- report -->
 <g id="node13" class="node">
 <title>report</title>
-<g id="a_node13"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fbusiness-workflow-guards/backend/carbon-service/src/main/java/com/ccadro/carbon/service/CarbonReportService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/CarbonReportService.java" target="_blank">
+<g id="a_node13"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/carbon-service/src/main/java/com/ccadro/carbon/service/CarbonReportService.java" xlink:title="backend/carbon&#45;service/src/main/java/com/ccadro/carbon/service/CarbonReportService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M311,-205C311,-205 35,-205 35,-205 29,-205 23,-199 23,-193 23,-193 23,-138 23,-138 23,-132 29,-126 35,-126 35,-126 311,-126 311,-126 317,-126 323,-132 323,-138 323,-138 323,-193 323,-193 323,-199 317,-205 311,-205"/>
 <text text-anchor="start" x="43" y="-182.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Báo cáo theo chuyến / tháng UTC</text>
 <text text-anchor="start" x="71" y="-160.7" font-family="DejaVu Sans" font-size="11.00">Chỉ bản sau chuyến hợp lệ hiện hành</text>

@@ -1,5 +1,7 @@
 # CCADRO architecture review: AS-IS → TARGET
 
+> Tài liệu thiết kế lịch sử. Cấu hình hiện hành dùng MySQL và năm role trung tâm; xem [kiến trúc hiện hành](ARCHITECTURE_CURRENT_VI.md) trước khi dùng tài liệu này để triển khai.
+
 Tài liệu này là source-of-truth cho hai sơ đồ kiến trúc cần dựng theo style ảnh mẫu: nền trắng, các tầng ngang, khối bo góc màu pastel, icon công nghệ nhỏ, mũi tên đồng bộ/bất đồng bộ và chú giải ở góc dưới.
 
 Hai sơ đồ được dựng bằng code theo yêu cầu bổ sung của người dùng. PNG 6400 × 4560 và SVG chỉnh sửa được nằm trong `docs/assets/architecture-generated/`. Script tái tạo SVG: `python3 scripts/generate-architecture.py`. Sơ đồ mô tả cấu trúc source/config đã kiểm tra, không xác nhận trạng thái runtime hay tải thực tế.

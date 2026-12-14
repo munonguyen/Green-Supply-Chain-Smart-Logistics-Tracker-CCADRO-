@@ -1,5 +1,7 @@
 # CCADRO — đề xuất lưu trữ theo backend service
 
+> Tài liệu thiết kế lịch sử. Cấu hình hiện hành dùng MySQL và năm role trung tâm; xem [kiến trúc hiện hành](ARCHITECTURE_CURRENT_VI.md) trước khi dùng tài liệu này để triển khai.
+
 [Sơ đồ PNG 6400 × 4560](assets/architecture-generated/ccadro-storage-per-service.png) · [SVG chỉnh sửa được](assets/architecture-generated/ccadro-storage-per-service.svg)
 
 Đây là **thiết kế đề xuất**, dựa trên entity, repository, Flyway và cấu hình hiện có. Không thay đổi code nghiệp vụ, schema đang chạy hoặc hạ tầng. Sơ đồ dùng phong cách ảnh mẫu: nền trắng, service có viền màu, kho chính ở trong từng service và các kho bổ trợ nằm thành tầng phía dưới. Tái tạo SVG bằng `python3 scripts/generate-storage-architecture.py`.

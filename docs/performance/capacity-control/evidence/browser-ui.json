@@ -1,0 +1,322 @@
+{
+  "passed": true,
+  "count": 54,
+  "checks": [
+    {
+      "check": "chromium operator /portal 1440 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 1440,
+        "document": 1440
+      }
+    },
+    {
+      "check": "chromium operator /portal 1440 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium operator /portal 1440 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /portal 1440 map is unloaded until requested",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /portal 1440 work list precedes map",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /shipments 1440 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 1440,
+        "document": 1440
+      }
+    },
+    {
+      "check": "chromium operator /shipments 1440 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium operator /shipments 1440 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /shipments/new 1440 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 1440,
+        "document": 1440
+      }
+    },
+    {
+      "check": "chromium operator /shipments/new 1440 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium operator /shipments/new 1440 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /portal 390 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 390,
+        "document": 390
+      }
+    },
+    {
+      "check": "chromium operator /portal 390 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium operator /portal 390 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /portal 390 map is unloaded until requested",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /portal 390 work list precedes map",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /shipments 390 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 390,
+        "document": 390
+      }
+    },
+    {
+      "check": "chromium operator /shipments 390 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium operator /shipments 390 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium operator /shipments/new 390 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 390,
+        "document": 390
+      }
+    },
+    {
+      "check": "chromium operator /shipments/new 390 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium operator /shipments/new 390 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium admin /portal 1440 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 1440,
+        "document": 1440
+      }
+    },
+    {
+      "check": "chromium admin /portal 1440 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium admin /portal 1440 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium admin /portal 1440 map is unloaded until requested",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium admin /portal 1440 work list precedes map",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium admin /admin/users 390 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 390,
+        "document": 390
+      }
+    },
+    {
+      "check": "chromium admin /admin/users 390 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium admin /admin/users 390 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium reviewer /review 1440 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 1440,
+        "document": 1440
+      }
+    },
+    {
+      "check": "chromium reviewer /review 1440 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium reviewer /review 1440 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Live customer driver page has no fictional operational metrics",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium alice /customer 1440 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 1440,
+        "document": 1440
+      }
+    },
+    {
+      "check": "chromium alice /customer 1440 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium alice /customer 1440 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "chromium driver /driver 390 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 390,
+        "document": 390
+      }
+    },
+    {
+      "check": "chromium driver /driver 390 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "chromium driver /driver 390 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "webkit operator /portal 390 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 390,
+        "document": 384
+      }
+    },
+    {
+      "check": "webkit operator /portal 390 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "webkit operator /portal 390 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "webkit operator /portal 390 map is unloaded until requested",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "webkit operator /portal 390 work list precedes map",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "webkit operator /shipments 320 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 320,
+        "document": 314
+      }
+    },
+    {
+      "check": "webkit operator /shipments 320 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "webkit operator /shipments 320 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "webkit operator /shipments/new 390 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 390,
+        "document": 384
+      }
+    },
+    {
+      "check": "webkit operator /shipments/new 390 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "webkit operator /shipments/new 390 honors the light default",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "webkit reviewer /review 320 fits viewport",
+      "passed": true,
+      "observed": {
+        "screen": 320,
+        "document": 314
+      }
+    },
+    {
+      "check": "webkit reviewer /review 320 has no JavaScript errors",
+      "passed": true,
+      "observed": []
+    },
+    {
+      "check": "webkit reviewer /review 320 honors the light default",
+      "passed": true,
+      "observed": null
+    }
+  ],
+  "scope": "Chromium/WebKit, real Cloud sessions and API data, no macOS Safari claim"
+}
