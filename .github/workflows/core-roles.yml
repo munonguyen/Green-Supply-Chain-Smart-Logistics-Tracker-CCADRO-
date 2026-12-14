@@ -3,7 +3,7 @@ on:
   push:
     branches: ['simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'fix/business-workflows-and-flow-docs', 'fix/mysql-query-load-hardening']
   pull_request:
-    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening']
+    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system']
 permissions:
   contents: read
 concurrency:
@@ -60,7 +60,7 @@ jobs:
           /tmp/simple-carbon-python/bin/pip install -r scripts/workflow-test-requirements.txt
           python3 -c "from pathlib import Path; [p.unlink() for p in Path('docs/simplification/evidence').glob('*.json')]"
           /tmp/simple-carbon-python/bin/python scripts/verify-chat-sql-import.py
-          /tmp/simple-carbon-python/bin/python scripts/verify-simple-carbon.py
+          /tmp/simple-carbon-python/bin/python scripts/verify-simple-carbon.py --business-guards
       - uses: actions/upload-artifact@v4
         if: always()
         with:

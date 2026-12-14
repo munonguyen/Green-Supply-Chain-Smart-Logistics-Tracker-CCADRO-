@@ -236,6 +236,10 @@
     "service": "shipment-service",
     "controllers": [
       {
+        "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/controller/DispatchRecoveryController.java",
+        "mappingAnnotations": 2
+      },
+      {
         "source": "backend/shipment-service/src/main/java/com/ccadro/shipment/controller/PagedListController.java",
         "mappingAnnotations": 5
       },

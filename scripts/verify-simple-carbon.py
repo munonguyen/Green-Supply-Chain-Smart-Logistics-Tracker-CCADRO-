@@ -8,13 +8,19 @@ import pathlib
 import tempfile
 import subprocess
 import uuid
+import argparse
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--business-guards", action="store_true", help="Include all 11 business services and workflow guard regressions")
+args = parser.parse_args()
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('simple_stack',ROOT/'infra/gateway/real-stack.py')
 stack=importlib.util.module_from_spec(spec);spec.loader.exec_module(stack)
 stack.STATE=pathlib.Path(tempfile.mkdtemp(prefix='verdant-simple-carbon-'))/'state.json'
-stack.SERVICES=stack.SERVICES[:6]
-tokens={};checks=[]
+if not args.business_guards:
+    stack.SERVICES=stack.SERVICES[:6]
+tokens={};checks=[];completed=False
 def check(label,condition,observed=None):
     checks.append({'check':label,'passed':bool(condition),'observed':observed})
     print(('PASS ' if condition else 'FAIL ')+label,flush=True)
@@ -163,9 +169,14 @@ try:
     check('blocked source correction removes stale result',report['tripCount']==0)
     call('cannot export fake zero report','/carbon/reports/export?month='+month,'POST',expected=(422,))
     call('OPERATOR review reaches data validation rather than role denial','/carbon/energy/observations/'+str(uuid.uuid4())+'/review','POST',{'approve':True,'evidenceReference':'Synthetic independent review'},expected=(422,))
+    if args.business_guards:
+        guard_spec = importlib.util.spec_from_file_location('business_guards', ROOT/'scripts/business-guard-scenarios.py')
+        guards = importlib.util.module_from_spec(guard_spec); guard_spec.loader.exec_module(guards)
+        guards.run(stack, config, tokens, check)
     check('workflow finished',True)
+    completed=True
 finally:
-    evidence={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'workingTreeDirty':bool(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=ROOT,text=True).strip()),'scope':'Synthetic seven-JVM/IAM/MySQL/Redis workflow; OSRM replay; no field CO2 accuracy claim','checks':checks,'passed':all(c['passed'] for c in checks),'count':len(checks)}
+    evidence={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'workingTreeDirty':bool(subprocess.check_output(['git','status','--porcelain','--untracked-files=no'],cwd=ROOT,text=True).strip()),'scope':f'Synthetic {len(stack.SERVICES)+1}-JVM/IAM/MySQL/Redis workflow; OSRM replay; no field CO2 accuracy claim','checks':checks,'passed':completed and all(c['passed'] for c in checks),'count':len(checks)}
     target=ROOT/'docs/simplification/evidence/simple-carbon.json';target.parent.mkdir(parents=True,exist_ok=True);target.write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+'\n')
     if stack.STATE.exists():stack.stop()
     print(json.dumps({'passed':evidence['passed'],'count':len(checks),'evidence':str(target)}),flush=True)
