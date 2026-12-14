@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Real Java services + isolated MySQL fixtures on loopback; never an external deployment."""
-import argparse,datetime,http.client,json,os,pathlib,secrets,signal,subprocess,time,uuid
+import argparse,datetime,http.client,json,os,pathlib,secrets,signal,socket,subprocess,time,uuid
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 STATE=pathlib.Path('/tmp/verdant-real-stack/state.json')
+TEST_PORT_OFFSET=int(os.environ.get('E2E_PORT_OFFSET','0'))
+if TEST_PORT_OFFSET < 0 or TEST_PORT_OFFSET > 30000:raise ValueError('E2E_PORT_OFFSET must be within 0..30000')
+def network_port(base):return base+TEST_PORT_OFFSET
 SERVICES=['identity-service','asset-service','shipment-service','routing-service','tracking-service','carbon-service','incident-service','notification-service','payment-service','hub-shipper-service','chat-service']
 def request(port,path,method='GET',body=None,token=None,headers=None):
  h={'Content-Type':'application/json'};h.update(headers or {})
  if token:h['Authorization']='Bearer '+token
- c=http.client.HTTPConnection('127.0.0.1',port,timeout=20)
+ c=http.client.HTTPConnection('127.0.0.1',network_port(port),timeout=20)
  try:
   c.request(method,path,body=json.dumps(body).encode() if body is not None else None,headers=h);r=c.getresponse();raw=r.read()
   try:value=json.loads(raw)
@@ -27,7 +30,7 @@ def restart_service(name, overrides=None):
    if other.exists() and str(ROOT/'backend'/candidate).encode() in (other/'cmdline').read_bytes():source=other;break
  if source is None:raise RuntimeError('No owned fixture JVM available to recover shared test environment')
  env=dict(item.decode().split('=',1) for item in (source/'environ').read_bytes().split(b'\0') if b'=' in item)
- env['SERVER_PORT']=str(18888 if name=='api-gateway' else 18000+SERVICES.index(name))
+ env['SERVER_PORT']=str(network_port(18888 if name=='api-gateway' else 18000+SERVICES.index(name)))
  env.update(overrides or {})
  if alive:
   os.killpg(pid,signal.SIGTERM)
@@ -66,21 +69,24 @@ def prepare():
  STATE.write_text(json.dumps(config));STATE.chmod(0o600)
  return config
 def start():
+ # Tests must never replace the user's already-running preview.
+ for base in set([18000+i for i in range(len(SERVICES))]+[18888,19888,18011,18020]):
+  with socket.socket() as probe:probe.bind(('127.0.0.1',network_port(base)))
  config=prepare();common=os.environ.copy()
  road_log=open(STATE.parent/'road-fixture.log','wb')
  road=subprocess.Popen(['python3',str(ROOT/'infra/gateway/road-fixture.py')],stdout=road_log,stderr=subprocess.STDOUT,start_new_session=True)
  road_log.close();config['roadPid']=road.pid
- common.update({'SERVER_ADDRESS':'127.0.0.1','DB_HOST':'127.0.0.1','DB_PORT':'3306','DB_NAME':config['database'],'DB_USER':'root','DB_PASSWORD':os.environ.get('E2E_MYSQL_ROOT_PASSWORD','ccadro_isolated_audit_only'),'JWT_SIGNER_KEY':config['jwt'],'JWT_SECRET':config['jwt'],'CCADRO_INTERNAL_TOKEN':config['internal'],'CCADRO_PAYMENT_WEBHOOK_SECRET':config['webhook'],'CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM':'false','EUREKA_CLIENT_ENABLED':'false','ROUTING_PROVIDER':'mock','SPRING_KAFKA_LISTENER_AUTO_STARTUP':'false','SPRING_KAFKA_ADMIN_AUTO_CREATE':'false','SPRING_KAFKA_BOOTSTRAP_SERVERS':'127.0.0.1:19092','SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE':'3','SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE':'1','SPRING_DATA_REDIS_DATABASE':'3','CCADRO_GATEWAY_MANAGEMENT_PORT':'19888','CHAT_PORT':'18010','CHAT_SOCKET_PORT':'18011','CHAT_SOCKET_URL':'ws://127.0.0.1:18011','CHAT_SOCKET_HTTP_URL':'http://127.0.0.1:18011','CCADRO_SOCKET_HEARTBEAT_MS':'1000','GATEWAY_SECURITY_AUTH_REQUESTS':'20','CCADRO_PAYMENT_KAFKA_ENABLED':'false','CCADRO_ALERT_KAFKA_ENABLED':'false','CCADRO_BUSINESS_EMAIL_ENABLED':'false','CCADRO_BREVO_API_KEY':'','MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED':'false'})
+ common.update({'SERVER_ADDRESS':'127.0.0.1','DB_HOST':'127.0.0.1','DB_PORT':'3306','DB_NAME':config['database'],'DB_USER':'root','DB_PASSWORD':os.environ.get('E2E_MYSQL_ROOT_PASSWORD','ccadro_isolated_audit_only'),'JWT_SIGNER_KEY':config['jwt'],'JWT_SECRET':config['jwt'],'CCADRO_INTERNAL_TOKEN':config['internal'],'CCADRO_PAYMENT_WEBHOOK_SECRET':config['webhook'],'CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM':'false','EUREKA_CLIENT_ENABLED':'false','ROUTING_PROVIDER':'mock','SPRING_KAFKA_LISTENER_AUTO_STARTUP':'false','SPRING_KAFKA_ADMIN_AUTO_CREATE':'false','SPRING_KAFKA_BOOTSTRAP_SERVERS':'127.0.0.1:19092','SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE':'3','SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE':'1','SPRING_DATA_REDIS_DATABASE':'3','CCADRO_GATEWAY_MANAGEMENT_PORT':str(network_port(19888)),'CHAT_PORT':str(network_port(18010)),'CHAT_SOCKET_PORT':str(network_port(18011)),'CHAT_SOCKET_URL':'ws://127.0.0.1:'+str(network_port(18011)),'CHAT_SOCKET_HTTP_URL':'http://127.0.0.1:'+str(network_port(18011)),'GATEWAY_RATE_LIMIT_ENABLED':os.environ.get('E2E_RATE_LIMIT_ENABLED','true'),'CCADRO_SOCKET_HEARTBEAT_MS':'1000','GATEWAY_SECURITY_AUTH_REQUESTS':'20','CCADRO_PAYMENT_KAFKA_ENABLED':'false','CCADRO_ALERT_KAFKA_ENABLED':'false','CCADRO_BUSINESS_EMAIL_ENABLED':'false','CCADRO_BREVO_API_KEY':'','MANAGEMENT_OTLP_TRACING_EXPORT_ENABLED':'false'})
  for i,name in enumerate(SERVICES):
-  url='http://127.0.0.1:'+str(18000+i);common[name.upper().replace('-','_')+'_URL']=url
+  url='http://127.0.0.1:'+str(network_port(18000+i));common[name.upper().replace('-','_')+'_URL']=url
   common['SERVICES_'+name.removesuffix('-service').upper().replace('-','_')+'_URL']=url
   common['APP_SERVICES_'+name.removesuffix('-service').upper().replace('-','_')+'_URL']=url
- common.update({'ROUTING_PROVIDER':'osrm','ROUTING_BASE_URL':'http://127.0.0.1:18020','MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED':'false'})
+ common.update({'ROUTING_PROVIDER':'osrm','ROUTING_BASE_URL':'http://127.0.0.1:'+str(network_port(18020)),'MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED':'false'})
  java=pathlib.Path(os.environ.get('JAVA_HOME','/workspace/ccadro-jdk'))/'bin/java'
  for i,name in enumerate(SERVICES+['api-gateway']):
   jar=ROOT/'backend'/name/'target'/(name+'-0.1.0-SNAPSHOT.jar')
   if not jar.exists():raise RuntimeError('Build all services first: '+name)
-  env=common.copy();env['SERVER_PORT']=str(18888 if name=='api-gateway' else 18000+i)
+  env=common.copy();env['SERVER_PORT']=str(network_port(18888 if name=='api-gateway' else 18000+i))
   log=open(STATE.parent/(name+'.log'),'wb');p=subprocess.Popen([str(java),'-Xms32m','-Xmx192m','-XX:+UseSerialGC','-XX:ActiveProcessorCount=2','-jar',str(jar)],env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True);log.close();config['pids'][name]=p.pid;STATE.write_text(json.dumps(config))
  deadline=time.monotonic()+300
  pending=set(SERVICES+['api-gateway'])
