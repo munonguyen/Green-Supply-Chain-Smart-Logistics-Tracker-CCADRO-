@@ -3,7 +3,7 @@ on:
   push:
     branches: ['simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'fix/business-workflows-and-flow-docs', 'fix/mysql-query-load-hardening']
   pull_request:
-    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system']
+    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system', 'fix/business-workflow-guards']
 permissions:
   contents: read
 concurrency:
