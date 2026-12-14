@@ -282,6 +282,8 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
     if (path.equals(apiPrefix + "/companies/onboarding/me")) {
       return roles.contains("CUSTOMER") && (verb.equals("GET") || verb.equals("POST"));
     }
+    if (roles.contains("REVIEWER") && verb.equals("GET")
+        && path.equals(apiPrefix + "/branches")) return true;
     if (path.startsWith(apiPrefix + "/users")
         || path.startsWith(apiPrefix + "/roles")
         || path.startsWith(apiPrefix + "/permissions")
@@ -338,6 +340,10 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
             .contains(path)
         && verb.equals("GET"))
       return roles.contains("CUSTOMER") && customerId != null && !customerId.isBlank();
+    if (path.startsWith(apiPrefix + "/assets/quality-reviews"))
+      return roles.contains("REVIEWER") && (
+          verb.equals("GET") && path.equals(apiPrefix + "/assets/quality-reviews/page")
+          || verb.equals("PATCH") && path.matches(apiPrefix + "/assets/quality-reviews/[^/]+/handling"));
     if (path.startsWith(apiPrefix + "/assets")) return authorizeAssets(path, verb, roles);
     if (path.startsWith(apiPrefix + "/incidents")) {
       if (path.endsWith("/resolve") || path.contains("/demerits/") && path.endsWith("/review"))
@@ -389,7 +395,10 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
               || (verb.equals("DELETE") && action.matches("sessions/[^/]+")));
     }
     if (path.equals(apiPrefix + "/applications") || path.startsWith(apiPrefix + "/applications/"))
-      return false;
+      return roles.contains("REVIEWER") && (
+          verb.equals("GET") && (path.equals(apiPrefix + "/applications") || path.equals(apiPrefix + "/applications/page"))
+          || verb.equals("PATCH") && path.matches(apiPrefix + "/applications/[^/]+/stage")
+          || verb.equals("POST") && path.matches(apiPrefix + "/applications/[^/]+/(approve|reject)"));
     if (path.equals(apiPrefix + "/hub-iam") || path.startsWith(apiPrefix + "/hub-iam/")) {
       return isHubMgr || (verb.equals("GET") && roles.contains("HUB_AUDITOR"));
     }

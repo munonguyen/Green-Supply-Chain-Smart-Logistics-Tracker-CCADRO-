@@ -175,9 +175,10 @@ public class AssetController {
   @PostMapping("/drivers/{id}/reviews")
   @Operation(summary = "Submit Grab-style star rating and review for a driver")
   public ApiResponse<DriverReviewResponse> addDriverReview(
-      @PathVariable UUID id, @RequestBody @Valid DriverReviewRequest request) {
+      @PathVariable UUID id, @RequestBody @Valid DriverReviewRequest request,
+      @RequestHeader("X-Auth-Username") String username) {
     return ApiResponse.success(
-        "Ghi nhận đánh giá tài xế thành công", assetService.addDriverReview(id, request));
+        "Ghi nhận đánh giá tài xế thành công", assetService.addDriverReview(id, request, username));
   }
 
   @GetMapping("/drivers/{id}/messages")

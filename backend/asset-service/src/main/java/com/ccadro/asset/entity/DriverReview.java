@@ -36,6 +36,16 @@ public class DriverReview {
     @Column(name = "comment", columnDefinition = "text")
     String comment;
 
+    @Column(name = "submitted_by", length = 100)
+    String submittedBy;
+
+    @Builder.Default
+    @Column(name = "handling_status", nullable = false, length = 20)
+    String handlingStatus = "OPEN";
+
+    @Column(name = "resolution", length = 2000)
+    String resolution;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     @Builder.Default
     Instant createdAt = Instant.now();

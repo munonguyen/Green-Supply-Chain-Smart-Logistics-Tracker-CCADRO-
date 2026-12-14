@@ -135,8 +135,8 @@ public class AssetService {
     }
 
     @Transactional
-    public DriverReviewResponse addDriverReview(UUID driverId, DriverReviewRequest request) {
-        return driverService.addDriverReview(driverId, request);
+    public DriverReviewResponse addDriverReview(UUID driverId, DriverReviewRequest request, String username) {
+        return driverService.addDriverReview(driverId, request, username);
     }
 
     public List<DriverDispatchMessageResponse> getDriverDispatchMessages(UUID driverId) {
