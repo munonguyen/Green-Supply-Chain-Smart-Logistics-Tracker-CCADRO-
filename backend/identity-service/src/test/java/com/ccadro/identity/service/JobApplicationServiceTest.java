@@ -204,6 +204,10 @@ class JobApplicationServiceTest {
         assertThrows(AppException.class, () -> jobApplicationService.approveAndOnboard(appId,
                 JobApplicationDecisionRequest.builder().build(), "admin"));
 
+        jobApplicationService.advanceStage(appId, JobApplicationStageRequest.builder()
+                .applicationStatus("SCREENING").build(), "reviewer");
+        jobApplicationService.advanceStage(appId, JobApplicationStageRequest.builder()
+                .applicationStatus("INTERVIEW_OR_DRIVE_TEST").build(), "reviewer");
         // Pass screening + drive test -> advance stage
         JobApplicationResponse staged = jobApplicationService.advanceStage(appId,
                 JobApplicationStageRequest.builder()

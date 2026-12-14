@@ -116,6 +116,14 @@ public class JobApplicationValidator {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
                     "Trạng thái quy trình tuyển dụng không hợp lệ: " + targetStatus);
         }
+        java.util.Map<String, String> following = java.util.Map.of(
+                "SUBMITTED", "SCREENING", "SCREENING", "INTERVIEW_OR_DRIVE_TEST",
+                "INTERVIEW_OR_DRIVE_TEST", "COMPLIANCE_CHECKING");
+        if (!next.equals(current) && !next.equals(following.get(current))
+                && !Set.of("REJECTED", "WITHDRAWN").contains(next)) {
+            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
+                    "Không được bỏ qua hoặc quay lại vòng tuyển dụng: " + current + " → " + next);
+        }
         return next;
     }
 
@@ -126,6 +134,10 @@ public class JobApplicationValidator {
                     "Không thể xác nhận tiếp nhận hồ sơ đang ở trạng thái: " + currentStatus);
         }
 
+        if (!"COMPLIANCE_CHECKING".equals(currentStatus)) {
+            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
+                    "Phải hoàn tất các vòng sơ loại, phỏng vấn/lái thử và chuyển sang thẩm định trước khi tiếp nhận.");
+        }
         String role = MapperTextUtils.normalizeUpper(application.getAppliedRoleCode());
         boolean bgPassed = decision != null && decision.getBackgroundCheckPassed() != null
                 ? decision.getBackgroundCheckPassed()
@@ -142,12 +154,8 @@ public class JobApplicationValidator {
                 : Boolean.TRUE;
 
         if (StaffComplianceValidator.DRIVER_ROLES.contains(role) && !Boolean.TRUE.equals(application.getDriveTestPassed())) {
-            boolean willApproveNow = decision != null && Boolean.TRUE.equals(decision.getApproveComplianceNow())
-                    && Boolean.TRUE.equals(decision.getSafetyTrainingCertified()) && healthPassed;
-            if (!willApproveNow) {
-                throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
-                        "Ứng viên Lái xe / Shipper phải đạt sát hạch thực hành (driveTestPassed) hoặc được thẩm định đạt an toàn & sức khỏe trước khi Onboard.");
-            }
+            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
+                    "Ứng viên lái xe phải hoàn thành và đạt kiểm tra lái thử trước khi tiếp nhận.");
         }
 
         boolean approveCompliance = decision == null || !Boolean.FALSE.equals(decision.getApproveComplianceNow());

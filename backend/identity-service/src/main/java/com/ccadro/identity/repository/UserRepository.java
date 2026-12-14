@@ -22,6 +22,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
   Optional<User> findByUsernameIgnoreCaseOrEmailIgnoreCase(String username, String email);
 
+  // Login attempts for one account serialize so concurrent failures cannot lose increments.
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @org.springframework.data.jpa.repository.Query("select u from User u where u.username = :login")
+  Optional<User> findForLoginByUsername(@org.springframework.data.repository.query.Param("login") String login);
+
+  @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+  @org.springframework.data.jpa.repository.Query("select u from User u where u.email = :login")
+  Optional<User> findForLoginByEmail(@org.springframework.data.repository.query.Param("login") String login);
+
   boolean existsByUsername(String username);
 
   boolean existsByEmail(String email);

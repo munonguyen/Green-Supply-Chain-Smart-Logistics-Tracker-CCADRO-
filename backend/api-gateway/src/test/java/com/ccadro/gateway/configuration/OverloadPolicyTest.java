@@ -29,26 +29,26 @@ class OverloadPolicyTest {
   void peerAndAnonymousAndLoginBudgetsRemainSeparate() {
     var policy = new GatewayPolicy();
     var quotas = mock(QuotaService.class);
-    when(quotas.allow(anyString(), anyString(), anyInt())).thenReturn(Mono.just(true));
+    when(quotas.consume(anyString(), anyString(), anyInt(), anyInt())).thenReturn(Mono.just(new QuotaService.Decision(true,0,1)));
     var filter = new IngressProtectionFilter(policy, quotas, new SimpleMeterRegistry(), List.of());
     filter
         .filter(
             MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/shipments/page").build()),
             e -> Mono.empty())
         .block();
-    verify(quotas).allow(eq("edge-peer"), anyString(), eq(12000));
+    verify(quotas).consume(eq("edge-peer"), anyString(), eq(12000), eq(1000));
     filter
         .filter(
             MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/careers/openings").build()),
             e -> Mono.empty())
         .block();
-    verify(quotas).allow(eq("public-peer"), anyString(), eq(300));
+    verify(quotas).consume(eq("public-peer"), anyString(), eq(120), eq(30));
     filter
         .filter(
             MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/auth/token").build()),
             e -> Mono.empty())
         .block();
-    verify(quotas).allow(eq("auth-peer"), anyString(), eq(policy.getAuthRequests()));
+    verify(quotas).consume(eq("auth-peer"), anyString(), eq(policy.getAuthRequests()), eq(policy.getAuthBurst()));
   }
 }

@@ -234,7 +234,7 @@ public class JobApplicationService {
             app.setInterviewScheduledAt(MapperTextUtils.trimOrNull(request.getInterviewScheduledAt()));
         }
         if (request.getInterviewScore() != null) {
-            app.setInterviewScore(Math.max(0, Math.min(100, request.getInterviewScore())));
+            app.setInterviewScore(request.getInterviewScore());
         }
         if (request.getDriveTestPassed() != null) {
             app.setDriveTestPassed(request.getDriveTestPassed());

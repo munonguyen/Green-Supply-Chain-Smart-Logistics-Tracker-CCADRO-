@@ -100,7 +100,8 @@ class AuthenticationAndHubIamServiceTest {
                 .roles(Set.of(Role.builder().name("HUB_SHIPPER").build()))
                 .build();
 
-        when(userRepository.findByUsername("shipper")).thenReturn(Optional.of(shipperUser));
+        lenient().when(userRepository.findByUsername("shipper")).thenReturn(Optional.of(shipperUser));
+        lenient().when(userRepository.findForLoginByUsername("shipper")).thenReturn(Optional.of(shipperUser));
         when(hubIamAccountRepository.findByUsernameIgnoreCase("shipper")).thenReturn(Optional.empty());
         when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(invalidatedTokenRepository.existsById(any())).thenReturn(false);
@@ -142,9 +143,11 @@ class AuthenticationAndHubIamServiceTest {
                 .roles(Set.of(Role.builder().name("DISPATCHER").build()))
                 .build();
 
-        when(userRepository.findByUsername("dispatcher@ccadro.com")).thenReturn(Optional.empty());
-        when(userRepository.findByUsernameIgnoreCaseOrEmailIgnoreCase("dispatcher@ccadro.com", "dispatcher@ccadro.com"))
+        lenient().when(userRepository.findByUsername("dispatcher@ccadro.com")).thenReturn(Optional.empty());
+        lenient().when(userRepository.findForLoginByUsername("dispatcher@ccadro.com")).thenReturn(Optional.empty());
+        lenient().when(userRepository.findByUsernameIgnoreCaseOrEmailIgnoreCase("dispatcher@ccadro.com", "dispatcher@ccadro.com"))
                 .thenReturn(Optional.of(dispatcherUser));
+        lenient().when(userRepository.findForLoginByEmail("dispatcher@ccadro.com")).thenReturn(Optional.of(dispatcherUser));
         when(hubIamAccountRepository.findByUsernameIgnoreCase("dispatcher")).thenReturn(Optional.empty());
         when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -162,7 +165,8 @@ class AuthenticationAndHubIamServiceTest {
         var manager = Role.builder().name("HUB_MANAGER").build();
         var user = User.builder().id(UUID.randomUUID()).username("hub_ops").password(passwordEncoder.encode("qa-pass"))
                 .assignedHubCode("LOCAL-HUB").roles(Set.of(central)).status("ACTIVE").build();
-        when(userRepository.findByUsername("hub_ops")).thenReturn(Optional.of(user));
+        lenient().when(userRepository.findByUsername("hub_ops")).thenReturn(Optional.of(user));
+        lenient().when(userRepository.findForLoginByUsername("hub_ops")).thenReturn(Optional.of(user));
         when(roleRepository.findById("HUB_MANAGER")).thenReturn(Optional.of(manager));
         var login = authService.authenticate(AuthenticationRequest.builder().username("hub_ops").password("qa-pass").build());
         assertEquals("HUB_MANAGER", login.getRole());
@@ -287,7 +291,8 @@ class AuthenticationAndHubIamServiceTest {
                 .functionalRole("HUB_SHIPPER")
                 .build();
 
-        when(userRepository.findByUsername("shipper_bn1")).thenReturn(Optional.of(persisted));
+        lenient().when(userRepository.findByUsername("shipper_bn1")).thenReturn(Optional.of(persisted));
+        lenient().when(userRepository.findForLoginByUsername("shipper_bn1")).thenReturn(Optional.of(persisted));
         when(hubIamAccountRepository.findByUsernameIgnoreCase("shipper_bn1")).thenReturn(Optional.of(iamAccount));
 
         assertThrows(AppException.class, () ->
@@ -325,7 +330,8 @@ class AuthenticationAndHubIamServiceTest {
 
         when(hubIamAccountRepository.findAllByOrderByAccountCodeAsc()).thenReturn(List.of(bn2, bn3));
         when(hubIamAccountRepository.findByUsernameIgnoreCase("shipper_bn2")).thenReturn(Optional.of(bn2));
-        when(userRepository.findByUsername("shipper_bn2")).thenReturn(Optional.empty());
+        lenient().when(userRepository.findByUsername("shipper_bn2")).thenReturn(Optional.empty());
+        lenient().when(userRepository.findForLoginByUsername("shipper_bn2")).thenReturn(Optional.empty());
         when(hubIamAccountRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         // 1. Elastic-style diacritic-insensitive search finds "Nguyễn Thị Mai" via "nguyen mai"
@@ -385,7 +391,8 @@ class AuthenticationAndHubIamServiceTest {
         java.util.Set<String> redisJtiBlacklist = java.util.concurrent.ConcurrentHashMap.newKeySet();
         java.util.Set<UUID> redisRevokedSids = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
-        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(adminUser));
+        lenient().when(userRepository.findByUsername("admin")).thenReturn(Optional.of(adminUser));
+        lenient().when(userRepository.findForLoginByUsername("admin")).thenReturn(Optional.of(adminUser));
         when(hubIamAccountRepository.findByUsernameIgnoreCase("admin")).thenReturn(Optional.empty());
         when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(sessionRepo.save(any())).thenAnswer(inv -> {
