@@ -86,7 +86,17 @@ public class TripService {
 
   @Transactional
   public Trip softDeleteTrip(UUID tripId, String deletedBy) {
-    Trip trip = getTripById(tripId);
+    Trip trip =
+        tripRepository
+            .findForDeviceTelemetry(tripId)
+            .orElseThrow(
+                () ->
+                    new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND));
+    if (!java.util.Set.of("COMPLETED", "CANCELLED").contains(trip.getStatus()))
+      throw new org.springframework.web.server.ResponseStatusException(
+          org.springframework.http.HttpStatus.CONFLICT,
+          "Không xóa chuyến đang giữ nguồn lực; cần xử lý nghiệp vụ trước");
     trip.setIsDeleted(true);
     trip.setDeletedAt(Instant.now());
     trip.setDeletedBy(deletedBy != null && !deletedBy.isBlank() ? deletedBy.trim() : "system");
@@ -115,13 +125,13 @@ public class TripService {
     Optional<Trip> existing = tripRepository.findByShipmentId(request.getShipmentId());
     if (existing.isPresent()) {
       Trip current = existing.get();
-      if ("SCHEDULED".equals(current.getStatus()) && current.getStartTime() == null) {
-        current.setActiveRouteVersionId(request.getActiveRouteVersionId());
-        current.setVehicleId(request.getVehicleId());
-        current.setDriverId(request.getDriverId());
-        current.setUpdatedAt(Instant.now());
-        return tripRepository.save(current);
-      }
+      if (!java.util.Objects.equals(current.getVehicleId(), request.getVehicleId())
+          || !java.util.Objects.equals(current.getDriverId(), request.getDriverId())
+          || !java.util.Objects.equals(
+              current.getActiveRouteVersionId(), request.getActiveRouteVersionId()))
+        throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.CONFLICT,
+            "Chuyến đã có phân công/tuyến khác; cần đối soát");
       return current;
     }
 
