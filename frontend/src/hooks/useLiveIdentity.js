@@ -3,7 +3,7 @@ import { api } from '../services/api';
 
 import { isCoreRole, scopedProfile } from '../config/businessRoles';
 
-const roleOrder = ['ADMIN', 'OPERATOR', 'HUB_MANAGER', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR', 'DRIVER', 'HUB_AUDITOR', 'HUB_SHIPPER', 'SHIPPER', 'CUSTOMER'];
+const roleOrder = ['ADMIN', 'OPERATOR', 'REVIEWER', 'HUB_MANAGER', 'DISPATCHER', 'SAFETY_MANAGER', 'ESG_AUDITOR', 'DRIVER', 'HUB_AUDITOR', 'HUB_SHIPPER', 'SHIPPER', 'CUSTOMER'];
 const unwrap = (response) => {
   if (!response || (response.code !== undefined && response.code !== 1000) || !response.result) {
     throw new Error(response?.message || 'Máy chủ chưa xác nhận thao tác.');
@@ -128,14 +128,14 @@ export function useLiveIdentity({ user, token, setUser, setToken, setAuthMode, t
   }
   async function createAccount(payload) {
     requireAdmin();
-    if (!isCoreRole(payload.role)) throw new Error('Chọn ADMIN, OPERATOR, DRIVER hoặc CUSTOMER.');
+    if (!isCoreRole(payload.role)) throw new Error('Chọn ADMIN, OPERATOR, REVIEWER, DRIVER hoặc CUSTOMER.');
     const parts = payload.fullName.trim().split(/\s+/);
     const company = companies.find((c) => c.id === payload.companyId);
     return commitUser(() => api.createUser({ ...payload, firstName: parts.pop(), lastName: parts.join(' '), phoneNumber: payload.phone,
       companyId: payload.companyId || undefined, customerId: company?.companyCode || payload.customerId || undefined, roles: [payload.role] }));
   }
   async function updateAccount(username, changes) {
-    if (changes.role && !isCoreRole(changes.role)) throw new Error('Chọn ADMIN, OPERATOR, DRIVER hoặc CUSTOMER.');
+    if (changes.role && !isCoreRole(changes.role)) throw new Error('Chọn ADMIN, OPERATOR, REVIEWER, DRIVER hoặc CUSTOMER.');
     const found = await target(username);
     if (changes.permissions && !changes.role) throw new Error('Quyền được kế thừa từ vai trò. Hãy chọn vai trò để thay đổi quyền.');
     const parts = changes.fullName?.trim().split(/\s+/);

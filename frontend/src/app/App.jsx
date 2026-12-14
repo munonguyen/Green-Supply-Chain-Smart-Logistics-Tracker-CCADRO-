@@ -23,6 +23,7 @@ const CarbonStatsPage = lazy(() => import('../systems/public/features/marketing/
 const NewsPage = lazy(() => import('../systems/public/features/marketing/NewsPage'));
 const LoginPage = lazy(() => import('../systems/public/features/auth/LoginPage'));
 const RegisterPage = lazy(() => import('../systems/public/features/auth/RegisterPage'));
+const ReviewWorkspacePage = lazy(() => import('../systems/review/ReviewWorkspacePage'));
 const CareersApplyPage = lazy(() => import('../systems/public/features/careers/CareersApplyPage'));
 const CustomerPortalPage = lazy(
   () => import('../systems/customer/features/portal/CustomerPortalPage')
@@ -85,6 +86,7 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/careers" element={<CareersApplyPage />} />
+                <Route path="/review" element={<RequireRole allowedRoles={['ADMIN', 'REVIEWER']}><ReviewWorkspacePage /></RequireRole>} />
 
                 {/* 3. Dedicated External User / B2B Customer Portal */}
                 <Route

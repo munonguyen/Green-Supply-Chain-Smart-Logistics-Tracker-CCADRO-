@@ -105,6 +105,7 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
           }
         }}
       >
+        {['ADMIN', 'REVIEWER'].includes(user?.role) && <NavLink to="/review" title="Kiểm duyệt & chất lượng" className={({isActive}) => `nav-link ${isActive ? 'active' : ''}`}><ClipboardCheck size={17}/><span>Kiểm duyệt & chất lượng</span></NavLink>}
         {/* SECTION 1: OPERATIONS */}
         <div className="sidebar-section-title">Vận hành đội xe</div>
 

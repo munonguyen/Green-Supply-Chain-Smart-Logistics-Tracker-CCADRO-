@@ -4,17 +4,19 @@ import { api } from '../services/api';
 import { useLiveIdentity } from '../hooks/useLiveIdentity';
 
 /**
- * Định nghĩa chuẩn 4 Vai trò Tối Giản (Core 4 Roles) CCADRO v4.2
+ * Định nghĩa các vai trò nghiệp vụ CCADRO v4.2
  * 1. ADMIN     - Quản trị viên toàn hệ thống
  * 2. OPERATOR  - Nhân viên điều hành & vận hành (Điều phối trung tâm + Trưởng bưu cục)
  * 3. DRIVER    - Đội ngũ tài xế & giao vận (Tài xế container đường dài + Shipper bưu cục chặng cuối)
  * 4. CUSTOMER  - Doanh nghiệp B2B / Chủ hàng
+ * 5. REVIEWER  - Kiểm duyệt ứng tuyển & chất lượng dịch vụ
  */
 export const CORE_SYSTEM_ROLES = Object.freeze(Object.keys(businessRoleLabels));
 
 export const SYSTEM_FIXED_ROLES = Object.freeze([
   'ADMIN',
   'OPERATOR',
+  'REVIEWER',
   'DRIVER',
   'CUSTOMER',
   // Tương thích ngược (Legacy Role Aliases)
@@ -28,6 +30,8 @@ export const SYSTEM_FIXED_ROLES = Object.freeze([
 ]);
 
 export const ALL_SYSTEM_PERMISSIONS = [
+  { code: 'APPLICATION_REVIEW', label: 'Kiểm duyệt hồ sơ ứng tuyển', group: 'Kiểm duyệt & chất lượng' },
+  { code: 'QUALITY_REVIEW', label: 'Xử lý đánh giá chất lượng', group: 'Kiểm duyệt & chất lượng' },
   { code: 'USER_MANAGE', label: 'Quản lý & cấp phát tài khoản', group: 'IAM & Quản trị' },
   { code: 'ROLE_MANAGE', label: 'Phân quyền vai trò (RBAC)', group: 'IAM & Quản trị' },
   { code: 'VEHICLE_READ', label: 'Xem danh sách phương tiện', group: 'Đội xe & An toàn' },
@@ -91,6 +95,13 @@ export const ALL_SYSTEM_PERMISSIONS = [
 ];
 
 export const ENTERPRISE_ROLES = {
+  REVIEWER: {
+    role: 'REVIEWER', portalType: 'INTERNAL', fullName: 'Nhân viên kiểm duyệt & chất lượng',
+    department: 'Kiểm duyệt & chất lượng', zone: 'REVIEW', zoneLabel: 'Kiểm duyệt & chất lượng',
+    color: '#0f766e', bgDim: 'rgba(15, 118, 110, 0.12)', border: 'rgba(15, 118, 110, 0.4)',
+    description: 'Thẩm định hồ sơ ứng tuyển và xử lý phản hồi chất lượng của khách hàng.',
+    permissions: ['APPLICATION_REVIEW', 'QUALITY_REVIEW']
+  },
   ADMIN: {
     role: 'ADMIN',
     portalType: 'INTERNAL',
@@ -873,6 +884,7 @@ const SHIPPER_PORTAL_ROLES = ['HUB_MANAGER', 'HUB_SHIPPER', 'HUB_AUDITOR', 'SHIP
 export function getDefaultPortalPath(targetUser) {
   if (!targetUser) return '/login';
   const role = String(targetUser.role || '').toUpperCase();
+  if (role === 'REVIEWER') return '/review';
   if (role === 'CUSTOMER' || targetUser.portalType === 'CUSTOMER') {
     return '/customer';
   }
@@ -897,6 +909,7 @@ export function getDefaultPortalPath(targetUser) {
 export function getAccessibleWorkspaces(targetUser) {
   if (!targetUser) return [];
   const role = String(targetUser.role || '').toUpperCase();
+  if (role === 'REVIEWER') return [{ id: 'review', path: '/review', name: 'Kiểm duyệt & chất lượng', subtitle: 'Hồ sơ ứng tuyển và đánh giá khách hàng', badge: role }];
 
   // 1. Quản trị & Điều hành Trung tâm (NOC)
   if (
@@ -1689,10 +1702,10 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * ADMIN cấp một trong bốn vai trò cố định. Quyền được kế thừa từ vai trò.
+   * ADMIN cấp một trong năm vai trò cố định. Quyền được kế thừa từ vai trò.
    */
   const adminCreateAccount = async (payload) => {
-    if (!isCoreRole(payload.role)) throw new Error('Chọn ADMIN, OPERATOR, DRIVER hoặc CUSTOMER.');
+    if (!isCoreRole(payload.role)) throw new Error('Chọn ADMIN, OPERATOR, REVIEWER, DRIVER hoặc CUSTOMER.');
     if (!demoIdentity) return liveIdentity.createAccount(payload);
     const cleanUsername = (payload.username || '').trim().toLowerCase();
     const cleanEmail = (payload.email || `${cleanUsername}@ccadro.com`).trim().toLowerCase();
@@ -1816,7 +1829,7 @@ export function AuthProvider({ children }) {
    * Dành cho ADMIN: Cập nhật Vai trò (Role), Thông tin chi tiết User, Công ty, Quyền hoặc Trạng thái.
    */
   const adminUpdateAccount = async (usernameToUpdate, changes) => {
-    if (changes.role && !isCoreRole(changes.role)) throw new Error('Chọn ADMIN, OPERATOR, DRIVER hoặc CUSTOMER.');
+    if (changes.role && !isCoreRole(changes.role)) throw new Error('Chọn ADMIN, OPERATOR, REVIEWER, DRIVER hoặc CUSTOMER.');
     if (!demoIdentity) return liveIdentity.updateAccount(usernameToUpdate, changes);
     const normalized = (usernameToUpdate || '').toLowerCase();
     const currentAccounts = loadSystemAccounts();
