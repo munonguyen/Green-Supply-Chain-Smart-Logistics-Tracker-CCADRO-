@@ -1,0 +1,891 @@
+.careers-page {
+  --text-main: #1b3028;
+  --text-muted: #52665b;
+  --bg-card: #fff;
+  --border-color: #d7e0d9;
+  --accent-green: #087d5b;
+  --accent-green-light: #087d5b;
+  --action-foreground: #fff;
+  color-scheme: light;
+  min-height: 100vh;
+  background: #f5f7f4;
+  color: var(--text-main);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.careers-shell {
+  width: min(1200px, calc(100% - 64px));
+  margin-inline: auto;
+}
+.careers-header {
+  background: #fff;
+  border-bottom: 1px solid #e0e6df;
+}
+.careers-header-inner {
+  min-height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.careers-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.careers-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  border-radius: 12px;
+  color: #087d5b;
+  background: #edf5ee;
+}
+.careers-brand strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+.careers-brand small {
+  color: #627368;
+  display: block;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.careers-header-links {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  font-weight: 600;
+}
+.careers-header-links > a:first-child {
+  color: #52665b;
+}
+.careers-login-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 15px;
+  border: 1px solid #d5ded5;
+  border-radius: 8px;
+}
+.careers-header-links a:hover {
+  color: #087d5b;
+}
+.careers-main {
+  padding-top: 44px;
+}
+.careers-intro {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 64px;
+  align-items: center;
+  padding-bottom: 36px;
+}
+.careers-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: #087d5b;
+  margin: 0 0 12px;
+}
+.careers-intro h1 {
+  font-size: clamp(28px, 2.7vw, 39px);
+  font-weight: 650;
+  letter-spacing: -1.2px;
+  line-height: 1.2;
+}
+.careers-intro-copy {
+  max-width: 470px;
+  margin-top: 16px;
+  color: #52665b;
+  font-size: 14px;
+}
+.careers-intro-steps {
+  display: grid;
+  list-style: none;
+  gap: 18px;
+  padding: 0 0 0 28px;
+  border-left: 1px solid #d8e1d7;
+}
+.careers-intro-steps li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.careers-intro-steps li > span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #718477;
+}
+.careers-intro-steps strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+}
+.careers-intro-steps small {
+  display: block;
+  margin-top: 1px;
+  color: #627368;
+  font-size: 12px;
+}
+.careers-tabs {
+  display: flex;
+  gap: 28px;
+  border-bottom: 1px solid #d8e1d7;
+  margin-bottom: 28px;
+}
+.careers-tabs button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #627368;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 15px 0;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.careers-tabs button[aria-selected='true'] {
+  color: #087d5b;
+  border-bottom-color: #087d5b;
+}
+.careers-layout {
+  display: grid;
+  grid-template-columns: 308px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.careers-openings {
+  position: sticky;
+  top: 24px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #c5d4ca transparent;
+  padding-right: 3px;
+}
+.careers-openings::-webkit-scrollbar {
+  width: 6px;
+}
+.careers-openings::-webkit-scrollbar-thumb {
+  background: #c5d4ca;
+  border-radius: 6px;
+}
+.careers-openings-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.careers-openings-heading h2 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.careers-openings-heading > span {
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: #087d5b;
+  background: #e6eee5;
+  font-size: 11px;
+  font-weight: 700;
+}
+.careers-muted {
+  color: #627368;
+  font-size: 13px;
+}
+.careers-job-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+}
+.careers-job {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #dbe3db;
+  border-radius: 10px;
+  padding: 17px;
+  background: #fff;
+  color: #1b3028;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.careers-job:hover {
+  border-color: #83ae97;
+  background: #fafcf9;
+}
+.careers-job.is-selected {
+  border-color: #087d5b;
+  background: #eef6ed;
+  box-shadow: inset 3px 0 0 #087d5b;
+}
+.careers-job > strong {
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 650;
+  color: #1b3028;
+  overflow-wrap: anywhere;
+}
+.careers-job-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 17px;
+  color: #536b5d;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.15px;
+}
+.careers-job-topline svg {
+  flex-shrink: 0;
+  color: #087d5b;
+}
+.careers-job-requirements {
+  display: block;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #52665b;
+}
+.careers-job-salary {
+  font-size: 12px;
+  color: #087d5b;
+  font-weight: 600;
+}
+.careers-review-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 18px 2px;
+  color: #627368;
+  font-size: 12px;
+}
+.careers-review-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #527660;
+}
+.careers-application,
+.careers-status {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #dce4dc;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgb(32 55 40 / 3%);
+}
+.careers-form-header {
+  padding: 30px 32px 24px;
+  border-bottom: 1px solid #e8ede6;
+}
+.careers-form-header .careers-eyebrow {
+  margin-bottom: 8px;
+}
+.careers-form-header h2 {
+  font-size: 25px;
+  font-weight: 650;
+  letter-spacing: -0.7px;
+}
+.careers-selected-position {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  margin-top: 14px;
+  color: #42624e;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.careers-selected-position svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.careers-required-note {
+  font-size: 11px;
+  margin-top: 12px;
+  color: #627368;
+}
+.careers-required-note > span,
+.careers-asterisk {
+  color: #b44234;
+}
+.careers-form {
+  padding: 0 32px;
+}
+.careers-form-section {
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid #e7ece5;
+  padding: 28px 0;
+  margin: 0;
+}
+.careers-form-section legend {
+  float: left;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 7px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.careers-form-section legend > span {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  color: #537261;
+  border-radius: 7px;
+  background: #f0f4ed;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+}
+.careers-section-description {
+  clear: both;
+  margin: 0 0 22px 40px;
+  color: #627368;
+  font-size: 12px;
+}
+.careers-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+.careers-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #293f33;
+  font-size: 13px;
+  font-weight: 600;
+}
+.careers-field > span:first-child {
+  line-height: 1.5;
+}
+.careers-field-wide {
+  grid-column: 1 / -1;
+}
+.careers-field > small {
+  font-size: 11px;
+  color: #627368;
+  font-weight: 400;
+  margin-top: -2px;
+}
+.careers-page .ds-input {
+  display: block;
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  margin: 0;
+  padding: 11px 12px;
+  background: #fff;
+  color: #1b3028;
+  border: 1px solid #cdd9ce;
+  border-radius: 7px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  box-shadow: 0 1px 2px rgb(25 45 31 / 2%);
+}
+.careers-page .ds-input::placeholder {
+  color: #68786d;
+  opacity: 1;
+}
+.careers-page .ds-input:hover {
+  border-color: #a1b8a5;
+}
+.careers-page .ds-input:focus-visible {
+  outline: 2px solid #087d5b;
+  outline-offset: 2px;
+  border-color: #087d5b;
+}
+.careers-page textarea.ds-input {
+  resize: vertical;
+  min-height: 112px;
+}
+.careers-page input[type='date'] {
+  color-scheme: light;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.careers-page input[type='date']::-webkit-date-and-time-value {
+  min-height: 1.5em;
+  text-align: left;
+}
+.careers-select {
+  display: block;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 7px;
+}
+/* WebKit can paint long native option text outside the select's layout box. */
+.careers-select:focus-within {
+  outline: 2px solid #087d5b;
+  outline-offset: 2px;
+}
+.careers-select > select.ds-input:focus-visible {
+  outline: none;
+}
+.careers-select > select.ds-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 38px;
+  text-overflow: ellipsis;
+}
+.careers-select > svg {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #607568;
+  pointer-events: none;
+}
+.careers-declarations {
+  display: grid;
+  gap: 13px;
+  margin-top: 22px;
+  padding: 18px;
+  border: 1px solid #e0e8dc;
+  background: #f7faf5;
+  border-radius: 8px;
+}
+.careers-declarations label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 12px;
+  color: #46604e;
+  cursor: pointer;
+}
+.careers-declarations input {
+  accent-color: #087d5b;
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.careers-submit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 25px 0;
+}
+.careers-submit-bar p {
+  max-width: 360px;
+  font-size: 11px;
+  color: #627368;
+}
+.careers-page .ds-button {
+  border-radius: 7px;
+  min-height: 44px;
+  font-size: 12px;
+  padding: 11px 17px;
+  flex-shrink: 0;
+}
+.careers-page .ds-button-primary {
+  background: #087d5b;
+  color: #fff;
+}
+.careers-page .ds-button-primary:hover:not(:disabled) {
+  background: #066548;
+}
+.careers-page .ds-button-secondary {
+  color: #087d5b;
+  background: #fff;
+  border-color: #bdcec0;
+}
+.careers-page :is(button, a):focus-visible {
+  outline: 2px solid #087d5b;
+  outline-offset: 3px;
+}
+.careers-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px;
+  margin: 24px 32px 0;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.careers-feedback > svg {
+  flex-shrink: 0;
+}
+.careers-feedback h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.careers-feedback p + p {
+  margin-top: 4px;
+}
+.careers-feedback .ds-button {
+  margin-top: 14px;
+}
+.careers-feedback-success {
+  background: #eef7ef;
+  color: #22563b;
+  border: 1px solid #b9d9bc;
+}
+.careers-feedback-error {
+  background: #fff4f2;
+  color: #a43328;
+  border: 1px solid #edc7c1;
+}
+.careers-status {
+  max-width: 920px;
+  padding: 32px;
+  margin: 0 auto;
+}
+.careers-status-heading {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.careers-status-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #edf5ee;
+  color: #087d5b;
+}
+.careers-status-heading h2 {
+  font-size: 25px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.careers-status-heading .careers-eyebrow {
+  margin-bottom: 6px;
+}
+.careers-lookup-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 16px;
+  margin-top: 28px;
+}
+.careers-status .careers-feedback {
+  margin: 20px 0 0;
+}
+.careers-lookup-result {
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid #e3eae0;
+}
+.careers-result-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.careers-result-summary h3 {
+  font-size: 16px;
+  margin-bottom: 9px;
+}
+.careers-result-summary p {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: #627368;
+  margin-top: 3px;
+}
+.careers-status-badge {
+  display: inline-block;
+  padding: 6px 10px;
+  border: 1px solid #c9dacc;
+  background: #eef6ee;
+  color: #235739;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+}
+.careers-progress {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  gap: 12px;
+  padding: 0;
+  margin-top: 28px;
+}
+.careers-progress li {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  font-size: 11px;
+  color: #64766a;
+  border-top: 2px solid #e3e9de;
+  padding-top: 12px;
+}
+.careers-progress li > span {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  font-size: 10px;
+  font-weight: 600;
+}
+.careers-progress .is-done {
+  border-color: #087d5b;
+  color: #087d5b;
+}
+.careers-result-details {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+  font-size: 13px;
+}
+.careers-result-details > p {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.careers-result-details svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.careers-result-details .careers-rejection {
+  color: #a43328;
+}
+.careers-onboarded {
+  background: #eef6ee;
+  padding: 16px;
+  border-radius: 8px;
+  color: #235739;
+}
+.careers-empty {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px dashed #b9cbbd;
+  border-radius: 8px;
+  color: #52665b;
+}
+.careers-mobile-picker {
+  display: none;
+}
+.careers-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #6c7e70;
+  font-size: 11px;
+  padding: 32px 0;
+}
+@media (max-width: 1000px) {
+  .careers-shell {
+    width: calc(100% - 40px);
+  }
+  .careers-layout {
+    grid-template-columns: 265px minmax(0, 1fr);
+    gap: 20px;
+  }
+  .careers-form-header {
+    padding: 25px;
+  }
+  .careers-form {
+    padding: 0 25px;
+  }
+  .careers-submit-bar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .careers-intro {
+    gap: 28px;
+  }
+}
+@media (max-width: 800px) {
+  .careers-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .careers-openings {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: 20px;
+    border: 1px solid #dce4dc;
+    border-radius: 12px;
+    background: #fff;
+  }
+  .careers-job-list {
+    display: none;
+  }
+  .careers-mobile-picker {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .careers-review-note {
+    padding-bottom: 0;
+  }
+  .careers-intro {
+    grid-template-columns: 1fr;
+  }
+  .careers-intro-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    border: 0;
+    padding: 0;
+  }
+  .careers-intro-steps li {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .careers-intro-steps small {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .careers-shell {
+    width: calc(100% - 32px);
+  }
+  .careers-header-inner {
+    min-height: 74px;
+    gap: 12px;
+  }
+  .careers-brand {
+    gap: 9px;
+  }
+  .careers-brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+  .careers-brand strong {
+    font-size: 21px;
+  }
+  .careers-brand small {
+    font-size: 10px;
+  }
+  .careers-header-links > a:first-child {
+    display: none;
+  }
+  .careers-login-link {
+    font-size: 11px;
+    padding: 9px;
+    gap: 5px;
+  }
+  .careers-main {
+    padding-top: 30px;
+  }
+  .careers-intro {
+    padding-bottom: 24px;
+    gap: 24px;
+  }
+  .careers-intro h1 {
+    font-size: 30px;
+  }
+  .careers-intro-copy {
+    font-size: 13px;
+  }
+  .careers-intro-steps strong {
+    font-size: 11px;
+  }
+  .careers-tabs {
+    gap: 22px;
+    margin-bottom: 22px;
+  }
+  .careers-tabs button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .careers-tabs svg {
+    width: 15px;
+  }
+  .careers-openings {
+    padding: 18px;
+  }
+  .careers-form-header {
+    padding: 23px 20px;
+  }
+  .careers-form-header h2,
+  .careers-status-heading h2 {
+    font-size: 23px;
+  }
+  .careers-form {
+    padding: 0 20px;
+  }
+  .careers-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .careers-page .ds-input {
+    font-size: 16px;
+  }
+  .careers-form-section {
+    padding: 24px 0;
+  }
+  .careers-form-section legend {
+    font-size: 15px;
+    gap: 9px;
+  }
+  .careers-section-description {
+    margin-left: 37px;
+  }
+  .careers-submit-bar .ds-button {
+    width: 100%;
+  }
+  .careers-feedback {
+    margin: 20px 20px 0;
+  }
+  .careers-feedback .ds-button {
+    white-space: normal;
+  }
+  .careers-status {
+    padding: 22px 20px;
+  }
+  .careers-status-heading {
+    gap: 12px;
+  }
+  .careers-status-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+  }
+  .careers-lookup-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .careers-progress {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .careers-progress li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 0;
+    border-left: 2px solid #e3e9de;
+    padding: 8px 12px;
+  }
+  .careers-progress li.is-done {
+    border-color: #087d5b;
+  }
+  .careers-progress li > span {
+    min-width: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .careers-page * {
+    transition: none;
+    scroll-behavior: auto;
+  }
+}
