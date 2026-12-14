@@ -12,6 +12,9 @@ import com.ccadro.notification.service.TransactionalEmailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -20,107 +23,136 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/api/v1/notifications")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Tag(name = "Emergency Notification Service", description = "Hệ thống thông báo sự cố khẩn cấp đa kênh (Apache Kafka + Real-time SSE + Dispatcher ACK)")
+@Tag(
+    name = "Emergency Notification Service",
+    description =
+        "Hệ thống thông báo sự cố khẩn cấp đa kênh (Apache Kafka + Real-time SSE + Dispatcher ACK)")
 public class EmergencyNotificationController {
 
-    EmergencyNotificationService notificationService;
-    TransactionalEmailService transactionalEmailService;
+  EmergencyNotificationService notificationService;
+  TransactionalEmailService transactionalEmailService;
 
-    @GetMapping("/email/status")
-    @Operation(summary = "Kiểm tra trạng thái kết nối nhà cung cấp gửi Email bên thứ 3 (Brevo LIVE vs SANDBOX)")
-    public ApiResponse<Map<String, Object>> getEmailProviderStatus() {
-        return ApiResponse.<Map<String, Object>>builder()
-                .result(transactionalEmailService.getProviderStatus())
-                .build();
-    }
+  @lombok.experimental.NonFinal
+  @org.springframework.beans.factory.annotation.Value(
+      "${ccadro.internal-token:${CCADRO_INTERNAL_TOKEN:}}")
+  String internalToken = "";
 
-    @PostMapping("/email")
-    @Operation(summary = "Gửi Email giao dịch (xác nhận tài khoản, hóa đơn VAT, biên bản ePOD) qua cổng Email bên thứ 3")
-    public ApiResponse<EmailDispatchResponse> sendTransactionalEmail(
-            @Valid @RequestBody SendEmailRequest request,
-            @RequestHeader(value="X-Auth-Scope",required=false) String scope) {
-        if(scope==null || !java.util.Arrays.asList(scope.split("\\s+")).contains("ROLE_ADMIN"))
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN,"Chỉ ADMIN được gửi email thủ công");
-        return ApiResponse.<EmailDispatchResponse>builder()
-                .message("Đã xử lý yêu cầu gửi email")
-                .result(transactionalEmailService.sendEmail(request))
-                .build();
-    }
+  @GetMapping("/email/status")
+  @Operation(
+      summary =
+          "Kiểm tra trạng thái kết nối nhà cung cấp gửi Email bên thứ 3 (Brevo LIVE vs SANDBOX)")
+  public ApiResponse<Map<String, Object>> getEmailProviderStatus() {
+    return ApiResponse.<Map<String, Object>>builder()
+        .result(transactionalEmailService.getProviderStatus())
+        .build();
+  }
 
-    @GetMapping
-    @Operation(summary = "Lấy danh sách thông báo sự cố khẩn cấp (lọc theo status, targetRole, tripId, broadcastType)")
-    public ApiResponse<List<EmergencyNotificationResponse>> getNotifications(
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String targetRole,
-            @RequestParam(required = false) UUID tripId,
-            @RequestParam(required = false) String broadcastType) {
-        return ApiResponse.<List<EmergencyNotificationResponse>>builder()
-                .result(notificationService.getAllNotifications(status, targetRole, tripId, broadcastType))
-                .build();
-    }
+  @PostMapping("/email")
+  @Operation(
+      summary =
+          "Gửi Email giao dịch (xác nhận tài khoản, hóa đơn VAT, biên bản ePOD) qua cổng Email bên"
+              + " thứ 3")
+  public ApiResponse<EmailDispatchResponse> sendTransactionalEmail(
+      @Valid @RequestBody SendEmailRequest request,
+      @RequestHeader(value = "X-Auth-Scope", required = false) String scope) {
+    if (scope == null || !java.util.Arrays.asList(scope.split("\\s+")).contains("ROLE_ADMIN"))
+      throw new org.springframework.web.server.ResponseStatusException(
+          HttpStatus.FORBIDDEN, "Chỉ ADMIN được gửi email thủ công");
+    return ApiResponse.<EmailDispatchResponse>builder()
+        .message("Đã xử lý yêu cầu gửi email")
+        .result(transactionalEmailService.sendEmail(request))
+        .build();
+  }
 
-    @GetMapping("/unread-count")
-    @Operation(summary = "Đếm số lượng thông báo khẩn cấp chưa đọc (UNREAD)")
-    public ApiResponse<Map<String, Long>> getUnreadCount() {
-        return ApiResponse.<Map<String, Long>>builder()
-                .result(Map.of("unreadCount", notificationService.getUnreadCount()))
-                .build();
-    }
+  @GetMapping
+  @Operation(
+      summary =
+          "Lấy danh sách thông báo sự cố khẩn cấp (lọc theo status, targetRole, tripId,"
+              + " broadcastType)")
+  public ApiResponse<List<EmergencyNotificationResponse>> getNotifications(
+      @RequestParam(required = false) String status,
+      @RequestParam(required = false) String targetRole,
+      @RequestParam(required = false) UUID tripId,
+      @RequestParam(required = false) String broadcastType) {
+    return ApiResponse.<List<EmergencyNotificationResponse>>builder()
+        .result(notificationService.getAllNotifications(status, targetRole, tripId, broadcastType))
+        .build();
+  }
 
-    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    @Operation(summary = "Kênh Real-time SSE (Server-Sent Events) đẩy cảnh báo khẩn cấp trực tiếp lên Bản đồ React Leaflet")
-    public SseEmitter streamNotifications() {
-        return notificationService.subscribeRealTimeStream();
-    }
+  @GetMapping("/unread-count")
+  @Operation(summary = "Đếm số lượng thông báo khẩn cấp chưa đọc (UNREAD)")
+  public ApiResponse<Map<String, Long>> getUnreadCount() {
+    return ApiResponse.<Map<String, Long>>builder()
+        .result(Map.of("unreadCount", notificationService.getUnreadCount()))
+        .build();
+  }
 
-    @PostMapping("/dispatch")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Phát hành thông báo sự cố khẩn cấp tự động (có chống spam trùng lặp 300s & phát sóng SSE)")
-    public ApiResponse<EmergencyNotificationResponse> dispatchNotification(
-            @Valid @RequestBody EmergencyNotificationEvent event) {
-        return ApiResponse.<EmergencyNotificationResponse>builder()
-                .message("Emergency notification dispatched")
-                .result(notificationService.dispatchEmergencyNotification(event))
-                .build();
-    }
+  @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+  @Operation(
+      summary =
+          "Kênh Real-time SSE (Server-Sent Events) đẩy cảnh báo khẩn cấp trực tiếp lên Bản đồ React"
+              + " Leaflet")
+  public SseEmitter streamNotifications() {
+    return notificationService.subscribeRealTimeStream();
+  }
 
-    @PostMapping("/broadcast")
-    @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Phát lệnh cảnh báo khẩn cấp thủ công từ Safety Manager / Dispatcher (Human-Driven Administrative Broadcast)")
-    public ApiResponse<EmergencyNotificationResponse> broadcastManualNotification(
-            @Valid @RequestBody ManualBroadcastRequest request) {
-        return ApiResponse.<EmergencyNotificationResponse>builder()
-                .message("Đã phát thanh lệnh cảnh báo khẩn cấp thành công")
-                .result(notificationService.broadcastManualEmergency(request))
-                .build();
-    }
+  @PostMapping("/dispatch")
+  @ResponseStatus(HttpStatus.CREATED)
+  @Operation(
+      summary =
+          "Phát hành thông báo sự cố khẩn cấp tự động (có chống spam trùng lặp 300s & phát sóng"
+              + " SSE)")
+  public ApiResponse<EmergencyNotificationResponse> dispatchNotification(
+      @Valid @RequestBody EmergencyNotificationEvent event,
+      @RequestHeader(value = "X-Internal-Token", required = false) String supplied) {
+    if (internalToken.isBlank()
+        || supplied == null
+        || !java.security.MessageDigest.isEqual(
+            internalToken.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+            supplied.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+      throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN);
+    return ApiResponse.<EmergencyNotificationResponse>builder()
+        .message("Emergency notification dispatched")
+        .result(notificationService.dispatchEmergencyNotification(event))
+        .build();
+  }
 
-    @PutMapping("/{id}/read")
-    @Operation(summary = "Đánh dấu thông báo đã đọc (READ)")
-    public ApiResponse<EmergencyNotificationResponse> markAsRead(@PathVariable UUID id) {
-        return ApiResponse.<EmergencyNotificationResponse>builder()
-                .message("Notification marked as READ")
-                .result(notificationService.markAsRead(id))
-                .build();
-    }
+  @PostMapping("/broadcast")
+  @ResponseStatus(HttpStatus.CREATED)
+  @Operation(
+      summary =
+          "Phát lệnh cảnh báo khẩn cấp thủ công từ Safety Manager / Dispatcher (Human-Driven"
+              + " Administrative Broadcast)")
+  public ApiResponse<EmergencyNotificationResponse> broadcastManualNotification(
+      @Valid @RequestBody ManualBroadcastRequest request) {
+    return ApiResponse.<EmergencyNotificationResponse>builder()
+        .message("Đã phát thanh lệnh cảnh báo khẩn cấp thành công")
+        .result(notificationService.broadcastManualEmergency(request))
+        .build();
+  }
 
-    @PutMapping("/{id}/acknowledge")
-    @Operation(summary = "Điều phối viên xác nhận đã tiếp nhận xử lý sự cố khẩn cấp (ACK - Human-in-the-Loop)")
-    public ApiResponse<EmergencyNotificationResponse> acknowledgeNotification(
-            @PathVariable UUID id,
-            @Valid @RequestBody NotificationAcknowledgeRequest request) {
-        return ApiResponse.<EmergencyNotificationResponse>builder()
-                .message("Emergency notification acknowledged by dispatcher")
-                .result(notificationService.acknowledgeNotification(id, request))
-                .build();
-    }
+  @PutMapping("/{id}/read")
+  @Operation(summary = "Đánh dấu thông báo đã đọc (READ)")
+  public ApiResponse<EmergencyNotificationResponse> markAsRead(@PathVariable UUID id) {
+    return ApiResponse.<EmergencyNotificationResponse>builder()
+        .message("Notification marked as READ")
+        .result(notificationService.markAsRead(id))
+        .build();
+  }
+
+  @PutMapping("/{id}/acknowledge")
+  @Operation(
+      summary =
+          "Điều phối viên xác nhận đã tiếp nhận xử lý sự cố khẩn cấp (ACK - Human-in-the-Loop)")
+  public ApiResponse<EmergencyNotificationResponse> acknowledgeNotification(
+      @PathVariable UUID id, @Valid @RequestBody NotificationAcknowledgeRequest request) {
+    return ApiResponse.<EmergencyNotificationResponse>builder()
+        .message("Emergency notification acknowledged by dispatcher")
+        .result(notificationService.acknowledgeNotification(id, request))
+        .build();
+  }
 }
-

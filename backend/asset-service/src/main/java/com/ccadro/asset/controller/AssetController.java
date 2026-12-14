@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.*;
 public class AssetController {
 
   AssetService assetService;
+  com.ccadro.asset.service.DriverDutyAccess driverDuty;
 
   // --- UC01: Vehicles ---
   @GetMapping("/vehicles")
@@ -157,9 +158,12 @@ public class AssetController {
   @PutMapping("/drivers/{id}/status")
   @Operation(summary = "Update driver duty status with HOS validation")
   public ApiResponse<DriverResponse> updateDriverStatus(
-      @PathVariable UUID id, @RequestParam DriverStatus status) {
+      @PathVariable UUID id,
+      @RequestParam DriverStatus status,
+      @RequestHeader("X-Auth-Username") String actor,
+      @RequestHeader("X-Auth-Scope") String scope) {
     return ApiResponse.success(
-        "Cập nhật trạng thái tài xế thành công", assetService.updateDriverStatus(id, status));
+        "Cập nhật trạng thái tài xế thành công", driverDuty.change(id, status, actor, scope));
   }
 
   @GetMapping("/drivers/{id}/reviews")
