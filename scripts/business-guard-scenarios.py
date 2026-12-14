@@ -175,6 +175,10 @@ def run(stack, config, tokens, check):
     check('failed recovery does not create audit or alter claim state', sql('SELECT COUNT(*) FROM dispatch_recovery_audit WHERE saga_id=%s', (saga,))[0][0] == 1 and
           sql('SELECT saga_status FROM saga_state_log WHERE id=%s', (saga,))[0][0] == 'STARTED')
     sql('UPDATE trip SET vehicle_id=%s WHERE id=%s', (config['vehicle'], trip))
+    sql('UPDATE trip SET is_deleted=1 WHERE id=%s', (trip,))
+    call('hidden legacy trip blocks automatic recovery', '/shipments/dispatch/' + code + '/recover', 'POST', recovery, expected=(409,))
+    check('hidden legacy trip recovery does not write audit', sql('SELECT COUNT(*) FROM dispatch_recovery_audit WHERE saga_id=%s', (saga,))[0][0] == 1)
+    sql('UPDATE trip SET is_deleted=0 WHERE id=%s', (trip,))
     call('recover matching already committed trip', '/shipments/dispatch/' + code + '/recover', 'POST', recovery)
     call('resume after lost Tracking response reuses original trip', '/shipments/dispatch', 'POST', payload, 'operator')
     check('second recovery keeps exactly the same trip', sql('SELECT id FROM trip WHERE shipment_id=%s', (shipment,)) == ((trip,),))

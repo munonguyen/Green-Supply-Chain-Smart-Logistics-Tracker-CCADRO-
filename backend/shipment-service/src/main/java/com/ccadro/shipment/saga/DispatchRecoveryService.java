@@ -47,6 +47,14 @@ public class DispatchRecoveryService {
             : saga.getUpdatedAt().plusSeconds(120);
     if ("STARTED".equals(saga.getSagaStatus()) && until.isAfter(now))
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Lượt điều phối vẫn còn hiệu lực");
+    Integer hidden =
+        jdbc.queryForObject(
+            "SELECT COUNT(*) FROM trip WHERE shipment_id=? AND is_deleted",
+            Integer.class,
+            order.getShipmentId());
+    if (hidden != null && hidden > 0)
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Chuyến cũ đã bị ẩn; cần đối soát trước khi phục hồi lệnh");
     var trips =
         jdbc.queryForList(
             "SELECT id,vehicle_id,driver_id,active_route_version_id,status FROM trip WHERE"

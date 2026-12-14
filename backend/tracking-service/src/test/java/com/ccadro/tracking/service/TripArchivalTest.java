@@ -12,6 +12,25 @@ import org.springframework.web.server.ResponseStatusException;
 
 class TripArchivalTest {
   @Test
+  void retryCannotReactivateAHiddenLegacyTrip() {
+    var repository = mock(TripRepository.class);
+    var service = new TripService(repository);
+    UUID shipment = UUID.randomUUID();
+    var trip = new Trip();
+    trip.setIsDeleted(true);
+    trip.setStatus("SCHEDULED");
+    when(repository.findByShipmentId(shipment)).thenReturn(Optional.of(trip));
+    var request = new CreateTripRequest();
+    request.setShipmentId(shipment);
+    assertEquals(
+        409,
+        assertThrows(ResponseStatusException.class, () -> service.createOrGetTrip(request))
+            .getStatusCode()
+            .value());
+    verify(repository, never()).save(any());
+  }
+
+  @Test
   void activeTripCannotBeHiddenAndRetryCannotReassignIt() {
     var repository = mock(TripRepository.class);
     var service = new TripService(repository);

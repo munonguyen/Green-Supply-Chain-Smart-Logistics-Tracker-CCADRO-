@@ -30,7 +30,7 @@ Hóa đơn Net-30 cũ thiếu `credit_contract_id` trả 409 khi thanh toán/h�
    {"evidenceReference":"Biên bản đối soát lệnh gốc, xe, tài xế, tuyến và chuyến số ..."}
    ```
 
-4. Nếu có chuyến không khớp xe/tài xế/tuyến hoặc đã chuyển sang chạy, API trả 409 để xử lý thủ công; không tự giải phóng nguồn lực. Yêu cầu thành công ghi actor, lý do, saga và chuyến đã quan sát vào `dispatch_recovery_audit` cùng giao dịch.
+4. Nếu có chuyến cũ đã bị ẩn, không khớp xe/tài xế/tuyến hoặc đã chuyển sang chạy, API trả 409 để xử lý thủ công; không tự giải phóng nguồn lực. Yêu cầu thành công ghi actor, lý do, saga và chuyến đã quan sát vào `dispatch_recovery_audit` cùng giao dịch.
 5. OPERATOR gửi lại `POST /api/v1/shipments/dispatch` với **cùng dispatchCode và phân công gốc**. Tracking trả lại chuyến SCHEDULED đã tạo nếu có; không sửa phân công của chuyến hiện hữu.
 
 Endpoint này là công cụ vận hành cho ADMIN; chưa có màn hình phục hồi riêng. Trạng thái “mất tiến trình” trong acceptance test được tạo bằng SQL trên DB thử nghiệm riêng, không phải thử kill tiến trình production.

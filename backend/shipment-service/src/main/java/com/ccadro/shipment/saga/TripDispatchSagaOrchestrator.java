@@ -215,7 +215,7 @@ public class TripDispatchSagaOrchestrator {
     var rows =
         jdbc.queryForList(
             "SELECT shipment_id,vehicle_id,driver_id,active_route_version_id,status FROM trip WHERE"
-                + " id=?",
+                + " id=? AND NOT is_deleted",
             trip);
     if (rows.size() != 1
         || !request.getShipmentId().toString().equals(rows.get(0).get("shipment_id").toString())

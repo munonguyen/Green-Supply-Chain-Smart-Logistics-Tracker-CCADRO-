@@ -125,6 +125,10 @@ public class TripService {
     Optional<Trip> existing = tripRepository.findByShipmentId(request.getShipmentId());
     if (existing.isPresent()) {
       Trip current = existing.get();
+      if (Boolean.TRUE.equals(current.getIsDeleted()))
+        throw new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.CONFLICT,
+            "Chuyến cũ đã bị ẩn; cần đối soát trước khi điều phối lại");
       if (!java.util.Objects.equals(current.getVehicleId(), request.getVehicleId())
           || !java.util.Objects.equals(current.getDriverId(), request.getDriverId())
           || !java.util.Objects.equals(

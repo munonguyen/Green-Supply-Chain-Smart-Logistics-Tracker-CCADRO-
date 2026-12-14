@@ -86,6 +86,23 @@ class DispatchRecoveryTest {
   }
 
   @Test
+  void hiddenLegacyTripCannotBeAutomaticallyRecovered() {
+    persisted();
+    saga.setUpdatedAt(Instant.now().minusSeconds(600));
+    when(jdbc.queryForObject(contains("AND is_deleted"), eq(Integer.class), eq(shipment)))
+        .thenReturn(1);
+    assertEquals(
+        409,
+        assertThrows(
+                ResponseStatusException.class,
+                () -> service.recover("CODE", "admin", "ROLE_ADMIN", REASON))
+            .getStatusCode()
+            .value());
+    verify(sagas, never()).save(any());
+    verify(jdbc, never()).update(anyString(), any(Object[].class));
+  }
+
+  @Test
   void mismatchedRemoteTripRequiresManualReconciliation() {
     persisted();
     saga.setUpdatedAt(Instant.now().minusSeconds(600));
