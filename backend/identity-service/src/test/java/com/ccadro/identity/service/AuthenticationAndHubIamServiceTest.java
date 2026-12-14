@@ -133,6 +133,22 @@ class AuthenticationAndHubIamServiceTest {
     }
 
     @Test
+    void authenticate_mixedCaseLoginMustLockTheCanonicalAccountBeforeCheckingLockout() {
+        UUID id = UUID.randomUUID();
+        User locked = User.builder().id(id).username("dispatcher").status("ACTIVE")
+                .password(passwordEncoder.encode("123")).failedLoginAttempts(5)
+                .lockedUntil(Instant.now().plusSeconds(600))
+                .roles(Set.of(Role.builder().name("OPERATOR").build())).build();
+        when(userRepository.findLoginIdIgnoreCase("DISPATCHER")).thenReturn(Optional.of(id));
+        when(userRepository.findForLoginById(id)).thenReturn(Optional.of(locked));
+
+        assertThrows(AppException.class, () -> authService.authenticate(
+                AuthenticationRequest.builder().username("DISPATCHER").password("123").build()));
+        verify(userRepository).findForLoginById(id);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
     void authenticate_shouldSupportDispatcherEmailAndCaseInsensitiveUsername() {
         User dispatcherUser = User.builder()
                 .id(UUID.randomUUID())

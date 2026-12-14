@@ -132,6 +132,8 @@ public class AuthenticationService {
         log.info("Authenticating user: {}", cleanUsername);
         User user = userRepository.findForLoginByUsername(cleanUsername)
                 .or(() -> userRepository.findForLoginByEmail(cleanUsername))
+                .or(() -> userRepository.findLoginIdIgnoreCase(cleanUsername)
+                        .flatMap(userRepository::findForLoginById))
                 .orElseThrow(() -> {
                     writeAudit(cleanUsername, null, null, "LOGIN_FAILED", 404, "Tài khoản không tồn tại");
                     return new AppException(ErrorCode.UNAUTHENTICATED);

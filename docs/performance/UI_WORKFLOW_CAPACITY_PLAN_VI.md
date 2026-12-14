@@ -71,22 +71,23 @@ Chưa bật sharding/replica là một quyết định triển khai có chủ đ
 Đã thực hiện P1/P2 và phần kiểm chứng P4. P3 giữ nguyên quyết định chưa shard và chưa đưa read replica vào đường đọc. Kế hoạch được commit trước mã triển khai (`598b016`); không tạo lịch sử hồi tố.
 
 - Console: nền sáng mặc định, giữ lựa chọn theme đã lưu, tiêu đề ngắn, bảng công việc trước bản đồ, chỉ mount bản đồ sau khi mở. Header/mobile và trạng thái tải/rỗng/lỗi rõ hơn. Giao diện khách xem tài xế dùng đúng ID API, không tự tạo số chuyến/điểm/CCCD; không đưa điều phối/cấp tài khoản vào màn hình này.
-- Tuyển dụng kiểm tra bước chuyển ở backend, không chỉ ẩn nút ở UI. Tiếp nhận tài xế không bỏ qua lái thử. Lỗi backend không tạo hồ sơ local trong phiên thật. Khóa hàng User khi xác thực giữ đủ bộ đếm sai mật khẩu khi các yêu cầu đồng thời.
+- Tuyển dụng kiểm tra bước chuyển ở backend, không chỉ ẩn nút ở UI. Tiếp nhận tài xế không bỏ qua lái thử. Lỗi backend không tạo hồ sơ local trong phiên thật. Khóa hàng User khi xác thực giữ đủ bộ đếm sai mật khẩu khi các yêu cầu đồng thời. Truy vấn username/email chính xác dùng index; nhánh tương thích khác kiểu chữ chỉ tìm ID rồi khóa hàng theo ID, không nạp entity chưa khóa vào persistence context hoặc khóa toàn bộ kết quả quét LOWER().
 - Redis token bucket phân tán, tách ngân sách đọc/ghi và các route công khai; trả thời gian chờ thực, header quota và HTTP 429. Redis lỗi trả 503. UI đếm ngược, không tự gửi lại thao tác ghi. Kết quả ghi không rõ do mất mạng yêu cầu tải lại đối chiếu trước khi gửi đánh giá tiếp.
 - Harness hỗ trợ port offset, kiểm tra cổng trước khi khởi tạo; bộ kiểm thử nghiệp vụ chạy ở cổng/DB riêng và không dừng web đang bàn giao.
 
 | Kiểm chứng | Kết quả | Phạm vi |
 |---|---|---|
 | Gateway Java | 47 test đạt, không skip | Redis thật: tính nguyên tử, refill, TTL, isolation, lỗi Redis và chính sách route |
-| Identity Java | 60 test đạt | Quyền, tuyển dụng, tiếp nhận và regression Identity |
+| Identity Java | 61 test đạt | Quyền, tuyển dụng, tiếp nhận và regression Identity |
 | API/MySQL nghiệp vụ | 184 kiểm tra đạt | Fixture tổng hợp riêng; OSRM replay; quota tắt **chỉ ở fixture nghiệp vụ** để tách kiểm tra admission |
 | HTTP hai Gateway thật | 21 kiểm tra đạt | Quota bật, cùng Redis, refill, read/write isolation, khóa đăng nhập đồng thời |
+| Login khác kiểu chữ | 7 kiểm tra HTTP/MySQL đạt | Username/email khác kiểu chữ vẫn vào đúng tài khoản; năm lần sai đồng thời cùng tăng một hàng DB; không vượt lockout |
 | Chromium/WebKit | 54 kiểm tra đạt | Phiên thật, màn hình 1440/390/320 px, không tràn trang; WebKit Cloud không phải Safari macOS |
 | Frontend | Lint đạt, 315 test/71 file đạt, production build đạt | Có cảnh báo React act()/Router và kích thước chunk cũ; không phải lỗi kiểm thử |
 | Sơ đồ | 6 sơ đồ hợp lệ | Kiểm tra source, cạnh và hash SVG/PNG bằng script |
 
 Bài thử tải nhỏ: 20 yêu cầu profile đồng thời, **4 tài khoản tổng hợp**, hai Gateway cùng máy Cloud, DB demo ít dữ liệu: 20/20 HTTP 200, 0,940 giây, p95 thành công 910,29 ms, 21,29 phản hồi hợp lệ/giây. Đây không phải 20 người dùng độc lập hay sức chứa production, cũng chưa chạy lại benchmark search 50.000 vận đơn. Gateway thứ hai đã dừng sau kiểm tra; web chính vẫn chạy.
 
-[Bằng chứng HTTP](capacity-control/evidence/gateway-http.json), [browser](capacity-control/evidence/browser-ui.json), [nghiệp vụ](capacity-control/evidence/business-regression.json). Bằng chứng ghi commit nền + working tree dirty đúng thời điểm chạy; không đổi thành SHA cuối để giả vờ đã kiểm thử một commit khác.
+[Bằng chứng HTTP](capacity-control/evidence/gateway-http.json), [browser](capacity-control/evidence/browser-ui.json), [đăng nhập khác kiểu chữ](capacity-control/evidence/case-insensitive-login.json), [nghiệp vụ](capacity-control/evidence/business-regression.json). Bằng chứng ghi commit nền + working tree dirty đúng thời điểm chạy; không đổi thành SHA cuối để giả vờ đã kiểm thử một commit khác.
 
 Các giới hạn còn lại: chưa có SLA tải mục tiêu hoặc kết quả production, chưa nghiệm thu mất máy/failover; MySQL/Redis/Kafka demo vẫn có điểm lỗi đơn. Phải xử lý/đo lại bottleneck search và pool từ báo cáo trước trước khi công bố tải lớn. Không có kết nối thanh toán/email/GPS thực địa trong fixture. CO₂ vẫn là ước tính từ nhiên liệu khai báo, không phải độ chính xác CO₂e đã chứng minh ngoài thực địa.

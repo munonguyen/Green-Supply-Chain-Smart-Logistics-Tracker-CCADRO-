@@ -24,7 +24,7 @@ Các ảnh dùng dữ liệu tổng hợp. Phạm vi là console điều hành/a
 ## Những lỗi luồng đã sửa
 
 1. Backend tuyển dụng từng cho nhảy bước hoặc tiếp nhận trước thẩm định: kiểm tra thứ tự tại service/validator; UI chỉ cho bước hiện tại hoặc tiếp theo. Tài xế vẫn cần lái thử đạt.
-2. Đăng nhập sai đồng thời có thể mất số lần thử: khóa hàng User trong transaction xác thực; kiểm chứng năm lần sai đồng thời đều lưu đủ và tài khoản bị khóa.
+2. Đăng nhập sai đồng thời có thể mất số lần thử: khóa hàng User trong transaction xác thực; kiểm chứng năm lần sai đồng thời đều lưu đủ và tài khoản bị khóa, kể cả khi trộn username/email và chữ hoa/thường.
 3. Careers từng tạo biên nhận local sau lỗi server: fallback chỉ còn ở demo rõ ràng, phiên thật hiện lỗi và cho thử lại theo cooldown.
 4. Khách xem tài xế nhận `id` từ API nhưng thao tác cũ yêu cầu `backendId`: màn hình live dùng ID thật, chỉ báo gửi đánh giá thành công sau phản hồi server. Không tự gán số chuyến, điểm, giấy tờ hoặc thông tin cá nhân không có nguồn.
 5. Khi đọc bị giới hạn, UI giữ thời gian chờ; thao tác ghi không tự chạy lại. Ghi đánh giá có kết quả không rõ do lỗi mạng/5xx yêu cầu tải lại đối chiếu trước.

@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "count": 7,
+  "scope": "Real Gateway/Identity/MySQL binary-collation login using synthetic data; no tokens or passwords included",
+  "checks": [
+    {
+      "check": "Admin session after Identity restart",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Create isolated canonical login account",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Case-insensitive username resolves canonical identity",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Case-insensitive email resolves canonical identity",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Concurrent username/email/case variants reach account validation",
+      "passed": true,
+      "observed": [
+        401,
+        401,
+        401,
+        401,
+        401
+      ]
+    },
+    {
+      "check": "All variants increment and lock one canonical DB row",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Mixed-case email cannot bypass active lock",
+      "passed": true,
+      "observed": 403
+    }
+  ]
+}
