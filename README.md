@@ -1,6 +1,6 @@
 # Verdant — quản lý chuyến xe và ước tính CO₂
 
-MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring Boot 4 và MySQL 8.4. Giữ 11 service nghiệp vụ, API Gateway và Eureka; bốn vai trò trung tâm: **ADMIN, OPERATOR, DRIVER, CUSTOMER**.
+MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring Boot 4 và MySQL 8.4. Giữ 11 service nghiệp vụ, API Gateway và Eureka; năm vai trò trung tâm: **ADMIN, OPERATOR, REVIEWER, DRIVER, CUSTOMER**.
 
 **Luồng chính đã được kiểm thử:** tạo vận đơn → chọn tuyến → phân công xe/tài xế → checklist/xuất phát → giao hàng → kết thúc cả chu kỳ → khai nhiên liệu diesel → ước tính CO₂ TTW → báo cáo tháng. Đây chưa phải hệ thống hoàn chỉnh toàn bộ BRD hoặc vận hành production.
 
@@ -41,7 +41,7 @@ set -a; source .env; set +a
 make start
 ```
 
-Sau đó đăng nhập, tạo tài khoản qua Admin và cấp đúng bốn vai trò. Khách cần liên kết doanh nghiệp; tài xế cần hồ sơ đủ điều kiện trước phân công. Xem [quyền và chuyển tài khoản cũ](docs/simplification/CORE_ROLES_VI.md).
+Sau đó đăng nhập, tạo tài khoản qua Admin và cấp đúng vai trò. Khách cần liên kết doanh nghiệp; tài xế cần hồ sơ đủ điều kiện trước phân công. Role REVIEWER xử lý ứng tuyển và đánh giá chất lượng tại `/review`; xem [quy trình kiểm duyệt](docs/simplification/REVIEWER_WORKFLOW_VI.md). Xem [quyền và chuyển tài khoản cũ](docs/simplification/CORE_ROLES_VI.md).
 
 ## Các địa chỉ mặc định
 

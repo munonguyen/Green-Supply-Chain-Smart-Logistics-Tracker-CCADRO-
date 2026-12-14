@@ -47,7 +47,7 @@ class CoreRoleAssignmentTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "OPERATOR", "DRIVER", "CUSTOMER"})
+    @ValueSource(strings = {"ADMIN", "OPERATOR", "REVIEWER", "DRIVER", "CUSTOMER"})
     void createsExactlyTheSelectedCoreRole(String role) {
         User user = new User();
         when(mapper.toEntity(any())).thenReturn(user);

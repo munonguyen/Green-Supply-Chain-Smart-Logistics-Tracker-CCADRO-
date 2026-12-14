@@ -360,6 +360,7 @@ public class PagedListController {
     CallerAuthUtils.requireAnyRole(
         scope,
         "Không đủ quyền xem hồ sơ ứng tuyển",
+        "ROLE_REVIEWER",
         "ROLE_ADMIN",
         "ROLE_OPERATOR",
         "ROLE_SAFETY_MANAGER",

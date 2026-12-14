@@ -567,6 +567,7 @@ export const api = {
     fetchJson(`/api/v1/assets/drivers/${id}/status?status=${status}`, {
       method: 'PUT'
     }),
+  handleQualityReview: (id, payload) => fetchJson(`/api/v1/assets/quality-reviews/${encodeURIComponent(id)}/handling`, { method: 'PATCH', body: JSON.stringify(payload) }),
   getDriverReviews: (id) => fetchJson(`/api/v1/assets/drivers/${id}/reviews`),
   submitDriverReview: (id, data) =>
     fetchJson(`/api/v1/assets/drivers/${id}/reviews`, {

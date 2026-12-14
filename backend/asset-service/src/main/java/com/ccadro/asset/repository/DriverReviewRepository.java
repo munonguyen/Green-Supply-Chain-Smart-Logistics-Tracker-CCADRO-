@@ -10,5 +10,8 @@ import java.util.UUID;
 @Repository
 public interface DriverReviewRepository extends JpaRepository<DriverReview, UUID> {
     List<DriverReview> findByDriverIdOrderByCreatedAtDesc(UUID driverId);
+
+    @org.springframework.data.jpa.repository.Query("select avg(r.rating) from DriverReview r where r.driverId = :driverId")
+    Double averageRating(@org.springframework.data.repository.query.Param("driverId") UUID driverId);
 }
 

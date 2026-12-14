@@ -19,5 +19,8 @@ public class DriverReviewResponse {
     Integer rating;
     String comment;
     Instant createdAt;
+    String handlingStatus;
+    String resolution;
+    java.math.BigDecimal driverRating;
 }
 

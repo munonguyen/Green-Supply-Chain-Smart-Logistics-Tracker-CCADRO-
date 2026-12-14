@@ -22,7 +22,7 @@ import java.util.UUID;
 @RequestMapping("/api/v1/applications")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Tag(name = "Recruitment & Onboarding Approval", description = "Xác nhận đơn xin việc, sát hạch lái thử & tiếp nhận nhân sự (Admin / Safety / Hub Manager)")
+@Tag(name = "Recruitment & Onboarding Approval", description = "Xác nhận đơn xin việc, sát hạch lái thử & tiếp nhận nhân sự (Admin / Reviewer / Safety / Hub Manager)")
 public class JobApplicationController {
 
     JobApplicationService jobApplicationService;
@@ -30,16 +30,16 @@ public class JobApplicationController {
     private void requireReviewer(String callerScope) {
         CallerAuthUtils.requireAnyRole(
                 callerScope,
-                "Chỉ Quản trị viên hoặc Điều hành mới có quyền xem & thẩm định hồ sơ ứng tuyển.",
-                "ROLE_ADMIN", "ROLE_OPERATOR", "ROLE_SAFETY_MANAGER", "ROLE_HUB_MANAGER"
+                "Chỉ Quản trị viên, Kiểm duyệt hoặc Điều hành được phân quyền mới có quyền thẩm định hồ sơ.",
+                "ROLE_ADMIN", "ROLE_REVIEWER", "ROLE_OPERATOR", "ROLE_SAFETY_MANAGER", "ROLE_HUB_MANAGER"
         );
     }
 
     private void requireApprover(String callerScope) {
         CallerAuthUtils.requireAnyRole(
                 callerScope,
-                "Chỉ Quản trị viên hoặc Điều hành Trụ sở mới có quyền xác nhận tiếp nhận & cấp tài khoản.",
-                "ROLE_ADMIN", "ROLE_OPERATOR", "ROLE_HUB_MANAGER"
+                "Chỉ Quản trị viên, Kiểm duyệt hoặc Điều hành Trụ sở được phân quyền mới có quyền tiếp nhận nhân sự.",
+                "ROLE_ADMIN", "ROLE_REVIEWER", "ROLE_OPERATOR", "ROLE_HUB_MANAGER"
         );
     }
 

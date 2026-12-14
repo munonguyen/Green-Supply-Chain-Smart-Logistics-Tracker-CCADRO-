@@ -70,8 +70,8 @@ it('rejects specialist assignments before sending create or update requests', as
   const update = vi.spyOn(api, 'updateUser');
   const { result } = hook();
   await waitFor(() => expect(result.current.accounts).toHaveLength(1));
-  await expect(result.current.createAccount({ username: 'new', fullName: 'New User', role: 'DISPATCHER' })).rejects.toThrow('ADMIN, OPERATOR, DRIVER');
-  await expect(result.current.updateAccount('server-only', { role: 'ESG_AUDITOR' })).rejects.toThrow('ADMIN, OPERATOR, DRIVER');
+  await expect(result.current.createAccount({ username: 'new', fullName: 'New User', role: 'DISPATCHER' })).rejects.toThrow('ADMIN, OPERATOR, REVIEWER, DRIVER');
+  await expect(result.current.updateAccount('server-only', { role: 'ESG_AUDITOR' })).rejects.toThrow('ADMIN, OPERATOR, REVIEWER, DRIVER');
   expect(create).not.toHaveBeenCalled();
   expect(update).not.toHaveBeenCalled();
   expect(result.current.accounts[0].role).toBe('DISPATCHER');

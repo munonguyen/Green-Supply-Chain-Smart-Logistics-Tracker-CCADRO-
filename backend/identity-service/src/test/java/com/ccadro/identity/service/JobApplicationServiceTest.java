@@ -69,7 +69,7 @@ class JobApplicationServiceTest {
         });
 
         lenient().when(jobApplicationRepository.findAll()).thenAnswer(inv -> new ArrayList<>(appDb.values()));
-        lenient().when(jobApplicationRepository.findById(any(UUID.class))).thenAnswer(inv -> Optional.ofNullable(appDb.get(inv.getArgument(0))));
+        lenient().when(jobApplicationRepository.findForReview(any(UUID.class))).thenAnswer(inv -> Optional.ofNullable(appDb.get(inv.getArgument(0))));
         lenient().when(jobApplicationRepository.findByApplicationCodeIgnoreCase(any())).thenAnswer(inv -> {
             String code = inv.getArgument(0);
             return appDb.values().stream().filter(a -> code.equalsIgnoreCase(a.getApplicationCode())).findFirst();

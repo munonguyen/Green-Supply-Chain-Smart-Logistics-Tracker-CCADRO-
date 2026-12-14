@@ -6,6 +6,7 @@ import java.util.Set;
 public enum BusinessRole {
     ADMIN("ADMIN"),
     OPERATOR("OPERATOR", "DISPATCHER", "SAFETY_MANAGER", "ESG_AUDITOR", "HUB_MANAGER", "HUB_AUDITOR", "SHIPPER"),
+    REVIEWER("REVIEWER"),
     DRIVER("DRIVER", "HUB_SHIPPER"),
     CUSTOMER("CUSTOMER");
 
@@ -17,7 +18,7 @@ public enum BusinessRole {
 
     public Set<String> profiles() { return profiles; }
 
-    /** New central accounts use one of these four roles. Legacy profiles keep their old grants. */
+    /** New central accounts use one of these five roles. Legacy profiles keep their old grants. */
     public static boolean isCoreProfile(String profile) {
         if (profile == null) return false;
         for (BusinessRole role : values()) {

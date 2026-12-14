@@ -163,6 +163,7 @@ export default function CustomerPortalPage() {
   const [chatTargetDriverCode, setChatTargetDriverCode] = useState('DRV-FC-001');
   const [chatThreads, setChatThreads] = useState(() => loadChatThreadsMap());
   const [driverFeedbackRating, setDriverFeedbackRating] = useState(5);
+  const [driverFeedbackSubmitting, setDriverFeedbackSubmitting] = useState(false);
   const [driverFeedbackNote, setDriverFeedbackNote] = useState('');
   const [driverActionNotice, setDriverActionNotice] = useState(null);
   const [containerStatusFilter, setContainerStatusFilter] = useState('ALL'); // 'ALL' | 'IN_TRANSIT' | 'COMPLETED'
@@ -564,6 +565,8 @@ export default function CustomerPortalPage() {
                     id: r.id,
                     author: r.authorName || 'Doanh nghiệp B2B',
                     rating: r.rating || 5,
+                    handlingStatus: r.handlingStatus || 'OPEN',
+                    resolution: r.resolution || '',
                     date: r.createdAt
                       ? new Date(r.createdAt).toLocaleDateString('vi-VN')
                       : 'Gần đây',
@@ -1650,57 +1653,45 @@ export default function CustomerPortalPage() {
   };
 
   const handleSubmitDriverReview = async (driver) => {
-    if (!driver) return;
-    const commentText =
-      driverFeedbackNote.trim() || 'Tài xế chạy đúng hành lang xanh, giao nhận ePOD chuyên nghiệp.';
-    const authorText = user?.companyName || user?.fullName || 'Doanh nghiệp B2B';
-
-    if (driver.backendId) {
-      api
-        .submitDriverReview(driver.backendId, {
+    if (!driver || driverFeedbackSubmitting) return;
+    const commentText = driverFeedbackNote.trim();
+    const authorText = user?.companyName || user?.fullName || 'Khách hàng';
+    setDriverFeedbackSubmitting(true);
+    try {
+      let saved = null;
+      if (driver.backendId) {
+        const response = await api.submitDriverReview(driver.backendId, {
           authorName: authorText,
           shipmentCode: driver.assignedShipmentCode || undefined,
           rating: driverFeedbackRating,
           comment: commentText
-        })
-        .catch(() => {});
-    }
-
-    const newReview = {
-      id: `rev-${Date.now()}`,
-      author: authorText,
-      rating: driverFeedbackRating,
-      date: 'Vừa xong',
-      comment: commentText
-    };
-    setDriverDirectory((prev) => {
-      const next = prev.map((d) => {
-        if (d.id !== driver.id && d.driverCode !== driver.driverCode) return d;
-        const updatedReviews = [newReview, ...(d.recentReviews || [])];
-        const nextRating = Number(
-          ((Number(d.rating || 4.9) * 10 + driverFeedbackRating) / 11).toFixed(2)
-        );
-        return { ...d, rating: nextRating, recentReviews: updatedReviews };
+        });
+        if (response?.code !== 1000 || !response.result?.id) throw new Error('Máy chủ chưa xác nhận lưu đánh giá.');
+        saved = response.result;
+      } else if (!demoIdentity) {
+        throw new Error('Không tìm thấy tài xế trên máy chủ. Vui lòng tải lại danh sách.');
+      }
+      const newReview = {
+        id: saved?.id || `rev-${Date.now()}`, author: saved?.authorName || authorText,
+        rating: saved?.rating ?? driverFeedbackRating, date: 'Vừa xong',
+        comment: saved?.comment ?? commentText, handlingStatus: saved?.handlingStatus || 'OPEN',
+        resolution: saved?.resolution || ''
+      };
+      const update = (d) => ({ ...d,
+        recentReviews: [newReview, ...(d.recentReviews || [])],
+        rating: saved?.driverRating ?? d.rating
       });
-      saveStoredDriversDirectory(next);
-      return next;
-    });
-    setSelectedDriverModal((prev) =>
-      prev
-        ? {
-            ...prev,
-            recentReviews: [newReview, ...(prev.recentReviews || [])],
-            rating: Number(
-              ((Number(prev.rating || 4.9) * 10 + driverFeedbackRating) / 11).toFixed(2)
-            )
-          }
-        : prev
-    );
-    setDriverFeedbackNote('');
-    setDriverActionNotice(
-      `Đã gửi đánh giá ${driverFeedbackRating}★ cho tài xế ${driver.fullName}.`
-    );
-    setTimeout(() => setDriverActionNotice(null), 3500);
+      setDriverDirectory((prev) => {
+        const next = prev.map((d) => d.id === driver.id || d.driverCode === driver.driverCode ? update(d) : d);
+        if (demoIdentity) saveStoredDriversDirectory(next);
+        return next;
+      });
+      setSelectedDriverModal((prev) => prev ? update(prev) : prev);
+      setDriverFeedbackNote('');
+      setDriverActionNotice(`Đã gửi đánh giá ${newReview.rating}★ cho tài xế ${driver.fullName}. Bộ phận kiểm duyệt sẽ tiếp nhận phản hồi.`);
+    } catch (error) {
+      setDriverActionNotice(`Chưa gửi được đánh giá: ${error.message || 'Vui lòng thử lại.'}`);
+    } finally { setDriverFeedbackSubmitting(false); }
   };
 
   const openDriverChat = useCallback((driverCode) => {
@@ -4718,6 +4709,10 @@ export default function CustomerPortalPage() {
                           </span>
                         </div>
                         <div style={{ opacity: 0.82, marginTop: 2 }}>{rev.comment}</div>
+                        <div style={{ marginTop: 6, color: 'var(--text-muted)' }}>
+                          {{ OPEN: 'Mới nhận', IN_PROGRESS: 'Đang xử lý', RESOLVED: 'Đã giải quyết' }[rev.handlingStatus] || 'Mới nhận'}
+                        </div>
+                        {rev.resolution && <div style={{ marginTop: 4 }}>Phản hồi: {rev.resolution}</div>}
                       </div>
                     ))}
                   </div>
@@ -4770,6 +4765,7 @@ export default function CustomerPortalPage() {
                   />
                   <button
                     type="button"
+                    disabled={driverFeedbackSubmitting}
                     onClick={() => handleSubmitDriverReview(selectedDriverModal)}
                     style={{
                       padding: '6px 12px',

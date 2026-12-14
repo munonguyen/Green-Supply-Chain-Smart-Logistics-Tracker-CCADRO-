@@ -42,6 +42,21 @@ class AuthenticationFilterTest {
   }
 
   @Test
+  void reviewerHasOnlyRecruitmentAndQualityPowers() {
+    for (String path : new String[]{"/api/v1/applications", "/api/v1/applications/page", "/api/v1/assets/quality-reviews/page", "/api/v1/branches"}) {
+      assertEquals(Boolean.TRUE, org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter, "isAuthorized", path, HttpMethod.GET, "ROLE_REVIEWER", null), path);
+    }
+    for (String path : new String[]{"/api/v1/users/page", "/api/v1/shipments", "/api/v1/assets/drivers/page", "/api/v1/roles", "/api/v1/payments", "/api/v1/carbon/reports", "/api/v1/admin/system/summary"}) {
+      assertEquals(Boolean.FALSE, org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter, "isAuthorized", path, HttpMethod.GET, "ROLE_REVIEWER", null), path);
+    }
+    assertEquals(Boolean.TRUE, org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter, "isAuthorized", "/api/v1/applications/a/approve", HttpMethod.POST, "ROLE_REVIEWER", null));
+    assertEquals(Boolean.TRUE, org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter, "isAuthorized", "/api/v1/assets/quality-reviews/a/handling", HttpMethod.PATCH, "ROLE_REVIEWER", null));
+    assertEquals(Boolean.FALSE, org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter, "isAuthorized", "/api/v1/users", HttpMethod.POST, "ROLE_REVIEWER", null));
+    for (String scope : new String[]{"ROLE_CUSTOMER", "ROLE_DRIVER", "ROLE_OPERATOR", "ROLE_REVIEWER_FAKE"})
+      assertEquals(Boolean.FALSE, org.springframework.test.util.ReflectionTestUtils.invokeMethod(filter, "isAuthorized", "/api/v1/assets/quality-reviews/a/handling", HttpMethod.PATCH, scope, null));
+  }
+
+  @Test
   void coreRolesCanReachHubButCustomerCannot() {
     for (String scope : new String[] {"ROLE_OPERATOR", "ROLE_DRIVER", "ROLE_ADMIN"}) {
       Boolean allowed =

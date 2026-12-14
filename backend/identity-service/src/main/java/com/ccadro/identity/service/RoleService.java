@@ -14,7 +14,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-/** Four assignable roles. Existing specialist accounts are not silently granted broader access. */
+/** Five assignable roles. Existing specialist accounts are not silently granted broader access. */
 @Service
 @RequiredArgsConstructor
 public class RoleService {
@@ -47,6 +47,6 @@ public class RoleService {
 
     private AppException fixedRoles() {
         return new AppException(ErrorCode.UNAUTHORIZED,
-                "Hệ thống dùng bốn vai trò cố định ADMIN, OPERATOR, DRIVER, CUSTOMER; không sửa danh mục vai trò.");
+                "Hệ thống dùng năm vai trò cố định ADMIN, OPERATOR, REVIEWER, DRIVER, CUSTOMER; không sửa danh mục vai trò.");
     }
 }

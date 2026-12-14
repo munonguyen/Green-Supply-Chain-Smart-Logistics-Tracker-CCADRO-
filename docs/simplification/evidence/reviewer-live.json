@@ -1,0 +1,195 @@
+{
+  "passed": true,
+  "count": 30,
+  "checks": [
+    {
+      "check": "Live login: admin",
+      "passed": true,
+      "observed": {
+        "status": 200
+      }
+    },
+    {
+      "check": "Live login: alice",
+      "passed": true,
+      "observed": {
+        "status": 200
+      }
+    },
+    {
+      "check": "Live login: operator",
+      "passed": true,
+      "observed": {
+        "status": 200
+      }
+    },
+    {
+      "check": "Live login: driver",
+      "passed": true,
+      "observed": {
+        "status": 200
+      }
+    },
+    {
+      "check": "Live login: reviewer",
+      "passed": true,
+      "observed": {
+        "status": 200
+      }
+    },
+    {
+      "check": "Reviewer can read /applications/page",
+      "passed": true,
+      "observed": {
+        "status": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "Reviewer can read /assets/quality-reviews/page",
+      "passed": true,
+      "observed": {
+        "status": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "Reviewer can read /branches",
+      "passed": true,
+      "observed": {
+        "status": 200,
+        "message": "Success"
+      }
+    },
+    {
+      "check": "Reviewer denied /users/page",
+      "passed": true,
+      "observed": {
+        "status": 403
+      }
+    },
+    {
+      "check": "Reviewer denied /shipments/page",
+      "passed": true,
+      "observed": {
+        "status": 403
+      }
+    },
+    {
+      "check": "Reviewer denied /roles",
+      "passed": true,
+      "observed": {
+        "status": 403
+      }
+    },
+    {
+      "check": "Reviewer denied /carbon/reports/page",
+      "passed": true,
+      "observed": {
+        "status": 403
+      }
+    },
+    {
+      "check": "Customer feedback is persisted by live API",
+      "passed": true,
+      "observed": {
+        "status": 200,
+        "message": "Ghi nhận đánh giá tài xế thành công"
+      }
+    },
+    {
+      "check": "Persisted reviews determine the rating",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "alice cannot handle internal feedback",
+      "passed": true,
+      "observed": {
+        "status": 403
+      }
+    },
+    {
+      "check": "driver cannot handle internal feedback",
+      "passed": true,
+      "observed": {
+        "status": 403
+      }
+    },
+    {
+      "check": "operator cannot handle internal feedback",
+      "passed": true,
+      "observed": {
+        "status": 403
+      }
+    },
+    {
+      "check": "Concurrent reviewer requests have exactly one winner",
+      "passed": true,
+      "observed": [
+        200,
+        409
+      ]
+    },
+    {
+      "check": "Concurrent action is recorded once",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Reviewer own profile comes from live IAM",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Live reviewer session opens its own workspace",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Applicant list uses live role names",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Reviewer updates a real application from the UI",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "UI closes feedback after saving action and outcome",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Reviewer mobile page has no horizontal overflow",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Reviewer cannot open account administration",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "No JavaScript errors in reviewer workflow",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Customer can read the saved response and progress",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Internal action and actor stay out of customer DTO",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Audit and original customer content remain correct",
+      "passed": true,
+      "observed": null
+    }
+  ]
+}

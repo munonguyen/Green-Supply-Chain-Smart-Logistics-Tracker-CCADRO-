@@ -454,7 +454,7 @@ public class JobApplicationService {
 
 
     private JobApplication findOrThrow(UUID id) {
-        return jobApplicationRepository.findById(id)
+        return jobApplicationRepository.findForReview(id)
                 .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
                         "Không tìm thấy hồ sơ ứng tuyển: " + id));
     }

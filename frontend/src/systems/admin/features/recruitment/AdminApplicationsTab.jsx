@@ -60,6 +60,7 @@ function suggestUsername(app) {
 
 export default function AdminApplicationsTab({
   isAdmin = true,
+  canApprove = isAdmin,
   actorUsername = 'admin',
   onOnboardedSuccess
 }) {
@@ -86,12 +87,28 @@ export default function AdminApplicationsTab({
     { enabled: hasBackendListSession() }
   );
   const { enabled: remoteEnabled, reload: reloadPage } = remote;
-  const applications = remote.enabled ? remote.items : localApplications;
+  const applications = useMemo(
+    () =>
+      (remote.enabled ? remote.items : localApplications).map((app) => ({
+        ...app,
+        roleCode: app.appliedRoleCode || app.roleCode,
+        candidateNotes: app.resumeSummary || app.candidateNotes
+      })),
+    [remote.enabled, remote.items, localApplications]
+  );
   const loading = remote.enabled ? remote.loading : localLoading;
 
   const loadApplications = useCallback(async () => {
     if (remoteEnabled) {
       reloadPage();
+      try {
+        const res = await api.getBranches(false);
+        const rows = res?.result || res;
+        if (Array.isArray(rows)) setBranches(rows);
+      } catch (error) {
+        setBranches([]);
+        setBanner({ ok: false, message: error.message || 'Không tải được chi nhánh.' });
+      }
       return;
     }
     setLoading(true);
@@ -222,7 +239,7 @@ export default function AdminApplicationsTab({
         message: `Đã cập nhật vòng duyệt hồ sơ ${stageModalApp.applicationCode}.`
       });
     } catch (err) {
-      if (err?.status >= 400 && err?.status < 500) {
+      if (import.meta.env.VITE_DEMO_MODE !== 'true' || (err?.status >= 400 && err?.status < 500)) {
         setBanner({ ok: false, message: err.message });
       } else {
         try {
@@ -310,7 +327,7 @@ export default function AdminApplicationsTab({
         message: `Đã tiếp nhận ${data?.createdStaff?.fullName || approveModalApp.fullName} (${data?.generatedEmployeeCode}) · Tài khoản @${data?.onboardedUsername} (Yêu cầu đổi mật khẩu lần đầu).`
       });
     } catch (err) {
-      if (err?.status >= 400 && err?.status < 500) {
+      if (import.meta.env.VITE_DEMO_MODE !== 'true' || (err?.status >= 400 && err?.status < 500)) {
         setBanner({ ok: false, message: err.message });
       } else {
         try {
@@ -347,7 +364,7 @@ export default function AdminApplicationsTab({
       setRejectReason('');
       setBanner({ ok: true, message: `Đã từ chối hồ sơ ${rejectModalApp.applicationCode}.` });
     } catch (err) {
-      if (err?.status >= 400 && err?.status < 500) {
+      if (import.meta.env.VITE_DEMO_MODE !== 'true' || (err?.status >= 400 && err?.status < 500)) {
         setBanner({ ok: false, message: err.message });
       } else {
         const updated = rejectLocalApplication(rejectModalApp.id, rejectReason, actorUsername);
@@ -362,7 +379,7 @@ export default function AdminApplicationsTab({
   };
 
   return (
-    <div style={{ display: 'grid', gap: 18 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 18 }}>
       <div
         style={{
           display: 'flex',
@@ -455,20 +472,31 @@ export default function AdminApplicationsTab({
             </Button>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Select
-            aria-label="Lọc theo vai trò ứng tuyển"
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            style={{ ...sharedInputStyle, width: 'auto' }}
-          >
-            <option value="ALL">Tất cả vai trò tuyển dụng</option>
-            {PUBLIC_CAREER_ROLE_CODES.map((rc) => (
-              <option key={rc} value={rc}>
-                {STAFF_ROLE_LABELS[rc] || rc}
-              </option>
-            ))}
-          </Select>
+        <div
+          style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            minWidth: 0,
+            maxWidth: '100%'
+          }}
+        >
+          <div style={{ minWidth: 0, maxWidth: '100%', overflow: 'hidden', borderRadius: 9 }}>
+            <Select
+              aria-label="Lọc theo vai trò ứng tuyển"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              style={{ ...sharedInputStyle, width: '100%', maxWidth: '100%' }}
+            >
+              <option value="ALL">Tất cả vai trò tuyển dụng</option>
+              {PUBLIC_CAREER_ROLE_CODES.map((rc) => (
+                <option key={rc} value={rc}>
+                  {STAFF_ROLE_LABELS[rc] || rc}
+                </option>
+              ))}
+            </Select>
+          </div>
           <div style={{ minWidth: 0, flex: '1 1 250px', maxWidth: '100%' }}>
             <SearchToolbar
               value={searchQuery}
@@ -602,7 +630,7 @@ export default function AdminApplicationsTab({
                         >
                           <ClipboardCheck size={13} /> Đánh Giá Vòng
                         </Button>
-                        {isAdmin && (
+                        {canApprove && (
                           <Button
                             type="button"
                             className="btn btn-primary"

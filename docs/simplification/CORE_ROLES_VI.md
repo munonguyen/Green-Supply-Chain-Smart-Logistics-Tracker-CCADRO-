@@ -21,16 +21,17 @@ Giữ nguyên các module Maven, ứng dụng Spring Boot, cấu hình triển k
 
 Payment, Hub/Shipper và Chat cũng được giữ nguyên mã nguồn/module. Giữ một service không có nghĩa phải làm hết mọi nghiệp vụ của nó trong bài intern. Các thư viện `database-core`, `energy-core`, `pagination-core`, `observability-core` không phải service chạy riêng.
 
-## Bốn vai trò cho tài khoản trung tâm
+## Năm vai trò cho tài khoản trung tâm
 
 | Vai trò | Việc chính trong bài demo |
 |---|---|
 | ADMIN | Cấp, khóa tài khoản; chọn một vai trò; dữ liệu danh mục |
 | OPERATOR | Điều phối, quản lý xe/chuyến, xem tracking, xử lý sự cố đơn giản, xem carbon |
+| REVIEWER | Kiểm duyệt hồ sơ ứng tuyển và xử lý đánh giá chất lượng; xem [quy trình](REVIEWER_WORKFLOW_VI.md) |
 | DRIVER | Xem chuyến được giao, cập nhật trạng thái, giao hàng, khai dữ liệu chuyến |
 | CUSTOMER | Tạo và xem đơn của mình, trạng thái giao, kết quả CO₂ được phép xem |
 
-Chọn trực tiếp một mã vai trò. Không thêm dropdown profile chuyên biệt phía sau nhóm “Điều hành”. Tạo/cập nhật tài khoản trung tâm qua `/api/v1/users` chỉ nhận một trong bốn mã trên. Mặc định khi không gửi role là CUSTOMER. Danh mục `/roles` chỉ trả về bốn vai trò có sẵn trong DB; không tự bịa một vai trò nếu migration/seed thiếu. POST/DELETE danh mục role bị từ chối để không ghi đè quyền của vai trò cố định.
+Chọn trực tiếp một mã vai trò. Không thêm dropdown profile chuyên biệt phía sau nhóm “Điều hành”. Tạo/cập nhật tài khoản trung tâm qua `/api/v1/users` chỉ nhận một trong năm mã trên. Mặc định khi không gửi role là CUSTOMER. Danh mục `/roles` chỉ trả về năm vai trò có sẵn trong DB; không tự bịa một vai trò nếu migration/seed thiếu. POST/DELETE danh mục role bị từ chối để không ghi đè quyền của vai trò cố định.
 
 Không gộp cả quyền quản trị tài khoản vào OPERATOR. Khách vẫn bị giới hạn theo chủ đơn; tài xế vẫn bị giới hạn theo chuyến. Quyền ở các API nghiệp vụ vẫn được kiểm tra trên máy chủ.
 
@@ -39,8 +40,8 @@ Không gộp cả quyền quản trị tài khoản vào OPERATOR. Khách vẫn 
 - Các mã DISPATCHER, SAFETY_MANAGER, ESG_AUDITOR, HUB_MANAGER, HUB_AUDITOR, HUB_SHIPPER, SHIPPER vẫn được đọc/kiểm tra theo chính sách cũ để không tự mở rộng quyền người dùng đang tồn tại.
 - Sửa email, số điện thoại không tự chuyển auditor thành OPERATOR. Admin phải chọn và lưu vai trò mới; máy chủ thu hồi các phiên khi đổi role.
 - Màn hình tài khoản cho biết role cũ, không đưa nó thành lựa chọn cấp mới. API cấp tài khoản trung tâm cũng từ chối mã cũ dù client tự gửi.
-- Hub/last-mile vẫn có phạm vi hub/shipper riêng. Những API tuyển dụng, cấp tài khoản hub và hồ sơ chuyên môn cũ chưa được viết lại trong thay đổi này; chúng không nằm trong kịch bản bốn vai trò trung tâm. Không gọi việc lọc danh mục trung tâm là đã xóa mọi role cũ khỏi toàn hệ thống.
-- Không có migration xóa/đổi vai trò hay dữ liệu cũ. Các script reset tài khoản thử chỉ chọn bốn tài khoản core và vẫn yêu cầu opt-in môi trường development/test; không chạy chúng lên dữ liệu vận hành.
+- Hub/last-mile vẫn có phạm vi hub/shipper riêng. Những API tuyển dụng, cấp tài khoản hub và hồ sơ chuyên môn cũ chưa được viết lại trong thay đổi này; chúng không nằm trong kịch bản năm vai trò trung tâm. Không gọi việc lọc danh mục trung tâm là đã xóa mọi role cũ khỏi toàn hệ thống.
+- Không có migration xóa/đổi vai trò hay dữ liệu cũ. Các script reset tài khoản thử chỉ chọn các tài khoản core gốc và vẫn yêu cầu opt-in môi trường development/test; không chạy chúng lên dữ liệu vận hành.
 
 ## Phạm vi bài intern
 
@@ -60,4 +61,4 @@ npm --prefix frontend test
 npm --prefix frontend run build
 ```
 
-Test hồi quy kiểm tra bốn mã cấp mới, từ chối profile cũ và đa role qua service phía sau API, tài khoản cũ không tự tăng quyền, đổi role thu hồi phiên, danh mục role không bị ghi đè/xóa, UI chỉ có một dropdown và chỉ lưu chuyển đổi khi Admin chọn rõ. CI `Core roles, preserved services` chạy các phần bị ảnh hưởng, có Redis thật cho kiểm tra Gateway; các fixture MySQL yêu cầu opt-in có thể bỏ qua. Đây không phải lượt kiểm tra lại toàn bộ stack hoặc độ chính xác CO₂.
+Test hồi quy kiểm tra năm mã cấp mới, từ chối profile cũ và đa role qua service phía sau API, tài khoản cũ không tự tăng quyền, đổi role thu hồi phiên, danh mục role không bị ghi đè/xóa, UI chỉ có một dropdown và chỉ lưu chuyển đổi khi Admin chọn rõ. CI `Core roles, preserved services` chạy các phần bị ảnh hưởng, có Redis thật cho kiểm tra Gateway; các fixture MySQL yêu cầu opt-in có thể bỏ qua. Đây không phải lượt kiểm tra lại toàn bộ stack hoặc độ chính xác CO₂.

@@ -219,12 +219,13 @@ public class DriverService {
     }
 
     @Transactional
-    public DriverReviewResponse addDriverReview(UUID driverId, DriverReviewRequest request) {
-        Driver driver = driverRepository.findById(driverId)
+    public DriverReviewResponse addDriverReview(UUID driverId, DriverReviewRequest request, String username) {
+        Driver driver = driverRepository.findForAssignment(driverId)
                 .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
 
         DriverReview review = DriverReview.builder()
                 .driverId(driverId)
+                .submittedBy(username)
                 .authorName(request.getAuthorName() != null && !request.getAuthorName().isBlank()
                         ? request.getAuthorName().trim()
                         : "Khách hàng Doanh nghiệp B2B")
@@ -235,15 +236,15 @@ public class DriverService {
                 .build();
         DriverReview savedReview = driverReviewRepository.save(review);
 
-        // Recalculate weighted Grab star rating
-        BigDecimal currentRating = driver.getRating() != null ? driver.getRating() : BigDecimal.valueOf(4.95);
-        BigDecimal newRating = currentRating.multiply(BigDecimal.TEN)
-                .add(BigDecimal.valueOf(request.getRating()))
-                .divide(BigDecimal.valueOf(11), 2, RoundingMode.HALF_UP);
+        // The driver row lock serializes concurrent reviews; calculate from persisted ratings.
+        BigDecimal newRating = BigDecimal.valueOf(driverReviewRepository.averageRating(driverId))
+                .setScale(2, RoundingMode.HALF_UP);
         driver.setRating(newRating);
         driverRepository.save(driver);
 
-        return driverMapper.toReviewResponse(savedReview);
+        DriverReviewResponse response = driverMapper.toReviewResponse(savedReview);
+        response.setDriverRating(newRating);
+        return response;
     }
 
     public List<DriverReviewResponse> getDriverReviews(UUID driverId) {

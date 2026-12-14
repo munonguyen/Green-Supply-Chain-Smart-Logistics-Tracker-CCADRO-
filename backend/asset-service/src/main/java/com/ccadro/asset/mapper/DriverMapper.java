@@ -48,6 +48,7 @@ public interface DriverMapper {
 
     List<DriverResponse> toResponseList(List<Driver> entities);
 
+    @Mapping(target = "driverRating", ignore = true)
     DriverReviewResponse toReviewResponse(DriverReview review);
 
     List<DriverReviewResponse> toReviewResponseList(List<DriverReview> reviews);

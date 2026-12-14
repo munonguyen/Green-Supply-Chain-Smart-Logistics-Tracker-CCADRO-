@@ -13,7 +13,9 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class DriverReviewRequest {
 
+    @jakarta.validation.constraints.Size(max = 150)
     String authorName;
+    @jakarta.validation.constraints.Size(max = 50)
     String shipmentCode;
 
     @NotNull(message = "rating is required")
@@ -21,6 +23,7 @@ public class DriverReviewRequest {
     @Max(value = 5, message = "rating must be at most 5")
     Integer rating;
 
+    @jakarta.validation.constraints.Size(max = 2000)
     String comment;
 }
 
