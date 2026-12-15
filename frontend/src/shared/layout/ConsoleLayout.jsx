@@ -7,6 +7,7 @@ import Sidebar from './Sidebar';
 
 export function getConsolePageTitle(pathname) {
   const titles = {
+    '/review': 'Kiểm duyệt & chất lượng',
     '/portal': 'Tổng quan vận hành',
     '/dashboard': 'Tổng quan vận hành',
     '/shipments': 'Vận đơn',

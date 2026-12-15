@@ -41,7 +41,7 @@ set -a; source .env; set +a
 make start
 ```
 
-Sau đó đăng nhập, tạo tài khoản qua Admin và cấp đúng vai trò. Khách cần liên kết doanh nghiệp; tài xế cần hồ sơ đủ điều kiện trước phân công. Role REVIEWER xử lý ứng tuyển và đánh giá chất lượng tại `/review`; xem [quy trình kiểm duyệt](docs/simplification/REVIEWER_WORKFLOW_VI.md). Xem [quyền và chuyển tài khoản cũ](docs/simplification/CORE_ROLES_VI.md).
+Sau đó đăng nhập, tạo tài khoản qua Admin và cấp đúng vai trò. Khách cần liên kết doanh nghiệp; tài xế cần hồ sơ đủ điều kiện trước phân công. Role REVIEWER xử lý ứng tuyển và đánh giá chất lượng tại `/review`; xem [quy trình kiểm duyệt](docs/simplification/REVIEWER_WORKFLOW_VI.md) và [giao diện console dùng chung](docs/design/REVIEWER_CONSOLE_STYLE_VI.md). Xem [quyền và chuyển tài khoản cũ](docs/simplification/CORE_ROLES_VI.md).
 
 ## Các địa chỉ mặc định
 

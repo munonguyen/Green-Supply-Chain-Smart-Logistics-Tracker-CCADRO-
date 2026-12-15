@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "count": 6,
+  "scope": "Real API data, active review form, no POST submissions",
+  "checks": [
+    {
+      "check": "light 1440 active review form uses shared textarea",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "light 1440 active review form fits viewport",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "dark 1440 active review form uses shared textarea",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "dark 1440 active review form fits viewport",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "light 390 active review form uses shared textarea",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "light 390 active review form fits viewport",
+      "passed": true,
+      "observed": null
+    }
+  ]
+}

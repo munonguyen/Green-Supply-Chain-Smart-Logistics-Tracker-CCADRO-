@@ -7,6 +7,7 @@ import AccountSettingsModal from './AccountSettingsModal';
 
 const ROLE_LABEL_MAP = {
   ADMIN: 'Quản trị viên',
+  REVIEWER: 'Kiểm duyệt & chất lượng',
   OPERATOR: 'Điều hành viên',
   DRIVER: 'Tài xế / Shipper',
   CUSTOMER: 'Khách hàng B2B',

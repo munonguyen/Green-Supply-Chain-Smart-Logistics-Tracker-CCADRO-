@@ -81,6 +81,7 @@ export default function Header({
 }) {
   const navigate = useNavigate();
   const { user, demoIdentity } = useAuth() || {};
+  const isReviewer = user?.role === 'REVIEWER';
   const { toggleTheme, isDark } = useTheme();
   const [openPanel, setOpenPanel] = useState(false);
   const [openBroadcastModal, setOpenBroadcastModal] = useState(false);
@@ -94,6 +95,7 @@ export default function Header({
   const roleMeta = getRoleHeaderMeta(user?.role || 'ADMIN');
 
   useEffect(() => {
+    if (isReviewer) return undefined;
     const onKeyDown = (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -108,7 +110,7 @@ export default function Header({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [isReviewer]);
 
   useEffect(() => {
     const sync = () => setMessengerThreads(loadChatThreadsMap());
@@ -134,6 +136,7 @@ export default function Header({
   }, [user, demoIdentity]);
 
   useEffect(() => {
+    if (isReviewer) return undefined;
     let isMounted = true;
     setNotifications(demoIdentity ? INITIAL_DEMO_NOTIFICATIONS : []);
     api
@@ -189,7 +192,7 @@ export default function Header({
     return () => {
       isMounted = false;
     };
-  }, [user?.username, demoIdentity]);
+  }, [user?.username, demoIdentity, isReviewer]);
 
   const unreadCount = notifications.filter((n) => n.status !== 'ACKNOWLEDGED').length;
   const prevUnreadRef = useRef(unreadCount);
@@ -304,77 +307,83 @@ export default function Header({
           </button>
         )}
 
-        {/* Command Finder Trigger (⌘K / /) */}
-        <motion.button
-          whileHover={{ y: -1 }}
-          whileTap={{ scale: 0.97 }}
-          type="button"
-          className="topbar-btn halvi-finder-trigger"
-          onClick={() => setOpenFinder(true)}
-          title="Tìm nhanh trang & thao tác (Ctrl+K / ⌘K)"
-          aria-label="Tìm nhanh chức năng"
-        >
-          <Search size={14} />
-          <kbd className="halvi-kbd">⌘K</kbd>
-        </motion.button>
+        {!isReviewer && (
+          <>
+            {/* Command Finder Trigger (⌘K / /) */}
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              type="button"
+              className="topbar-btn halvi-finder-trigger"
+              onClick={() => setOpenFinder(true)}
+              title="Tìm nhanh trang & thao tác (Ctrl+K / ⌘K)"
+              aria-label="Tìm nhanh chức năng"
+            >
+              <Search size={14} />
+              <kbd className="halvi-kbd">⌘K</kbd>
+            </motion.button>
 
-        {/* Verdant Messenger Launcher */}
-        <motion.button
-          whileHover={{ y: -1 }}
-          whileTap={{ scale: 0.97 }}
-          type="button"
-          className="topbar-btn topbar-btn-messenger"
-          onClick={() => setOpenMessenger(true)}
-          title={`Mở ${BRAND_NAME} Messenger (Chat đa người & nhóm)`}
-        >
-          <MessageCircle size={15} />
-          <span className="topbar-label">Messenger</span>
-          {unreadMessengerCount > 0 && (
-            <span className="topbar-count-pill">{unreadMessengerCount}</span>
-          )}
-        </motion.button>
+            {/* Verdant Messenger Launcher */}
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              type="button"
+              className="topbar-btn topbar-btn-messenger"
+              onClick={() => setOpenMessenger(true)}
+              title={`Mở ${BRAND_NAME} Messenger (Chat đa người & nhóm)`}
+            >
+              <MessageCircle size={15} />
+              <span className="topbar-label">Messenger</span>
+              {unreadMessengerCount > 0 && (
+                <span className="topbar-count-pill">{unreadMessengerCount}</span>
+              )}
+            </motion.button>
 
-        {/* Emergency Notification Bell (Bookteria Notification Service :8087 + Kafka) */}
-        <motion.button
-          whileHover={{ y: -1 }}
-          whileTap={{ scale: 0.97 }}
-          type="button"
-          className="topbar-btn"
-          onClick={() => setOpenPanel(!openPanel)}
-          title="Trung tâm thông báo & cảnh báo khẩn cấp"
-          style={
-            unreadCount > 0
-              ? {
-                  background: isDark ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.08)',
-                  borderColor: 'rgba(239, 68, 68, 0.5)',
-                  color: isDark ? '#fca5a5' : '#dc2626'
+            {/* Emergency Notification Bell (Bookteria Notification Service :8087 + Kafka) */}
+            <motion.button
+              whileHover={{ y: -1 }}
+              whileTap={{ scale: 0.97 }}
+              type="button"
+              className="topbar-btn"
+              onClick={() => setOpenPanel(!openPanel)}
+              title="Trung tâm thông báo & cảnh báo khẩn cấp"
+              style={
+                unreadCount > 0
+                  ? {
+                      background: isDark ? 'rgba(239, 68, 68, 0.16)' : 'rgba(239, 68, 68, 0.08)',
+                      borderColor: 'rgba(239, 68, 68, 0.5)',
+                      color: isDark ? '#fca5a5' : '#dc2626'
+                    }
+                  : undefined
+              }
+            >
+              {unreadCount > 0 ? (
+                <span className="radar-dot radar-dot-red" aria-hidden="true"></span>
+              ) : null}
+              <span
+                key={`bell-${bellPulseKey}`}
+                className={bellPulseKey > 0 ? 'halvi-bell-swing' : ''}
+              >
+                <Bell size={15} color={unreadCount > 0 ? '#ef4444' : 'var(--text-muted)'} />
+              </span>
+              <span className="topbar-label">{roleMeta.alertLabel}</span>
+              <span
+                key={`badge-${bellPulseKey}`}
+                className={`topbar-count-pill${bellPulseKey > 0 ? ' halvi-badge-pop' : ''}`}
+                style={
+                  unreadCount > 0
+                    ? undefined
+                    : {
+                        background: isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(15, 23, 42, 0.1)',
+                        color: 'var(--text-muted)'
+                      }
                 }
-              : undefined
-          }
-        >
-          {unreadCount > 0 ? (
-            <span className="radar-dot radar-dot-red" aria-hidden="true"></span>
-          ) : null}
-          <span key={`bell-${bellPulseKey}`} className={bellPulseKey > 0 ? 'halvi-bell-swing' : ''}>
-            <Bell size={15} color={unreadCount > 0 ? '#ef4444' : 'var(--text-muted)'} />
-          </span>
-          <span className="topbar-label">{roleMeta.alertLabel}</span>
-          <span
-            key={`badge-${bellPulseKey}`}
-            className={`topbar-count-pill${bellPulseKey > 0 ? ' halvi-badge-pop' : ''}`}
-            style={
-              unreadCount > 0
-                ? undefined
-                : {
-                    background: isDark ? 'rgba(148, 163, 184, 0.2)' : 'rgba(15, 23, 42, 0.1)',
-                    color: 'var(--text-muted)'
-                  }
-            }
-          >
-            {unreadCount}
-          </span>
-        </motion.button>
-
+              >
+                {unreadCount}
+              </span>
+            </motion.button>
+          </>
+        )}
         {/* Theme Toggle Icon Button */}
         <motion.button
           whileHover={{ y: -1 }}
@@ -427,7 +436,7 @@ export default function Header({
         <span className="topbar-divider" aria-hidden="true" />
 
         <div className="topbar-account">
-        <UserAccountMenu variant="portal" compact />
+          <UserAccountMenu variant="portal" compact />
         </div>
 
         <AnimatePresence>
@@ -717,23 +726,27 @@ export default function Header({
         </AnimatePresence>
       </div>
 
-      <BroadcastEmergencyModal
-        isOpen={openBroadcastModal}
-        onClose={() => setOpenBroadcastModal(false)}
-        onBroadcastSuccess={(newAlert) =>
-          setNotifications((prev) => [newAlert, ...prev.filter((x) => x.id !== newAlert.id)])
-        }
-      />
+      {!isReviewer && (
+        <BroadcastEmergencyModal
+          isOpen={openBroadcastModal}
+          onClose={() => setOpenBroadcastModal(false)}
+          onBroadcastSuccess={(newAlert) =>
+            setNotifications((prev) => [newAlert, ...prev.filter((x) => x.id !== newAlert.id)])
+          }
+        />
+      )}
 
-      <MessengerWorkspaceModal
-        isOpen={openMessenger}
-        onClose={() => setOpenMessenger(false)}
-        isDark={isDark}
-      />
+      {!isReviewer && (
+        <MessengerWorkspaceModal
+          isOpen={openMessenger}
+          onClose={() => setOpenMessenger(false)}
+          isDark={isDark}
+        />
+      )}
 
       <AccountSettingsModal isOpen={openSettings} onClose={() => setOpenSettings(false)} />
 
-      <CommandFinder isOpen={openFinder} onClose={() => setOpenFinder(false)} />
+      {!isReviewer && <CommandFinder isOpen={openFinder} onClose={() => setOpenFinder(false)} />}
     </header>
   );
 }
