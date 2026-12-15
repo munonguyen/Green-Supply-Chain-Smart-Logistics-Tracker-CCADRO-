@@ -110,9 +110,9 @@ export const CARBON_EQUIVALENTS = [
   },
   {
     icon: FileCheck2,
-    value: 648,
+    value: 0,
     unit: 'chứng nhận',
-    label: 'phát thải ISO 14083 cấp cho chủ hàng'
+    label: 'chưa cấp chứng nhận độc lập'
   }
 ];
 
@@ -168,7 +168,7 @@ export const MAP_NODES = [
 
 /**
  * Illustrative estimator constants (public marketing calculator only).
- * Production planning uses the GLEC v3 factors configured in the carbon service.
+ * These example comparisons are not measured fleet data or certified WTW results.
  */
 export const ESTIMATOR = {
   kmPerMapUnit: 0.208,
@@ -294,7 +294,7 @@ export const ROADMAP = [
     state: 'done',
     status: 'Hoàn thành',
     title: 'Chuẩn hóa kiểm kê carbon',
-    desc: 'Áp dụng GLEC Framework v3 & ISO 14083 cho mọi hành lang.'
+    desc: 'Tham khảo GLEC và ISO 14083; MVP chưa được chứng nhận.'
   },
   {
     year: '2026',
@@ -323,7 +323,7 @@ export const PILLARS = [
   {
     icon: Leaf,
     title: 'Kiểm kê chuẩn quốc tế',
-    desc: 'Hệ số Well-to-Wheel theo GLEC v3, sẵn sàng cho báo cáo ESG và yêu cầu CBAM của đối tác EU.'
+    desc: 'MVP ước tính CO₂ TTW từ diesel khai báo. Chưa có kiểm chứng WTW/CBAM.'
   },
   {
     icon: Activity,
@@ -401,9 +401,9 @@ export const NEWS = [
     date: '02/11/2026',
     readTime: '6 phút đọc',
     image: IMAGES.truckRoad,
-    title: 'Giám sát lệch tuyến thời gian thực và chứng nhận ISO 14083',
+    title: 'Giám sát lệch tuyến và báo cáo ước tính CO₂',
     summary:
-      'Cảnh báo sớm khi xe rời hành lang an toàn và cấp chứng nhận phát thải số cho khách hàng B2B.'
+      'Cảnh báo khi xe rời hành lang và lưu báo cáo chuyến; không cấp chứng nhận phát thải.'
   }
 ];
 
@@ -422,6 +422,6 @@ export const FAQS = [
   },
   {
     q: 'Có thể kết nối với ERP hoặc phần mềm quản lý vận tải hiện có không?',
-    a: `Có. ${BRAND_NAME} cung cấp API chuẩn để đồng bộ đơn hàng, trạng thái chuyến và chứng nhận phát thải về hệ thống ERP/TMS của doanh nghiệp.`
+    a: `Có. ${BRAND_NAME} cung cấp API chuẩn để đồng bộ đơn hàng, trạng thái chuyến và báo cáo ước tính phát thải về hệ thống ERP/TMS của doanh nghiệp.`
   }
 ];

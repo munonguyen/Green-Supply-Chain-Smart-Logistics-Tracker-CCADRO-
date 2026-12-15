@@ -19,11 +19,10 @@ export default function LandingFooter() {
               <span style={{ fontSize: '1.18rem', fontWeight: 800 }}>{BRAND_NAME} Ecosystem</span>
             </div>
             <p className="lp-footer__about">
-              Tổng công ty Giải pháp Công nghệ Chuỗi Cung Ứng Xanh &amp; Giám Sát Vận Tải Đa Phương
-              Thức {BRAND_NAME}. Phân tách độc lập giữa Cổng Khách Hàng B2B và Trung Tâm Giám Sát Nội Bộ.
+              Dự án MVP quản lý chuyến xe và ước tính CO₂ {BRAND_NAME}. Phân tách độc lập giữa Cổng Khách Hàng B2B và Trung Tâm Giám Sát Nội Bộ.
             </p>
             <span className="lp-chip is-active" style={{ cursor: 'default', fontSize: '0.72rem' }}>
-              <ShieldCheck size={13} /> GLEC v3 &amp; ISO 14083
+              <ShieldCheck size={13} /> Tham khảo GLEC &amp; ISO 14083 — chưa chứng nhận
             </span>
           </div>
 
@@ -43,7 +42,7 @@ export default function LandingFooter() {
 
           {/* Col 3: contact */}
           <div>
-            <h4>Trụ Sở Doanh Nghiệp</h4>
+            <h4>Thông tin minh họa</h4>
             <ul>
               <li>
                 <MapPin size={15} />
@@ -95,11 +94,11 @@ export default function LandingFooter() {
         </div>
 
         <div className="lp-footer__bottom">
-          <span>© 2026 CCADRO Green Logistics Tracker Corporation. All rights reserved.</span>
+          <span>© 2026 Verdant — dự án học tập và thử nghiệm.</span>
           <div>
             <span>Chính sách bảo mật</span>
             <span>Điều khoản dịch vụ</span>
-            <span>Quy chuẩn ESG ISO 14083</span>
+            <span>Ước tính CO₂ TTW</span>
           </div>
         </div>
       </div>

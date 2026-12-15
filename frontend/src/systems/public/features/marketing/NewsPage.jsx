@@ -379,8 +379,8 @@ export default function NewsPage() {
                 >
                   <strong>Điểm nhấn kiểm toán ESG &amp; GLEC v3:</strong> Hệ thống định tuyến đa mục
                   tiêu Pareto của {BRAND_NAME} kết hợp dữ liệu độ dốc địa hình SRTM 3D, tắc nghẽn giao thông
-                  thời gian thực và vùng đệm an toàn không gian địa lý để kiểm chứng từng gram CO2e Well-to-Wheel theo
-                  chuẩn ISO 14083:2023 cho doanh nghiệp xuất nhập khẩu tại Đông Nam Bộ.
+                  thời gian thực và vùng đệm không gian địa lý trong kịch bản minh họa.
+                  MVP chưa kiểm chứng thực địa hoặc chứng nhận phát thải WTW.
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
                   <button

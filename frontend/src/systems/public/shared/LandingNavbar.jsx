@@ -113,6 +113,9 @@ export default function LandingNavbar() {
             </button>
           </div>
         </div>
+        <div className="lp-demo-notice" role="note">
+          <strong>Bản MVP thử nghiệm.</strong> Số liệu giới thiệu là minh họa. CO₂ nghiệp vụ là ước tính TTW từ diesel khai báo, chưa được chứng nhận độc lập.
+        </div>
       </header>
 
       <AnimatePresence>

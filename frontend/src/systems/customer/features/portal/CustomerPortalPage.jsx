@@ -2232,7 +2232,7 @@ export default function CustomerPortalPage() {
       await Promise.all([syncContractsFromDb(), syncPaymentsFromDb()]);
     }
     setBookingSuccess(
-      `Đã ghi nhận xác nhận nhận hàng, chốt đối soát hợp đồng & phát hành chứng nhận ISO 14083 cho vận đơn ${shipmentCode}!`
+      `Đã ghi nhận xác nhận nhận hàng, chốt đối soát hợp đồng & lưu báo cáo minh họa cho vận đơn ${shipmentCode}!`
     );
   };
 
@@ -2274,7 +2274,8 @@ export default function CustomerPortalPage() {
 
   const handleDownloadCertificate = (shipment) => {
     const payload = {
-      standard: 'ISO 14083:2023 & GLEC Framework v3.0',
+      reportType: 'DEMO_COMPARISON_NOT_CERTIFIED',
+      notice: 'Số liệu mô phỏng, không phải báo cáo đo lường hoặc chứng nhận ISO 14083',
       issuer: 'CCADRO Green Supply Chain Carbon Ledger',
       shipmentCode: shipment.shipmentCode,
       customer: shipment.customerName,
@@ -2296,7 +2297,7 @@ export default function CustomerPortalPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `CCADRO-ISO14083-${shipment.shipmentCode}.json`;
+    a.download = `VERDANT-DEMO-${shipment.shipmentCode}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
