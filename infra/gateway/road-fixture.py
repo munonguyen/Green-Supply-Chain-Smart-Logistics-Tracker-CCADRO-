@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Replay one attributed OSRM response, never synthesize or service arbitrary route requests."""
+import os
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -19,4 +20,4 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-HTTPServer(('127.0.0.1', 18020), Handler).serve_forever()
+HTTPServer(('127.0.0.1', 18020 + int(os.environ.get('E2E_PORT_OFFSET', '0'))), Handler).serve_forever()

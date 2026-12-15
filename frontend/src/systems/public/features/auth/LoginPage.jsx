@@ -6,6 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowRight, Eye, EyeOff, KeyRound, Lock, User } from 'lucide-react';
 import { useAuth, getDefaultPortalPath } from '../../../../context/AuthContext';
+import { useRetryDelay } from '../../../../hooks/useRetryDelay';
 import CcadroLogo from '../../../../shared/components/ui/CcadroLogo';
 import { IMAGES, VIDEOS } from '../../shared/landingContent';
 
@@ -20,15 +21,20 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [retryAt, setRetryAt] = useState(null);
+  const retrySeconds = useRetryDelay(retryAt);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (retrySeconds > 0) return;
     setError('');
+    setRetryAt(null);
     setLoading(true);
     try {
       const authResult = await login(username.trim(), password, { requireBackend });
       navigate(authResult?.redirectTo || getDefaultPortalPath(authResult?.user || authResult));
     } catch (err) {
+      setRetryAt(err.retryAt || null);
       setError(err?.message || 'Tên đăng nhập hoặc mật khẩu không chính xác.');
     } finally {
       setLoading(false);
@@ -280,12 +286,13 @@ export default function LoginPage() {
                 }}
               >
                 {error}
+                {retrySeconds > 0 && ` Thử lại sau ${retrySeconds} giây.`}
               </div>
             )}
 
             <Button
               type="submit"
-              disabled={loading}
+              disabled={loading || retrySeconds > 0}
               style={{
                 width: '100%',
                 padding: '13px 20px',

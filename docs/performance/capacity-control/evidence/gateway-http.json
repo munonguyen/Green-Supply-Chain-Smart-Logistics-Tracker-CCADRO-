@@ -1,0 +1,150 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "Fresh real session admin",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Fresh real session operator",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Fresh real session alice",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Fresh real session driver",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Second real Gateway is healthy",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Gateway public catalog 18888",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Gateway public catalog 20889",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Warm real profile admin",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Warm real profile operator",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Warm real profile alice",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Warm real profile driver",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "20 concurrent profile reads preserve account isolation",
+      "passed": true,
+      "observed": {
+        "scope": "20 simultaneous requests, 4 real synthetic accounts, two loopback Gateways, tiny demo dataset; not production capacity",
+        "requests": 20,
+        "seconds": 0.94,
+        "successes": 20,
+        "status_counts": {
+          "200": 20
+        },
+        "p95_all_ms": 910.29,
+        "p95_valid_200_ms": 910.29,
+        "valid_per_second": 21.29
+      }
+    },
+    {
+      "check": "Both Gateways enforce one shared lookup burst",
+      "passed": true,
+      "observed": {
+        "allowed": 5,
+        "denied": 7,
+        "elapsed_ms": 81.6,
+        "refill_bound": 5
+      }
+    },
+    {
+      "check": "429 response has actual cooldown, no-store and JSON",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Lookup policy reports refill and burst separately",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Token refill reopens lookup without a one-minute reset",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Read quota eventually rejects a principal burst",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "Read saturation does not consume write quota",
+      "passed": true,
+      "observed": {
+        "status": 200,
+        "message": "Success"
+      }
+    },
+    {
+      "check": "Concurrent failed logins reach normal account validation",
+      "passed": true,
+      "observed": [
+        401,
+        401,
+        401,
+        401,
+        401
+      ]
+    },
+    {
+      "check": "Failed login increments and lockout are not lost",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "A correct password cannot bypass the active account lock",
+      "passed": true,
+      "observed": 403
+    }
+  ],
+  "count": 21,
+  "measurements": {
+    "profile_burst": {
+      "scope": "20 simultaneous requests, 4 real synthetic accounts, two loopback Gateways, tiny demo dataset; not production capacity",
+      "requests": 20,
+      "seconds": 0.94,
+      "successes": 20,
+      "status_counts": {
+        "200": 20
+      },
+      "p95_all_ms": 910.29,
+      "p95_valid_200_ms": 910.29,
+      "valid_per_second": 21.29
+    }
+  }
+}

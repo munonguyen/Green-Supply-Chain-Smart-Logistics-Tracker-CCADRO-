@@ -103,40 +103,14 @@ public final class IngressProtectionFilter implements WebFilter, Ordered {
         || path.equals("/livez")
         || path.equals("/readyz")
         || path.startsWith("/actuator/")) return chain.filter(sanitized);
-    String group = "edge-peer";
-    int limit = policy.getPeerRequests();
-    // Coarse pre-auth protection is shared by peers behind NAT. It never grants
-    // identity or permissions: authenticated principal quotas still run afterwards.
-    if (path.startsWith("/api/v1/careers/")) {
-      group = "public-peer";
-      limit = policy.getPublicRequests();
-    }
-    if (path.equals("/api/v1/auth/token")) {
-      group = "auth-peer";
-      limit = policy.getAuthRequests();
-    } else if (path.equals("/api/v1/auth/register")) {
-      group = "register-peer";
-      limit = policy.getRegisterRequests();
-    } else if (path.equals("/api/v1/auth/refresh")) {
-      group = "refresh-peer";
-      limit = policy.getRefreshRequests();
-    } else if (path.startsWith("/api/v1/payments/webhook/")) {
-      group = "webhook-peer";
-      limit = policy.getWebhookRequests();
-    } else if (path.startsWith("/api/v1/assets/device-ingest/")) {
-      group = "device-peer";
-      limit = policy.getDeviceRequests();
-    }
-    Mono<Boolean> allowance = quotas.allow(group, peer, limit);
-    if (group.equals("device-peer")) {
+    var rule = policy.ingressRule(path, request.getMethod().name());
+    Mono<QuotaService.Decision> allowance = quotas.consume(rule.group(), peer, rule.requests(), rule.burst());
+    if (rule.group().equals("device-peer")) {
       String device = path.substring("/api/v1/assets/device-ingest/".length());
       if (device.length() <= 100 && device.matches("[a-zA-Z0-9_.:-]+"))
-        allowance =
-            allowance.flatMap(
-                allowed ->
-                    allowed
-                        ? quotas.allow("device", device, policy.getDeviceRequests())
-                        : Mono.just(false));
+        allowance = allowance.flatMap(decision -> decision.allowed()
+            ? quotas.consume("device", device, policy.getDeviceRequests(), policy.getDeviceBurst())
+            : Mono.just(decision));
     }
     return allowance
         .onErrorResume(
@@ -145,8 +119,12 @@ public final class IngressProtectionFilter implements WebFilter, Ordered {
                     new ResponseStatusException(
                         HttpStatus.SERVICE_UNAVAILABLE, "Quota store unavailable")))
         .flatMap(
-            allowed ->
-                allowed ? chain.filter(sanitized) : reject(exchange, HttpStatus.TOO_MANY_REQUESTS));
+            decision -> {
+              metrics.counter("gateway.quota.decisions", "group", rule.group(), "outcome", decision.allowed() ? "allowed" : "denied").increment();
+              if (!decision.allowed()) metrics.counter("gateway.rejections", "reason", "429").increment();
+              RateLimitResponse.headers(exchange, decision, rule, policy);
+              return decision.allowed() ? chain.filter(sanitized) : RateLimitResponse.reject(exchange, decision);
+            });
   }
 
   private String clientAddress(ServerWebExchange exchange) {

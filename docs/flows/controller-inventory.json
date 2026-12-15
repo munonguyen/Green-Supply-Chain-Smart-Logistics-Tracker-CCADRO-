@@ -35,6 +35,10 @@
         "mappingAnnotations": 7
       },
       {
+        "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/QualityReviewController.java",
+        "mappingAnnotations": 3
+      },
+      {
         "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/TransportHistoryController.java",
         "mappingAnnotations": 4
       },

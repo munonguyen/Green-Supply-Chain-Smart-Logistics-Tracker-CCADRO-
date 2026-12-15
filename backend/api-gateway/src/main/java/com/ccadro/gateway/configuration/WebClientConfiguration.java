@@ -44,7 +44,7 @@ public class WebClientConfiguration {
     cors.setAllowCredentials(true);
     cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-Requested-With",
         "X-Trace-Id", "traceparent", "tracestate", "Idempotency-Key", "Last-Event-ID", "X-WMS-Signature"));
-    cors.setExposedHeaders(List.of("X-Trace-Id", "Retry-After"));
+    cors.setExposedHeaders(List.of("X-Trace-Id", "Retry-After", "X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Burst", "X-RateLimit-Window"));
     cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
     cors.setMaxAge(3600L);
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

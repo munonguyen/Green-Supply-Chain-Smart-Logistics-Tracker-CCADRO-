@@ -18,7 +18,7 @@ import reactor.test.StepVerifier;
 class ResourcePolicyTest {
   @Test void onlyConfiguredProxyCanAttestHttpsTransport() {
     var quotas = mock(QuotaService.class);
-    when(quotas.allow(anyString(), anyString(), anyInt())).thenReturn(Mono.just(true));
+    when(quotas.consume(anyString(), anyString(), anyInt(), anyInt())).thenReturn(Mono.just(new QuotaService.Decision(true,0,1)));
     var filter = new IngressProtectionFilter(new GatewayPolicy(), quotas, new SimpleMeterRegistry(), List.of("192.0.2.10"));
     for (String peer : List.of("192.0.2.10", "192.0.2.20")) {
       var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("http://localhost/api/v1/auth/token")
@@ -45,7 +45,7 @@ class ResourcePolicyTest {
   }
   @Test void actualChunkedBodyBytesAreBoundedWithoutAggregating() {
     var policy = new GatewayPolicy(); policy.setMaxBodyBytes(5);policy.setRateLimitEnabled(false);
-    var quotas = mock(QuotaService.class); when(quotas.allow(anyString(),anyString(),anyInt())).thenReturn(Mono.just(true));
+    var quotas = mock(QuotaService.class); when(quotas.consume(anyString(),anyString(),anyInt(),anyInt())).thenReturn(Mono.just(new QuotaService.Decision(true,0,1)));
     var filter = new IngressProtectionFilter(policy, quotas, new SimpleMeterRegistry(), List.of());
     var buffers = DefaultDataBufferFactory.sharedInstance;
     var exchange = MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/shipments")
@@ -56,14 +56,14 @@ class ResourcePolicyTest {
   }
   @Test void anonymousQuotaIsBeforeAuthenticationAndForwardedSpoofingCannotChooseKey() {
     var policy = new GatewayPolicy();var quotas=mock(QuotaService.class);
-    when(quotas.allow(eq("auth-peer"),eq("192.0.2.1"),eq(5))).thenReturn(Mono.just(false));
+    when(quotas.consume(eq("auth-peer"),eq("192.0.2.1"),eq(30),eq(15))).thenReturn(Mono.just(new QuotaService.Decision(false,12,0)));
     var filter=new IngressProtectionFilter(policy,quotas,new SimpleMeterRegistry(),List.of());
     var exchange=MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/auth/token")
         .remoteAddress(new InetSocketAddress("192.0.2.1",1234)).header("X-Verified-Client-IP","203.0.113.5")
         .header("X-Forwarded-For","203.0.113.6").build());
     StepVerifier.create(filter.filter(exchange,e -> {fail("must not reach auth"); return Mono.empty();})).verifyComplete();
     assertEquals(HttpStatus.TOO_MANY_REQUESTS,exchange.getResponse().getStatusCode());
-    assertEquals("60",exchange.getResponse().getHeaders().getFirst("Retry-After"));
+    assertEquals("12",exchange.getResponse().getHeaders().getFirst("Retry-After"));
   }
   @Test void allowedCorsAndBlockedPathsKeepSecurityHeaders() {
     var http=org.springframework.test.web.reactive.server.WebTestClient.bindToWebHandler(e -> e.getResponse().setComplete())
@@ -78,16 +78,16 @@ class ResourcePolicyTest {
   }
   @Test void refreshAndWebhookDoNotConsumeLoginQuota() {
     var policy = new GatewayPolicy(); var quotas=mock(QuotaService.class);
-    when(quotas.allow(anyString(),anyString(),anyInt())).thenReturn(Mono.just(true));
+    when(quotas.consume(anyString(),anyString(),anyInt(),anyInt())).thenReturn(Mono.just(new QuotaService.Decision(true,0,1)));
     var filter=new IngressProtectionFilter(policy,quotas,new SimpleMeterRegistry(),List.of());
     for (String path : List.of("/api/v1/auth/refresh", "/api/v1/payments/webhook/demo", "/api/v1/auth/register")) {
       var exchange=MockServerWebExchange.from(MockServerHttpRequest.post(path).remoteAddress(new InetSocketAddress("192.0.2.1",1234)).build());
       StepVerifier.create(filter.filter(exchange,e->Mono.empty())).verifyComplete();
     }
-    verify(quotas).allow("refresh-peer","192.0.2.1",30);
-    verify(quotas).allow("webhook-peer","192.0.2.1",120);
-    verify(quotas).allow("register-peer","192.0.2.1",5);
-    verify(quotas,never()).allow(eq("auth-peer"),anyString(),anyInt());
+    verify(quotas).consume("refresh-peer","192.0.2.1",60,20);
+    verify(quotas).consume("webhook-peer","192.0.2.1",120,30);
+    verify(quotas).consume("register-peer","192.0.2.1",5,3);
+    verify(quotas,never()).consume(eq("auth-peer"),anyString(),anyInt(),anyInt());
   }
 
   @Test void refreshCookieRequiresAllowedOriginButBodyTokenClientsRemainUsable() {

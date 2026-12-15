@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { api } from '../../services/api';
 import { useRemoteList } from '../../hooks/usePagedList';
 import Pagination from '../../shared/components/pagination/Pagination';
+import { Badge, Button, Input, Select } from '../../shared/components/ui/Controls';
 
 const STATUS = { OPEN: 'Mới nhận', IN_PROGRESS: 'Đang xử lý', RESOLVED: 'Đã giải quyết' };
 const ACTIONS = [
@@ -67,7 +68,7 @@ export default function QualityReviewsTab() {
       <div className="quality-filters">
         <label>
           Tìm đánh giá
-          <input
+          <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Khách hàng, mã tài xế, vận đơn"
@@ -75,7 +76,7 @@ export default function QualityReviewsTab() {
         </label>
         <div className="quality-field">
           <label htmlFor="quality-status-filter">Trạng thái</label>
-          <select
+          <Select
             id="quality-status-filter"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
@@ -86,11 +87,11 @@ export default function QualityReviewsTab() {
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
-        <button type="button" onClick={list.reload} disabled={list.loading}>
+        <Button variant="secondary" type="button" onClick={list.reload} disabled={list.loading}>
           Tải lại
-        </button>
+        </Button>
       </div>
       <div className="quality-layout">
         <div>
@@ -107,7 +108,9 @@ export default function QualityReviewsTab() {
               >
                 <span className="quality-item-top">
                   <strong>{row.rating}/5 ★</strong>
-                  <span>{STATUS[row.handlingStatus]}</span>
+                  <Badge variant={row.handlingStatus === 'RESOLVED' ? 'success' : 'info'}>
+                    {STATUS[row.handlingStatus]}
+                  </Badge>
                 </span>
                 <strong>
                   {row.driverName || row.driverCode || 'Tài xế'} · {row.driverCode}
@@ -124,7 +127,7 @@ export default function QualityReviewsTab() {
           </div>
           <Pagination {...list} label="đánh giá chất lượng" />
         </div>
-        <aside className="quality-detail" aria-label="Chi tiết xử lý đánh giá">
+        <aside className="card quality-detail" aria-label="Chi tiết xử lý đánh giá">
           {!selected ? (
             <p>Chọn một đánh giá để xem nội dung và ghi nhận biện pháp xử lý.</p>
           ) : (
@@ -158,7 +161,7 @@ export default function QualityReviewsTab() {
               <form onSubmit={save}>
                 <div className="quality-field">
                   <label htmlFor="quality-handling-status">Trạng thái xử lý</label>
-                  <select
+                  <Select
                     id="quality-handling-status"
                     disabled={closed || saving || conflict}
                     value={form.status}
@@ -168,12 +171,12 @@ export default function QualityReviewsTab() {
                     {selected.handlingStatus !== 'OPEN' && (
                       <option value="RESOLVED">Đã giải quyết</option>
                     )}
-                  </select>
+                  </Select>
                 </div>
                 {!closed && (
                   <div className="quality-field">
                     <label htmlFor="quality-action-template">Gợi ý biện pháp</label>
-                    <select
+                    <Select
                       id="quality-action-template"
                       disabled={saving || conflict}
                       value=""
@@ -185,12 +188,13 @@ export default function QualityReviewsTab() {
                           {i + 1}. {action}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
                 <div className="quality-field">
                   <label htmlFor="quality-action">Biện pháp xử lý *</label>
                   <textarea
+                    className="ds-input"
                     id="quality-action"
                     required
                     maxLength={2000}
@@ -205,6 +209,7 @@ export default function QualityReviewsTab() {
                     Kết quả phản hồi cho khách hàng{form.status === 'RESOLVED' ? ' *' : ''}
                   </label>
                   <textarea
+                    className="ds-input"
                     id="quality-resolution"
                     required={form.status === 'RESOLVED'}
                     maxLength={2000}
@@ -219,9 +224,9 @@ export default function QualityReviewsTab() {
                   nội bộ vào phần này.
                 </p>
                 {!closed && (
-                  <button className="review-primary" type="submit" disabled={saving || conflict}>
+                  <Button type="submit" disabled={saving || conflict}>
                     {saving ? 'Đang lưu…' : 'Lưu xử lý'}
-                  </button>
+                  </Button>
                 )}
               </form>
               {selected.handledBy && (

@@ -6,41 +6,39 @@ import Header from './Header';
 import Sidebar from './Sidebar';
 
 export function getConsolePageTitle(pathname) {
-  if (pathname === '/warehouses') return 'Kho & Đối Soát Hàng Vận Chuyển';
-  if (pathname === '/vehicle-fuels') return 'Nhiên Liệu & Dự Toán CO₂ Đội Xe';
-  if (pathname === '/container-inspections') return 'Kiểm Tra Kỹ Thuật & An Toàn Container';
-  if (pathname === '/portal' || pathname === '/dashboard') return 'Tổng quan';
-  if (pathname === '/containers') return 'Quản lý container';
-  if (pathname === '/shipments') return 'Vận Đơn & Quản Lý Đơn Hàng';
-  if (pathname === '/shipments/new') return 'Tạo Đơn Hàng Vận Chuyển Mới';
-  if (pathname.startsWith('/planning/') || pathname === '/operations/planning')
-    return 'Hoạch Định Tuyến Đường Xanh & Chi Phí Tối Ưu';
-  if (pathname.startsWith('/dispatch/') || pathname === '/operations/dispatch')
-    return 'Điều Phối Đội Xe & Ghép Tải Trọng';
-  if (pathname.startsWith('/trips/') && pathname.endsWith('/tracking'))
-    return 'Giám Sát Lệch Tuyến GPS & Cảnh Báo An Toàn';
+  const titles = {
+    '/review': 'Kiểm duyệt & chất lượng',
+    '/portal': 'Tổng quan vận hành',
+    '/dashboard': 'Tổng quan vận hành',
+    '/shipments': 'Vận đơn',
+    '/shipments/new': 'Tạo vận đơn',
+    '/warehouses': 'Kho & bàn giao',
+    '/vehicle-fuels': 'Nhiên liệu & ước tính CO₂',
+    '/containers': 'Container',
+    '/container-inspections': 'Kiểm tra container',
+    '/operations/planning': 'Lập kế hoạch tuyến',
+    '/operations/dispatch': 'Điều phối chuyến',
+    '/operations/tracking': 'Theo dõi hành trình',
+    '/operations/carbon': 'Ước tính phát thải',
+    '/analytics/benchmark': 'Đối chiếu phát thải',
+    '/admin/users': 'Tài khoản & phân quyền',
+    '/admin/data': 'Dữ liệu hệ thống',
+    '/admin/drivers': 'Hồ sơ tài xế',
+    '/admin/controllers': 'Hồ sơ kiểm soát',
+    '/admin/staff': 'Nhân sự',
+    '/admin/branches': 'Chi nhánh',
+    '/admin/applications': 'Hồ sơ ứng tuyển',
+    '/admin/companies': 'Doanh nghiệp',
+    '/admin/observability': 'Tình trạng dịch vụ',
+    '/governance': 'An toàn & sự cố'
+  };
+  if (titles[pathname]) return titles[pathname];
+  if (pathname.startsWith('/planning/')) return 'Lập kế hoạch tuyến';
+  if (pathname.startsWith('/dispatch/')) return 'Điều phối chuyến';
+  if (pathname.startsWith('/trips/') && pathname.endsWith('/tracking')) return 'Theo dõi chuyến';
   if (pathname.startsWith('/trips/') && pathname.endsWith('/carbon'))
-    return 'Kiểm Toán Phát Thải Carbon Chuẩn GLEC v3';
-  if (pathname === '/operations/tracking') return 'Giám Sát Hành Trình Đội Xe Thời Gian Thực';
-  if (pathname === '/operations/carbon') return 'Kiểm Toán Phát Thải Khí Nhà Kính Đội Xe';
-  if (pathname === '/analytics/benchmark') return 'Đối Sánh Hiệu Suất Hành Lang Xanh';
-  if (pathname === '/admin/users')
-    return 'Quản Lý Tài Khoản, Nhân Sự & Phân Quyền Hệ Thống (Admin IAM)';
-  if (pathname === '/admin/data') return 'Kiểm Kê Dữ Liệu & Tình Trạng Service';
-  if (pathname === '/admin/drivers')
-    return 'Danh Sách Nhân Viên Lái Xe & Kiểm Duyệt Pháp Lý GPLX';
-  if (pathname === '/admin/controllers')
-    return 'Danh Sách Nhân Viên Kiểm Soát An Toàn HSE & Kiểm Toán ESG';
-  if (pathname === '/admin/staff')
-    return 'Quản Lý Nhân Viên Theo Từng Vai Trò & Chi Nhánh (CRUD)';
-  if (pathname === '/admin/branches')
-    return 'Quản Lý Chi Nhánh & Mạng Lưới Vận Hành Toàn Quốc (CRUD)';
-  if (pathname === '/admin/applications')
-    return 'Xác Nhận Đơn Xin Việc & Onboarding Nhân Sự Mới';
-  if (pathname === '/admin/companies')
-    return 'Quản Lý Công Ty, Pháp Lý B2B & Đối Tác Vận Tải';
-  if (pathname === '/governance') return 'An toàn & Sự cố';
-  return `Hệ Thống Điều Hành Logistics Xanh ${BRAND_NAME}`;
+    return 'Ước tính CO₂ của chuyến';
+  return `Điều hành ${BRAND_NAME}`;
 }
 
 export default function ConsoleLayout({ children }) {
@@ -74,4 +72,3 @@ export default function ConsoleLayout({ children }) {
     </div>
   );
 }
-

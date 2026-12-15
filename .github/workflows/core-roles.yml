@@ -3,7 +3,7 @@ on:
   push:
     branches: ['simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'fix/business-workflows-and-flow-docs', 'fix/mysql-query-load-hardening']
   pull_request:
-    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system', 'fix/business-workflow-guards', 'fix/careers-layout-and-readability']
+    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system', 'fix/business-workflow-guards', 'fix/careers-layout-and-readability', 'feat/reviewer-recruitment-quality']
 permissions:
   contents: read
 concurrency:
@@ -53,6 +53,8 @@ jobs:
         run: mvn -B -f backend/pom.xml verify
       - name: Exercise real IAM, delivery, empty return, declared fuel and monthly reports
         env:
+          # Business correctness is isolated from admission; real Redis quotas are tested above.
+          E2E_RATE_LIMIT_ENABLED: 'false'
           E2E_MYSQL_CONTAINER: ${{ job.services.mysql.id }}
           E2E_MYSQL_ROOT_PASSWORD: ci_isolated_carbon_only
         run: |

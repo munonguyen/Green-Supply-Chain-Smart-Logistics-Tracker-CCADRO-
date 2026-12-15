@@ -400,12 +400,11 @@ export default function AdminApplicationsTab({
               gap: 8
             }}
           >
-            <Briefcase size={18} color="#10b981" /> Tiếp Nhận Đơn Xin Việc &amp; Xác Nhận Onboarding
-            (Lái Xe / Kiểm Soát / Hub)
+            <Briefcase size={18} color="#10b981" /> Hồ sơ ứng tuyển
           </h3>
           <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-            Quy trình Zero-Trust: Sơ loại -&gt; Phỏng vấn / Lái thử -&gt; Kiểm duyệt Compliance
-            -&gt; Tự động tạo Hồ sơ Nhân viên &amp; Tài khoản IAM đổi mật khẩu lần đầu.
+            Kiểm tra hồ sơ, cập nhật từng vòng đánh giá và tiếp nhận ứng viên đủ điều kiện.
+            Các số liệu bên dưới tính trên trang đang xem.
           </p>
         </div>
         <Button
@@ -426,10 +425,10 @@ export default function AdminApplicationsTab({
           gap: 12
         }}
       >
-        <KpiStatCard label="Tổng Đơn Ứng Tuyển" value={kpis.total} />
+        <KpiStatCard label="Hồ sơ trên trang" value={kpis.total} />
         <KpiStatCard label="Mới Nộp / Đang Sơ Loại" value={kpis.newOrScreening} color="#38bdf8" />
         <KpiStatCard
-          label="Chờ Lái Thử / Compliance"
+          label="Phỏng vấn / thẩm định"
           value={kpis.testingOrCompliance}
           color="#f59e0b"
         />
@@ -635,6 +634,12 @@ export default function AdminApplicationsTab({
                             type="button"
                             className="btn btn-primary"
                             style={{ padding: '5px 10px', fontSize: '0.75rem' }}
+                            disabled={app.applicationStatus !== 'COMPLIANCE_CHECKING'}
+                            title={
+                              app.applicationStatus !== 'COMPLIANCE_CHECKING'
+                                ? 'Hoàn tất các vòng đánh giá trước khi tiếp nhận'
+                                : 'Tiếp nhận ứng viên đủ điều kiện'
+                            }
                             onClick={() => openApproveModal(app)}
                           >
                             <UserCheck size={13} /> Xác Nhận Tiếp Nhận
@@ -699,13 +704,23 @@ export default function AdminApplicationsTab({
                   }
                   style={sharedInputStyle}
                 >
-                  <option value="SCREENING">Đang sơ loại HR (SCREENING)</option>
-                  <option value="INTERVIEW_OR_DRIVE_TEST">
-                    Phỏng vấn / Lái thử (INTERVIEW_OR_DRIVE_TEST)
-                  </option>
-                  <option value="COMPLIANCE_CHECKING">
-                    Chờ thẩm định Compliance (COMPLIANCE_CHECKING)
-                  </option>
+                  {STATUS_FILTER_OPTIONS.filter((option) => {
+                    const order = [
+                      'SUBMITTED',
+                      'SCREENING',
+                      'INTERVIEW_OR_DRIVE_TEST',
+                      'COMPLIANCE_CHECKING'
+                    ];
+                    const index = order.indexOf(stageModalApp.applicationStatus);
+                    return (
+                      option.code === stageModalApp.applicationStatus ||
+                      option.code === order[index + 1]
+                    );
+                  }).map((option) => (
+                    <option key={option.code} value={option.code}>
+                      {option.label}
+                    </option>
+                  ))}
                 </Select>
               </label>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

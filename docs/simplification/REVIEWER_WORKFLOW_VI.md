@@ -39,7 +39,7 @@ Migration mới: `backend/db/mysql/V016__reviewer_and_quality_followup.sql`. Áp
 
 Frontend có kiểm thử danh mục năm role, nhận diện tài khoản thật, điều hướng Reviewer, tiếp nhận/đóng phản hồi, trường kết quả bắt buộc và lỗi xung đột. Backend có kiểm thử quyền ở Gateway và controller, cấp role trung tâm và ba kiểm thử MySQL thật: quy trình/trạng thái/nhật ký, hai yêu cầu đồng thời và giới hạn truy vấn.
 
-ESLint, 308 kiểm thử frontend trong 68 tệp và production build đạt. Các bộ kiểm thử Identity, Asset và Gateway đạt; các ca tích hợp tùy môi trường có ca bỏ qua. Riêng ba ca MySQL chất lượng đã được bật và chạy đủ trên MySQL thật. Build frontend vẫn có cảnh báo bundle lớn hơn 500 kB của ứng dụng hiện có.
+Lượt kiểm chứng ban đầu: ESLint, 308 kiểm thử frontend trong 68 tệp và production build đạt. Các bộ kiểm thử Identity, Asset và Gateway đạt; các ca tích hợp tùy môi trường có ca bỏ qua. Riêng ba ca MySQL chất lượng đã được bật và chạy đủ trên MySQL thật. Build frontend vẫn có cảnh báo bundle lớn hơn 500 kB của ứng dụng hiện có.
 
 Không coi các kiểm thử này là bằng chứng độ chính xác CO₂, kiểm chứng năng lực ứng viên ngoài thực tế hoặc tải lớn của toàn hệ thống.
 
@@ -49,6 +49,8 @@ Bảy kiểm tra tiếp nhận nhân sự trên API/MySQL thật cũng đạt: R
 
 ## Giao diện
 
-![Xử lý đánh giá trên desktop](../design/images/reviewer-quality-desktop.png)
+Reviewer hiện dùng cùng console nội bộ (sidebar, header, theme sáng/tối và các control dùng chung). Menu vẫn giới hạn đúng quyền kiểm duyệt. Xem [chi tiết đồng bộ và bằng chứng mới](../design/REVIEWER_CONSOLE_STYLE_VI.md).
 
-![Xử lý đánh giá trên điện thoại](../design/images/reviewer-quality-mobile.png)
+![Xử lý đánh giá trên desktop](../design/images/reviewer-console-light.png)
+
+![Xử lý đánh giá trên điện thoại](../design/images/reviewer-console-mobile.png)

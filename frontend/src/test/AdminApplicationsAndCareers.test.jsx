@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../context/AuthContext';
@@ -237,8 +237,16 @@ describe('Public Careers Portal & Admin Job Application Onboarding', () => {
 
     const approveButtons = screen.getAllByRole('button', { name: /Xác Nhận Tiếp Nhận/i });
 
-    // Trigger onboarding on APP-2026-0002 (driveTestPassed = false) -> blocked by gate
-    fireEvent.click(approveButtons[1]);
+    // A candidate still in the interview stage cannot be accepted yet.
+    expect(approveButtons[1]).toBeDisabled();
+    const candidateRow = screen.getByText('APP-2026-0002').closest('tr');
+    fireEvent.click(within(candidateRow).getByRole('button', { name: /Đánh Giá Vòng/i }));
+    fireEvent.change(screen.getByLabelText('Chuyển trạng thái hồ sơ'), { target: { value: 'COMPLIANCE_CHECKING' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu Đánh Giá' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // Even in compliance, a failed drive test blocks onboarding.
+    fireEvent.click(screen.getAllByRole('button', { name: /Xác Nhận Tiếp Nhận/i })[1]);
     fireEvent.click(screen.getByRole('button', { name: /Xác Nhận Tiếp Nhận & Cấp TK/i }));
 
     expect(await screen.findByText(/phải hoàn thành kiểm tra tay lái/i)).toBeInTheDocument();

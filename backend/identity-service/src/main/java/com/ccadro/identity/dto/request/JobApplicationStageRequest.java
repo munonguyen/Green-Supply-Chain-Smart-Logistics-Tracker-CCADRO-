@@ -15,6 +15,8 @@ public class JobApplicationStageRequest {
 
     String screeningNotes;
     String interviewScheduledAt;
+    @jakarta.validation.constraints.Min(0)
+    @jakarta.validation.constraints.Max(100)
     Integer interviewScore;
     Boolean driveTestPassed;
     Boolean healthCheckDeclared;

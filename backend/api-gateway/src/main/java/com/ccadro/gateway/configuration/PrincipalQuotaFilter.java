@@ -11,20 +11,19 @@ import reactor.core.publisher.Mono;
 public final class PrincipalQuotaFilter implements GlobalFilter, Ordered {
   private final QuotaService quotas;
   private final GatewayPolicy policy;
-  public PrincipalQuotaFilter(QuotaService quotas, GatewayPolicy policy) { this.quotas = quotas; this.policy = policy; }
+  private final io.micrometer.core.instrument.MeterRegistry metrics;
+  public PrincipalQuotaFilter(QuotaService quotas, GatewayPolicy policy, io.micrometer.core.instrument.MeterRegistry metrics) { this.quotas = quotas; this.policy = policy; this.metrics = metrics; }
   @Override public int getOrder() { return -90; }
   @Override public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
     String username = exchange.getRequest().getHeaders().getFirst("X-Auth-Username");
     if (username == null || username.isBlank()) return chain.filter(exchange);
-    boolean telemetry = exchange.getRequest().getURI().getPath().equals("/api/v1/tracking/telemetry");
-    return quotas.allow(telemetry ? "principal-telemetry" : "principal", username.toLowerCase(java.util.Locale.ROOT),
-        telemetry ? policy.getDeviceRequests() : policy.getUserRequests())
+    var rule = policy.principalRule(exchange.getRequest().getURI().getPath(), exchange.getRequest().getMethod().name());
+    return quotas.consume(rule.group(), username.toLowerCase(java.util.Locale.ROOT), rule.requests(), rule.burst())
         .onErrorMap(error -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Quota store unavailable"))
-        .flatMap(allowed -> {
-          if (allowed) return chain.filter(exchange);
-          exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
-          exchange.getResponse().getHeaders().set("Retry-After", Long.toString(policy.getQuotaWindow().toSeconds()));
-          return exchange.getResponse().setComplete();
+        .flatMap(decision -> {
+          metrics.counter("gateway.quota.decisions", "group", rule.group(), "outcome", decision.allowed() ? "allowed" : "denied").increment();
+          RateLimitResponse.headers(exchange, decision, rule, policy);
+          return decision.allowed() ? chain.filter(exchange) : RateLimitResponse.reject(exchange, decision);
         });
   }
 }

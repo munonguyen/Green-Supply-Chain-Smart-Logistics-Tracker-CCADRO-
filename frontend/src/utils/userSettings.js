@@ -17,6 +17,18 @@ export const ROLE_HEADER_META = Object.freeze({
     roleOpsTabLabel: 'Vận hành Hệ thống',
     roleOpsDescription: 'Cấu hình bảo mật IAM, kiểm toán tự động & luồng cảnh báo Kafka toàn mạng'
   },
+  REVIEWER: {
+    badgeLabel: 'KIỂM DUYỆT & CHẤT LƯỢNG',
+    shortBadge: 'KIỂM DUYỆT',
+    accentColor: '#087d5b',
+    statusTitle: 'Phiên làm việc',
+    statusSub: 'Hồ sơ & phản hồi',
+    canBroadcastAlert: false,
+    canSimulateAlert: false,
+    alertLabel: 'Phản hồi',
+    roleOpsTabLabel: 'Nghiệp vụ kiểm duyệt',
+    roleOpsDescription: 'Thẩm định hồ sơ ứng tuyển và theo dõi xử lý đánh giá chất lượng'
+  },
   OPERATOR: {
     badgeLabel: 'ĐIỀU HÀNH & VẬN HÀNH LOGISTICS',
     shortBadge: 'VẬN HÀNH',
@@ -146,6 +158,9 @@ export function getRoleHeaderMeta(role) {
 
 export function getDefaultLandingOptionsForRole(role) {
   const r = String(role || 'ADMIN').toUpperCase();
+  if (r === 'REVIEWER') {
+    return [{ value: 'review', label: 'Kiểm duyệt & chất lượng' }];
+  }
   if (r === 'CUSTOMER') {
     return [
       { value: 'overview', label: 'Tổng quan & Lộ trình Container' },

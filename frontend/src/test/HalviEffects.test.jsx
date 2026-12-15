@@ -9,6 +9,7 @@ import ConsoleLayout from '../shared/layout/ConsoleLayout';
 
 function seedUser(role = 'DISPATCHER') {
   const store = new Map();
+  store.set('ccadro_theme', 'dark');
   store.set(
     'ccadro_user',
     JSON.stringify({

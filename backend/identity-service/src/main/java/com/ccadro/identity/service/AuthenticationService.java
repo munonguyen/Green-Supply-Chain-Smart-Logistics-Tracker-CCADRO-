@@ -130,8 +130,10 @@ public class AuthenticationService {
     public AuthenticationResponse authenticate(AuthenticationRequest request, String deviceInfo, String ipAddress) {
         String cleanUsername = request.getUsername() != null ? request.getUsername().trim() : "";
         log.info("Authenticating user: {}", cleanUsername);
-        User user = userRepository.findByUsername(cleanUsername)
-                .or(() -> userRepository.findByUsernameIgnoreCaseOrEmailIgnoreCase(cleanUsername, cleanUsername))
+        User user = userRepository.findForLoginByUsername(cleanUsername)
+                .or(() -> userRepository.findForLoginByEmail(cleanUsername))
+                .or(() -> userRepository.findLoginIdIgnoreCase(cleanUsername)
+                        .flatMap(userRepository::findForLoginById))
                 .orElseThrow(() -> {
                     writeAudit(cleanUsername, null, null, "LOGIN_FAILED", 404, "Tài khoản không tồn tại");
                     return new AppException(ErrorCode.UNAUTHENTICATED);

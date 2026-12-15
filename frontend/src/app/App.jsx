@@ -86,7 +86,16 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/careers" element={<CareersApplyPage />} />
-                <Route path="/review" element={<RequireRole allowedRoles={['ADMIN', 'REVIEWER']}><ReviewWorkspacePage /></RequireRole>} />
+                <Route
+                  path="/review"
+                  element={
+                    <RequireRole allowedRoles={['ADMIN', 'REVIEWER']}>
+                      <ConsoleLayout>
+                        <ReviewWorkspacePage />
+                      </ConsoleLayout>
+                    </RequireRole>
+                  }
+                />
 
                 {/* 3. Dedicated External User / B2B Customer Portal */}
                 <Route
