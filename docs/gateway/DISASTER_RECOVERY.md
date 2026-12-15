@@ -1,5 +1,7 @@
 # Gateway dependency recovery
 
+> Báo cáo lịch sử. Đối chiếu trạng thái MySQL hiện hành và kết quả domain mới tại [kiểm tra triển khai domain](../deployment/DOMAIN_READINESS_VI.md); không dùng số liệu cũ như nghiệm thu production hiện tại.
+
 Gateway and Eureka are reconstructable processes. Peer replication is availability, not backup or cross-region DR. Do not promote this lab to production.
 
 | Dependency | Durable authority / recovery | Proposed target, awaiting operator agreement |

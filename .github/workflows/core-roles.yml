@@ -3,7 +3,7 @@ on:
   push:
     branches: ['simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'fix/business-workflows-and-flow-docs', 'fix/mysql-query-load-hardening']
   pull_request:
-    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system', 'fix/business-workflow-guards', 'fix/careers-layout-and-readability', 'feat/reviewer-recruitment-quality']
+    branches: ['fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system', 'fix/business-workflow-guards', 'fix/careers-layout-and-readability', 'feat/reviewer-recruitment-quality', 'fix/workflow-ui-and-capacity-controls']
 permissions:
   contents: read
 concurrency:
@@ -82,6 +82,13 @@ jobs:
         working-directory: frontend
       - run: npm run lint && npm test && npm run build
         working-directory: frontend
+      - name: Verify built SPA, Nginx headers, technical paths and API proxy
+        run: python3 scripts/verify-static-domain.py --output /tmp/static-domain.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: static-domain-checks
+          path: /tmp/static-domain.json
 
   development-setup:
     runs-on: ubuntu-latest

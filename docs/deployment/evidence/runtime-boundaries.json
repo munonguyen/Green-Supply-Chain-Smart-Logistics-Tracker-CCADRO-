@@ -1,0 +1,251 @@
+{
+  "passed": true,
+  "count": 43,
+  "scope": "Existing HTTP Cloud demo with synthetic data; login/read and rejected empty IAM-write probes; no valid business mutations, payments/dispatch or external messages; not HTTPS deployment acceptance",
+  "checks": [
+    {
+      "check": "eureka is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "identity is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "asset is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "shipment is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "routing is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "tracking is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "carbon is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "incident is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "notification is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "payment is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "hub-shipper is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "chat is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "gateway is ready",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Gateway blocks technical route /actuator/health",
+      "passed": true,
+      "observed": 404
+    },
+    {
+      "check": "Gateway blocks technical route /actuator/prometheus",
+      "passed": true,
+      "observed": 404
+    },
+    {
+      "check": "Gateway blocks technical route /eureka/apps",
+      "passed": true,
+      "observed": 404
+    },
+    {
+      "check": "Gateway blocks technical route /v3/api-docs",
+      "passed": true,
+      "observed": 404
+    },
+    {
+      "check": "Gateway blocks technical route /services/identity/v3/api-docs",
+      "passed": true,
+      "observed": 404
+    },
+    {
+      "check": "Anonymous API is rejected",
+      "passed": true,
+      "observed": 401
+    },
+    {
+      "check": "Spoofed identity cannot bypass Gateway",
+      "passed": true,
+      "observed": 401
+    },
+    {
+      "check": "Real login ADMIN",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "ADMIN refresh credential is HttpOnly and same-site",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "ADMIN profile matches database role",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Real login OPERATOR",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "OPERATOR refresh credential is HttpOnly and same-site",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "OPERATOR profile matches database role",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Real login REVIEWER",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "REVIEWER refresh credential is HttpOnly and same-site",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "REVIEWER profile matches database role",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Real login DRIVER",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "DRIVER refresh credential is HttpOnly and same-site",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "DRIVER profile matches database role",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Real login CUSTOMER",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "CUSTOMER refresh credential is HttpOnly and same-site",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "CUSTOMER profile matches database role",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "REVIEWER cannot access /api/v1/users",
+      "passed": true,
+      "observed": 403
+    },
+    {
+      "check": "DRIVER cannot access /api/v1/users",
+      "passed": true,
+      "observed": 403
+    },
+    {
+      "check": "CUSTOMER cannot access /api/v1/assets/quality-reviews/page",
+      "passed": true,
+      "observed": 403
+    },
+    {
+      "check": "OPERATOR cannot create IAM accounts",
+      "passed": true,
+      "observed": 403
+    },
+    {
+      "check": "REVIEWER permitted paged list works",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "OPERATOR permitted paged list works",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "CUSTOMER permitted paged list works",
+      "passed": true,
+      "observed": 200
+    },
+    {
+      "check": "Public careers catalog works",
+      "passed": true,
+      "observed": 200
+    }
+  ],
+  "observations": [
+    {
+      "surface": "direct private asset",
+      "status": 200,
+      "interpretation": "A 200 requires private-network isolation; not evidence of public exposure. No writes performed."
+    },
+    {
+      "surface": "direct private tracking",
+      "status": 200,
+      "interpretation": "A 200 requires private-network isolation; not evidence of public exposure. No writes performed."
+    },
+    {
+      "surface": "loopback application listeners",
+      "ports": [
+        18000,
+        18001,
+        18002,
+        18003,
+        18004,
+        18005,
+        18006,
+        18007,
+        18008,
+        18009,
+        18010
+      ],
+      "interpretation": "Only the inspected Cloud machine; production firewall not verified."
+    }
+  ]
+}

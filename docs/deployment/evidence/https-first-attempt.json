@@ -1,0 +1,29 @@
+{
+  "passed": false,
+  "count": 4,
+  "scope": "Private local SAN certificate explicitly trusted by an HTTPS client; production-profile Identity/Gateway plus built SPA and native Nginx. Synthetic account, isolated Redis DB. No actual domain/DNS/public firewall, browser SameSite behavior, WSS/SSE or final image acceptance claim.",
+  "checks": [
+    {
+      "check": "Production Identity and Gateway start with strict flags",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "HTTPS certificate chain and localhost SAN verify without insecure mode",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "HTTP redirects to HTTPS",
+      "passed": true,
+      "status": 308
+    },
+    {
+      "check": "Real Reviewer can login through production HTTPS chain",
+      "passed": false,
+      "status": 503
+    }
+  ],
+  "ownedTestProcessesStopped": true,
+  "harnessIssue": "Superseded harness waited for Gateway only; Identity readiness is now explicitly awaited. These initial 503s are not treated as proof of a steady-state application failure."
+}

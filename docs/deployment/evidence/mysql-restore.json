@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "scope": "Synthetic MySQL fixture on one host; source remains online. Exact row fingerprints compared across the observed quiet snapshot interval. Not production PITR, offsite backup, HA or agreed RTO/RPO.",
+  "encryption": "AES-256-GCM; round trip and corrupted archive rejection verified",
+  "tablesVerified": 110,
+  "rowsVerified": 466,
+  "databaseObjects": {
+    "triggers": 25,
+    "routines": 1,
+    "views": 2
+  },
+  "encryptedArchiveSha256": "0ac0fdd7bc029d16cef27077b613e88408cb1a3900dce091fd3da8b8ebc0479c",
+  "elapsedSeconds": 26.029,
+  "freshTargetRemoved": true
+}
