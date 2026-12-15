@@ -1,6 +1,6 @@
 ARG PYTHON_IMAGE
 FROM ${PYTHON_IMAGE}
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache
 WORKDIR /ops
 COPY --chmod=444 scripts/workflow-test-requirements.txt /ops/requirements.txt
 COPY --chmod=444 scripts/domain-audit-requirements.txt /ops/database-requirements.txt

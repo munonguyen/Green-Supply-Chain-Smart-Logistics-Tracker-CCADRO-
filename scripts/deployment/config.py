@@ -15,7 +15,7 @@ IMAGE_TAGS = {
     'REDIS_IMAGE': 'redis:7.4-alpine',
     'KAFKA_IMAGE': 'apache/kafka:4.4.0',
     'GO_IMAGE': 'golang:1.27.5-alpine',
-    'PYTHON_IMAGE': 'python:3.12-slim-bookworm',
+    'PYTHON_IMAGE': 'python:3.12-alpine',
 }
 SECRET_KEYS = ('MYSQL_ROOT_PASSWORD', 'APP_DB_PASSWORD', 'MIGRATION_DB_PASSWORD',
                'BACKUP_DB_PASSWORD', 'REDIS_PASSWORD', 'JWT_SIGNER_KEY', 'CCADRO_INTERNAL_TOKEN')
