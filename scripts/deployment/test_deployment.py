@@ -1,0 +1,103 @@
+import copy
+import gzip
+import io
+import json
+import os
+from pathlib import Path
+import secrets
+import stat
+import tempfile
+import unittest
+from unittest.mock import patch
+from config import IMAGE_TAGS, SECRET_KEYS, compose, environment
+from preflight import validate_model
+from backup import decrypt_verified, encrypt, recovery_container
+
+
+class DeploymentBoundaryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.path = Path(cls.temp.name)
+        cls.secret = cls.path/'private.env'
+        cls.images = cls.path/'images.env'
+        values = {'PUBLIC_HOST':'verdant.example.invalid', 'ACME_EMAIL':'ops@example.invalid',
+                  'MYSQL_DATABASE':'verdant', 'RELEASE_TAG':'a'*40, 'KAFKA_CLUSTER_ID':'a'*22}
+        values.update({k:secrets.token_hex(64 if k=='JWT_SIGNER_KEY' else 32) for k in SECRET_KEYS})
+        cls.secret.write_text(''.join(f'{k}={v}\n' for k,v in values.items()))
+        cls.secret.chmod(0o600)
+        cls.images.write_text(''.join(f'{k}={v}@sha256:{"a"*64}\n' for k,v in IMAGE_TAGS.items()))
+        cls.env = environment(cls.secret,cls.images)
+        cls.model = json.loads(compose(cls.env,'--profile','ops','config','--format','json',capture_output=True,text=True).stdout)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def test_complete_model_exposes_only_ingress(self):
+        validate_model(self.model,'https://verdant.example.invalid')
+        self.assertEqual(len(self.model['services']),20)
+        self.assertNotIn('JWT_SIGNER_KEY',self.model['services']['api-gateway']['environment'])
+
+    def test_rejects_private_database_port(self):
+        model=copy.deepcopy(self.model)
+        model['services']['mysql']['ports']=[{'published':'3306','target':3306}]
+        with self.assertRaisesRegex(ValueError,'publishes'):
+            validate_model(model,'https://verdant.example.invalid')
+
+    def test_rejects_untrusted_proxy_or_disabled_safety_controls(self):
+        for key,value in [('GATEWAY_SECURITY_TRUSTED_PROXY_ADDRESSES','0.0.0.0/0'),
+                          ('GATEWAY_SECURITY_ALLOW_QUERY_BEARER','true'),('GATEWAY_RATE_LIMIT_ENABLED','false')]:
+            with self.subTest(key=key):
+                model=copy.deepcopy(self.model)
+                model['services']['api-gateway']['environment'][key]=value
+                with self.assertRaises(ValueError):validate_model(model,'https://verdant.example.invalid')
+
+    def test_rejects_cookie_origin_and_signing_key_drift(self):
+        for name,key,value in [('identity-service','CCADRO_SECURITY_SECURE_COOKIES','false'),
+                               ('chat-service','CCADRO_CHAT_SOCKET_ORIGINS','*'),
+                               ('asset-service','JWT_SIGNER_KEY','signer-must-not-be-shared')]:
+            with self.subTest(key=key):
+                model=copy.deepcopy(self.model)
+                model['services'][name]['environment'][key]=value
+                with self.assertRaises(ValueError):validate_model(model,'https://verdant.example.invalid')
+
+    def test_rejects_world_readable_secrets(self):
+        try:
+            self.secret.chmod(0o644)
+            with self.assertRaisesRegex(ValueError,'readable only'):
+                environment(self.secret,self.images)
+        finally:self.secret.chmod(0o600)
+
+    def test_restore_cannot_target_production_or_unlabelled_container(self):
+        for labels in [{},{'io.verdant.restore-target':'isolated','com.docker.compose.project':'verdant'}]:
+            with patch('backup.subprocess.check_output',return_value=json.dumps([{'Config':{'Labels':labels},'State':{'Running':True}}])):
+                with self.assertRaises(ValueError):recovery_container('production','verdant')
+
+
+class BackupAuthenticationTests(unittest.TestCase):
+    def setUp(self):
+        self.key=os.urandom(32)
+        self.sql=b'CREATE TABLE example(id INT);\nINSERT INTO example VALUES(7);\n'*10000
+        target=io.BytesIO()
+        encrypt(io.BytesIO(self.sql),target,self.key,{'database':'verdant','createdAt':'fixture'})
+        self.archive=target.getvalue()
+
+    def test_stream_round_trip_and_metadata(self):
+        target=io.BytesIO()
+        meta=decrypt_verified(io.BytesIO(self.archive),target,self.key)
+        self.assertEqual(meta['database'],'verdant')
+        self.assertEqual(gzip.decompress(target.getvalue()),self.sql)
+
+    def test_wrong_key_modified_ciphertext_and_truncation_are_rejected_before_import(self):
+        modified=bytearray(self.archive);modified[-20]^=1
+        for raw,key in [(self.archive,os.urandom(32)),(bytes(modified),self.key),(self.archive[:-8],self.key)]:
+            with self.subTest(size=len(raw)):
+                with self.assertRaises(Exception):decrypt_verified(io.BytesIO(raw),io.BytesIO(),key)
+
+    def test_header_is_authenticated(self):
+        modified=self.archive.replace(b'verdant',b'attackr',1)
+        with self.assertRaises(Exception):decrypt_verified(io.BytesIO(modified),io.BytesIO(),self.key)
+
+
+if __name__=='__main__':unittest.main()
