@@ -22,7 +22,7 @@ class DeploymentBoundaryTests(unittest.TestCase):
         cls.secret = cls.path/'private.env'
         cls.images = cls.path/'images.env'
         values = {'PUBLIC_HOST':'verdant.example.invalid', 'ACME_EMAIL':'ops@example.invalid',
-                  'MYSQL_DATABASE':'verdant', 'RELEASE_TAG':'a'*40, 'KAFKA_CLUSTER_ID':'a'*22}
+                  'TLS_DIRECTORY':str(cls.path/'tls'), 'ACME_DIRECTORY':str(cls.path/'acme'), 'MYSQL_DATABASE':'verdant', 'RELEASE_TAG':'a'*40, 'KAFKA_CLUSTER_ID':'a'*22}
         values.update({k:secrets.token_hex(64 if k=='JWT_SIGNER_KEY' else 32) for k in SECRET_KEYS})
         cls.secret.write_text(''.join(f'{k}={v}\n' for k,v in values.items()))
         cls.secret.chmod(0o600)

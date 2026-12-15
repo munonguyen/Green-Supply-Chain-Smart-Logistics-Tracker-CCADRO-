@@ -20,6 +20,7 @@ if not re.fullmatch(r'[a-zA-Z0-9_.+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]+', a.email):
 sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
 values = {'PUBLIC_HOST': a.host, 'ACME_EMAIL': a.email, 'RELEASE_TAG': sha, 'MYSQL_DATABASE': 'verdant',
           'KAFKA_CLUSTER_ID': base64.urlsafe_b64encode(secrets.token_bytes(16)).decode().rstrip('=')}
+values.update({'TLS_DIRECTORY':str(a.output.resolve().parent/'tls'), 'ACME_DIRECTORY':str(a.output.resolve().parent/'acme')})
 values.update({key: secrets.token_hex(64 if key == 'JWT_SIGNER_KEY' else 32) for key in SECRET_KEYS})
 fd = os.open(a.output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
 with os.fdopen(fd, 'w') as f:

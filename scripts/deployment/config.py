@@ -11,7 +11,6 @@ IMAGE_TAGS = {
     'JAVA_IMAGE': 'eclipse-temurin:17-jre-alpine',
     'NODE_IMAGE': 'node:22-alpine',
     'NGINX_IMAGE': 'nginx:stable-alpine',
-    'CADDY_IMAGE': 'caddy:2-alpine',
     'MYSQL_IMAGE': 'mysql:8.4',
     'REDIS_IMAGE': 'redis:7.4-alpine',
     'KAFKA_IMAGE': 'apache/kafka:4.1.2',
@@ -64,6 +63,9 @@ def environment(secret_file, images_file):
     if not re.fullmatch(r'[A-Za-z0-9_-]{22}', values.get('KAFKA_CLUSTER_ID', '')):
         raise ValueError('Invalid KRaft cluster identifier')
     ambient = {k: v for k, v in os.environ.items() if not k.startswith('COMPOSE_')}
+    for key in ['TLS_DIRECTORY', 'ACME_DIRECTORY']:
+        if not pathlib.Path(values.get(key, '')).is_absolute():
+            raise ValueError('An absolute private host directory is required: ' + key)
     return {**ambient, **values}
 
 

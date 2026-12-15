@@ -68,6 +68,16 @@ def main():
     if not a.config_only:
         if env['PUBLIC_HOST'].endswith(('.invalid', '.example', '.test')):
             raise ValueError('Placeholder domain cannot be deployed publicly')
+        tls = pathlib.Path(env['TLS_DIRECTORY'])
+        for file in [tls/'fullchain.pem', tls/'privkey.pem']:
+            if not file.is_file():raise ValueError('Provision TLS fullchain.pem and privkey.pem before public startup')
+        if (tls/'privkey.pem').stat().st_mode & 0o077:
+            raise ValueError('TLS private key must be readable only by its owner')
+        certificate_key = subprocess.check_output(['openssl','x509','-in',str(tls/'fullchain.pem'),'-pubkey','-noout'])
+        private_public = subprocess.check_output(['openssl','pkey','-in',str(tls/'privkey.pem'),'-pubout'],stderr=subprocess.DEVNULL)
+        if certificate_key != private_public:raise ValueError('TLS certificate and private key do not match')
+        subprocess.run(['openssl','x509','-in',str(tls/'fullchain.pem'),'-noout','-checkhost',env['PUBLIC_HOST'],'-checkend','604800'],check=True,capture_output=True)
+        subprocess.run(['openssl','verify','-untrusted',str(tls/'fullchain.pem'),str(tls/'fullchain.pem')],check=True,capture_output=True)
         info = json.loads(subprocess.check_output(['docker', 'info', '--format', '{{json .}}'], text=True))
         if info['Driver'] == 'vfs':
             raise ValueError('vfs is not suitable for this stack; use a properly provisioned overlay filesystem')

@@ -65,16 +65,18 @@ x-env: &app-env
 services:
   ingress:
     <<: *process
-    image: ${CADDY_IMAGE:?Lock image digests}
+    image: verdant/ingress:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Ingress.Dockerfile
+      args: {NGINX_IMAGE: '${NGINX_IMAGE}'}
     mem_limit: 192m
     ports: ['80:80', '443:443']
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST}
-      ACME_EMAIL: ${ACME_EMAIL:?ACME contact required}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
+      - ${TLS_DIRECTORY:?Certificate directory required}:/run/tls:ro
+      - ${ACME_DIRECTORY:?ACME webroot required}:/var/lib/acme:ro
     networks:
       public: {}
       edge: {ipv4_address: 172.30.62.10}
@@ -392,5 +394,3 @@ volumes:
   mysql-data: {}
   redis-data: {}
   kafka-data: {}
-  caddy-data: {}
-  caddy-config: {}

@@ -21,7 +21,7 @@ def main():
     p.add_argument('--config',type=Path,required=True)
     p.add_argument('--images',type=Path,required=True)
     p.add_argument('--manifest',type=Path,required=True)
-    p.add_argument('action',choices=['build','start','status','bootstrap'])
+    p.add_argument('action',choices=['build','start','status','bootstrap','reload-tls'])
     p.add_argument('--admin-email')
     a=p.parse_args()
     env=environment(a.config,a.images)
@@ -42,11 +42,18 @@ def main():
     manifest=json.loads(a.manifest.read_text())
     if manifest['release']!=env['RELEASE_TAG'] or manifest['images']!=image_ids(env):
         raise ValueError('Release manifest does not match the exact local image IDs')
+    if a.action=='reload-tls':
+        compose(env,'exec','-T','ingress','nginx','-t')
+        compose(env,'exec','-T','ingress','nginx','-s','reload')
+        return
     if a.action=='start':
         compose(env,'up','-d','--wait','--wait-timeout','300','mysql','redis','kafka','eureka-server')
         # Flyway validates checksums and owns its schema lock; never clean/baseline a live DB.
-        compose(env,'run','--rm','--no-deps','migrate')
-        compose(env,'up','-d','--no-build','--pull','never','--wait','--wait-timeout','420')
+        compose(env,'run','--rm','--no-deps','migrate',timeout=150)
+        names=['identity','asset','shipment','routing','tracking','carbon','incident','notification','payment','hub-shipper','chat']
+        compose(env,'up','-d','--no-deps','--no-build','--pull','never','--wait','--wait-timeout','240',*[n+'-service' for n in names])
+        compose(env,'up','-d','--no-deps','--no-build','--pull','never','--wait','--wait-timeout','120','api-gateway','web')
+        compose(env,'up','-d','--no-deps','--no-build','--pull','never','--wait','--wait-timeout','60','ingress')
     else:
         if not a.admin_email:raise ValueError('--admin-email is required for an empty-install bootstrap')
         env['BOOTSTRAP_ADMIN_PASSWORD']=getpass.getpass('First Admin password (12+ characters): ')

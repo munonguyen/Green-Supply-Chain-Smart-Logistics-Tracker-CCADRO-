@@ -39,12 +39,19 @@ def main():
         if not ok:raise AssertionError(label)
     with tempfile.TemporaryDirectory(prefix='verdant-domain-ci-') as temp:
         stage=Path(temp)
-        caddy=stage/'Caddyfile'
-        caddy.write_text((ROOT/'infra/domain/Caddyfile').read_text().replace('{$PUBLIC_HOST} {','{$PUBLIC_HOST} {\n\ttls internal'))
+        tls_dir=stage/'tls';tls_dir.mkdir();acme_dir=stage/'acme';acme_dir.mkdir()
+        ca=stage/'ca.crt';ca_key=stage/'ca.key';leaf_key=tls_dir/'privkey.pem';csr=stage/'leaf.csr';leaf=stage/'leaf.crt';ext=stage/'leaf.ext'
+        ext.write_text('subjectAltName=DNS:'+host+'\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n')
+        def openssl(*args):subprocess.run(['openssl',*map(str,args)],check=True,capture_output=True)
+        openssl('req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=Verdant CI CA','-keyout',ca_key,'-out',ca)
+        openssl('req','-new','-newkey','rsa:2048','-nodes','-subj','/CN='+host,'-keyout',leaf_key,'-out',csr)
+        openssl('x509','-req','-in',csr,'-CA',ca,'-CAkey',ca_key,'-CAcreateserial','-days','1','-extfile',ext,'-out',leaf)
+        (tls_dir/'fullchain.pem').write_bytes(leaf.read_bytes()+ca.read_bytes());leaf_key.chmod(0o600)
         model['name']='verdant-domain-ci'
         for port in model['services']['ingress']['ports']:port['host_ip']='127.0.0.1'
         for volume in model['services']['ingress']['volumes']:
-            if volume['target']=='/etc/caddy/Caddyfile':volume['source']=str(caddy)
+            if volume['target']=='/run/tls':volume['source']=str(tls_dir)
+            if volume['target']=='/var/lib/acme':volume['source']=str(acme_dir)
         file=stage/'compose.json';file.write_text(json.dumps(model));file.chmod(0o600)
         command=['docker','compose','--env-file','/dev/null','-f',str(file),'-p','verdant-domain-ci']
         def run(*args,**kwargs):return subprocess.run(command+list(args),env=env,check=True,**kwargs)
@@ -54,16 +61,19 @@ def main():
         passed=False
         try:
             run('--profile','ops','build')
-            run('up','-d','--wait','--wait-timeout','420')
+            run('up','-d','--wait','--wait-timeout','240','mysql','redis','kafka','eureka-server')
+            run('run','--rm','--no-deps','migrate',timeout=150)
+            business=[name for name in model['services'] if name.endswith('-service')]
+            run('up','-d','--no-deps','--wait','--wait-timeout','240',*business)
+            run('up','-d','--no-deps','--wait','--wait-timeout','120','api-gateway','web')
+            run('up','-d','--no-deps','--wait','--wait-timeout','60','ingress')
             check('All 13 Java processes, web, ingress and infrastructure become healthy',True)
             check('Fresh migrated database has no seeded users',mysql('SELECT count(*) FROM users').stdout.strip()=='0')
             check('Runtime DB account cannot create a table',mysql('CREATE TABLE runtime_must_not_create(id INT)',False).returncode!=0)
             env['BOOTSTRAP_ADMIN_PASSWORD']=secrets.token_hex(24)
             run('--profile','ops','run','--rm','-T','--env','BOOTSTRAP_ADMIN_PASSWORD','bootstrap-admin','--email','admin@example.invalid',capture_output=True)
             check('Explicit empty-install bootstrap creates exactly one Admin',mysql('SELECT count(*) FROM users').stdout.strip()=='1')
-            ca=run('exec','-T','ingress','cat','/data/caddy/pki/authorities/local/root.crt',capture_output=True).stdout
-            cert=stage/'root.crt';cert.write_bytes(ca)
-            tls=ssl.create_default_context(cafile=str(cert));tls.minimum_version=ssl.TLSVersion.TLSv1_2
+            tls=ssl.create_default_context(cafile=str(ca));tls.minimum_version=ssl.TLSVersion.TLSv1_2
             def connect():
                 conn=http.client.HTTPSConnection(host,443,timeout=30,context=tls)
                 conn._create_connection=lambda address,timeout,*args: socket.create_connection(('127.0.0.1',443),timeout)
@@ -92,7 +102,7 @@ def main():
             status,_,_,_=request('/api/v1/auth/refresh','POST',{},cookie=cookie,origin='https://foreign.invalid')
             check('Foreign Origin refresh is rejected',status==403)
             status,h,data,_=request('/api/v1/auth/refresh','POST',{},token=access,cookie=cookie)
-            check('Cookie refresh rotates behind the actual Caddy image',status==200 and h.get('Set-Cookie','').split(';',1)[0]!=cookie and 'refreshToken' not in data['result'])
+            check('Cookie refresh rotates behind the actual Nginx ingress image',status==200 and h.get('Set-Cookie','').split(';',1)[0]!=cookie and 'refreshToken' not in data['result'])
             access=data['result']['token'];cookie=h.get('Set-Cookie','').split(';',1)[0]
             for role in ['OPERATOR','REVIEWER','DRIVER','CUSTOMER']:
                 username='ci_'+role.lower();password=secrets.token_hex(16)
@@ -122,6 +132,15 @@ def main():
                     check('No host port on '+row['Service'],all(not port.get('PublishedPort') for port in row.get('Publishers') or []))
             passed=True
         finally:
+            if not passed:
+                state=subprocess.run(command+['ps','--all','--format','json'],env=env,capture_output=True,text=True)
+                for line in state.stdout.splitlines():
+                    row=json.loads(line)
+                    print({k:row.get(k) for k in ['Service','State','Health','ExitCode']},flush=True)
+                diagnostics=subprocess.run(command+['logs','--no-color','--tail','20'],env=env,capture_output=True,text=True).stdout
+                for secret in [v for k,v in env.items() if any(part in k for part in ['PASSWORD','TOKEN','SIGNER_KEY']) and len(v)>8]:
+                    diagnostics=diagnostics.replace(secret,'[REDACTED]')
+                print(diagnostics,flush=True)
             a.output.parent.mkdir(parents=True,exist_ok=True)
             a.output.write_text(json.dumps({'passed':passed,'checks':checks,'scope':'Actual single-host images on disposable CI; local CA, synthetic users. Not public DNS/ACME, offsite recovery or capacity acceptance.'},indent=2)+'\n')
             # This project exists only in this guarded disposable runner; no production volumes are selected.
