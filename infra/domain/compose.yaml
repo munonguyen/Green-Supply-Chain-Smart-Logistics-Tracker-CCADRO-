@@ -195,6 +195,8 @@ services:
       MYSQL_DATABASE: ${MYSQL_DATABASE}
       MYSQL_USER: verdant_app
       MYSQL_PASSWORD: ${APP_DB_PASSWORD}
+      MYSQL_SERVER_PUBLIC_KEY_FILE: /run/mysql-auth/server-public-key.pem
+    volumes: [mysql-auth-key:/run/mysql-auth:ro]
     networks: [services]
     depends_on:
       migrate: {condition: service_completed_successfully}

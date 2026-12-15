@@ -3,6 +3,7 @@
 Supply MYSQL_* environment values (or export .env). Password is read without echo.
 """
 import argparse, getpass, os, uuid
+from pathlib import Path
 import bcrypt
 import pymysql
 
@@ -10,7 +11,8 @@ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--username',defau
 password=os.getenv('BOOTSTRAP_ADMIN_PASSWORD') or getpass.getpass('New administrator password (12+ characters): ')
 if len(password)<12:raise SystemExit('Password must have at least 12 characters')
 if '@' not in a.email or not a.username.strip():raise SystemExit('Valid username and email are required')
-c=pymysql.connect(host=os.getenv('MYSQL_HOST','localhost'),port=int(os.getenv('MYSQL_PORT','3306')),user=os.getenv('MYSQL_USER','ccadro'),password=os.environ['MYSQL_PASSWORD'],database=os.getenv('MYSQL_DATABASE','ccadro'))
+pin=os.getenv('MYSQL_SERVER_PUBLIC_KEY_FILE')
+c=pymysql.connect(host=os.getenv('MYSQL_HOST','localhost'),port=int(os.getenv('MYSQL_PORT','3306')),user=os.getenv('MYSQL_USER','ccadro'),password=os.environ['MYSQL_PASSWORD'],database=os.getenv('MYSQL_DATABASE','ccadro'),server_public_key=Path(pin).read_bytes() if pin else None)
 try:
  with c.cursor()as q:
   q.execute('SELECT COUNT(*) FROM users')
