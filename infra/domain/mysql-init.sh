@@ -15,3 +15,4 @@ EOSQL
 # share the private key or the MySQL data volume with an application container.
 cp /var/lib/mysql/public_key.pem /run/mysql-auth/server-public-key.pem
 chmod 0444 /run/mysql-auth/server-public-key.pem
+touch /var/lib/mysql/.verdant-init-complete
