@@ -40,16 +40,24 @@ Config khởi tạo có `TLS_DIRECTORY` và `ACME_DIRECTORY` cạnh file config.
 
 Có thể cấp certificate đầu tiên bằng Certbot trên host với standalone khi cổng 80 chưa bị chiếm. Sau khi ingress chạy, HTTP `/.well-known/acme-challenge/` đọc từ ACME_DIRECTORY, nên renewal dùng Certbot webroot không cần dừng web. Sau renewal, deploy hook sao chép **nội dung thật** fullchain/key vào TLS_DIRECTORY và dùng action `reload-tls` của `release.py` để kiểm tra/reload Nginx. Không bind một symlink trỏ ra ngoài thư mục được mount. Theo dõi hạn certificate và kiểm thử `certbot renew --dry-run` trên host. Cài Certbot/lịch/hook phụ thuộc hạ tầng đích, chưa thực hiện trong Cloud này.
 
+Sau khi build, chạy Trivy từ bản phát hành chính thức đã kiểm tra checksum và lưu report cho **đúng image ID** trên máy sẽ chạy:
+
+```bash
+python3 scripts/deployment/scan-images.py --config /etc/verdant/domain.env --images infra/domain/images.lock.env --trivy-bin /path/to/trivy --cache-dir /var/cache/verdant-trivy --output /etc/verdant/releases/current-sca.json
+```
+
+Action `start` yêu cầu `--scan-report`, đúng release và toàn bộ image ID, không có High/Critical và database CVE không cũ quá 48 giờ. Chỉ có file manifest hoặc CI của một bản build khác không đủ để mở public. `reload-tls` vẫn kiểm tra image manifest và certificate nhưng không yêu cầu chạy lại scan cho thao tác reload certificate.
+
 ## Khởi động và cấp Admin
 
 Chỉ chạy trên máy/domain đã được chỉ định. Lệnh start mở ingress; certificate phải được provision và kiểm tra trước. Hiện công việc trong Cloud **chưa chạy lệnh này cho domain thật**.
 
 ```bash
-python3 scripts/deployment/release.py --config /etc/verdant/domain.env --images infra/domain/images.lock.env --manifest /etc/verdant/releases/current.json start
+python3 scripts/deployment/release.py --config /etc/verdant/domain.env --images infra/domain/images.lock.env --manifest /etc/verdant/releases/current.json start --scan-report /etc/verdant/releases/current-sca.json
 python3 scripts/deployment/release.py --config /etc/verdant/domain.env --images infra/domain/images.lock.env --manifest /etc/verdant/releases/current.json bootstrap --admin-email "$VERDANT_ADMIN_EMAIL"
 ```
 
-Bootstrap hỏi mật khẩu không echo, chỉ chạy khi bảng users rỗng và từ chối ghi đè tài khoản. MySQL init tạo ba credential: `verdant_app` chỉ CRUD/EXECUTE, `verdant_migrate` DDL trên schema và `verdant_backup` đọc/SHOW_ROUTINE. JDBC dùng public key do MySQL tạo, copy sang volume chỉ chứa public key và mount read-only; không bật allowPublicKeyRetrieval. Không mount data/private key vào app. App không nhận root/migration password; chỉ Identity nhận JWT signer. Các service vẫn dùng chung schema trong MVP, nên đây không phải cách ly dữ liệu theo service hoàn toàn.
+Bootstrap hỏi mật khẩu không echo, chỉ chạy khi bảng users rỗng và từ chối ghi đè tài khoản. MySQL init tạo ba credential: `verdant_app` chỉ CRUD/EXECUTE, `verdant_migrate` DDL trên schema và `verdant_backup` đọc/SHOW_ROUTINE. JDBC dùng public key do MySQL tạo, copy sang volume chỉ chứa public key và mount read-only; không bật allowPublicKeyRetrieval. Không mount data/private key vào app. Mạng DB được giả định private trên một host; public pin này không thay cho TLS VERIFY_IDENTITY/mTLS khi tách DB sang host khác. App không nhận root/migration password; chỉ Identity nhận JWT signer. Các service vẫn dùng chung schema trong MVP, nên đây không phải cách ly dữ liệu theo service hoàn toàn.
 
 Flyway validate checksum, không baseline/clean DB. Với schema đã từng nhập thủ công nhưng chưa có lịch sử Flyway, **không chạy baseline tùy tiện**; đối chiếu migration trước. Không sửa migration đã phát hành. Khi cập nhật schema, dừng tác vụ ghi cần thiết và review tính tương thích; container migrate thành công không tự chứng minh mọi migration an toàn với dữ liệu thật.
 

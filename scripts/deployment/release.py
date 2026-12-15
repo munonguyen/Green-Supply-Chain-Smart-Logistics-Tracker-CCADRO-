@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build/start an immutable single-host pilot release using private generated configuration."""
 import argparse
+import datetime as dt
 import getpass
 import hashlib
 import json
@@ -12,8 +13,23 @@ from config import ROOT, environment, compose
 
 def image_ids(env):
     model=json.loads(compose(env,'--profile','ops','config','--format','json',capture_output=True,text=True).stdout)
-    names={s['image'] for s in model['services'].values() if s.get('build')}
+    names={s['image'] for s in model['services'].values()}
     return {name:subprocess.check_output(['docker','image','inspect',name,'--format','{{.Id}}'],text=True).strip() for name in sorted(names)}
+
+
+def validate_scan(report, manifest):
+    if report.get('passed') is not True or report.get('release') != manifest['release']:
+        raise ValueError('An accepted image scan for this release is required')
+    rows = report.get('images', [])
+    identifiers = {row['image']: row['imageId'] for row in rows}
+    if len(rows) != len(identifiers) or identifiers != manifest['images']:
+        raise ValueError('Image scan does not match every exact release image ID')
+    if any(row.get('severity', {}).get(level, 0) for row in rows for level in ['HIGH', 'CRITICAL']):
+        raise ValueError('High/Critical image findings block startup')
+    updated = dt.datetime.fromisoformat(report['vulnerabilityDatabase']['UpdatedAt'].replace('Z', '+00:00'))
+    age = dt.datetime.now(dt.timezone.utc) - updated
+    if age < -dt.timedelta(minutes=10) or age > dt.timedelta(hours=48):
+        raise ValueError('Refresh the vulnerability database and scan before startup (maximum age 48 hours)')
 
 
 def main():
@@ -23,6 +39,7 @@ def main():
     p.add_argument('--manifest',type=Path,required=True)
     p.add_argument('action',choices=['build','start','status','bootstrap','reload-tls'])
     p.add_argument('--admin-email')
+    p.add_argument('--scan-report',type=Path)
     a=p.parse_args()
     env=environment(a.config,a.images)
     if a.action=='status':
@@ -33,6 +50,7 @@ def main():
         if head!=env['RELEASE_TAG'] or subprocess.check_output(['git','status','--porcelain','--untracked-files=all','--','backend','frontend','infra/domain','scripts/deployment'],cwd=ROOT,text=True).strip():
             raise ValueError('Build the reviewed clean commit specified by RELEASE_TAG')
         if a.manifest.exists():raise ValueError('Manifest already exists; preserve the previous release for rollback')
+        compose(env,'--profile','ops','pull','--ignore-buildable')
         compose(env,'--profile','ops','build')
         manifest={'release':head,'images':image_ids(env),'jarSha256':{str(p.relative_to(ROOT)):hashlib.file_digest(p.open('rb'),'sha256').hexdigest() for p in (ROOT/'backend').glob('*/target/*-SNAPSHOT.jar')}}
         a.manifest.parent.mkdir(parents=True,exist_ok=True)
@@ -47,6 +65,8 @@ def main():
         compose(env,'exec','-T','ingress','nginx','-s','reload')
         return
     if a.action=='start':
+        if not a.scan_report:raise ValueError('--scan-report is required before public startup')
+        validate_scan(json.loads(a.scan_report.read_text()),manifest)
         compose(env,'up','-d','--wait','--wait-timeout','300','mysql','redis','kafka','eureka-server')
         # Flyway validates checksums and owns its schema lock; never clean/baseline a live DB.
         compose(env,'run','--rm','--no-deps','migrate',timeout=150)

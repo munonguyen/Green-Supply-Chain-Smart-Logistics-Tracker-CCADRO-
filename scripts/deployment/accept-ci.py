@@ -76,7 +76,7 @@ def main():
             tls=ssl.create_default_context(cafile=str(ca));tls.minimum_version=ssl.TLSVersion.TLSv1_2
             def connect():
                 conn=http.client.HTTPSConnection(host,443,timeout=30,context=tls)
-                conn._create_connection=lambda address,timeout,*args: socket.create_connection(('127.0.0.1',443),timeout)
+                conn._create_connection=lambda address,timeout,*args,**kwargs: socket.create_connection(('127.0.0.1',443),timeout,*args,**kwargs)
                 return conn
             def request(path,method='GET',body=None,token=None,cookie=None,origin=None):
                 conn=connect()
@@ -149,5 +149,5 @@ def main():
 
 if __name__=='__main__':
     try:main()
-    except Exception:
-        raise SystemExit('CI deployment acceptance failed; review check labels and private runner logs. Credentials were not printed.')
+    except Exception as exc:
+        raise SystemExit('CI deployment acceptance failed ('+type(exc).__name__+'); review check labels and private runner logs. Credentials were not printed.')

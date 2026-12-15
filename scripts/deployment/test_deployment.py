@@ -1,4 +1,5 @@
 import copy
+import datetime as dt
 import gzip
 import io
 import json
@@ -12,6 +13,7 @@ from unittest.mock import patch
 from config import IMAGE_TAGS, SECRET_KEYS, compose, environment
 from preflight import validate_model
 from backup import decrypt_verified, encrypt, recovery_container
+from release import validate_scan
 
 
 class DeploymentBoundaryTests(unittest.TestCase):
@@ -81,6 +83,27 @@ class DeploymentBoundaryTests(unittest.TestCase):
         for labels in [{},{'io.verdant.restore-target':'isolated','com.docker.compose.project':'verdant'}]:
             with patch('backup.subprocess.check_output',return_value=json.dumps([{'Config':{'Labels':labels},'State':{'Running':True}}])):
                 with self.assertRaises(ValueError):recovery_container('production','verdant')
+
+
+class ReleaseScanGateTests(unittest.TestCase):
+    def fixture(self):
+        manifest={'release':'a'*40,'images':{'verified-image':'sha256:abc'}}
+        report={'release':manifest['release'],'passed':True,'vulnerabilityDatabase':{'UpdatedAt':dt.datetime.now(dt.timezone.utc).isoformat()},
+                'images':[{'image':'verified-image','imageId':'sha256:abc','severity':{}}]}
+        return report,manifest
+
+    def test_accepts_a_fresh_complete_scan_of_exact_image_ids(self):
+        validate_scan(*self.fixture())
+
+    def test_rejects_changed_image_even_when_scan_says_passed(self):
+        report,manifest=self.fixture();report['images'][0]['imageId']='sha256:changed'
+        with self.assertRaises(ValueError):validate_scan(report,manifest)
+
+    def test_rejects_high_findings_or_old_database(self):
+        report,manifest=self.fixture();report['images'][0]['severity']={'HIGH':1}
+        with self.assertRaises(ValueError):validate_scan(report,manifest)
+        report,manifest=self.fixture();report['vulnerabilityDatabase']['UpdatedAt']=(dt.datetime.now(dt.timezone.utc)-dt.timedelta(days=3)).isoformat()
+        with self.assertRaises(ValueError):validate_scan(report,manifest)
 
 
 class BackupAuthenticationTests(unittest.TestCase):
