@@ -75,7 +75,7 @@ public class PagedListController {
   }
 
   @GetMapping("/users/page")
-  public PageEnvelope<PageResult<UserResponse>> users(
+  public PageEnvelope<?> users(
       @ModelAttribute PageInput input,
       @RequestParam(required = false) String status,
       @RequestParam(required = false) String role,
@@ -92,8 +92,9 @@ public class PagedListController {
               .flatMap(r -> r.profiles().stream())
               .filter(r -> !r.startsWith("HUB_") && !r.equals("SHIPPER"))
               .toList();
-    return PageEnvelope.of(
-        JpaPages.query(
+    boolean admin = CallerAuthUtils.hasAnyRole(scope, "ROLE_ADMIN");
+    if (!admin) { input.setIncludeDeleted(false); input.setDeletedOnly(false); }
+    var page = JpaPages.query(
                 em,
                 User.class,
                 input,
@@ -106,7 +107,8 @@ public class PagedListController {
                     companyId,
                     "assignedHubCode",
                     "INTERNAL".equals(accountType) ? JpaPages.TextPresence.EMPTY : null))
-            .map(users::toResponse));
+            .map(users::toResponse);
+    return PageEnvelope.of(admin ? page : page.map(UserDirectoryEntry::from));
   }
 
   @GetMapping("/companies/page")
