@@ -60,22 +60,9 @@ public class AuthController {
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        String previousAccessToken = (previousAuthorizationHeader != null && previousAuthorizationHeader.startsWith("Bearer "))
-                ? previousAuthorizationHeader.substring(7).trim()
-                : null;
         AuthenticationResponse result = authenticationService.authenticate(
                 request, userAgent, extractClientIp(httpRequest));
-        if ((previousAccessToken != null && !previousAccessToken.isBlank())
-                || (previousCookieRefreshToken != null && !previousCookieRefreshToken.isBlank())) {
-            try {
-                authenticationService.logout(LogoutRequest.builder()
-                        .token(previousAccessToken)
-                        .refreshToken(previousCookieRefreshToken)
-                        .build());
-            } catch (Exception ignored) {
-                // ignore previous session cleanup failure
-            }
-        }
+        revokePreviousBrowserSession(previousAuthorizationHeader, previousCookieRefreshToken);
         attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, secureCookie(httpRequest));
         return ApiResponse.success(result);
     }
@@ -89,9 +76,11 @@ public class AuthController {
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        String effectiveRefreshToken = (request != null && request.getRefreshToken() != null && !request.getRefreshToken().isBlank())
-                ? request.getRefreshToken()
-                : cookieRefreshToken;
+        if (cookieRefreshToken == null || cookieRefreshToken.isBlank()) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
+        // Browser refresh credentials are accepted only through the HttpOnly cookie.
+        String effectiveRefreshToken = cookieRefreshToken;
         String previousAccessToken = (authorizationHeader != null && authorizationHeader.startsWith("Bearer "))
                 ? authorizationHeader.substring(7).trim()
                 : null;
@@ -152,9 +141,7 @@ public class AuthController {
         if ((accessToken == null || accessToken.isBlank()) && authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
             accessToken = authorizationHeader.substring(7).trim();
         }
-        String refreshToken = (request != null && request.getRefreshToken() != null && !request.getRefreshToken().isBlank())
-                ? request.getRefreshToken()
-                : cookieRefreshToken;
+        String refreshToken = cookieRefreshToken;
 
         authenticationService.logout(LogoutRequest.builder()
                 .token(accessToken)
@@ -208,11 +195,14 @@ public class AuthController {
     @Operation(summary = "Đăng ký tài khoản Khách hàng B2B", description = "Mở tài khoản CUSTOMER mới (luôn khóa cứng quyền CUSTOMER, mã hóa BCrypt và cấp cặp Token)")
     public ApiResponse<AuthenticationResponse> registerCustomer(
             @RequestBody @Valid RegisterCustomerRequest request,
+            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String previousCookieRefreshToken,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String previousAuthorizationHeader,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
         AuthenticationResponse result = authenticationService.registerCustomer(
                 request, userAgent, extractClientIp(httpRequest));
+        revokePreviousBrowserSession(previousAuthorizationHeader, previousCookieRefreshToken);
         attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, secureCookie(httpRequest));
         return ApiResponse.success(result);
     }
@@ -225,6 +215,18 @@ public class AuthController {
             @RequestBody @Valid ChangePasswordRequest request) throws ParseException, JOSEException {
         authenticationService.changePassword(authUsername, authorizationHeader, request);
         return ApiResponse.success(null);
+    }
+
+    private void revokePreviousBrowserSession(String authorization, String refreshCookie) {
+        String access = authorization != null && authorization.startsWith("Bearer ")
+                ? authorization.substring(7).trim() : null;
+        if ((access == null || access.isBlank()) && (refreshCookie == null || refreshCookie.isBlank())) return;
+        try {
+            authenticationService.logout(LogoutRequest.builder().token(access).refreshToken(refreshCookie).build());
+        } catch (Exception ignored) {
+            // Invalid/expired previous credentials must not prevent the new sign-in.
+            // The client must never clean up afterwards: its cookie now belongs to the new session.
+        }
     }
 
     private IntrospectResponse introspectAuthorization(String authorizationHeader) {

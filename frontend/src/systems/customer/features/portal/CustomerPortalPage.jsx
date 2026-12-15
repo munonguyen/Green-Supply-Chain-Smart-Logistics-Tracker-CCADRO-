@@ -2302,7 +2302,8 @@ export default function CustomerPortalPage() {
   };
 
   const handleSignOut = async () => {
-    await logout();
+    const outcome = await logout();
+      if (outcome?.success === false) return;
     navigate('/login');
   };
 

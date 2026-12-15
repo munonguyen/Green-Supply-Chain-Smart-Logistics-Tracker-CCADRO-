@@ -261,3 +261,26 @@
 .ds-badge.badge-green {
   color: var(--accent-green-light);
 }
+
+.auth-action-notice {
+  position: fixed;
+  inset: auto 16px 16px auto;
+  z-index: 2000;
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid var(--accent-red);
+  border-radius: var(--control-radius);
+  background: var(--bg-secondary);
+  color: var(--text-main);
+  box-shadow: var(--shadow-card);
+}
+.auth-action-notice button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}

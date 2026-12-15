@@ -55,7 +55,10 @@ export default function SidebarAccountCard({
       await onAfterLogout();
       return;
     }
-    if (logout) await logout();
+    if (logout) {
+      const outcome = await logout();
+      if (outcome?.success === false) return;
+    }
     navigate('/login');
   };
 

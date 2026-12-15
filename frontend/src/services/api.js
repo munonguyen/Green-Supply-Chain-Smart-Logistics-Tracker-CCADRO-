@@ -18,36 +18,93 @@ function getStoredToken() {
   return null;
 }
 
-function getStoredRefreshToken() {
-  try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      return window.localStorage.getItem('ccadro_refresh_token');
-    }
-  } catch (_) {
-    // ignore storage errors
-  }
-  return null;
+function publicSession(result) {
+  const value = { ...result };
+  delete value.refreshToken;
+  return value;
 }
 
-function persistRefreshedTokens(result) {
+function persistRefreshedTokens(result, notify = true) {
   if (!result?.token || typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem('ccadro_token', result.token);
-    if (result.refreshToken) {
-      window.localStorage.setItem('ccadro_refresh_token', result.refreshToken);
-    }
-    window.dispatchEvent(
-      new CustomEvent('ccadro-token-refreshed', {
-        detail: {
-          token: result.token,
-          refreshToken: result.refreshToken || null,
-          result
-        }
-      })
-    );
+    window.localStorage.removeItem('ccadro_refresh_token');
+    if (notify)
+      window.dispatchEvent(
+        new CustomEvent('ccadro-token-refreshed', {
+          detail: {
+            token: result.token,
+            result: publicSession(result)
+          }
+        })
+      );
   } catch (_) {
     // ignore storage errors
   }
+}
+
+function sessionError(message, status, code) {
+  return Object.assign(new Error(message), { status, code });
+}
+
+function withSessionLock(action, required = false) {
+  try {
+    window.localStorage?.removeItem('ccadro_refresh_token');
+  } catch {
+    /* storage may be unavailable */
+  }
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (locks?.request) return locks.request('ccadro-auth-refresh', action);
+  if (required)
+    return Promise.reject(
+      sessionError(
+        'Trình duyệt chưa hỗ trợ làm mới phiên an toàn. Vui lòng đăng nhập lại.',
+        401,
+        'BROWSER_LOCKS_REQUIRED'
+      )
+    );
+  return action();
+}
+
+function sessionId(token) {
+  try {
+    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(window.atob(part.padEnd(Math.ceil(part.length / 4) * 4, '='))).sid;
+  } catch {
+    return null;
+  }
+}
+
+function requireSameSession(expected, actual) {
+  if (expected && actual && expected !== actual &&
+      (!sessionId(expected) || sessionId(expected) !== sessionId(actual))) {
+    throw sessionError('Phiên đã thay đổi. Vui lòng tải lại trang trước khi tiếp tục.', 409, 'SESSION_CHANGED');
+  }
+}
+
+async function endSession(endpoint, expectedToken) {
+  return withSessionLock(async () => {
+    const latest = getStoredToken();
+    if (
+      latest &&
+      expectedToken &&
+      latest !== expectedToken &&
+      (!sessionId(latest) || sessionId(latest) !== sessionId(expectedToken))
+    ) {
+      throw sessionError(
+        'Phiên đã thay đổi. Vui lòng kiểm tra tài khoản trước khi đăng xuất.',
+        409
+      );
+    }
+    const token = latest || expectedToken;
+    const response = await fetchJson(endpoint, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: JSON.stringify({})
+    });
+    notifyAuthSessionExpired('SIGNED_OUT');
+    return response;
+  });
 }
 
 function isLocalSyntheticToken(tok) {
@@ -77,7 +134,7 @@ function notifyAuthSessionExpired(reason = 'TOKEN_EXPIRED_OR_BLACKLISTED') {
 
 let inFlightRefreshPromise = null;
 
-async function performTokenRefresh(refreshToken) {
+async function performTokenRefresh() {
   const currentToken = getStoredToken();
   const res = await fetch(gatewayUrl('/api/v1/auth/refresh'), {
     signal: identityTimeout(),
@@ -89,7 +146,7 @@ async function performTokenRefresh(refreshToken) {
         ? { Authorization: `Bearer ${currentToken}` }
         : {})
     },
-    body: JSON.stringify({ refreshToken })
+    body: JSON.stringify({})
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -100,51 +157,30 @@ async function performTokenRefresh(refreshToken) {
   }
   const result = payload?.result || payload;
   if (!result?.token) {
-    throw new Error('Máy chủ chưa cấp lại phiên đăng nhập.');
+    throw sessionError('Máy chủ chưa cấp lại phiên đăng nhập.', 502);
   }
   persistRefreshedTokens(result);
-  return result;
+  return publicSession(result);
 }
 
-async function refreshSessionSingleFlight(requestedRefreshToken) {
-  if (inFlightRefreshPromise) {
-    return inFlightRefreshPromise;
-  }
-  const initialRefreshToken = getStoredRefreshToken() || requestedRefreshToken;
-  if (!initialRefreshToken) {
-    return null;
-  }
-
-  inFlightRefreshPromise = (async () => {
-    try {
-      const refresh = async () => {
-        const latestRefreshToken =
-          getStoredRefreshToken() || requestedRefreshToken || initialRefreshToken;
-        if (!latestRefreshToken) return null;
-        return performTokenRefresh(latestRefreshToken);
-      };
-      const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
-      if (locks?.request) {
-        return await locks.request('ccadro-auth-refresh', async () => {
-          const latestRefreshToken = getStoredRefreshToken();
-          // Another tab may have completed rotation while this tab waited for the lock.
-          if (latestRefreshToken && latestRefreshToken !== initialRefreshToken) {
-            const latestToken = getStoredToken();
-            if (latestToken) {
-              const result = { token: latestToken, refreshToken: latestRefreshToken };
-              persistRefreshedTokens(result);
-              return result;
-            }
-          }
-          return refresh();
-        });
-      }
-      return await refresh();
-    } finally {
-      inFlightRefreshPromise = null;
+async function refreshSessionSingleFlight(expectedToken = getStoredToken()) {
+  requireSameSession(expectedToken, getStoredToken());
+  if (inFlightRefreshPromise) return inFlightRefreshPromise;
+  const initialToken = getStoredToken();
+  if (!initialToken || isLocalSyntheticToken(initialToken)) return null;
+  inFlightRefreshPromise = withSessionLock(async () => {
+    const latestToken = getStoredToken();
+    if (!latestToken) throw sessionError('Phiên đã kết thúc. Vui lòng đăng nhập lại.', 401);
+    if (latestToken !== initialToken) {
+      requireSameSession(initialToken, latestToken);
+      const result = { token: latestToken };
+      persistRefreshedTokens(result);
+      return result;
     }
-  })();
-
+    return performTokenRefresh();
+  }, true).finally(() => {
+    inFlightRefreshPromise = null;
+  });
   return inFlightRefreshPromise;
 }
 
@@ -180,12 +216,17 @@ async function fetchJson(endpoint, options = {}) {
     if (!_retriedAfterRefresh) {
       let refreshed = null;
       let shouldExpireSession = false;
+      let expiryReason = 'SESSION_EXPIRED_OR_BLACKLISTED';
       try {
-        refreshed = await refreshSessionSingleFlight();
+        refreshed = await refreshSessionSingleFlight(token);
       } catch (refreshError) {
+        if (refreshError?.code === 'SESSION_CHANGED') throw refreshError;
         shouldExpireSession = refreshError?.status === 401 || refreshError?.status === 403;
+        expiryReason = refreshError?.code || expiryReason;
       }
       if (refreshed?.token) {
+        requireSameSession(token, refreshed.token);
+        requireSameSession(token, getStoredToken());
         return fetchJson(endpoint, {
           ...options,
           _retriedAfterRefresh: true,
@@ -195,16 +236,17 @@ async function fetchJson(endpoint, options = {}) {
           }
         });
       }
-      if (!refreshed && !shouldExpireSession && !getStoredRefreshToken()) {
+      if (!refreshed && !shouldExpireSession && !getStoredToken()) {
         shouldExpireSession = true;
       }
       if (
         shouldExpireSession &&
+        getStoredToken() === token &&
         token &&
         !isLocalSyntheticToken(token) &&
         import.meta.env.VITE_DEMO_MODE !== 'true'
       ) {
-        notifyAuthSessionExpired('SESSION_EXPIRED_OR_BLACKLISTED');
+        notifyAuthSessionExpired(expiryReason);
       }
     }
   }
@@ -367,37 +409,42 @@ export const api = {
   getPaymentEvidence: (code) => fetchJson(`/api/v1/payments/${encodeURIComponent(code)}/evidence`),
   // Identity & RBAC (Port 8080 via Gateway :8888)
   login: (username, password) =>
-    fetchJson('/api/v1/auth/token', {
-      method: 'POST',
-      signal: identityTimeout(),
-      body: JSON.stringify({ username, password })
+    withSessionLock(async () => {
+      const response = await fetchJson('/api/v1/auth/token', {
+        method: 'POST',
+        signal: identityTimeout(),
+        body: JSON.stringify({ username, password })
+      });
+      if (response.result?.token) {
+        response.result = publicSession(response.result);
+        // Persist before releasing the tab lock; AuthContext then hydrates the profile.
+        persistRefreshedTokens(response.result, false);
+      }
+      return response;
     }),
   introspect: (token) =>
     fetchJson('/api/v1/auth/introspect', {
       method: 'POST',
       body: JSON.stringify({ token })
     }),
-  refreshToken: (refreshToken) => refreshSessionSingleFlight(refreshToken),
-  logout: (token, refreshToken) =>
-    fetchJson('/api/v1/auth/logout', {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: JSON.stringify(refreshToken ? { token, refreshToken } : { token })
-    }),
-  logoutAll: () =>
-    fetchJson('/api/v1/auth/logout-all', {
-      method: 'POST'
-    }),
+  refreshToken: () => refreshSessionSingleFlight(),
+  logout: (token) => endSession('/api/v1/auth/logout', token),
+  logoutAll: () => endSession('/api/v1/auth/logout-all', getStoredToken()),
   getActiveSessions: () => fetchJson('/api/v1/auth/sessions'),
   revokeSession: (sessionId) =>
     fetchJson(`/api/v1/auth/sessions/${encodeURIComponent(sessionId)}`, {
       method: 'DELETE'
     }),
-  registerCustomer: (data) =>
-    fetchJson('/api/v1/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    }),
+  registerCustomer: (data) => withSessionLock(async () => {
+    const response = await fetchJson('/api/v1/auth/register', {
+      method: 'POST', body: JSON.stringify(data)
+    });
+    if (response.result?.token) {
+      response.result = publicSession(response.result);
+      persistRefreshedTokens(response.result, false);
+    }
+    return response;
+  }),
   changePassword: (currentPassword, newPassword) =>
     fetchJson('/api/v1/auth/change-password', {
       method: 'POST',
@@ -567,7 +614,11 @@ export const api = {
     fetchJson(`/api/v1/assets/drivers/${id}/status?status=${status}`, {
       method: 'PUT'
     }),
-  handleQualityReview: (id, payload) => fetchJson(`/api/v1/assets/quality-reviews/${encodeURIComponent(id)}/handling`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  handleQualityReview: (id, payload) =>
+    fetchJson(`/api/v1/assets/quality-reviews/${encodeURIComponent(id)}/handling`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    }),
   getDriverReviews: (id) => fetchJson(`/api/v1/assets/drivers/${id}/reviews`),
   submitDriverReview: (id, data) =>
     fetchJson(`/api/v1/assets/drivers/${id}/reviews`, {

@@ -18,7 +18,10 @@ beforeEach(() => {
 afterEach(()=>vi.restoreAllMocks());
 function hook() { return renderHook(()=>useLiveIdentity({user:admin,token:'session',setUser:vi.fn(),setToken:vi.fn(),setAuthMode:vi.fn(),templates,enabled:true})); }
 it('authenticates a backend-only user without a seed directory',async()=>{
-  vi.spyOn(api,'login').mockResolvedValue(ok({token:'real',refreshToken:'refresh'}));
+  vi.spyOn(api,'login').mockImplementation(async () => {
+    localStorage.setItem('ccadro_token', 'real');
+    return ok({token:'real'});
+  });
   vi.spyOn(api,'getOwnProfile').mockResolvedValue(ok(record));
   const {result}=hook();
   let logged;
@@ -51,7 +54,10 @@ it('accepts an empty server response instead of retaining stale accounts',async(
 });
 
 it('keeps the server OPERATOR role and its operations workspace when the profile has only a roles array', async () => {
-  vi.spyOn(api, 'login').mockResolvedValue(ok({ token: 'operator-real', role: 'OPERATOR' }));
+  vi.spyOn(api, 'login').mockImplementation(async () => {
+    localStorage.setItem('ccadro_token', 'operator-real');
+    return ok({ token: 'operator-real', role: 'OPERATOR' });
+  });
   vi.spyOn(api, 'getOwnProfile').mockResolvedValue(ok({
     ...record,
     roles: [{ name: 'OPERATOR', permissions: [{ name: 'SHIPMENT_DISPATCH' }] }]
