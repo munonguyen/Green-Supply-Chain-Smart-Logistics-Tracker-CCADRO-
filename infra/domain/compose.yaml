@@ -52,6 +52,7 @@ x-env: &app-env
   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
   API_DOCS_ENABLED: 'false'
   MANAGEMENT_TRACING_ENABLED: 'false'
+  MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: 'false'
   ROUTING_PROVIDER: mock
   CCADRO_EMAIL_MODE: sandbox
   CCADRO_BUSINESS_EMAIL_ENABLED: 'false'
@@ -127,7 +128,11 @@ services:
       start_period: 40s
   redis:
     <<: *process
-    image: ${REDIS_IMAGE:?Lock image digests}
+    image: verdant/redis:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/AlpineRuntime.Dockerfile
+      args: {BASE_IMAGE: '${REDIS_IMAGE}', RUNTIME_USER: root}
     mem_limit: 256m
     environment: {REDIS_PASSWORD: '${REDIS_PASSWORD}'}
     # Dropping revocation/quota keys silently would weaken protection.
@@ -141,7 +146,11 @@ services:
       retries: 10
   kafka:
     <<: *process
-    image: ${KAFKA_IMAGE:?Lock image digests}
+    image: verdant/kafka:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/AlpineRuntime.Dockerfile
+      args: {BASE_IMAGE: '${KAFKA_IMAGE}', RUNTIME_USER: appuser}
     mem_limit: 1g
     networks: [services]
     volumes: [kafka-data:/var/lib/kafka/data]
@@ -169,7 +178,11 @@ services:
       retries: 20
       start_period: 40s
   migrate:
-    image: ${FLYWAY_IMAGE:?Lock migration image}
+    image: verdant/migrate:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/AlpineRuntime.Dockerfile
+      args: {BASE_IMAGE: '${FLYWAY_IMAGE}', RUNTIME_USER: root}
     restart: 'no'
     logging: *logging
     command: [migrate]
@@ -244,6 +257,7 @@ services:
       GATEWAY_SECURITY_ALLOW_QUERY_BEARER: 'false'
       GATEWAY_RATE_LIMIT_ENABLED: 'true'
       MANAGEMENT_TRACING_ENABLED: 'false'
+      MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: 'false'
       CHAT_SOCKET_URL: ws://chat-service:8091
       CHAT_SOCKET_HTTP_URL: http://chat-service:8091
       IDENTITY_SERVICE_URL: http://identity-service:8080

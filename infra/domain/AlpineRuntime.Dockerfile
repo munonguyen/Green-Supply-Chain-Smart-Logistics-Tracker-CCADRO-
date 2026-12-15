@@ -1,0 +1,6 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+USER root
+RUN apk upgrade --no-cache
+ARG RUNTIME_USER=root
+USER ${RUNTIME_USER}
