@@ -43,6 +43,9 @@ public class PaymentTransactionResponse {
     private String payerName;
     private String notes;
     private Instant paidAt;
+    private Instant refundedAt;
+    private String refundReference;
+    private Long refundedAmountVnd;
     private Instant dueAt;
     private Boolean isDeleted;
     private Instant deletedAt;

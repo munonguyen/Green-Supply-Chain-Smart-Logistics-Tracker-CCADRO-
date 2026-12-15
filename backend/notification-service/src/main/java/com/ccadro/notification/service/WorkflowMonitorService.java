@@ -64,6 +64,15 @@ findings AS (
   FROM payos_orders o JOIN payment_transactions p USING(transaction_code)
   WHERE o.amount_vnd<>p.total_amount_vnd
   UNION ALL
+  SELECT 'PAYOS_RECONCILIATION',p.transaction_code,o.reconciliation_status,
+    CASE WHEN o.provider_state='PAID' AND p.payment_status NOT IN ('PAID','REFUNDED') THEN 'CRITICAL' ELSE 'WARNING' END,
+    'Kiểm tra lệnh PayOS hiện có và bằng chứng ngân hàng; không tạo khoản thu hoặc hoàn thay thế',
+    COALESCE(o.last_checked_at,o.created_at)
+  FROM payos_orders o JOIN payment_transactions p USING(transaction_code) CROSS JOIN thresholds t
+  WHERE o.reconciliation_status='REVIEW_REQUIRED'
+     OR (o.last_checked_at IS NULL AND o.created_at<t.delivery_before)
+     OR o.next_check_at<t.delivery_before
+  UNION ALL
   SELECT 'PAID_MISSING_EVIDENCE',p.transaction_code,p.payment_status,'CRITICAL',
     'Kiểm tra giao dịch đã thu và khôi phục chứng từ có kiểm soát',p.created_at
   FROM payment_transactions p LEFT JOIN payment_evidence e USING(transaction_code)

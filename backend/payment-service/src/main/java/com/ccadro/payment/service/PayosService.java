@@ -122,7 +122,9 @@ public class PayosService {
                     HttpStatus.CONFLICT,
                     "Vận đơn đã có hóa đơn PayOS. Mở hóa đơn hiện có để tiếp tục.");
               var reserved = existing.get(0);
-              if (((Number) reserved.get("amount_vnd")).longValue() != tx.getTotalAmountVnd())
+              if (((Number) reserved.get("amount_vnd")).longValue() != tx.getTotalAmountVnd()
+                  || ("REVIEW_REQUIRED".equals(reserved.get("reconciliation_status"))
+                      && !"UNKNOWN".equals(reserved.get("provider_state"))))
                 throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Hóa đơn đã thay đổi, cần đối soát");
               return reserved;
@@ -131,55 +133,45 @@ public class PayosService {
     long amount = ((Number) order.get("amount_vnd")).longValue();
     JsonNode data;
     try {
-      data = read(orderCode);
-    } catch (HttpClientErrorException.NotFound absent) {
-      var body = new TreeMap<String, Object>();
-      body.put("amount", amount);
-      body.put("cancelUrl", properties.getPayosCancelUrl());
-      body.put("description", Long.toString(orderCode));
-      body.put("orderCode", orderCode);
-      body.put("returnUrl", properties.getPayosReturnUrl());
-      body.put("signature", sign(body, properties.getPayosChecksumKey()));
       try {
-        data =
-            verified(
-                client
-                    .post()
-                    .uri("/v2/payment-requests")
-                    .body(body)
-                    .retrieve()
-                    .body(JsonNode.class));
-      } catch (Exception e) {
-        throw new ResponseStatusException(
-            HttpStatus.BAD_GATEWAY, "Chưa lấy được phiên PayOS. Thử lại sẽ dùng cùng mã đơn.");
+        data = read(orderCode);
+      } catch (HttpClientErrorException.NotFound absent) {
+        var body = new TreeMap<String, Object>();
+        body.put("amount", amount);
+        body.put("cancelUrl", properties.getPayosCancelUrl());
+        body.put("description", Long.toString(orderCode));
+        body.put("orderCode", orderCode);
+        body.put("returnUrl", properties.getPayosReturnUrl());
+        body.put("signature", sign(body, properties.getPayosChecksumKey()));
+        data = verified(client.post().uri("/v2/payment-requests").body(body).retrieve().body(JsonNode.class));
       }
+      validateRemote(data, orderCode, amount, true);
+    } catch (RuntimeException failure) {
+      unknown(orderCode);
+      throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+          "Chưa rõ kết quả PayOS. Kiểm tra lại sẽ dùng cùng mã đơn, không tạo lệnh thu mới.");
     }
-    if (data.path("orderCode").asLong() != orderCode || data.path("amount").asLong() != amount)
-      throw new ResponseStatusException(
-          HttpStatus.BAD_GATEWAY, "PayOS trả dữ liệu không khớp hóa đơn");
-    String url = data.path("checkoutUrl").asText();
-    // GET payment information does not include checkoutUrl. The link ID is the stable public
-    // checkout identifier.
+    String state = data.path("status").asText("PENDING");
+    if (!Set.of("PENDING", "PROCESSING").contains(state)) {
+      reconcileOrder(order);
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Phiên PayOS đã kết thúc. Kiểm tra kết quả đối soát.");
+    }
     String link = data.path("paymentLinkId").asText(data.path("id").asText());
+    String url = data.path("checkoutUrl").asText();
     if (url.isBlank() && !link.isBlank()) url = "https://pay.payos.vn/web/" + link;
-    java.net.URI uri = java.net.URI.create(url);
-    if (!"https".equals(uri.getScheme()) || !"pay.payos.vn".equals(uri.getHost()))
+    try {
+      var uri = java.net.URI.create(url);
+      if (!"https".equals(uri.getScheme()) || !"pay.payos.vn".equals(uri.getHost())
+          || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443))
+        throw new IllegalArgumentException();
+    } catch (IllegalArgumentException invalid) {
+      unknown(orderCode);
       throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Đường dẫn PayOS không hợp lệ");
-    if (!Set.of("PENDING", "PROCESSING").contains(data.path("status").asText("PENDING")))
-      throw new ResponseStatusException(
-          HttpStatus.CONFLICT, "Phiên PayOS đã kết thúc, cần kiểm tra trạng thái");
-    jdbc.update("UPDATE payos_orders SET payment_link_id=? WHERE order_code=?", link, orderCode);
-    return Map.of(
-        "provider",
-        "PAYOS",
-        "mode",
-        "LIVE",
-        "transactionCode",
-        code,
-        "amountVnd",
-        amount,
-        "checkoutUrl",
-        url);
+    }
+    jdbc.update("UPDATE payos_orders SET payment_link_id=?,provider_state=?,last_checked_at=now(),"
+        + "next_check_at=DATE_ADD(now(),INTERVAL 5 MINUTE),reconciliation_status='PENDING',reconciliation_note=NULL WHERE order_code=? AND provider_state<>'PAID' AND reconciliation_status<>'MATCHED'", link, state, orderCode);
+    return Map.of("provider", "PAYOS", "mode", "LIVE", "transactionCode", code,
+        "amountVnd", amount, "checkoutUrl", url);
   }
 
   @com.ccadro.payment.observability.FinancialOperation("PAYOS_WEBHOOK")
@@ -187,67 +179,147 @@ public class PayosService {
     configured();
     JsonNode data = payload.path("data");
     verify(data, payload.path("signature").asText());
-    if (!payload.path("success").asBoolean()
-        || !"00".equals(payload.path("code").asText())
+    if (!payload.path("success").asBoolean() || !"00".equals(payload.path("code").asText())
         || !"00".equals(data.path("code").asText())) return;
-    if (!"VND".equals(data.path("currency").asText())
-        || !data.path("amount").isIntegralNumber()
-        || data.path("amount").asLong() <= 0
-        || !data.path("orderCode").isIntegralNumber()
-        || data.path("reference").asText().isBlank())
+    if (!"VND".equals(data.path("currency").asText()) || !positiveInteger(data.path("amount"))
+        || !positiveInteger(data.path("orderCode")) || data.path("reference").asText().isBlank())
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dữ liệu thanh toán không hợp lệ");
     long orderCode = data.path("orderCode").asLong();
     var orders = jdbc.queryForList("SELECT * FROM payos_orders WHERE order_code=?", orderCode);
-    if (orders.isEmpty()) return; // Provider registration probes must never create a payment.
+    if (orders.isEmpty()) return; // Signed provider probes never create an invoice.
     var order = orders.get(0);
-    JsonNode remote = read(orderCode);
     long amount = ((Number) order.get("amount_vnd")).longValue();
+    JsonNode remote;
+    try {
+      remote = read(orderCode);
+      validateRemote(remote, orderCode, amount);
+    } catch (RuntimeException failure) {
+      unknown(orderCode);
+      throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "PayOS cần được kiểm tra lại");
+    }
     if (!"PAID".equals(remote.path("status").asText())
-        || remote.path("amountPaid").asLong() != amount
-        || remote.path("amount").asLong() != amount
-        || data.path("amount").asLong() > amount
-        || !Objects.equals(remote.path("id").asText(), data.path("paymentLinkId").asText()))
+        || remote.path("amountPaid").asLong() != amount || data.path("amount").asLong() > amount
+        || !Objects.equals(remote.path("id").asText(), data.path("paymentLinkId").asText())) {
+      review(orderCode, "Webhook and provider totals or link do not agree");
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Giao dịch chưa đối soát đủ tiền");
-    transaction.executeWithoutResult(
-        status -> {
-          var tx =
-              payments
-                  .findByTransactionCode(order.get("transaction_code").toString())
-                  .orElseThrow();
-          if(workflow!=null)workflow.reference(tx.getTransactionCode());
-          if ("PAID".equals(tx.getPaymentStatus())) {if(workflow!=null)workflow.duplicate();return;}
-          if (Boolean.TRUE.equals(tx.getIsDeleted())
-              || !"PENDING".equals(tx.getPaymentStatus())
-              || tx.getTotalAmountVnd() != amount)
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT, "Trạng thái hóa đơn cần đối soát");
+    }
+    applyRemote(order, remote, data.path("reference").asText());
+  }
+
+  /** Explicit reconciliation only queries a previously reserved order. It never creates one. */
+  public Map<String, Object> reconcile(String code, String actor, String scope) {
+    configured();
+    var order = independent.execute(status -> {
+      var tx = payments.findByTransactionCode(code).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+      access.requireCustomer(tx.getCustomerId(), actor, scope);
+      var rows = jdbc.queryForList("SELECT * FROM payos_orders WHERE transaction_code=?", code);
+      if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Chưa có lệnh PayOS để đối soát");
+      return rows.get(0);
+    });
+    reconcileOrder(order);
+    return Map.of("transactionCode", code, "message", "Đã kiểm tra phía máy chủ. Tải lại tiến trình để xem kết quả.");
+  }
+
+  void reconcileOrder(Map<String, Object> order) {
+    configured();
+    long orderCode = ((Number) order.get("order_code")).longValue();
+    long amount = ((Number) order.get("amount_vnd")).longValue();
+    JsonNode remote;
+    try {
+      remote = read(orderCode);
+      validateRemote(remote, orderCode, amount);
+    } catch (RuntimeException failure) {
+      unknown(orderCode);
+      throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Chưa rõ kết quả PayOS, sẽ kiểm tra lại cùng mã đơn");
+    }
+    String reference = "PAYOS-ORDER-" + orderCode;
+    var transfers = remote.path("transactions");
+    if (transfers.isArray() && !transfers.isEmpty())
+      reference = transfers.get(transfers.size() - 1).path("reference").asText(reference);
+    applyRemote(order, remote, reference);
+  }
+
+  private void applyRemote(Map<String, Object> order, JsonNode remote, String reference) {
+    long orderCode = ((Number) order.get("order_code")).longValue();
+    long amount = ((Number) order.get("amount_vnd")).longValue();
+    String state = remote.path("status").asText();
+    String reservedLink = Objects.toString(order.get("payment_link_id"), "");
+    if (!reservedLink.isBlank() && !reservedLink.equals(remote.path("id").asText())) {
+      review(orderCode, "Provider link differs from reserved link");
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã phiên PayOS không khớp");
+    }
+    long paid = remote.path("amountPaid").asLong();
+    // Preserve the provider observation even if invoice/evidence processing then rolls back.
+    jdbc.update("UPDATE payos_orders SET provider_state=?,amount_paid_vnd=?,provider_reference=?,"
+        + "last_checked_at=now(),next_check_at=DATE_ADD(now(),INTERVAL 5 MINUTE),reconciliation_status='PENDING' WHERE order_code=? AND (reconciliation_status<>'MATCHED' OR ?='PAID')",
+        state, paid, reference, orderCode, state);
+    if (!"PAID".equals(state) || paid != amount) {
+      if (paid > 0 || Set.of("CANCELLED", "EXPIRED").contains(state))
+        review(orderCode, "Provider order ended or paid amount requires manual reconciliation");
+      return;
+    }
+    try {
+      transaction.executeWithoutResult(status -> {
+        var tx = payments.findByTransactionCode(order.get("transaction_code").toString()).orElseThrow();
+        if (workflow != null) workflow.reference(tx.getTransactionCode());
+        if (Set.of("PAID", "REFUNDED").contains(tx.getPaymentStatus())) {
+          if (!"VERIFIED_PAYOS_WEBHOOK".equals(tx.getConfirmationSource())
+              && !"VERIFIED_PAYOS_RECONCILE".equals(tx.getConfirmationSource()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Khoản thu đã có nguồn đối soát khác");
+          if (workflow != null) workflow.duplicate();
+        } else {
+          if (Boolean.TRUE.equals(tx.getIsDeleted()) || !"PENDING".equals(tx.getPaymentStatus())
+              || tx.getTotalAmountVnd() != amount || !"VND".equals(tx.getCurrency()))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Trạng thái hóa đơn cần đối soát");
           reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
-          if(workflow!=null)workflow.transition(tx.getTransactionCode(),tx.getPaymentStatus(),"PAID");
+          if (workflow != null) workflow.transition(tx.getTransactionCode(), tx.getPaymentStatus(), "PAID");
           tx.setPaymentStatus("PAID");
           tx.setGatewayProvider("PAYOS");
-          tx.setGatewayReference(data.path("reference").asText());
+          tx.setGatewayReference(reference);
           tx.setPaidAt(java.time.Instant.now());
-          tx.setConfirmationSource("VERIFIED_PAYOS_WEBHOOK");
-          String email =
-              jdbc.queryForObject(
-                  "SELECT company_email FROM companies WHERE company_code=? AND"
-                      + " kyc_status='VERIFIED' AND is_deleted=false",
-                  String.class,
-                  tx.getCustomerId());
+          tx.setConfirmationSource("VERIFIED_PAYOS_RECONCILE");
+          String email = jdbc.queryForObject("SELECT company_email FROM companies WHERE company_code=? AND kyc_status='VERIFIED' AND is_deleted=false", String.class, tx.getCustomerId());
           if (email == null || email.isBlank())
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT, "Thiếu email doanh nghiệp đã xác minh");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Thiếu email doanh nghiệp đã xác minh");
           tx.setReceiptEmail(email);
           payments.saveAndFlush(tx);
-          jdbc.update(
-              "INSERT INTO"
-                  + " payment_audit_logs(id,transaction_code,event_type,previous_status,new_status,actor,detail)"
-                  + " VALUES (?,?,'PAYOS_CONFIRMED','PENDING','PAID','PAYOS',?)",
-              UUID.randomUUID(),
-              tx.getTransactionCode(),
-              data.path("reference").asText());
+          jdbc.update("INSERT INTO payment_audit_logs(id,transaction_code,event_type,previous_status,new_status,actor,detail) VALUES (?,?,'PAYOS_CONFIRMED','PENDING','PAID','PAYOS',?)", UUID.randomUUID(), tx.getTransactionCode(), reference);
           evidence.capture(tx);
-        });
+        }
+        jdbc.update("UPDATE payos_orders SET reconciliation_status='MATCHED',reconciliation_note=NULL,next_check_at=DATE_ADD(now(),INTERVAL 1 DAY) WHERE order_code=?", orderCode);
+      });
+    } catch (RuntimeException failure) {
+      review(orderCode, "Provider verified funds but invoice processing needs review");
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Đã xác minh tiền tại PayOS; hồ sơ cần ADMIN đối soát, không thanh toán lại");
+    }
+  }
+
+  private void unknown(long orderCode) {
+    jdbc.update("UPDATE payos_orders SET provider_state=CASE WHEN provider_state='PAID' THEN provider_state ELSE 'UNKNOWN' END,"
+        + "reconciliation_status='REVIEW_REQUIRED',reconciliation_note='Provider result unknown; retry same order',last_checked_at=now(),next_check_at=DATE_ADD(now(),INTERVAL 5 MINUTE) WHERE order_code=? AND reconciliation_status<>'MATCHED'", orderCode);
+  }
+
+  private void review(long orderCode, String note) {
+    jdbc.update("UPDATE payos_orders SET reconciliation_status='REVIEW_REQUIRED',reconciliation_note=?,"
+        + "last_checked_at=now(),next_check_at=DATE_ADD(now(),INTERVAL 10 MINUTE) WHERE order_code=?", note, orderCode);
+  }
+
+  private static boolean positiveInteger(JsonNode value) {
+    return value.isIntegralNumber() && value.canConvertToLong() && value.longValue() > 0;
+  }
+
+  private static void validateRemote(JsonNode data, long code, long amount) {
+    validateRemote(data, code, amount, false);
+  }
+
+  private static void validateRemote(JsonNode data, long code, long amount, boolean checkout) {
+    if (!positiveInteger(data.path("orderCode")) || data.path("orderCode").asLong() != code
+        || !positiveInteger(data.path("amount")) || data.path("amount").asLong() != amount
+        || !Set.of("PENDING", "PROCESSING", "PAID", "CANCELLED", "EXPIRED").contains(data.path("status").asText())
+        || (!(checkout && data.path("amountPaid").isMissingNode() && "PENDING".equals(data.path("status").asText()))
+            && (!data.path("amountPaid").isIntegralNumber() || !data.path("amountPaid").canConvertToLong()
+                || data.path("amountPaid").longValue() < 0)) || data.path("id").asText(data.path("paymentLinkId").asText()).isBlank())
+      throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Dữ liệu PayOS không khớp lệnh đã lưu");
   }
 
   private void requireContractPrice(PaymentTransaction tx) {
@@ -261,7 +333,8 @@ public class PayosService {
               AND c.customer_id=?
               AND c.is_deleted=FALSE
               AND r.status='APPROVED'
-              AND c.contract_value_vnd=?
+              AND c.contract_status IN ('SIGNED_ACTIVE','SETTLED')
+              AND CASE WHEN c.contract_status='SETTLED' THEN c.final_settlement_vnd ELSE c.contract_value_vnd END=?
             """,
             Integer.class,
             tx.getShipmentCode(),

@@ -64,15 +64,8 @@ public class FinancialGovernanceValidator {
     }
 
     public void requireConfirmablePayment(PaymentTransaction tx) {
-        if ("PAID".equals(tx.getPaymentStatus())) {
-            throw new AppException(ErrorCode.PAYMENT_ALREADY_PAID);
-        }
-        if ("REFUNDED".equals(tx.getPaymentStatus())) {
-            throw new AppException(
-                    ErrorCode.PAYMENT_INVALID_STATE,
-                    "Giao dịch đã hoàn tiền, không thể xác nhận thanh toán"
-            );
-        }
+        if (Boolean.TRUE.equals(tx.getIsDeleted()) || !Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus()))
+            throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Hóa đơn không còn ở trạng thái chờ thanh toán");
     }
 
     public void validateMsaCreditCapacity(B2bContract msa, long amountVnd) {

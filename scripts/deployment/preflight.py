@@ -52,7 +52,7 @@ def validate_model(model, origin):
         raise ValueError('Socket origin mismatch')
     for n in BUSINESS:
         env = services[n+'-service']['environment']
-        if env.get('CCADRO_EMAIL_MODE') != 'sandbox' or env.get('CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM') != 'false':
+        if env.get('CCADRO_EMAIL_MODE') != 'sandbox' or env.get('CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM') != 'false' or env.get('CCADRO_PAYMENT_ALLOW_LEGACY_WEBHOOK') != 'false':
             raise ValueError('External integrations have not been accepted for this pilot')
 
 
