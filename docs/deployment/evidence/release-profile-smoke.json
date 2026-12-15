@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "requests": 80,
+  "concurrency": 8,
+  "accounts": 4,
+  "rateLimiterEnabled": true,
+  "statusCounts": {
+    "200": 80
+  },
+  "successfulResponses": 80,
+  "elapsedSeconds": 7.314,
+  "p50Ms": 540.32,
+  "p95Ms": 2450.99,
+  "scope": "Private real Gateway/Identity, fresh synthetic account tokens, read-only own-profile GETs on small fixture. No production domain, large SQL dataset, Kafka work, sustained load or user-capacity/SLA claim."
+}

@@ -1,3 +1,5 @@
+> Baseline audit trước khi sửa. Trạng thái và bằng chứng sau sửa nằm ở [PUBLIC_RELEASE_STATUS_VI.md](PUBLIC_RELEASE_STATUS_VI.md).
+
 # Kiểm tra sẵn sàng triển khai domain — 15/12/2026
 
 **Kết luận: chưa mở domain public cho người dùng thật.** Có thể chuẩn bị staging cô lập với dữ liệu tổng hợp. CI xanh chứng minh các kịch bản đã kiểm thử; không thay cho nghiệm thu HTTPS, bí mật, cổng mạng và dữ liệu trên máy đích.

@@ -1,0 +1,27 @@
+{
+  "passed": true,
+  "runId": 49601009494,
+  "codeCommit": "9bc49153e63b6ea8aa087d623fcd0710bcf83e32",
+  "url": "https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49601009494",
+  "jobs": {
+    "identity-and-gateway": "success",
+    "frontend": "success",
+    "development-setup": "success"
+  },
+  "backend": {
+    "tests": 440,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "moduleSummaries": 17
+  },
+  "businessChecks": 184,
+  "frontend": {
+    "tests": 329,
+    "files": 74,
+    "lint": "passed",
+    "build": "passed",
+    "staticNginxSmoke": "passed"
+  },
+  "scope": "Exact linked code commit; native deployment guards and actual-image acceptance are tracked separately."
+}
