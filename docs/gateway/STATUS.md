@@ -1,5 +1,7 @@
 # Release status and acceptance
 
+> Báo cáo lịch sử. Đối chiếu trạng thái MySQL hiện hành và kết quả domain mới tại [kiểm tra triển khai domain](../deployment/DOMAIN_READINESS_VI.md); không dùng số liệu cũ như nghiệm thu production hiện tại.
+
 **Draft; deployment acceptance remains incomplete.** The coordinated Boot 4/Cloud upgrade passes the local Critical/High dependency gate. Real IAM/business/chat regression and encrypted database restore now have passing evidence. Production network, operated HA, agreed recovery objectives and remote CI for the final revision still need verification. Carbon PR #1 remains separate and unmerged.
 
 | Task | Implemented / measured | Remaining deployment acceptance |

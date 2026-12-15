@@ -1,5 +1,7 @@
 # Verdant — quản lý chuyến xe và ước tính CO₂
 
+**Trước khi gắn domain:** xem [kiểm tra sẵn sàng và các lỗi chặn public](docs/deployment/DOMAIN_READINESS_VI.md).
+
 MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring Boot 4 và MySQL 8.4. Giữ 11 service nghiệp vụ, API Gateway và Eureka; năm vai trò trung tâm: **ADMIN, OPERATOR, REVIEWER, DRIVER, CUSTOMER**.
 
 **Luồng chính đã được kiểm thử:** tạo vận đơn → chọn tuyến → phân công xe/tài xế → checklist/xuất phát → giao hàng → kết thúc cả chu kỳ → khai nhiên liệu diesel → ước tính CO₂ TTW → báo cáo tháng. Đây chưa phải hệ thống hoàn chỉnh toàn bộ BRD hoặc vận hành production.

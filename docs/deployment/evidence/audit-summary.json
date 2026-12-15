@@ -1,0 +1,57 @@
+{
+  "checkedAtUtc": "2026-12-15T14:15:45.939759+00:00",
+  "baselineCommit": "f34f54432d21bc32b9c835705a83a9fddaea9c5d",
+  "auditWorkingTreeDirty": true,
+  "baselineCi": {
+    "runId": 49445189972,
+    "allThreeJobs": "success",
+    "backendTests": 428,
+    "backendSuites": 130,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "frontendTests": 316,
+    "businessChecks": 184
+  },
+  "auditLocalBackendTests": {
+    "api-gateway": {
+      "tests": 51,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "identity-service": {
+      "tests": 64,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "domainOrHostProvided": false,
+  "publicReleaseDecision": "NO_GO",
+  "remainingBlockers": [
+    "Refresh token exposed in JSON/localStorage",
+    "Missing full target deployment and public network/TLS acceptance",
+    "Marketing certifications are illustrative, not verified",
+    "Dependency triage/remediation and current image scan",
+    "Offsite backup/target recovery and resource monitoring"
+  ],
+  "containerAcceptance": {
+    "status": "blocked",
+    "reason": "Isolated validation container creation hit this Cloud vfs/disk limit; native Nginx was used for config/proxy checks. Final deployment images not certified here.",
+    "failedContainerExitCode": 125
+  },
+  "scope": "Source/config review, current CI, targeted real API, local production HTTPS, static Nginx, synthetic MySQL restore; not exhaustive pentest or target deployment approval.",
+  "auditLocalScriptTests": {
+    "tests": 13,
+    "failures": 0
+  },
+  "staticProxyChecks": 16,
+  "httpsChecks": {
+    "total": 15,
+    "passed": 14,
+    "failed": 1,
+    "flowCompleted": true,
+    "blockingFinding": "Refresh token returned in JSON; frontend stores it in localStorage"
+  }
+}

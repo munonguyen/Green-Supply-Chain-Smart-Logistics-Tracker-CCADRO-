@@ -1,0 +1,323 @@
+{
+  "checkedAtUtc": "2026-12-15T14:09:48.140926+00:00",
+  "scope": "Fresh npm audit of lockfile; package entries are not unique advisories or proof of exploitability. Runtime graph is not the same as code bundled or executed in a browser.",
+  "allPackageEntries": {
+    "info": 0,
+    "low": 0,
+    "moderate": 9,
+    "high": 4,
+    "critical": 3,
+    "total": 16
+  },
+  "runtimePackageEntries": {
+    "info": 0,
+    "low": 0,
+    "moderate": 1,
+    "high": 3,
+    "critical": 0,
+    "total": 4
+  },
+  "findings": [
+    {
+      "package": "@vitest/mocker",
+      "version": "2.1.9",
+      "severity": "moderate",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [
+        {
+          "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+          "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9"
+        },
+        {
+          "title": "Vitest: Code injection via unauthenticated manual mock registration",
+          "url": "https://github.com/advisories/GHSA-qxg6-89mg-rqv8"
+        }
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "cross-spawn",
+      "version": "7.0.6",
+      "severity": "critical",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [
+        {
+          "title": "cross-spawn: Command injection on Windows when spawning batch files",
+          "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m"
+        },
+        {
+          "title": "cross-spawn: Argument injection on Windows via backslashes before a double quote",
+          "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh"
+        },
+        {
+          "title": "cross-spawn: Command injection on Windows when the command is not a plain program name or path",
+          "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f"
+        }
+      ],
+      "fixAvailable": true
+    },
+    {
+      "package": "engine.io-client",
+      "version": "6.6.8",
+      "severity": "high",
+      "runtimeGraph": true,
+      "direct": false,
+      "advisories": [],
+      "fixAvailable": true
+    },
+    {
+      "package": "esbuild",
+      "version": "0.21.5",
+      "severity": "moderate",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [
+        {
+          "title": "esbuild enables any website to send any requests to the development server and read the response",
+          "url": "https://github.com/advisories/GHSA-67mh-4wv8-2f99"
+        }
+      ],
+      "fixAvailable": {
+        "name": "vite",
+        "version": "8.4.4",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "eslint",
+      "version": "8.57.1",
+      "severity": "moderate",
+      "runtimeGraph": false,
+      "direct": true,
+      "advisories": [],
+      "fixAvailable": {
+        "name": "eslint",
+        "version": "10.17.0",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "file-entry-cache",
+      "version": "6.0.1",
+      "severity": "moderate",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [],
+      "fixAvailable": {
+        "name": "eslint",
+        "version": "10.17.0",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "flat-cache",
+      "version": "3.2.0",
+      "severity": "moderate",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [],
+      "fixAvailable": {
+        "name": "eslint",
+        "version": "10.17.0",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "glob",
+      "version": "7.2.3",
+      "severity": "moderate",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [
+        {
+          "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g"
+        }
+      ],
+      "fixAvailable": {
+        "name": "eslint",
+        "version": "10.17.0",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "react-router",
+      "version": "6.30.6",
+      "severity": "high",
+      "runtimeGraph": true,
+      "direct": false,
+      "advisories": [
+        {
+          "title": "React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass)",
+          "url": "https://github.com/advisories/GHSA-wrjc-x8rr-h8h6"
+        },
+        {
+          "title": "React Router: Arbitrary Constructor Injection via deserializeErrors() in React Router SSR Hydration",
+          "url": "https://github.com/advisories/GHSA-337j-9hxr-rhxg"
+        },
+        {
+          "title": "React Router: Open redirect via tab character in redirect() paths — bypass of the CVE-2026-53669 / CVE-2026-40181 normalization",
+          "url": "https://github.com/advisories/GHSA-7m2v-44vx-v55w"
+        },
+        {
+          "title": "React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling",
+          "url": "https://github.com/advisories/GHSA-x8j4-g9rr-8j87"
+        }
+      ],
+      "fixAvailable": {
+        "name": "react-router-dom",
+        "version": "7.18.7",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "react-router-dom",
+      "version": "6.30.6",
+      "severity": "moderate",
+      "runtimeGraph": true,
+      "direct": true,
+      "advisories": [],
+      "fixAvailable": {
+        "name": "react-router-dom",
+        "version": "7.18.7",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "rimraf",
+      "version": "3.0.2",
+      "severity": "moderate",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [],
+      "fixAvailable": {
+        "name": "eslint",
+        "version": "10.17.0",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "tinypool",
+      "version": "1.1.1",
+      "severity": "critical",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [
+        {
+          "title": "Tinypool: Prototype Pollution gadget in worker options leads to Remote Code Execution",
+          "url": "https://github.com/advisories/GHSA-5gmw-xhrv-c9v3"
+        },
+        {
+          "title": "Tinypool: Prototype Pollution Gadget to RCE in run() options",
+          "url": "https://github.com/advisories/GHSA-85c8-ppgw-ccpr"
+        }
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "vite",
+      "version": "5.4.21",
+      "severity": "high",
+      "runtimeGraph": false,
+      "direct": true,
+      "advisories": [
+        {
+          "title": "Vite Vulnerable to Path Traversal in Optimized Deps `.map` Handling",
+          "url": "https://github.com/advisories/GHSA-4w7w-66w2-5vf9"
+        },
+        {
+          "title": "launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows",
+          "url": "https://github.com/advisories/GHSA-v6wh-96g9-6wx3"
+        },
+        {
+          "title": "launch-editor: escapeCmdArgs() omits % escaping on Windows",
+          "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv"
+        },
+        {
+          "title": "launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors",
+          "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw"
+        },
+        {
+          "title": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
+          "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm"
+        },
+        {
+          "title": "Vite: Cross origin script execution through Vite custom middleware",
+          "url": "https://github.com/advisories/GHSA-9jrq-w75r-8gcw"
+        },
+        {
+          "title": "Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine",
+          "url": "https://github.com/advisories/GHSA-rq7h-c2jc-7f22"
+        },
+        {
+          "title": "vite: `server.fs.deny` bypass on Windows alternate paths",
+          "url": "https://github.com/advisories/GHSA-fx2h-pf6j-xcff"
+        }
+      ],
+      "fixAvailable": {
+        "name": "vite",
+        "version": "8.4.4",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "vite-node",
+      "version": "2.1.9",
+      "severity": "moderate",
+      "runtimeGraph": false,
+      "direct": false,
+      "advisories": [],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "vitest",
+      "version": "2.1.9",
+      "severity": "critical",
+      "runtimeGraph": false,
+      "direct": true,
+      "advisories": [
+        {
+          "title": "When Vitest UI server is listening, arbitrary file can be read and executed",
+          "url": "https://github.com/advisories/GHSA-5xrq-8626-4rwp"
+        },
+        {
+          "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+          "url": "https://github.com/advisories/GHSA-82fw-gwwq-j7x9"
+        }
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      }
+    },
+    {
+      "package": "ws",
+      "version": "8.22.0",
+      "severity": "high",
+      "runtimeGraph": true,
+      "direct": false,
+      "advisories": [
+        {
+          "title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+          "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr"
+        }
+      ],
+      "fixAvailable": true
+    }
+  ]
+}

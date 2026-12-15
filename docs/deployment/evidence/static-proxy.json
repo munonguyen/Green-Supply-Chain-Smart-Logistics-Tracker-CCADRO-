@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "Built HTML has no Vite dev client",
+      "passed": true
+    },
+    {
+      "check": "HTML is revalidated after deployment",
+      "passed": true
+    },
+    {
+      "check": "HTML carries security headers",
+      "passed": true
+    },
+    {
+      "check": "SPA deep link serves the built entry",
+      "passed": true
+    },
+    {
+      "check": "Built entry references a versioned asset",
+      "passed": true
+    },
+    {
+      "check": "JavaScript has the correct content type",
+      "passed": true
+    },
+    {
+      "check": "Versioned assets allow long caching",
+      "passed": true
+    },
+    {
+      "check": "Missing asset is a real 404",
+      "passed": true
+    },
+    {
+      "check": "Technical route blocked: /actuator/health",
+      "passed": true
+    },
+    {
+      "check": "Technical route blocked: /eureka/apps",
+      "passed": true
+    },
+    {
+      "check": "Technical route blocked: /services/identity/v3/api-docs",
+      "passed": true
+    },
+    {
+      "check": "Technical route blocked: /v3/api-docs",
+      "passed": true
+    },
+    {
+      "check": "Technical route blocked: /swagger-ui.html",
+      "passed": true
+    },
+    {
+      "check": "Technical route blocked: /swagger-ui/index.html",
+      "passed": true
+    },
+    {
+      "check": "API proxy preserves upstream rejection",
+      "passed": true
+    },
+    {
+      "check": "API security headers are not duplicated",
+      "passed": true
+    }
+  ],
+  "scope": "Built SPA/Nginx over private HTTP; real loopback Gateway; not actual domain, HTTPS, WAF or final production image acceptance.",
+  "count": 16,
+  "testProcessesStopped": true
+}

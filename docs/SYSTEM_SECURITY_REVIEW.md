@@ -1,5 +1,7 @@
 # Rà soát bảo mật CCADRO — 19/11/2026
 
+> Báo cáo lịch sử. Đối chiếu trạng thái MySQL hiện hành và kết quả domain mới tại [kiểm tra triển khai domain](deployment/DOMAIN_READINESS_VI.md); không dùng số liệu cũ như nghiệm thu production hiện tại.
+
 Cập nhật vận hành: đã restart và kiểm tra local sau lượt thay đổi; xem `LOCAL_RUNTIME_VERIFICATION.md`. Các số liệu trước restart bên dưới được giữ làm lịch sử kiểm tra.
 
 ## Kết luận
