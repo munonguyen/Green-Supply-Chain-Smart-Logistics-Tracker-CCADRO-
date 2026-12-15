@@ -49,6 +49,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Build MySQL-only migration executable
+        run: mvn -B -f backend/pom.xml -pl db-migrator -am package -DskipTests
       - name: Build patched private infrastructure without waiting for application acceptance
         run: |
           python3 scripts/deployment/init-config.py --host verdant-sca.example.invalid --email ops@example.invalid --output /tmp/domain-sca.env

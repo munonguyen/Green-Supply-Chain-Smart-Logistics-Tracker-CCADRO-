@@ -27,9 +27,9 @@ with tempfile.TemporaryDirectory(prefix='verdant-image-scan-') as temp:
         identifier=subprocess.check_output(['docker','image','inspect',name,'--format','{{.Id}}'],text=True).strip()
         subprocess.run([str(a.trivy_bin.resolve()),'--cache-dir',str(a.cache_dir),'image','--image-src','docker','--scanners','vuln','--format','json','--output',str(out),name],check=True)
         report=json.loads(out.read_text())
-        found=[v for r in report.get('Results',[]) for v in r.get('Vulnerabilities',[])]
+        found=[dict(v, Target=r.get('Target'), PkgPath=v.get('PkgPath')) for r in report.get('Results',[]) for v in r.get('Vulnerabilities',[])]
         results.append({'image':name,'imageId':identifier,'severity':dict(collections.Counter(v['Severity'] for v in found)),
-                        'findings':[{k:v.get(k) for k in ['VulnerabilityID','PkgName','InstalledVersion','FixedVersion','Severity']} for v in found]})
+                        'findings':[{k:v.get(k) for k in ['VulnerabilityID','PkgName','InstalledVersion','FixedVersion','Severity','Target','PkgPath']} for v in found]})
 passed=not any(r['severity'].get(level) for r in results for level in ['HIGH','CRITICAL'])
 metadata=a.cache_dir/'db/metadata.json'
 a.output.parent.mkdir(parents=True,exist_ok=True)

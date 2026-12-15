@@ -106,7 +106,7 @@ services:
     build:
       context: ../..
       dockerfile: infra/domain/MySQL.Dockerfile
-      args: {MYSQL_IMAGE: '${MYSQL_IMAGE:?Lock image digests}'}
+      args: {MYSQL_IMAGE: '${MYSQL_IMAGE:?Lock image digests}', GO_IMAGE: '${GO_IMAGE:?Lock build image digest}'}
     mem_limit: 2g
     command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_0900_bin, --default-time-zone=+00:00, --innodb-flush-log-at-trx-commit=1, --sync-binlog=1, --max-connections=160, --innodb-buffer-pool-size=1G, --log-bin-trust-function-creators=ON]
     environment:
@@ -181,13 +181,18 @@ services:
     image: verdant/migrate:${RELEASE_TAG}
     build:
       context: ../..
-      dockerfile: infra/domain/AlpineRuntime.Dockerfile
-      args: {BASE_IMAGE: '${FLYWAY_IMAGE}', RUNTIME_USER: root}
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: db-migrator}
     restart: 'no'
     logging: *logging
-    command: [migrate]
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    tmpfs: ['/tmp:size=32m,mode=1777']
     environment:
-      FLYWAY_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?connectionTimeZone=UTC&serverRsaPublicKeyFile=/run/mysql-auth/server-public-key.pem&allowPublicKeyRetrieval=false
+      FLYWAY_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?connectionTimeZone=UTC&serverRSAPublicKeyFile=/run/mysql-auth/server-public-key.pem&allowPublicKeyRetrieval=false
       FLYWAY_USER: verdant_migrate
       FLYWAY_PASSWORD: ${MIGRATION_DB_PASSWORD}
       FLYWAY_LOCATIONS: filesystem:/flyway/sql

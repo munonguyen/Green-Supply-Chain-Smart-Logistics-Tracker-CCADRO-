@@ -85,8 +85,8 @@ def main():
             raise ValueError('Provision at least 12 GiB Docker memory; 16 GiB host recommended')
         if shutil.disk_usage(info['DockerRootDir']).free < 20 * 1024**3:
             raise ValueError('Docker data filesystem needs at least 20 GiB free')
-        for name in BUSINESS | {'eureka','api-gateway'}:
-            module = 'eureka-server' if name == 'eureka' else name if name == 'api-gateway' else name+'-service'
+        for name in BUSINESS | {'eureka','api-gateway','db-migrator'}:
+            module = 'eureka-server' if name == 'eureka' else name if name == 'api-gateway' else name if name=='db-migrator' else name+'-service'
             if not (ROOT/'backend'/module/'target'/(module+'-0.1.0-SNAPSHOT.jar')).is_file():
                 raise ValueError('Missing built release artifact: ' + module)
     print('PASS: deployment configuration' + (' only; target-host acceptance remains required.' if a.config_only else ' and host resource preflight. DNS/TLS/firewall/restore still require acceptance.'))

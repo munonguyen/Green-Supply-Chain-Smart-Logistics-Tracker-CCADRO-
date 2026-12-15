@@ -23,6 +23,7 @@
         <module>observability-core</module>
         <module>energy-core</module>
         <module>database-core</module>
+        <module>db-migrator</module>
         <module>pagination-core</module>
         <module>eureka-server</module>
         <module>api-gateway</module>

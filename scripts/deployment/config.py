@@ -13,8 +13,8 @@ IMAGE_TAGS = {
     'NGINX_IMAGE': 'nginx:stable-alpine',
     'MYSQL_IMAGE': 'mysql:8.4',
     'REDIS_IMAGE': 'redis:7.4-alpine',
-    'KAFKA_IMAGE': 'apache/kafka:4.1.2',
-    'FLYWAY_IMAGE': 'flyway/flyway:11.20.2-alpine',
+    'KAFKA_IMAGE': 'apache/kafka:4.4.0',
+    'GO_IMAGE': 'golang:1.27.5-alpine',
     'PYTHON_IMAGE': 'python:3.12-slim-bookworm',
 }
 SECRET_KEYS = ('MYSQL_ROOT_PASSWORD', 'APP_DB_PASSWORD', 'MIGRATION_DB_PASSWORD',
