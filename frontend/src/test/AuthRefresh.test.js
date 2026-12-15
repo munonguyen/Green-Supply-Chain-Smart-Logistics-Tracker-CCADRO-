@@ -110,6 +110,19 @@ describe('cookie-only session coordination', () => {
     expect(localStorage.getItem('ccadro_token')).toBe(jwt('account-b', 1));
   });
 
+  it('reuses an already rotated access token after an old request returns 401', async () => {
+    localStorage.setItem('ccadro_token', jwt('same-account', 1));
+    const fetchMock = vi.fn().mockImplementationOnce(async () => {
+      localStorage.setItem('ccadro_token', jwt('same-account', 2));
+      return jsonResponse({}, 401);
+    }).mockResolvedValueOnce(jsonResponse({ result: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(api.getUsers()).resolves.toEqual({ result: [] });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.every(([url]) => !url.includes('/auth/refresh'))).toBe(true);
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer '+jwt('same-account', 2));
+  });
+
   it('requires re-login instead of racing cookie rotation when Web Locks are unavailable', async () => {
     Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
     const fetchMock = vi.fn();

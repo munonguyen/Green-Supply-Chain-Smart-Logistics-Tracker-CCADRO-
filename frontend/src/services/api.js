@@ -1,3 +1,4 @@
+import { sessionId } from '../utils/sessionIdentity';
 import { LIST_PATHS } from '../config/listResources';
 import { getHttpStatus, retryAfterTime } from '../config/httpStatus';
 
@@ -64,15 +65,6 @@ function withSessionLock(action, required = false) {
       )
     );
   return action();
-}
-
-function sessionId(token) {
-  try {
-    const part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    return JSON.parse(window.atob(part.padEnd(Math.ceil(part.length / 4) * 4, '='))).sid;
-  } catch {
-    return null;
-  }
 }
 
 function requireSameSession(expected, actual) {
@@ -168,6 +160,11 @@ async function refreshSessionSingleFlight(expectedToken = getStoredToken()) {
   if (inFlightRefreshPromise) return inFlightRefreshPromise;
   const initialToken = getStoredToken();
   if (!initialToken || isLocalSyntheticToken(initialToken)) return null;
+  if (expectedToken && expectedToken !== initialToken) {
+    const result = { token: initialToken };
+    persistRefreshedTokens(result);
+    return result;
+  }
   inFlightRefreshPromise = withSessionLock(async () => {
     const latestToken = getStoredToken();
     if (!latestToken) throw sessionError('Phiên đã kết thúc. Vui lòng đăng nhập lại.', 401);
@@ -186,7 +183,10 @@ async function refreshSessionSingleFlight(expectedToken = getStoredToken()) {
 
 async function fetchJson(endpoint, options = {}) {
   const url = gatewayUrl(endpoint);
-  const token = getStoredToken();
+  const explicitAuthorization = options.headers?.Authorization;
+  const token = explicitAuthorization?.startsWith('Bearer ')
+    ? explicitAuthorization.slice(7)
+    : getStoredToken();
   const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
   const { headers: customHeaders = {}, _retriedAfterRefresh = false, ...restOptions } = options;
   const isAuthSessionEndpoint =
