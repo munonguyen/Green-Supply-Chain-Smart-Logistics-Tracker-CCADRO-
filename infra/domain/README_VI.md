@@ -49,7 +49,7 @@ python3 scripts/deployment/release.py --config /etc/verdant/domain.env --images 
 python3 scripts/deployment/release.py --config /etc/verdant/domain.env --images infra/domain/images.lock.env --manifest /etc/verdant/releases/current.json bootstrap --admin-email "$VERDANT_ADMIN_EMAIL"
 ```
 
-Bootstrap hỏi mật khẩu không echo, chỉ chạy khi bảng users rỗng và từ chối ghi đè tài khoản. MySQL init tạo ba credential: `verdant_app` chỉ CRUD/EXECUTE, `verdant_migrate` DDL trên schema và `verdant_backup` đọc/SHOW_ROUTINE. App không nhận root/migration password; chỉ Identity nhận JWT signer. Các service vẫn dùng chung schema trong MVP, nên đây không phải cách ly dữ liệu theo service hoàn toàn.
+Bootstrap hỏi mật khẩu không echo, chỉ chạy khi bảng users rỗng và từ chối ghi đè tài khoản. MySQL init tạo ba credential: `verdant_app` chỉ CRUD/EXECUTE, `verdant_migrate` DDL trên schema và `verdant_backup` đọc/SHOW_ROUTINE. JDBC dùng public key do MySQL tạo, copy sang volume chỉ chứa public key và mount read-only; không bật allowPublicKeyRetrieval. Không mount data/private key vào app. App không nhận root/migration password; chỉ Identity nhận JWT signer. Các service vẫn dùng chung schema trong MVP, nên đây không phải cách ly dữ liệu theo service hoàn toàn.
 
 Flyway validate checksum, không baseline/clean DB. Với schema đã từng nhập thủ công nhưng chưa có lịch sử Flyway, **không chạy baseline tùy tiện**; đối chiếu migration trước. Không sửa migration đã phát hành. Khi cập nhật schema, dừng tác vụ ghi cần thiết và review tính tương thích; container migrate thành công không tự chứng minh mọi migration an toàn với dữ liệu thật.
 
@@ -87,4 +87,4 @@ Kiểm tra bằng HTTPS không bỏ xác minh certificate: root/deep link, asset
 
 Bắt đầu pilot ít người; đo throughput thành công/p95, 429/503, DB pool/locks/slow queries, disk, Redis memory, Kafka lag/DLT và outbox. Chưa có số đo cho phép tuyên bố hỗ trợ hàng nghìn user. Replica/sharding chỉ xét sau khi có nút thắt và thiết kế consistency/failover được nghiệm thu.
 
-Rollback ứng dụng dùng image ID/config/manifest của release trước, không xóa volume hoặc chạy down migration. Không đổi secret/cluster ID khi dùng lại volume. Nếu schema không tương thích, dừng ghi và đối soát rồi dùng phương án recovery đã diễn tập; không tự phục hồi DB đè lên dữ liệu vừa phát sinh.
+Rollback ứng dụng dùng image ID/config/manifest của release trước, không xóa volume hoặc chạy down migration. Không đổi secret/cluster ID khi dùng lại volume. Giữ đồng bộ volume mysql-auth-key với khóa RSA của MySQL; khi rotation phải cập nhật public pin theo quy trình có kiểm soát. Nếu schema không tương thích, dừng ghi và đối soát rồi dùng phương án recovery đã diễn tập; không tự phục hồi DB đè lên dữ liệu vừa phát sinh.

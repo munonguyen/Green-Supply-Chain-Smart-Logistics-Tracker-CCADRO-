@@ -38,6 +38,8 @@ class DeploymentBoundaryTests(unittest.TestCase):
         validate_model(self.model,'https://verdant.example.invalid')
         self.assertEqual(len(self.model['services']),20)
         self.assertNotIn('JWT_SIGNER_KEY',self.model['services']['api-gateway']['environment'])
+        self.assertIn('serverRsaPublicKeyFile=/run/mysql-auth/server-public-key.pem',self.model['services']['migrate']['environment']['FLYWAY_URL'])
+        self.assertIn('allowPublicKeyRetrieval=false',self.model['services']['identity-service']['environment']['SPRING_DATASOURCE_URL'])
 
     def test_rejects_private_database_port(self):
         model=copy.deepcopy(self.model)

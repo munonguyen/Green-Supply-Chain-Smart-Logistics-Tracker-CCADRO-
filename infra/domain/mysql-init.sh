@@ -11,3 +11,7 @@ CREATE USER 'verdant_backup'@'localhost' IDENTIFIED BY '${BACKUP_DB_PASSWORD}';
 GRANT SELECT, SHOW VIEW, TRIGGER, EVENT ON \`${MYSQL_DATABASE}\`.* TO 'verdant_backup'@'localhost';
 GRANT SHOW_ROUTINE ON *.* TO 'verdant_backup'@'localhost';
 EOSQL
+# Pin the server-generated *public* authentication key for JDBC clients. Never
+# share the private key or the MySQL data volume with an application container.
+cp /var/lib/mysql/public_key.pem /run/mysql-auth/server-public-key.pem
+chmod 0444 /run/mysql-auth/server-public-key.pem

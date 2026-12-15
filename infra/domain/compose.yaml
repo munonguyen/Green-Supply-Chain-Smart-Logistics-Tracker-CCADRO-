@@ -14,6 +14,7 @@ x-java: &java
   cap_drop: [ALL]
   tmpfs: ['/tmp:size=64m,mode=1777']
   networks: [services]
+  volumes: [mysql-auth-key:/run/mysql-auth:ro]
   depends_on:
     mysql: {condition: service_healthy}
     redis: {condition: service_healthy}
@@ -34,6 +35,7 @@ x-env: &app-env
   DB_NAME: ${MYSQL_DATABASE:?Initialize config}
   DB_USER: verdant_app
   DB_PASSWORD: ${APP_DB_PASSWORD:?Initialize config}
+  SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true&treatMysqlDatetimeAsTimestamp=true&useAffectedRows=true&serverRSAPublicKeyFile=/run/mysql-auth/server-public-key.pem&allowPublicKeyRetrieval=false
   DB_POOL_MAX: '6'
   DB_POOL_MIN: '1'
   DB_POOL_WAIT_MS: '2000'
@@ -110,6 +112,7 @@ services:
       BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:?Initialize config}
     volumes:
       - mysql-data:/var/lib/mysql
+      - mysql-auth-key:/run/mysql-auth
       - ./mysql-init.sh:/docker-entrypoint-initdb.d/10-verdant.sh:ro
     networks: [services]
     healthcheck:
@@ -167,7 +170,7 @@ services:
     logging: *logging
     command: [migrate]
     environment:
-      FLYWAY_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?connectionTimeZone=UTC
+      FLYWAY_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?connectionTimeZone=UTC&serverRsaPublicKeyFile=/run/mysql-auth/server-public-key.pem&allowPublicKeyRetrieval=false
       FLYWAY_USER: verdant_migrate
       FLYWAY_PASSWORD: ${MIGRATION_DB_PASSWORD}
       FLYWAY_LOCATIONS: filesystem:/flyway/sql
@@ -175,7 +178,7 @@ services:
       FLYWAY_BASELINE_ON_MIGRATE: 'false'
       FLYWAY_VALIDATE_MIGRATION_NAMING: 'true'
       FLYWAY_CONNECT_RETRIES: '30'
-    volumes: [../../backend/db/mysql:/flyway/sql:ro]
+    volumes: [../../backend/db/mysql:/flyway/sql:ro, mysql-auth-key:/run/mysql-auth:ro]
     networks: [services]
     depends_on:
       mysql: {condition: service_healthy}
@@ -392,5 +395,6 @@ networks:
     internal: true
 volumes:
   mysql-data: {}
+  mysql-auth-key: {}
   redis-data: {}
   kafka-data: {}
