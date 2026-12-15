@@ -14,7 +14,7 @@ export default function CarbonStatsPage() {
   return (
     <div className="lp-root">
       <LandingNavbar />
-      <section className="lp-subhero">
+      <section className="lp-subhero lp-subhero--carbon">
         <div className="lp-container">
           <span className="lp-eyebrow">Phạm vi carbon của MVP</span>
           <h1 className="lp-h2">Ước tính CO₂ từ <em>nhiên liệu khai báo</em></h1>

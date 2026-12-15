@@ -416,8 +416,8 @@
 }
 
 .lp-drawer {
-  position: fixed;
-  inset: 120px 0 auto 0;
+  position: absolute;
+  inset: 100% 0 auto 0;
   z-index: 99;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
@@ -507,6 +507,8 @@
   isolation: isolate;
   border-bottom: 1px solid var(--border-color);
 }
+
+.lp-subhero--carbon { background: #053526; }
 
 .lp-subhero__media {
   position: absolute;
@@ -2636,7 +2638,12 @@
 }
 
 @media (max-width: 680px) {
+  .lp-nav__actions .lp-btn--nav-register { display: none; }
+  .lp-brand__tag { display: none; }
+  .lp-brand__name { font-size: 1rem; }
+  .lp-brand { gap: 8px; }
+  .lp-nav__actions { gap: 6px; }
+  .lp-nav__inner { gap: 8px; }
   .lp-demo-notice { min-height: 80px; padding: 8px 18px; }
-  .lp-drawer { top: 156px; }
   .lp-subhero { padding-top: 204px; }
 }
