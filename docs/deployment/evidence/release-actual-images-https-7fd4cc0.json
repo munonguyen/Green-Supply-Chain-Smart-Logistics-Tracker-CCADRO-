@@ -1,0 +1,210 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "All 13 Java processes, web, ingress and infrastructure become healthy",
+      "passed": true
+    },
+    {
+      "check": "Fresh migrated database has no seeded users",
+      "passed": true
+    },
+    {
+      "check": "Runtime DB account cannot create a table",
+      "passed": true
+    },
+    {
+      "check": "Explicit empty-install bootstrap creates exactly one Admin",
+      "passed": true
+    },
+    {
+      "check": "Built SPA deep link and SAN certificate verify with explicit CA",
+      "passed": true
+    },
+    {
+      "check": "Technical route is hidden",
+      "passed": true
+    },
+    {
+      "check": "Production login succeeds and hides the refresh field",
+      "passed": true
+    },
+    {
+      "check": "Refresh cookie is Secure HttpOnly SameSite Lax",
+      "passed": true
+    },
+    {
+      "check": "JSON-only refresh is rejected",
+      "passed": true
+    },
+    {
+      "check": "Foreign Origin refresh is rejected",
+      "passed": true
+    },
+    {
+      "check": "Cookie refresh rotates behind the actual Nginx ingress image",
+      "passed": true
+    },
+    {
+      "check": "Admin can provision OPERATOR",
+      "passed": true
+    },
+    {
+      "check": "OPERATOR logs in using the actual Identity image",
+      "passed": true
+    },
+    {
+      "check": "OPERATOR can read its own profile",
+      "passed": true
+    },
+    {
+      "check": "Operator directory omits personal and security metadata",
+      "passed": true
+    },
+    {
+      "check": "Admin can provision REVIEWER",
+      "passed": true
+    },
+    {
+      "check": "REVIEWER logs in using the actual Identity image",
+      "passed": true
+    },
+    {
+      "check": "REVIEWER can read its own profile",
+      "passed": true
+    },
+    {
+      "check": "REVIEWER cannot read the system account directory",
+      "passed": true
+    },
+    {
+      "check": "Admin can provision DRIVER",
+      "passed": true
+    },
+    {
+      "check": "DRIVER logs in using the actual Identity image",
+      "passed": true
+    },
+    {
+      "check": "DRIVER can read its own profile",
+      "passed": true
+    },
+    {
+      "check": "DRIVER cannot read the system account directory",
+      "passed": true
+    },
+    {
+      "check": "Admin can provision CUSTOMER",
+      "passed": true
+    },
+    {
+      "check": "CUSTOMER logs in using the actual Identity image",
+      "passed": true
+    },
+    {
+      "check": "CUSTOMER can read its own profile",
+      "passed": true
+    },
+    {
+      "check": "CUSTOMER cannot read the system account directory",
+      "passed": true
+    },
+    {
+      "check": "Real service route /api/v1/assets/vehicles/page",
+      "passed": true
+    },
+    {
+      "check": "Real service route /api/v1/shipments/page",
+      "passed": true
+    },
+    {
+      "check": "Real service route /api/v1/tracking/trips/page",
+      "passed": true
+    },
+    {
+      "check": "Real service route /api/v1/carbon/summary",
+      "passed": true
+    },
+    {
+      "check": "Cookie logout succeeds",
+      "passed": true
+    },
+    {
+      "check": "Logged-out access is revoked",
+      "passed": true
+    },
+    {
+      "check": "No host port on api-gateway",
+      "passed": true
+    },
+    {
+      "check": "No host port on asset-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on carbon-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on chat-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on eureka-server",
+      "passed": true
+    },
+    {
+      "check": "No host port on hub-shipper-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on identity-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on incident-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on kafka",
+      "passed": true
+    },
+    {
+      "check": "No host port on migrate",
+      "passed": true
+    },
+    {
+      "check": "No host port on mysql",
+      "passed": true
+    },
+    {
+      "check": "No host port on notification-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on payment-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on redis",
+      "passed": true
+    },
+    {
+      "check": "No host port on routing-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on shipment-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on tracking-service",
+      "passed": true
+    },
+    {
+      "check": "No host port on web",
+      "passed": true
+    }
+  ],
+  "scope": "Actual single-host images on disposable CI; local CA, synthetic users. Not public DNS/ACME, offsite recovery or capacity acceptance."
+}

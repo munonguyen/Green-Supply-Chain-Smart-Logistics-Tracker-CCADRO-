@@ -149,8 +149,8 @@ services:
     image: verdant/kafka:${RELEASE_TAG}
     build:
       context: ../..
-      dockerfile: infra/domain/AlpineRuntime.Dockerfile
-      args: {BASE_IMAGE: '${KAFKA_IMAGE}', RUNTIME_USER: appuser}
+      dockerfile: infra/domain/Kafka.Dockerfile
+      args: {KAFKA_IMAGE: '${KAFKA_IMAGE}'}
     mem_limit: 1g
     networks: [services]
     volumes: [kafka-data:/var/lib/kafka/data]

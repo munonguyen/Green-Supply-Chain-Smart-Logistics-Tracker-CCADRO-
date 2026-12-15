@@ -1,7 +1,11 @@
 ARG GO_IMAGE
 ARG MYSQL_IMAGE
 FROM ${GO_IMAGE} AS privilege-helper
-RUN GOBIN=/out CGO_ENABLED=0 go install github.com/tianon/gosu@29b939aa5bd4dc588af765b8248f6e39150d2565
+WORKDIR /build
+RUN go mod init verdant.local/privilege-helper \
+    && go get github.com/tianon/gosu@29b939aa5bd4dc588af765b8248f6e39150d2565 \
+    && go get golang.org/x/sys@v0.44.0 \
+    && CGO_ENABLED=0 go build -o /out/gosu github.com/tianon/gosu
 
 FROM ${MYSQL_IMAGE}
 USER root

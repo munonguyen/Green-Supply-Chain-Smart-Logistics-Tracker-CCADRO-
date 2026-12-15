@@ -75,11 +75,12 @@ def main():
         try:
             run('--profile','ops','build')
             run('up','-d','--wait','--wait-timeout','240','mysql','redis','kafka','eureka-server')
-            topic='verdant-ci-roundtrip'
-            run('exec','-T','kafka','/opt/kafka/bin/kafka-topics.sh','--bootstrap-server','localhost:9092','--create','--topic',topic,'--partitions','1','--replication-factor','1',timeout=30,capture_output=True)
-            run('exec','-T','kafka','/opt/kafka/bin/kafka-console-producer.sh','--bootstrap-server','localhost:9092','--topic',topic,input='verified-ci-message\n',text=True,timeout=30,capture_output=True)
-            received=run('exec','-T','kafka','/opt/kafka/bin/kafka-console-consumer.sh','--bootstrap-server','localhost:9092','--topic',topic,'--from-beginning','--max-messages','1','--timeout-ms','20000',text=True,timeout=30,capture_output=True)
-            check('Pinned Kafka broker produces and consumes a real message',received.stdout.strip()=='verified-ci-message')
+            for compression in ['lz4','snappy']:
+                topic='verdant-ci-'+compression
+                run('exec','-T','kafka','/opt/kafka/bin/kafka-topics.sh','--bootstrap-server','localhost:9092','--create','--topic',topic,'--partitions','1','--replication-factor','1',timeout=30,capture_output=True)
+                run('exec','-T','kafka','/opt/kafka/bin/kafka-console-producer.sh','--bootstrap-server','localhost:9092','--topic',topic,'--producer-property','compression.type='+compression,input='verified-ci-message\n',text=True,timeout=30,capture_output=True)
+                received=run('exec','-T','kafka','/opt/kafka/bin/kafka-console-consumer.sh','--bootstrap-server','localhost:9092','--topic',topic,'--from-beginning','--max-messages','1','--timeout-ms','20000',text=True,timeout=30,capture_output=True)
+                check('Pinned Kafka broker produces and consumes a real '+compression+' message',received.stdout.strip()=='verified-ci-message')
             run('run','--rm','--no-deps','migrate',timeout=150)
             business=[name for name in model['services'] if name.endswith('-service')]
             run('up','-d','--no-deps','--wait','--wait-timeout','240',*business)
