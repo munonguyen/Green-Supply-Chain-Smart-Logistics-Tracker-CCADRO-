@@ -198,8 +198,8 @@ export default function DataManagementPage() {
       <section className="data-coverage-note">
         <h2>Phạm vi kiểm soát trong màn hình này</h2>
         <p>Đây là kiểm kê số lượng bản ghi theo nguồn. Các bảng nghiệp vụ và audit phải sửa qua chức năng của service chủ quản để giữ kiểm tra quyền, lịch sử, khóa ngoại và tính nhất quán.</p>
-        <p>Chưa kiểm kê route candidates, lịch sử giao sự kiện, Redis session/cache, độ trễ Kafka, MongoDB chat, việc gửi thông báo, kho chứng từ và khả năng phục hồi bản sao lưu.</p>
-        <p>Kiến trúc repo hiện dùng chung PostgreSQL database cho nhiều business service; sơ đồ tham khảo thể hiện database-per-service. Registry/Actuator coverage chỉ quan sát runtime của service đăng ký, không thay thế đối soát đầy đủ dữ liệu, migration, backup/restore, log/audit hoặc quyền đọc từng bảng.</p>
+        <p>Chưa kiểm kê route candidates, lịch sử giao sự kiện, Redis session/cache, độ trễ Kafka, MySQL chat, việc gửi thông báo, kho chứng từ và khả năng phục hồi bản sao lưu.</p>
+        <p>Kiến trúc repo hiện dùng chung MySQL database cho nhiều business service; sơ đồ tham khảo thể hiện database-per-service. Registry/Actuator coverage chỉ quan sát runtime của service đăng ký, không thay thế đối soát đầy đủ dữ liệu, migration, backup/restore, log/audit hoặc quyền đọc từng bảng.</p>
       </section>
     <WorkflowMonitorPanel/>
     <EmailNotificationPanel/>

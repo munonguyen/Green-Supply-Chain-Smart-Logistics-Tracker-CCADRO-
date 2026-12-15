@@ -1058,6 +1058,8 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
+  reconcilePayment: (code) => fetchJson(`/api/v1/payments/${encodeURIComponent(code)}/reconcile`, { method: 'POST' }),
+  cancelPayment: (code, payload) => fetchJson(`/api/v1/payments/${encodeURIComponent(code)}/cancel`, { method: 'POST', body: JSON.stringify(payload) }),
   refundPayment: (transactionCode, payload = {}) =>
     fetchJson(`/api/v1/payments/${transactionCode}/refund`, {
       method: 'POST',

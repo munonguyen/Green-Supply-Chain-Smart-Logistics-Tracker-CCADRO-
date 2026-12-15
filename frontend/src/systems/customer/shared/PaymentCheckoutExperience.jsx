@@ -52,6 +52,8 @@ export default function PaymentCheckoutExperience({
   closeAction.current = onClose;
   const returnFocus = useRef(document.activeElement);
   const code = invoice?.transactionCode;
+  const pollStatus = useRef(null);
+  pollStatus.current = journey;
   const refresh = useCallback(async () => {
     if (!code) return;
     const epoch = ++generation.current;
@@ -76,14 +78,20 @@ export default function PaymentCheckoutExperience({
     setJourney(null);
     refresh();
     const timer = setInterval(() => {
-      if (!document.hidden) refresh();
-    }, 5000);
+      const latest = pollStatus.current;
+      const state = latest?.invoice?.payment_status;
+      const email = latest?.email?.inbox_status || latest?.email?.delivery_status;
+      const finished = ['REFUNDED', 'CANCELLED'].includes(state) ||
+        (state === 'PAID' && ['PROVIDER_ACCEPTED', 'DELIVERED'].includes(email));
+      if (!document.hidden && !finished) refresh();
+    }, 30000);
     return () => {
       requests.current++;
       clearInterval(timer);
     };
   }, [refresh]);
   useEffect(() => {
+    mounted.current = true;
     const previous = returnFocus.current;
     const overlay = dialog.current;
     const overflow = document.body.style.overflow;
@@ -126,6 +134,14 @@ export default function PaymentCheckoutExperience({
   const accepted = ['PROVIDER_ACCEPTED', 'DELIVERED'].includes(emailStatus);
   const refunded = current?.payment_status === 'REFUNDED';
   const net30 = current?.payment_status === 'NET30_CREDIT';
+  const cancelled = current?.payment_status === 'CANCELLED';
+  const unknown = journey?.provider?.provider_state === 'UNKNOWN';
+  const reconcile = async () => {
+    setWorking(true); setError('');
+    try { await api.reconcilePayment(code); await refresh(); }
+    catch (e) { setError(e.message); setTraceId(e.traceId || ''); await refresh(); }
+    finally { setWorking(false); }
+  };
   const begin = async () => {
     setWorking(true);
     setError('');
@@ -237,7 +253,9 @@ export default function PaymentCheckoutExperience({
                 <strong>
                   {paid
                     ? 'Đã xác minh giao dịch'
-                    : journey?.needsReconciliation
+                    : cancelled
+                      ? 'Hóa đơn đã hủy'
+                      : journey?.needsReconciliation
                       ? 'Giao dịch cần đối soát'
                       : refunded
                         ? 'Đã ghi nhận bút toán hoàn tiền'
@@ -287,10 +305,20 @@ export default function PaymentCheckoutExperience({
                 </p>
               </div>
             )}
+            {unknown && (
+              <div className="checkout-note is-warning" role="status">
+                Chưa rõ kết quả từ PayOS. Nếu đã chuyển tiền, không chuyển lại. Dùng nút đối soát để kiểm tra cùng mã đơn.
+              </div>
+            )}
+            {journey?.canReconcile && (
+              <button className="checkout-primary" type="button" disabled={working} onClick={reconcile}>
+                <RefreshCw size={17} /> {working ? 'Đang đối soát…' : 'Đối soát PayOS'}
+              </button>
+            )}
             {journey?.needsReconciliation && (
               <div className="checkout-note is-warning">
-                Trạng thái hóa đơn chưa có đủ bằng chứng đối soát. Cần công ty vận tải kiểm tra
-                trước khi sử dụng biên nhận.
+                Giao dịch cần đơn vị vận tải kiểm tra. Không thanh toán lại khi kết quả chưa rõ;
+                biên nhận chỉ có khi máy chủ xác nhận đủ bằng chứng.
               </div>
             )}
             {paid && (
@@ -340,7 +368,7 @@ export default function PaymentCheckoutExperience({
               <small>Đơn vị tiền tệ VND</small>
             </div>
             {code && <code className="checkout-reference">{code}</code>}
-            {!paid && !refunded && !net30 && (
+            {!paid && !refunded && !net30 && !cancelled && (
               <button
                 className="checkout-primary"
                 type="button"

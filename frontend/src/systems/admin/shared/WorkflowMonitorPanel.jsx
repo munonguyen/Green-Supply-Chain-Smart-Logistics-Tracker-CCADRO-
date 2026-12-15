@@ -3,6 +3,7 @@ import { useRemoteList, useListPage, hasBackendListSession } from '../../../hook
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../../services/api';
 import './workflow-monitor.css';
+import PaymentReconciliationPanel from './PaymentReconciliationPanel';
 
 const SEVERITY = {
   CRITICAL: 'Cần xử lý ngay',
@@ -26,10 +27,13 @@ const STATUS = {
   PENDING: 'Đang chờ',
   PAID: 'Đã thanh toán',
   REFUNDED: 'Đã hoàn tiền',
+  CANCELLED: 'Đã hủy hóa đơn',
   NET30_CREDIT: 'Công nợ theo hợp đồng',
   PROVIDER_ACCEPTED: 'Nhà cung cấp đã tiếp nhận',
   DELIVERED: 'Đã giao email',
   REVIEW_REQUIRED: 'Cần đối soát',
+  UNKNOWN: 'Chưa rõ kết quả nhà cung cấp',
+  MATCHED: 'Đã đối soát khớp',
   FAILED: 'Lỗi',
   NOT_ISSUED: 'Chưa phát hành',
   INVITED: 'Đã phát hành',
@@ -108,6 +112,7 @@ export default function WorkflowMonitorPanel() {
           </span>
         )}
       </div>
+      {open && <PaymentReconciliationPanel />}
       {error && <p role="alert">{error} Dữ liệu hiển thị trước đó có thể đã cũ.</p>}
       {data && (
         <>
