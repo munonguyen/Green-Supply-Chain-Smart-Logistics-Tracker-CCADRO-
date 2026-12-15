@@ -87,7 +87,7 @@ python3 scripts/deployment/backup.py --key /etc/verdant/backup.key verify --arch
 python3 scripts/deployment/backup.py --key /etc/verdant/backup.key restore --archive /path/to/archive.sql.gz.vgcm --target-container verdant-recovery
 ```
 
-Xác thực GCM thành công trước khi SQL được import. Recovery database lỗi được giữ riêng để điều tra, không tự dùng lại. Đối soát số bảng/dòng, trigger/routine/view, các quan hệ và quy trình nghiệp vụ trước cutover. Backup SQL không thay backup config/secret, file đính kèm ngoài DB hoặc lưu trữ Kafka; đối soát outbox/inbox và sự kiện chưa hoàn thành khi phục hồi. Chưa có PITR; lịch hằng ngày chỉ cho mục tiêu RPO khoảng 24 giờ khi lịch/remote thực sự hoạt động, chưa phải SLA. Đo RTO trên máy đích.
+Xác thực GCM thành công trước khi SQL được import. Recovery database lỗi được giữ riêng để điều tra, không tự dùng lại. Đối soát số bảng/dòng, trigger/routine/view, các quan hệ và quy trình nghiệp vụ trước cutover. Trước cutover sau restore, thu hồi các session cũ và đối soát trạng thái revocation/Redis; luân chuyển signer theo kế hoạch để tránh phục hồi lại quyền truy cập đã thu hồi sau thời điểm backup. Backup SQL không thay backup config/secret, file đính kèm ngoài DB hoặc lưu trữ Kafka; đối soát outbox/inbox và sự kiện chưa hoàn thành khi phục hồi. Chưa có PITR; lịch hằng ngày chỉ cho mục tiêu RPO khoảng 24 giờ khi lịch/remote thực sự hoạt động, chưa phải SLA. Đo RTO trên máy đích.
 
 ## Nghiệm thu từ bên ngoài và rollback
 

@@ -27,7 +27,7 @@ Nhánh `fix/public-release-session-and-deployment`, [PR #16](https://github.com/
 | npm | [Toàn graph: 0 cảnh báo](evidence/release-frontend-dependencies.json) | Theo advisory tại thời điểm quét; không phải cam kết CVE về sau |
 | HTTPS/cookie/SSE/WSS | [26/26 đạt](evidence/release-nginx-browser-https.json) | Native Nginx cùng config ingress, Identity/Gateway/chat/notification production-origin, dữ liệu tổng hợp. HTTP client kiểm tra CA/SAN; Chromium pin đúng SPKI certificate test. Không phải domain Internet hoặc image acceptance |
 | Public UI | [33 kiểm tra đạt](evidence/release-public-ui.json) | Chromium 1440/390/320 px, route thật, menu/notice, không có JS error; không phải Safari thật |
-| Deploy guard/crypto | 13 test đạt | Từ chối publish cổng private, proxy/cookie/origin sai, tmpfs sai, secrets public, restore vào production; mã bị sửa/key sai/truncated/header sửa đều bị từ chối |
+| Deploy guard/crypto | 14 test đạt | Từ chối publish cổng private, proxy/cookie/origin sai, tmpfs sai, secrets public, restore vào production; mã bị sửa/key sai/truncated/header sửa đều bị từ chối |
 | SQL backup mới | [Diễn tập đạt](evidence/release-backup-drill.json) | Credential chỉ đọc; DB tổng hợp; so dữ liệu và view/trigger/routine/event, thử lại routine/trigger, chặn restore đè; đã xóa đúng fixture. Không phải remote provider hay image cuối |
 | Own-profile concurrency smoke | [80/80 đúng, 4 account/8 đồng thời](evidence/release-profile-smoke.json) | p95 ~2,45 giây, dataset nhỏ, Cloud chia sẻ. Không chứng minh tải lớn hoặc SLA; không thay benchmark 50k vận đơn từng có 503 |
 | Backend SCA mới | [312 component, 0 High/Critical, 5 Medium, 0 secret](evidence/release-backend-sca.json) | Trivy 0.77.0, DB CVE 15/12/2026; compile/runtime/provided inventory. Không phải scan image hoặc exploit validation |
@@ -36,7 +36,7 @@ Các lượt HTTPS 15 và 24 test trước được giữ riêng; 26 test với 
 
 ## CI triển khai thực
 
-[Core-role CI tại `9bc4915`](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49601009494) đã xanh cả ba job: backend/nghiệp vụ, frontend và setup. [Image CI cùng commit](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49601009727) đã build/khởi động đủ bộ, migrate V001–V016 và bootstrap Admin thành công; lượt đó dừng vì tương thích socket factory của harness HTTPS, chưa được tính là đạt image acceptance.
+[Core-role CI tại `9bc4915`](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49601009494) đã xanh cả ba job: backend/nghiệp vụ, frontend và setup. [Image CI cùng commit](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49601009727) đã build/khởi động đủ bộ, migrate V001–V016 và bootstrap Admin thành công; lượt đó dừng tại xác minh certificate của harness HTTPS, chưa được tính là đạt image acceptance. Đã tái lập lỗi thiếu keyUsage của CA với X.509 strict và thêm bài TLS thật để ngăn tái diễn; không tắt verifier.
 
 Workflow `Core roles and logistics carbon checks` chạy toàn backend, SQL/nghiệp vụ, frontend và startup 13 process. Workflow `Single-host domain release acceptance` build image cuối, chạy database rỗng/Flyway, restricted SQL, bootstrap, năm role, HTTPS cookie, private ports, rồi quét backend và từng image với CVE database mới. Action start kiểm tra report mới trong 48 giờ và đúng toàn bộ image ID. High/Critical chặn release, kể cả chưa có fixed version; không dùng cờ bỏ qua advisory cho qua CI.
 

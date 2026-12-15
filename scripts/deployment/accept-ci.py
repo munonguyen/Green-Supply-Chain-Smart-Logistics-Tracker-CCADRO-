@@ -18,6 +18,26 @@ from config import ROOT, environment, compose
 from preflight import validate_model
 
 
+def ci_tls_fixture(stage, host):
+    tls_dir=stage/'tls';tls_dir.mkdir();acme_dir=stage/'acme';acme_dir.mkdir()
+    ca=stage/'ca.crt';ca_key=stage/'ca.key';leaf_key=tls_dir/'privkey.pem';csr=stage/'leaf.csr';leaf=stage/'leaf.crt';ext=stage/'leaf.ext';ca_config=stage/'ca.cnf'
+    ca_config.write_text('[req]\ndistinguished_name=dn\nx509_extensions=ca_ext\nprompt=no\n[dn]\nCN=Verdant CI CA\n[ca_ext]\nbasicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid:always\n')
+    ext.write_text('subjectAltName=DNS:'+host+'\nbasicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n')
+    def openssl(*args):subprocess.run(['openssl',*map(str,args)],check=True,capture_output=True)
+    openssl('req','-x509','-newkey','rsa:2048','-nodes','-days','1','-config',ca_config,'-keyout',ca_key,'-out',ca)
+    openssl('req','-new','-newkey','rsa:2048','-nodes','-subj','/CN='+host,'-keyout',leaf_key,'-out',csr)
+    openssl('x509','-req','-in',csr,'-CA',ca,'-CAkey',ca_key,'-CAcreateserial','-days','1','-extfile',ext,'-out',leaf)
+    openssl('verify','-x509_strict','-CAfile',ca,'-verify_hostname',host,leaf)
+    (tls_dir/'fullchain.pem').write_bytes(leaf.read_bytes()+ca.read_bytes());leaf_key.chmod(0o600)
+    return tls_dir, acme_dir, ca
+
+
+def https_connection(host, tls, port=443):
+    conn=http.client.HTTPSConnection(host,port,timeout=30,context=tls)
+    conn._create_connection=lambda address,timeout,*args,**kwargs: socket.create_connection(('127.0.0.1',port),timeout,*args,**kwargs)
+    return conn
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--config',type=Path,required=True)
@@ -39,14 +59,7 @@ def main():
         if not ok:raise AssertionError(label)
     with tempfile.TemporaryDirectory(prefix='verdant-domain-ci-') as temp:
         stage=Path(temp)
-        tls_dir=stage/'tls';tls_dir.mkdir();acme_dir=stage/'acme';acme_dir.mkdir()
-        ca=stage/'ca.crt';ca_key=stage/'ca.key';leaf_key=tls_dir/'privkey.pem';csr=stage/'leaf.csr';leaf=stage/'leaf.crt';ext=stage/'leaf.ext'
-        ext.write_text('subjectAltName=DNS:'+host+'\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n')
-        def openssl(*args):subprocess.run(['openssl',*map(str,args)],check=True,capture_output=True)
-        openssl('req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=Verdant CI CA','-keyout',ca_key,'-out',ca)
-        openssl('req','-new','-newkey','rsa:2048','-nodes','-subj','/CN='+host,'-keyout',leaf_key,'-out',csr)
-        openssl('x509','-req','-in',csr,'-CA',ca,'-CAkey',ca_key,'-CAcreateserial','-days','1','-extfile',ext,'-out',leaf)
-        (tls_dir/'fullchain.pem').write_bytes(leaf.read_bytes()+ca.read_bytes());leaf_key.chmod(0o600)
+        tls_dir,acme_dir,ca=ci_tls_fixture(stage,host)
         model['name']='verdant-domain-ci'
         for port in model['services']['ingress']['ports']:port['host_ip']='127.0.0.1'
         for volume in model['services']['ingress']['volumes']:
@@ -74,10 +87,7 @@ def main():
             run('--profile','ops','run','--rm','-T','--env','BOOTSTRAP_ADMIN_PASSWORD','bootstrap-admin','--email','admin@example.invalid',capture_output=True)
             check('Explicit empty-install bootstrap creates exactly one Admin',mysql('SELECT count(*) FROM users').stdout.strip()=='1')
             tls=ssl.create_default_context(cafile=str(ca));tls.minimum_version=ssl.TLSVersion.TLSv1_2
-            def connect():
-                conn=http.client.HTTPSConnection(host,443,timeout=30,context=tls)
-                conn._create_connection=lambda address,timeout,*args,**kwargs: socket.create_connection(('127.0.0.1',443),timeout,*args,**kwargs)
-                return conn
+            def connect():return https_connection(host,tls)
             def request(path,method='GET',body=None,token=None,cookie=None,origin=None):
                 conn=connect()
                 headers={'Origin':origin or 'https://'+host,'Content-Type':'application/json'}
@@ -150,4 +160,5 @@ def main():
 if __name__=='__main__':
     try:main()
     except Exception as exc:
+        if isinstance(exc,ssl.SSLCertVerificationError):print('TLS verification: '+exc.verify_message,flush=True)
         raise SystemExit('CI deployment acceptance failed ('+type(exc).__name__+'); review check labels and private runner logs. Credentials were not printed.')

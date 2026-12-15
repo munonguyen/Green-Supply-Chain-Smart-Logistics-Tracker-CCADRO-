@@ -1,6 +1,10 @@
 import copy
 import datetime as dt
 import gzip
+import http.server
+import importlib.util
+import ssl
+import threading
 import io
 import json
 import os
@@ -104,6 +108,28 @@ class ReleaseScanGateTests(unittest.TestCase):
         with self.assertRaises(ValueError):validate_scan(report,manifest)
         report,manifest=self.fixture();report['vulnerabilityDatabase']['UpdatedAt']=(dt.datetime.now(dt.timezone.utc)-dt.timedelta(days=3)).isoformat()
         with self.assertRaises(ValueError):validate_scan(report,manifest)
+
+
+class StrictTlsFixtureTests(unittest.TestCase):
+    def test_real_client_verifies_generated_ca_key_usage_san_and_http_socket_factory(self):
+        spec=importlib.util.spec_from_file_location('domain_ci_probe',Path(__file__).with_name('accept-ci.py'))
+        probe=importlib.util.module_from_spec(spec);spec.loader.exec_module(probe)
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200);self.end_headers();self.wfile.write(b'verified fixture')
+            def log_message(self,*args):pass
+        with tempfile.TemporaryDirectory() as temp:
+            directory,_,ca=probe.ci_tls_fixture(Path(temp),'verdant-ci.example.invalid')
+            server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+            tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);tls.load_cert_chain(directory/'fullchain.pem',directory/'privkey.pem')
+            server.socket=tls.wrap_socket(server.socket,server_side=True)
+            thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+            client_tls=ssl.create_default_context(cafile=str(ca));client_tls.verify_flags|=ssl.VERIFY_X509_STRICT
+            client=probe.https_connection('verdant-ci.example.invalid',client_tls,server.server_port)
+            try:
+                client.request('GET','/');response=client.getresponse()
+                self.assertEqual(response.status,200);self.assertEqual(response.read(),b'verified fixture')
+            finally:client.close();server.shutdown();server.server_close();thread.join()
 
 
 class BackupAuthenticationTests(unittest.TestCase):
