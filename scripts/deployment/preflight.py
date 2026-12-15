@@ -22,6 +22,8 @@ def validate_model(model, origin):
             raise ValueError('Privileged or host networking is forbidden')
         if name != 'ingress' and 'public' in service.get('networks', {}):
             raise ValueError('Only ingress may join the public network')
+        if any(not mount.startswith('/') for mount in service.get('tmpfs', [])):
+            raise ValueError('Invalid tmpfs mount: ' + name)
     if sorted(str(p['published']) for p in services['ingress']['ports']) != ['443', '80']:
         raise ValueError('Ingress must publish exactly HTTP and HTTPS')
     for network in ['edge', 'services']:

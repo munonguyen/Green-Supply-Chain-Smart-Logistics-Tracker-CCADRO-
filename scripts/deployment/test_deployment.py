@@ -45,6 +45,12 @@ class DeploymentBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'publishes'):
             validate_model(model,'https://verdant.example.invalid')
 
+    def test_rejects_a_tmpfs_option_misparsed_as_a_separate_mount(self):
+        model=copy.deepcopy(self.model)
+        model['services']['asset-service']['tmpfs']=['/tmp:size=64m','mode=1777']
+        with self.assertRaisesRegex(ValueError,'tmpfs'):
+            validate_model(model,'https://verdant.example.invalid')
+
     def test_rejects_untrusted_proxy_or_disabled_safety_controls(self):
         for key,value in [('GATEWAY_SECURITY_TRUSTED_PROXY_ADDRESSES','0.0.0.0/0'),
                           ('GATEWAY_SECURITY_ALLOW_QUERY_BEARER','true'),('GATEWAY_RATE_LIMIT_ENABLED','false')]:
