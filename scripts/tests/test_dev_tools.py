@@ -1,4 +1,4 @@
-import importlib.util, json, os, pathlib, signal, socket, subprocess, tempfile, unittest
+import importlib.util, json, os, pathlib, shutil, signal, socket, subprocess, tempfile, unittest
 from unittest.mock import patch
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 def module(name,file):
@@ -42,13 +42,17 @@ class LauncherPreflightTest(unittest.TestCase):
  def test_busy_service_port_fails_before_compose_or_launch(self):
   with tempfile.TemporaryDirectory() as directory, socket.socket() as listener:
    listener.bind(('127.0.0.1',0));listener.listen()
+   project=pathlib.Path(directory)/'project'
+   (project/'scripts/lib').mkdir(parents=True)
+   for relative in ['scripts/dev-start.sh','scripts/dev-process.py','scripts/chat-env.sh','scripts/lib/dev-env.sh']:
+    shutil.copy2(ROOT/relative,project/relative)
    config=pathlib.Path(directory)/'env'
    config.write_text('MYSQL_PASSWORD=synthetic-only\nEUREKA_START_LOCAL=false\nIDENTITY_PORT='+str(listener.getsockname()[1])+'\n')
-   before=list((ROOT/'.pids').glob('*.json'))
-   result=subprocess.run(['bash','scripts/dev-start.sh'],cwd=ROOT,env=dict(os.environ,CCADRO_ENV_FILE=str(config)),capture_output=True,text=True)
+   before=list((project/'.pids').glob('*.json'))
+   result=subprocess.run(['bash','scripts/dev-start.sh'],cwd=project,env=dict(os.environ,CCADRO_ENV_FILE=str(config)),capture_output=True,text=True)
    self.assertNotEqual(result.returncode,0)
    self.assertIn('refusing to adopt or stop',result.stderr)
-   self.assertEqual(list((ROOT/'.pids').glob('*.json')),before)
+   self.assertEqual(list((project/'.pids').glob('*.json')),before)
    self.assertGreater(listener.fileno(),0)
 
 class SmokeTruthTest(unittest.TestCase):
