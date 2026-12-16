@@ -102,7 +102,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Object>> handleAccessDenied(
             org.springframework.security.access.AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error(1003, "Bạn không có quyền thực hiện thao tác này."));
+                .body(ApiResponse.error(ErrorCode.UNAUTHORIZED.getCode(), ErrorCode.UNAUTHORIZED.getMessage()));
     }
 
     @ExceptionHandler({
@@ -110,7 +110,9 @@ public class GlobalExceptionHandler {
         org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class
     })
     public ResponseEntity<ApiResponse<Object>> handleInvalidInput(Exception ex) {
-        return ResponseEntity.badRequest().body(ApiResponse.error(1001, "Dữ liệu yêu cầu không hợp lệ."));
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.error(
+                        ErrorCode.INVALID_REQUEST_ARGUMENT.getCode(), ErrorCode.INVALID_REQUEST_ARGUMENT.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

@@ -12,6 +12,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.stereotype.Component;
 
 import com.ccadro.identity.dto.ApiResponse;
+import com.ccadro.identity.exception.ErrorCode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -37,12 +38,7 @@ public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDen
         response.setStatus(status);
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
-        json.writeValue(
-                response.getWriter(),
-                ApiResponse.error(
-                        status == 401 ? 1002 : 1003,
-                        status == 401
-                                ? "Vui lòng đăng nhập bằng tài khoản máy chủ."
-                                : "Bạn không có quyền thực hiện thao tác này."));
+        ErrorCode error = status == 401 ? ErrorCode.UNAUTHENTICATED : ErrorCode.UNAUTHORIZED;
+        json.writeValue(response.getWriter(), ApiResponse.error(error.getCode(), error.getMessage()));
     }
 }

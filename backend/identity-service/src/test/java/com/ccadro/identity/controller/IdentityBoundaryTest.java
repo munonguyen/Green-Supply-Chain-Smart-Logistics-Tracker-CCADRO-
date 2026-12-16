@@ -182,7 +182,8 @@ class IdentityBoundaryTest extends IdentityWebSecurityTestSupport {
         mvc.perform(post("/api/v1/auth/introspect")
                         .contentType("application/json")
                         .content("{"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(1004));
         verifyNoInteractions(authentication);
     }
 }
