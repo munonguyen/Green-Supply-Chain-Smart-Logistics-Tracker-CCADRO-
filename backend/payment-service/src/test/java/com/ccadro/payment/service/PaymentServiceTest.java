@@ -44,6 +44,7 @@ class PaymentServiceTest {
     props.setEvGreenDiscountRate(0.05);
     props.setLngGreenDiscountRate(0.03);
     props.setWebhookSecret("ccadro-test-webhook-secret");
+    props.setAllowLegacyWebhook(true);
     paymentService =
         new PaymentService(
             org.mapstruct.factory.Mappers.getMapper(com.ccadro.payment.mapper.PaymentMapper.class),
@@ -120,16 +121,19 @@ class PaymentServiceTest {
 
     ConfirmPaymentRequest confirmReq = new ConfirmPaymentRequest();
     confirmReq.setGatewayReference("VNP998877");
+    confirmReq.setPaidAmountVnd(1_026_000L);
     PaymentTransactionResponse paid = paymentService.confirmPayment("PAY-2026-TEST01", confirmReq);
     assertEquals("PAID", paid.getPaymentStatus());
     assertNotNull(paid.getPaidAt());
     verify(evidenceService).capture(existing);
 
-    assertThrows(
-        AppException.class, () -> paymentService.confirmPayment("PAY-2026-TEST01", confirmReq));
+    assertEquals("PAID", paymentService.confirmPayment("PAY-2026-TEST01", confirmReq).getPaymentStatus());
+    verify(transactionRepository, times(1)).reserveManualReceipt("VNP998877", "PAY-2026-TEST01", 1_026_000L);
 
     RefundPaymentRequest refundReq = new RefundPaymentRequest();
     refundReq.setReason("Đổi lịch vận chuyển");
+    refundReq.setRefundReference("REFUND-TEST-01");
+    refundReq.setRefundedAmountVnd(1_026_000L);
     PaymentTransactionResponse refunded =
         paymentService.refundPayment("PAY-2026-TEST01", refundReq);
     assertEquals("REFUNDED", refunded.getPaymentStatus());
@@ -252,13 +256,13 @@ class PaymentServiceTest {
     when(transactionRepository.findByTransactionCode("DEBT")).thenReturn(Optional.of(tx));
     when(transactionRepository.save(any())).thenAnswer(i -> i.getArgument(0));
     when(contractRepository.findForCredit(original)).thenReturn(Optional.of(msa));
-    paymentService.confirmPayment("DEBT", new ConfirmPaymentRequest());
+    ConfirmPaymentRequest paid = new ConfirmPaymentRequest();
+    paid.setGatewayReference("BANK-DEBT"); paid.setPaidAmountVnd(1080L);
+    paymentService.confirmPayment("DEBT", paid);
     assertEquals(2160L, msa.getUsedCreditVnd());
     verify(contractRepository).save(msa);
     verify(contractRepository, never()).findActiveForCredit(any(), any(), any());
-    assertThrows(
-        AppException.class,
-        () -> paymentService.confirmPayment("DEBT", new ConfirmPaymentRequest()));
+    assertEquals("PAID", paymentService.confirmPayment("DEBT", paid).getPaymentStatus());
     assertEquals(2160L, msa.getUsedCreditVnd());
   }
 
@@ -291,6 +295,7 @@ class PaymentServiceTest {
     // 2. With VNPay keys -> signed HMAC-SHA512 checkout URL
     PaymentProperties liveProps = new PaymentProperties();
     liveProps.setWebhookSecret("ccadro-test-webhook-secret");
+    liveProps.setAllowLegacyWebhook(true);
     liveProps.setVnpayTmnCode("CCADRO01");
     liveProps.setVnpayHashSecret("VNPAYSECRET123456");
     liveProps.setVnpayPayUrl("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html");

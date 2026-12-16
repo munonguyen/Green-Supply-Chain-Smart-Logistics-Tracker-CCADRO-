@@ -20,4 +20,44 @@ class RefreshCookieSecurityTest {
   controller.authenticate(null,null,null,"fixture",request,response);
   String cookie=response.getHeader("Set-Cookie");assertNotNull(cookie);assertTrue(cookie.contains("Secure"));assertTrue(cookie.contains("HttpOnly"));assertTrue(cookie.contains("SameSite=Lax"));
  }
+
+ @Test void loginAndRotationNeverSerializeRefreshCredentials() throws Exception {
+  var auth=mock(AuthenticationService.class);var controller=new AuthController(auth,mock(UserRepository.class));
+  var issued=AuthenticationResponse.builder().token("public-access").refreshToken("private-refresh").build();
+  when(auth.authenticate(isNull(),anyString(),anyString())).thenReturn(issued);
+  var request=new MockHttpServletRequest();request.setRemoteAddr("127.0.0.1");
+  var response=new MockHttpServletResponse();
+  var result=controller.authenticate(null,null,null,"fixture",request,response);
+  var json=new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules().valueToTree(result);
+  assertEquals("public-access",json.path("result").path("token").asText());
+  assertFalse(json.path("result").has("refreshToken"));
+  assertTrue(response.getHeader("Set-Cookie").contains("private-refresh"));
+  assertFalse(issued.toString().contains("private-refresh"));
+  assertFalse(issued.toString().contains("public-access"));
+ }
+
+ @Test void refreshBodyCannotAuthenticateWithoutTheCookie() {
+  var auth=mock(AuthenticationService.class);var controller=new AuthController(auth,mock(UserRepository.class));
+  var body=com.ccadro.identity.dto.request.RefreshTokenRequest.builder().refreshToken("body-secret").build();
+  assertThrows(com.ccadro.identity.exception.AppException.class,()->controller.refresh(body,null,null,"fixture",new MockHttpServletRequest(),new MockHttpServletResponse()));
+  verifyNoInteractions(auth);
+ }
+
+ @Test void rotationUsesCookieAndHidesTheNewSecret() throws Exception {
+  var auth=mock(AuthenticationService.class);var controller=new AuthController(auth,mock(UserRepository.class));
+  when(auth.refreshAccessToken(any(),anyString(),anyString())).thenReturn(AuthenticationResponse.builder().token("next-access").refreshToken("next-private-cookie").build());
+  var request=new MockHttpServletRequest();request.setRemoteAddr("127.0.0.1");var response=new MockHttpServletResponse();
+  var result=controller.refresh(com.ccadro.identity.dto.request.RefreshTokenRequest.builder().refreshToken("ignored-body").build(),"cookie-current","Bearer previous-access","fixture",request,response);
+  verify(auth).refreshAccessToken(argThat(r->"cookie-current".equals(r.getRefreshToken())),eq("fixture"),eq("127.0.0.1"));
+  assertFalse(new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules().valueToTree(result).path("result").has("refreshToken"));
+  assertTrue(response.getHeader("Set-Cookie").contains("next-private-cookie"));
+ }
+
+ @Test void logoutRevokesCookieRatherThanARefreshSecretSuppliedInJson() throws Exception {
+  var auth=mock(AuthenticationService.class);var controller=new AuthController(auth,mock(UserRepository.class));
+  var request=new MockHttpServletRequest();request.setRemoteAddr("127.0.0.1");var response=new MockHttpServletResponse();
+  controller.logout(com.ccadro.identity.dto.request.LogoutRequest.builder().refreshToken("ignored-body").build(),"cookie-session","Bearer access",request,response);
+  verify(auth).logout(argThat(r->"cookie-session".equals(r.getRefreshToken())&&"access".equals(r.getToken())));
+  assertTrue(response.getHeader("Set-Cookie").contains("Max-Age=0"));
+ }
 }

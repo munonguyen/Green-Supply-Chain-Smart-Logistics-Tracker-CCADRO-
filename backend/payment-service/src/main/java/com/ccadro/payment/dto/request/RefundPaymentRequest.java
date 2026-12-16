@@ -10,5 +10,7 @@ import lombok.Data;
 public class RefundPaymentRequest {
     private String reason;
     private String actor;
+    private String refundReference;
+    private Long refundedAmountVnd;
 }
 

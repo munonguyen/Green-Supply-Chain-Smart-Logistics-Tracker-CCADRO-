@@ -13,8 +13,11 @@ import java.util.List;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class AuthenticationResponse {
+    @ToString.Exclude
     String token;
     Date expiryToken;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @ToString.Exclude
     String refreshToken;
     Date refreshExpiry;
     String sessionId;

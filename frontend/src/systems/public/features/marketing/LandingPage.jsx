@@ -65,7 +65,7 @@ export default function LandingPage() {
               <p className="lp-hero__lead">
                 {BRAND_NAME} hợp nhất điều độ vận tải đa phương thức, lập lộ trình xanh đa tiêu chí
                 Pareto, giám sát lệch tuyến GPS thời gian thực và hạch toán khí nhà kính tự động
-                theo chuẩn <strong>ISO 14083</strong> &amp; <strong>GLEC Framework v3</strong>.
+                tham khảo <strong>ISO 14083</strong> &amp; <strong>GLEC Framework</strong>; chưa chứng nhận.
               </p>
             </Reveal>
 
@@ -147,9 +147,9 @@ export default function LandingPage() {
                   </strong>
                 </div>
                 <div className="lp-live__row">
-                  <span>Chứng nhận ISO 14083</span>
+                  <span>Chứng nhận độc lập đã cấp</span>
                   <strong>
-                    <CountingNumber value={648} />
+                    <CountingNumber value={0} />
                   </strong>
                 </div>
               </div>
@@ -318,7 +318,7 @@ export default function LandingPage() {
                 </div>
                 <div className="lp-live__row">
                   <span>Chuẩn hạch toán phát thải</span>
-                  <strong>GLEC v3 • WTW</strong>
+                  <strong>TTW • Ước tính khai báo</strong>
                 </div>
               </div>
             </motion.div>
@@ -414,8 +414,8 @@ export default function LandingPage() {
                     <li>
                       <CheckCircle2 size={17} />
                       <span>
-                        <strong>Sổ cái Carbon &amp; Chứng nhận ISO 14083:</strong> Tải chứng chỉ
-                        giảm phát thải số và biên bản giao nhận điện tử ePOD phục vụ kiểm toán ESG.
+                        <strong>Báo cáo carbon &amp; ePOD:</strong> Xem ước tính CO₂ TTW theo chuyến
+                        và biên bản giao nhận. ePOD không phải chứng nhận phát thải.
                       </span>
                     </li>
                   </ul>

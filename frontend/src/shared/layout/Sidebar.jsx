@@ -32,7 +32,8 @@ export default function Sidebar({ collapsed = false, onToggleCollapse }) {
   const { user, logout } = useAuth();
 
   const handleLogoutClick = async () => {
-    await logout();
+    const outcome = await logout();
+      if (outcome?.success === false) return;
     navigate('/login');
   };
 

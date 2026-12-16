@@ -13,5 +13,8 @@ public class ConfirmPaymentRequest {
     private String payerName;
     private String cardLast4;
     private String notes;
+    private Long paidAmountVnd;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String actor;
 }
 

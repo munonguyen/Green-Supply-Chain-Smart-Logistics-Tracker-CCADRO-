@@ -5,6 +5,7 @@ import com.ccadro.identity.dto.request.ResetPasswordRequest;
 import com.ccadro.identity.dto.request.UserCreationRequest;
 import com.ccadro.identity.dto.request.UserUpdateRequest;
 import com.ccadro.identity.dto.response.UserResponse;
+import com.ccadro.identity.dto.response.UserDirectoryEntry;
 import com.ccadro.identity.service.UserService;
 import com.ccadro.identity.util.CallerAuthUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -40,8 +41,8 @@ public class UserController {
     }
 
     @GetMapping
-    @Operation(summary = "Lấy danh sách người dùng (Elastic search ?q= & lọc xóa mềm)", description = "Tra cứu tài khoản người dùng với tìm kiếm đa trường không dấu và chế độ xem thùng rác")
-    public ApiResponse<List<UserResponse>> getUsers(
+    @Operation(summary = "Lấy danh sách tài khoản; danh bạ tối thiểu cho điều vận", description = "Tra cứu tài khoản người dùng với tìm kiếm đa trường không dấu và chế độ xem thùng rác")
+    public ApiResponse<?> getUsers(
             @RequestParam(required = false) String q,
             @RequestParam(required = false, defaultValue = "false") boolean includeDeleted,
             @RequestHeader(value = "X-Auth-Scope", required = false) String callerScope) {
@@ -50,7 +51,9 @@ public class UserController {
                 "Không đủ quyền truy cập danh sách tài khoản hệ thống.",
                 "ROLE_ADMIN", "ROLE_OPERATOR", "ROLE_DISPATCHER", "ROLE_SAFETY_MANAGER"
         );
-        return ApiResponse.success(userService.getUsers(q, includeDeleted));
+        boolean admin = CallerAuthUtils.hasAnyRole(callerScope, "ROLE_ADMIN");
+        var rows = userService.getUsers(q, admin && includeDeleted);
+        return ApiResponse.success(admin ? rows : rows.stream().map(UserDirectoryEntry::from).toList());
     }
 
     @GetMapping("/{id}")

@@ -26,6 +26,7 @@ import java.util.Map;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final com.ccadro.payment.service.PaymentInvoiceService invoiceService;
     private final com.ccadro.payment.service.FinancialActorAccess access;
     private final com.ccadro.payment.service.PayosService payosService;
     private final com.ccadro.payment.service.PaymentEvidenceService evidenceService;
@@ -122,7 +123,7 @@ public class PaymentController {
         if(Boolean.TRUE.equals(request.getInstantConfirm())) requireAdmin(scope);
         return ApiResponse.success(
                 "Đã khởi tạo hóa đơn & yêu cầu thanh toán thành công",
-                paymentService.createPayment(request)
+                invoiceService.issue(request)
         );
     }
 
@@ -130,10 +131,12 @@ public class PaymentController {
     @Operation(summary = "Xác nhận thanh toán thành công (VietQR / VNPay / MoMo / Thẻ)")
     public ApiResponse<PaymentTransactionResponse> confirmPayment(
             @PathVariable String transactionCode,
-            @RequestBody(required = false) ConfirmPaymentRequest request,
+            @RequestBody ConfirmPaymentRequest request,
+            @RequestHeader("X-Auth-Username") String actor,
             @RequestHeader(value="X-Auth-Scope",required=false) String scope
     ) {
         requireAdmin(scope);
+        request.setActor(actor);
         return ApiResponse.success(
                 "Đã ghi nhận đối soát thanh toán",
                 paymentService.confirmPayment(transactionCode, request)
@@ -141,17 +144,28 @@ public class PaymentController {
     }
 
     @PostMapping("/{transactionCode}/refund")
-    @Operation(summary = "Hoàn tiền hoặc hủy giao dịch thanh toán")
+    @Operation(summary = "Ghi nhận hoàn tiền ngoài hệ thống đã đối soát; không chuyển tiền")
     public ApiResponse<PaymentTransactionResponse> refundPayment(
             @PathVariable String transactionCode,
-            @RequestBody(required = false) RefundPaymentRequest request,
+            @RequestBody RefundPaymentRequest request,
+            @RequestHeader("X-Auth-Username") String actor,
             @RequestHeader(value="X-Auth-Scope",required=false) String scope
     ) {
         requireAdmin(scope);
+        request.setActor(actor);
         return ApiResponse.success(
-                "Đã xử lý hoàn tiền giao dịch",
+                "Đã ghi nhận chứng từ hoàn tiền ngoài hệ thống",
                 paymentService.refundPayment(transactionCode, request)
         );
+    }
+
+    @PostMapping("/{transactionCode}/cancel")
+    public ApiResponse<PaymentTransactionResponse> cancelPayment(@PathVariable String transactionCode,
+            @RequestBody RefundPaymentRequest request, @RequestHeader("X-Auth-Username") String actor,
+            @RequestHeader("X-Auth-Scope") String scope) {
+        requireAdmin(scope);
+        request.setActor(actor);
+        return ApiResponse.success(paymentService.cancelPayment(transactionCode, request));
     }
 
     @GetMapping("/gateway/status")
@@ -173,6 +187,12 @@ public class PaymentController {
                 "Đã khởi tạo phiên thanh toán",
                 payosService.checkout(transactionCode, actor, scope)
         );
+    }
+
+    @PostMapping("/{transactionCode}/reconcile")
+    public ApiResponse<Map<String,Object>> reconcile(@PathVariable String transactionCode,
+            @RequestHeader("X-Auth-Username") String actor, @RequestHeader("X-Auth-Scope") String scope) {
+        return ApiResponse.success(payosService.reconcile(transactionCode, actor, scope));
     }
 
     @PostMapping("/webhook/payos")

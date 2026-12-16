@@ -1,0 +1,139 @@
+{
+  "passed": true,
+  "flowCompleted": true,
+  "count": 26,
+  "scope": "Private local SAN certificate explicitly trusted by an HTTPS client; production-profile Identity/Gateway plus built SPA and native Nginx. Synthetic account, isolated Redis DB. No actual domain/DNS/public firewall, public domain behavior or final image acceptance claim. Includes real SSE and WSS to isolated production-origin notification/chat processes. Chromium cookie/Web Locks cases use an explicitly pinned local test certificate SPKI, while the independent HTTP client validates its chain and SAN without bypass.",
+  "checks": [
+    {
+      "check": "Production Identity and Gateway start with strict flags",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "HTTPS certificate chain and localhost SAN verify without insecure mode",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "HTTP redirects to HTTPS",
+      "passed": true,
+      "status": 308
+    },
+    {
+      "check": "Safe public GET warmup succeeds before user writes",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Real Reviewer can login through production HTTPS chain",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Refresh cookie is Secure, HttpOnly and SameSite=Lax",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Refresh credential is not returned as a readable JSON token",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Login response cannot be cached",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Authenticated API succeeds under HTTPS",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Production rejects JWT in URL query",
+      "passed": true,
+      "status": 401
+    },
+    {
+      "check": "Foreign Origin cannot refresh cookie session",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "Same-origin cookie refresh works behind TLS proxy",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Refresh rotates the credential",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Browser login JSON has no refreshToken field",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Browser JavaScript cannot read the refresh cookie",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Browser removes legacy refresh localStorage",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Browser stores a Secure HttpOnly SameSite=Lax cookie",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Real browser tabs share one cookie rotation under Web Locks",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Browser refresh body contains no credential",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "SSE connected event passes the actual TLS ingress configuration",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Ticket-authenticated Socket.IO connects over WSS through ingress",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Browser logout outage preserves session and reports failure",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Browser successful logout clears access storage",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Browser successful logout removes refresh cookie",
+      "passed": true,
+      "status": null
+    },
+    {
+      "check": "Same-origin logout succeeds",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Logged-out access token is revoked",
+      "passed": true,
+      "status": 401
+    }
+  ],
+  "ownedTestProcessesStopped": true
+}

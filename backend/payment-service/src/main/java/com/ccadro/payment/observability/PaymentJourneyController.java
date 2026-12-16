@@ -32,7 +32,7 @@ public class PaymentJourneyController {
         jdbc.queryForList(
             """
 SELECT transaction_code,invoice_number,shipment_code,customer_id,payment_status,base_freight_vnd,green_esg_discount_vnd,
-       vat_amount_vnd,total_amount_vnd,confirmation_source,paid_at,created_at
+       vat_amount_vnd,total_amount_vnd,confirmation_source,paid_at,created_at,refunded_at,refund_reference,refunded_amount_vnd
 FROM payment_transactions
 WHERE transaction_code=?
   AND NOT is_deleted
@@ -69,7 +69,7 @@ WHERE e.transaction_code=?
             code);
     Map<String, Object> delivery = evidence.isEmpty() ? Map.of() : evidence.get(0);
     boolean proof =
-        Set.of("VERIFIED_PAYOS_WEBHOOK", "VERIFIED_WEBHOOK", "MANUAL_RECONCILIATION")
+        Set.of("VERIFIED_PAYOS_WEBHOOK", "VERIFIED_PAYOS_RECONCILE", "VERIFIED_PAYOS_LATE", "VERIFIED_WEBHOOK", "MANUAL_RECONCILIATION")
                 .contains(Objects.toString(invoice.get("confirmation_source"), ""))
             && !evidence.isEmpty();
     boolean configured =
@@ -79,16 +79,24 @@ WHERE e.transaction_code=?
             && !properties.getPayosReturnUrl().isBlank()
             && !properties.getPayosCancelUrl().isBlank();
     boolean pending = "PENDING".equals(invoice.get("payment_status"));
+    var providerRows = jdbc.queryForList("SELECT provider_state,reconciliation_status,amount_paid_vnd,last_checked_at,CASE WHEN provider_state IN ('CANCELLED','EXPIRED') AND amount_paid_vnd=0 AND last_checked_at>DATE_SUB(now(),INTERVAL 5 MINUTE) THEN 1 ELSE 0 END AS can_cancel FROM payos_orders WHERE transaction_code=?", code);
+    Map<String,Object> provider = providerRows.isEmpty() ? Map.of() : providerRows.get(0);
+    boolean review = "REVIEW_REQUIRED".equals(provider.get("reconciliation_status"));
     var result = new LinkedHashMap<String, Object>();
+    result.put("provider", provider);
+    result.put("hasProviderOrder", !provider.isEmpty());
+    result.put("canCancel", Set.of("PENDING", "NET30_CREDIT").contains(invoice.get("payment_status"))
+        && (provider.isEmpty() || (provider.get("can_cancel") instanceof Number n && n.intValue() == 1)));
+    result.put("canReconcile", !provider.isEmpty() && configured);
     result.put("observedAt", Instant.now());
     result.put("invoice", invoice);
     result.put("contract", contract);
     result.put("email", delivery);
     result.put("contractApproved", approved);
     result.put("gatewayConfigured", configured);
-    result.put("canCheckout", pending && approved && configured);
+    result.put("canCheckout", pending && approved && configured && (!review || "UNKNOWN".equals(provider.get("provider_state"))) && !"PAID".equals(provider.get("provider_state")));
     result.put("paymentEvidenceAvailable", proof && "PAID".equals(invoice.get("payment_status")));
-    result.put("needsReconciliation", "PAID".equals(invoice.get("payment_status")) && !proof);
+    result.put("needsReconciliation", review || ("PAID".equals(invoice.get("payment_status")) && !proof));
     result.put("signatureVerification", "INDEPENDENT_REVIEW");
     return PageEnvelope.of(result);
   }

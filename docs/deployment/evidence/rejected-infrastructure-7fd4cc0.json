@@ -1,0 +1,2071 @@
+{
+  "passed": false,
+  "release": "f71aee8a4adba8cae3cb167a9b509df6bb92a690",
+  "scannerVersion": "Version: 0.77.0",
+  "vulnerabilityDatabase": {
+    "Version": 2,
+    "NextUpdate": "2026-12-16T13:08:55.247744832Z",
+    "UpdatedAt": "2026-12-15T13:08:55.247745082Z",
+    "DownloadedAt": "2026-12-15T17:44:22.539531104Z"
+  },
+  "services": [
+    "kafka",
+    "migrate",
+    "mysql",
+    "redis"
+  ],
+  "scope": "Final image inventories for the listed services, including unfixed CVEs. Not exploit validation.",
+  "images": [
+    {
+      "image": "verdant/kafka:f71aee8a4adba8cae3cb167a9b509df6bb92a690",
+      "imageId": "sha256:e48bf02b648567ac79ad7514c6230994861a747de5ffb0ec627f46c260d6631b",
+      "severity": {
+        "HIGH": 19,
+        "MEDIUM": 23,
+        "LOW": 2
+      },
+      "findings": [
+        {
+          "VulnerabilityID": "CVE-2026-106451",
+          "PkgName": "at.yawk.lz4:lz4-java",
+          "InstalledVersion": "1.10.1",
+          "FixedVersion": "1.11.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-106450",
+          "PkgName": "at.yawk.lz4:lz4-java",
+          "InstalledVersion": "1.10.1",
+          "FixedVersion": "1.11.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-106452",
+          "PkgName": "at.yawk.lz4:lz4-java",
+          "InstalledVersion": "1.10.1",
+          "FixedVersion": "1.11.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-106453",
+          "PkgName": "at.yawk.lz4:lz4-java",
+          "InstalledVersion": "1.10.1",
+          "FixedVersion": "1.11.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59949",
+          "PkgName": "at.yawk.lz4:lz4-java",
+          "InstalledVersion": "1.10.1",
+          "FixedVersion": "1.11.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-106449",
+          "PkgName": "at.yawk.lz4:lz4-java",
+          "InstalledVersion": "1.10.1",
+          "FixedVersion": "1.11.4",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68494",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89407",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89425",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.21.7, 2.22.3, 2.18.11",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-18401",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.21.1, 2.18.6",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54512",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.8, 3.1.4, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54513",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.8, 2.21.4, 3.1.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68497",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91776",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91777",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.21.7, 2.18.11, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-19032",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54514",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54515",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "3.1.4, 2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59888",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59889",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.21.5, 2.18.9, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77310",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-83557",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.4",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-49844",
+          "PkgName": "org.apache.logging.log4j:log4j-api",
+          "InstalledVersion": "2.25.3",
+          "FixedVersion": "2.25.5, 2.26.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-34477",
+          "PkgName": "org.apache.logging.log4j:log4j-core",
+          "InstalledVersion": "2.25.3",
+          "FixedVersion": "2.25.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-34478",
+          "PkgName": "org.apache.logging.log4j:log4j-core",
+          "InstalledVersion": "2.25.3",
+          "FixedVersion": "2.25.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-34479",
+          "PkgName": "org.apache.logging.log4j:log4j-core",
+          "InstalledVersion": "2.25.3",
+          "FixedVersion": "2.25.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-34480",
+          "PkgName": "org.apache.logging.log4j:log4j-core",
+          "InstalledVersion": "2.25.3",
+          "FixedVersion": "2.25.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-67030",
+          "PkgName": "org.codehaus.plexus:plexus-utils",
+          "InstalledVersion": "3.5.1",
+          "FixedVersion": "4.0.3, 3.6.1",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-2332",
+          "PkgName": "org.eclipse.jetty:jetty-http",
+          "InstalledVersion": "12.0.25",
+          "FixedVersion": "12.1.7, 12.0.33, 11.0.29, 10.0.28, 9.4.60",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-11143",
+          "PkgName": "org.eclipse.jetty:jetty-http",
+          "InstalledVersion": "12.0.25",
+          "FixedVersion": "12.0.31, 12.1.5",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-10050",
+          "PkgName": "org.eclipse.jetty:jetty-security",
+          "InstalledVersion": "12.0.25",
+          "FixedVersion": "9.4.63, 10.0.31, 11.0.31, 12.0.36, 12.1.10",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-1605",
+          "PkgName": "org.eclipse.jetty:jetty-server",
+          "InstalledVersion": "12.0.25",
+          "FixedVersion": "12.1.6, 12.0.32",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-10051",
+          "PkgName": "org.eclipse.jetty:jetty-server",
+          "InstalledVersion": "12.0.25",
+          "FixedVersion": "12.0.36, 12.1.10",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-6790",
+          "PkgName": "org.eclipse.jetty:jetty-server",
+          "InstalledVersion": "12.0.25",
+          "FixedVersion": "12.0.35, 12.1.9",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-8384",
+          "PkgName": "org.eclipse.jetty:jetty-util",
+          "InstalledVersion": "12.0.25",
+          "FixedVersion": "12.0.35, 12.1.9",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77422",
+          "PkgName": "org.jline:jline-builtins",
+          "InstalledVersion": "3.30.4",
+          "FixedVersion": "4.3.1, 3.30.15",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77423",
+          "PkgName": "org.jline:jline-builtins",
+          "InstalledVersion": "3.30.4",
+          "FixedVersion": "3.30.15, 4.3.1",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77421",
+          "PkgName": "org.jline:jline-builtins",
+          "InstalledVersion": "3.30.4",
+          "FixedVersion": "4.3.1, 3.30.15",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77420",
+          "PkgName": "org.jline:jline-reader",
+          "InstalledVersion": "3.30.4",
+          "FixedVersion": "4.3.1, 3.30.15",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56740",
+          "PkgName": "org.jline:jline-remote-telnet",
+          "InstalledVersion": "3.30.4",
+          "FixedVersion": "4.2.1, 4.0.16, 3.30.14",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56741",
+          "PkgName": "org.jline:jline-remote-telnet",
+          "InstalledVersion": "3.30.4",
+          "FixedVersion": "4.2.1, 4.0.16, 3.30.14",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-108106",
+          "PkgName": "org.xerial.snappy:snappy-java",
+          "InstalledVersion": "1.1.10.7",
+          "FixedVersion": "1.1.10.9",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-93451",
+          "PkgName": "org.xerial.snappy:snappy-java",
+          "InstalledVersion": "1.1.10.7",
+          "FixedVersion": "1.1.10.9",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-116590",
+          "PkgName": "org.xerial.snappy:snappy-java",
+          "InstalledVersion": "1.1.10.7",
+          "FixedVersion": "1.1.10.9",
+          "Severity": "MEDIUM"
+        }
+      ]
+    },
+    {
+      "image": "verdant/migrate:f71aee8a4adba8cae3cb167a9b509df6bb92a690",
+      "imageId": "sha256:29fd46fef72337db2b865be477f2ceb50df72772ddc7642ccd47c8d6b9302b23",
+      "severity": {
+        "HIGH": 72,
+        "MEDIUM": 78,
+        "CRITICAL": 2,
+        "LOW": 4
+      },
+      "findings": [
+        {
+          "VulnerabilityID": "CVE-2026-68494",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89407",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89425",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.21.7, 2.22.3, 2.18.11",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-18401",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.21.1, 2.18.6",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68494",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89407",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89425",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.21.7, 2.22.3, 2.18.11",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-18401",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.21.1, 2.18.6",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68494",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89407",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89425",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.21.7, 2.22.3, 2.18.11",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-18401",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.21.1, 2.18.6",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68494",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89407",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-89425",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.21.7, 2.22.3, 2.18.11",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-18401",
+          "PkgName": "com.fasterxml.jackson.core:jackson-core",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.21.1, 2.18.6",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54512",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.8, 3.1.4, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54513",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.8, 2.21.4, 3.1.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68497",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91776",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91777",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.21.7, 2.18.11, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-19032",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54514",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54515",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "3.1.4, 2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59888",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59889",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.21.5, 2.18.9, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77310",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-83557",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "GHSA-mhm7-754m-9p8w",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.18.3",
+          "FixedVersion": "2.18.9, 2.21.5",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54512",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.8, 3.1.4, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54513",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.8, 2.21.4, 3.1.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68497",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91776",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91777",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.21.7, 2.18.11, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-19032",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54514",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54515",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "3.1.4, 2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59888",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59889",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.21.5, 2.18.9, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77310",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-83557",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.1",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54512",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.8, 3.1.4, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54513",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.8, 2.21.4, 3.1.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68497",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91776",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91777",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.21.7, 2.18.11, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-19032",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54514",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54515",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "3.1.4, 2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59888",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59889",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.21.5, 2.18.9, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77310",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-83557",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.19.2",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54512",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.8, 3.1.4, 2.21.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54513",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.8, 2.21.4, 3.1.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-68497",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91776",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.11, 2.21.7, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-91777",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.21.7, 2.18.11, 2.22.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-19032",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54514",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54515",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "3.1.4, 2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59888",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.8, 2.21.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59889",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.21.5, 2.18.9, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-77310",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.9, 2.21.5, 2.22.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-83557",
+          "PkgName": "com.fasterxml.jackson.core:jackson-databind",
+          "InstalledVersion": "2.20.0",
+          "FixedVersion": "2.18.10, 2.21.6, 2.22.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-102554",
+          "PkgName": "com.google.guava:guava",
+          "InstalledVersion": "33.0.0-jre",
+          "FixedVersion": "33.7.2-android",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-102554",
+          "PkgName": "com.google.guava:guava",
+          "InstalledVersion": "33.3.0-jre",
+          "FixedVersion": "33.7.2-android",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-102554",
+          "PkgName": "com.google.guava:guava",
+          "InstalledVersion": "33.4.0-jre",
+          "FixedVersion": "33.7.2-android",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-73504",
+          "PkgName": "com.ing.data:cassandra-jdbc-wrapper",
+          "InstalledVersion": "4.13.0",
+          "FixedVersion": "5.0.2, 4.16.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-59250",
+          "PkgName": "com.microsoft.sqlserver:mssql-jdbc",
+          "InstalledVersion": "12.10.2",
+          "FixedVersion": "10.2.4.jre11, 11.2.4.jre11, 12.2.1.jre11, 12.6.5.jre11, 12.8.2.jre11, 12.10.2.jre11, 13.2.1.jre11",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-55163",
+          "PkgName": "io.grpc:grpc-netty-shaded",
+          "InstalledVersion": "1.68.0",
+          "FixedVersion": "1.75.0",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42583",
+          "PkgName": "io.netty:netty-codec",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.1.133.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59901",
+          "PkgName": "io.netty:netty-codec",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42583",
+          "PkgName": "io.netty:netty-codec-compression",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59901",
+          "PkgName": "io.netty:netty-codec-compression",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42579",
+          "PkgName": "io.netty:netty-codec-dns",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-73508",
+          "PkgName": "io.netty:netty-codec-dns",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-33870",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.1.132.Final, 4.2.10.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42584",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42587",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-55831",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-55833",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56745",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-67735",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.8.Final, 4.1.129.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-41417",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.1.133.Final, 4.2.13.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42580",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42581",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42585",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-50020",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56746",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59898",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59899",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59903",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.17.Final, 4.1.137.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59921",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-33870",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.1.132.Final, 4.2.10.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42584",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42587",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-55831",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-55833",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56745",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-41417",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.1.133.Final, 4.2.13.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42580",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42581",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42585",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-50020",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56746",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59898",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59899",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59903",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.17.Final, 4.1.137.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59921",
+          "PkgName": "io.netty:netty-codec-http",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-33871",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.1.132.Final, 4.2.11.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42587",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56819",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-47244",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-48043",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.1.135.Final, 4.2.15.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-50560",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59900",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-33871",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.1.132.Final, 4.2.11.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42587",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final, 4.1.133.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56819",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-47244",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-48043",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.1.135.Final, 4.2.15.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-50560",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59900",
+          "PkgName": "io.netty:netty-codec-http2",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.16.Final, 4.1.136.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-75595",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.17.Final, 4.1.137.Final",
+          "Severity": "CRITICAL"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-44249",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45416",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-50010",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-75596",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.2.17.Final, 4.1.137.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-75595",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.17.Final, 4.1.137.Final",
+          "Severity": "CRITICAL"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-44249",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45416",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-50010",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-75596",
+          "PkgName": "io.netty:netty-handler",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.17.Final, 4.1.137.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42578",
+          "PkgName": "io.netty:netty-handler-proxy",
+          "InstalledVersion": "4.1.127.Final",
+          "FixedVersion": "4.1.133.Final, 4.2.13.Final",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42578",
+          "PkgName": "io.netty:netty-handler-proxy",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.1.133.Final, 4.2.13.Final",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45674",
+          "PkgName": "io.netty:netty-resolver-dns",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-47691",
+          "PkgName": "io.netty:netty-resolver-dns",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45673",
+          "PkgName": "io.netty:netty-resolver-dns",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42577",
+          "PkgName": "io.netty:netty-transport-classes-epoll",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.13.Final",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45536",
+          "PkgName": "io.netty:netty-transport-native-epoll",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45536",
+          "PkgName": "io.netty:netty-transport-native-kqueue",
+          "InstalledVersion": "4.2.9.Final",
+          "FixedVersion": "4.2.15.Final, 4.1.135.Final",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-118259",
+          "PkgName": "io.opentelemetry:opentelemetry-api",
+          "InstalledVersion": "1.42.1",
+          "FixedVersion": "1.67.0",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45292",
+          "PkgName": "io.opentelemetry:opentelemetry-api",
+          "InstalledVersion": "1.42.1",
+          "FixedVersion": "1.62.0",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-86597",
+          "PkgName": "net.snowflake:snowflake-jdbc",
+          "InstalledVersion": "3.27.0",
+          "FixedVersion": "4.3.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-3293",
+          "PkgName": "net.snowflake:snowflake-jdbc",
+          "InstalledVersion": "3.27.0",
+          "FixedVersion": null,
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-45205",
+          "PkgName": "org.apache.commons:commons-configuration2",
+          "InstalledVersion": "2.10.1",
+          "FixedVersion": "2.15.0",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-64607",
+          "PkgName": "org.apache.httpcomponents.client5:httpclient5",
+          "InstalledVersion": "5.3.1",
+          "FixedVersion": "5.6.3",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54399",
+          "PkgName": "org.apache.httpcomponents.core5:httpcore5",
+          "InstalledVersion": "5.3.1",
+          "FixedVersion": "5.4.3, 5.5-beta2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-54428",
+          "PkgName": "org.apache.httpcomponents.core5:httpcore5-h2",
+          "InstalledVersion": "5.2.4",
+          "FixedVersion": "5.4.3, 5.5-beta2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-59171",
+          "PkgName": "org.json:json",
+          "InstalledVersion": "20240303",
+          "FixedVersion": "20260719",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-55856",
+          "PkgName": "org.mariadb.jdbc:mariadb-java-client",
+          "InstalledVersion": "2.7.13",
+          "FixedVersion": "2.7.14, 3.3.5, 3.4.3, 3.5.9",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-55857",
+          "PkgName": "org.mariadb.jdbc:mariadb-java-client",
+          "InstalledVersion": "2.7.13",
+          "FixedVersion": "2.7.14, 3.3.5, 3.4.3, 3.5.9",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-55858",
+          "PkgName": "org.mariadb.jdbc:mariadb-java-client",
+          "InstalledVersion": "2.7.13",
+          "FixedVersion": "2.7.14, 3.3.5, 3.4.3, 3.5.9",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-61700",
+          "PkgName": "org.mariadb.jdbc:mariadb-java-client",
+          "InstalledVersion": "2.7.13",
+          "FixedVersion": "2.7.14, 3.3.5, 3.4.3, 3.5.9",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42198",
+          "PkgName": "org.postgresql:postgresql",
+          "InstalledVersion": "42.7.2",
+          "FixedVersion": "42.7.11",
+          "Severity": "HIGH"
+        }
+      ]
+    },
+    {
+      "image": "verdant/mysql:f71aee8a4adba8cae3cb167a9b509df6bb92a690",
+      "imageId": "sha256:04503d3124bac845b10c6abc9721e5e091997306a053407c415218bbe1de96fb",
+      "severity": {
+        "CRITICAL": 2,
+        "HIGH": 33,
+        "MEDIUM": 39,
+        "LOW": 7,
+        "UNKNOWN": 6
+      },
+      "findings": [
+        {
+          "VulnerabilityID": "CVE-2026-144304",
+          "PkgName": "certifi",
+          "InstalledVersion": "2026.2.25",
+          "FixedVersion": "2026.10.18",
+          "Severity": "CRITICAL"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-69247",
+          "PkgName": "cryptography",
+          "InstalledVersion": "46.0.5",
+          "FixedVersion": "50.0.0",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-69249",
+          "PkgName": "cryptography",
+          "InstalledVersion": "46.0.5",
+          "FixedVersion": "49.0.0",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "GHSA-537c-gmf6-5ccf",
+          "PkgName": "cryptography",
+          "InstalledVersion": "46.0.5",
+          "FixedVersion": "48.0.1",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39892",
+          "PkgName": "cryptography",
+          "InstalledVersion": "46.0.5",
+          "FixedVersion": "46.0.7",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-69248",
+          "PkgName": "cryptography",
+          "InstalledVersion": "46.0.5",
+          "FixedVersion": "49.0.0",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-34073",
+          "PkgName": "cryptography",
+          "InstalledVersion": "46.0.5",
+          "FixedVersion": "46.0.6",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-44405",
+          "PkgName": "paramiko",
+          "InstalledVersion": "4.0.0",
+          "FixedVersion": "5.0.0",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-13346",
+          "PkgName": "pip",
+          "InstalledVersion": "25.3",
+          "FixedVersion": "26.2.0",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-3219",
+          "PkgName": "pip",
+          "InstalledVersion": "25.3",
+          "FixedVersion": "26.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-6357",
+          "PkgName": "pip",
+          "InstalledVersion": "25.3",
+          "FixedVersion": "26.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-8643",
+          "PkgName": "pip",
+          "InstalledVersion": "25.3",
+          "FixedVersion": "26.1.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-1703",
+          "PkgName": "pip",
+          "InstalledVersion": "25.3",
+          "FixedVersion": "26.0",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-27459",
+          "PkgName": "pyOpenSSL",
+          "InstalledVersion": "25.3.0",
+          "FixedVersion": "26.0.0",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-27448",
+          "PkgName": "pyOpenSSL",
+          "InstalledVersion": "25.3.0",
+          "FixedVersion": "26.0.0",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-44431",
+          "PkgName": "urllib3",
+          "InstalledVersion": "2.6.3",
+          "FixedVersion": "2.7.0",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-44432",
+          "PkgName": "urllib3",
+          "InstalledVersion": "2.6.3",
+          "FixedVersion": "2.7.0",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97687",
+          "PkgName": "urllib3",
+          "InstalledVersion": "2.6.3",
+          "FixedVersion": "2.8.0",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97689",
+          "PkgName": "urllib3",
+          "InstalledVersion": "2.6.3",
+          "FixedVersion": "2.8.0",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97688",
+          "PkgName": "urllib3",
+          "InstalledVersion": "2.6.3",
+          "FixedVersion": "2.8.0",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-61801",
+          "PkgName": "github.com/moby/sys/user",
+          "InstalledVersion": "v0.1.0",
+          "FixedVersion": "0.4.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39824",
+          "PkgName": "golang.org/x/sys",
+          "InstalledVersion": "v0.1.0",
+          "FixedVersion": "0.44.0",
+          "Severity": "UNKNOWN"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-68121",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.13, 1.25.7, 1.26.0-rc.3",
+          "Severity": "CRITICAL"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-61726",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.12, 1.25.6",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-61729",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.11, 1.25.5",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-111943",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.10, 1.27.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-25679",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.8, 1.26.1",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-27145",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.11, 1.26.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-32280",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.9, 1.26.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-32281",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.9, 1.26.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-32283",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.9, 1.26.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-33811",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.10, 1.26.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-33814",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.10, 1.26.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-33818",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.13, 1.26.6, 1.27.0-rc.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39820",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.10, 1.26.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39821",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.13, 1.26.6, 1.27.0-rc.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39822",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.12, 1.26.5, 1.27.0-rc.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39836",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.10, 1.26.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42499",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.10, 1.26.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42504",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.11, 1.26.4",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56853",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.13, 1.26.6, 1.27.0-rc.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56858",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.13, 1.26.6, 1.27.0-rc.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56859",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.13, 1.26.6, 1.27.0-rc.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56860",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.13, 1.26.6, 1.27.0-rc.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56862",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.13, 1.26.6, 1.27.0-rc.3",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78667",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78669",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97031",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-47912",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-58183",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-58185",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-58187",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.9, 1.25.3",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-58188",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-58189",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-61723",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-61724",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-61725",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-61727",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.11, 1.25.5",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-61728",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.12, 1.25.6",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-61730",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.12, 1.25.6",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-27142",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.8, 1.26.1",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-32282",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.9, 1.26.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-32288",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.9, 1.26.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-32289",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.9, 1.26.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39823",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.10, 1.26.3",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39825",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.10, 1.26.3",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-39826",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.10, 1.26.3",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42505",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.12, 1.26.5, 1.27.0-rc.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-42507",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.11, 1.26.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56866",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78659",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78660",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-78663",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-94439",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-94440",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-94448",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97030",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97032",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97054",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.11, 1.27.4",
+          "Severity": "MEDIUM"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-58186",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.24.8, 1.25.2",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-27139",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.25.8, 1.26.1",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-56857",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.9, 1.27.2",
+          "Severity": "LOW"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97044",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.12, 1.27.5",
+          "Severity": "UNKNOWN"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97047",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.12, 1.27.5",
+          "Severity": "UNKNOWN"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97048",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.12, 1.27.5",
+          "Severity": "UNKNOWN"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97049",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.12, 1.27.5",
+          "Severity": "UNKNOWN"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-97053",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.6",
+          "FixedVersion": "1.26.12, 1.27.5",
+          "Severity": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "image": "verdant/redis:f71aee8a4adba8cae3cb167a9b509df6bb92a690",
+      "imageId": "sha256:2c46e44a3231ddd84d6741029b2aa876672572766752a815aa3858a287615c18",
+      "severity": {},
+      "findings": []
+    }
+  ]
+}

@@ -1,0 +1,426 @@
+name: verdant
+x-logging: &logging
+  driver: json-file
+  options: {max-size: 10m, max-file: '3'}
+x-process: &process
+  restart: unless-stopped
+  init: true
+  logging: *logging
+  security_opt: [no-new-privileges:true]
+x-java: &java
+  <<: *process
+  mem_limit: 512m
+  read_only: true
+  cap_drop: [ALL]
+  tmpfs: ['/tmp:size=64m,mode=1777']
+  networks: [services]
+  volumes: [mysql-auth-key:/run/mysql-auth:ro]
+  depends_on:
+    mysql: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    kafka: {condition: service_healthy}
+    eureka-server: {condition: service_healthy}
+    migrate: {condition: service_completed_successfully}
+  healthcheck: &app-health
+    test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/readyz']
+    interval: 15s
+    timeout: 5s
+    retries: 12
+    start_period: 90s
+x-env: &app-env
+  SERVER_PORT: '8080'
+  SERVER_ADDRESS: 0.0.0.0
+  SPRING_PROFILES_ACTIVE: production
+  DB_HOST: mysql
+  DB_NAME: ${MYSQL_DATABASE:?Initialize config}
+  DB_USER: verdant_app
+  DB_PASSWORD: ${APP_DB_PASSWORD:?Initialize config}
+  SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true&treatMysqlDatetimeAsTimestamp=true&useAffectedRows=true&serverRSAPublicKeyFile=/run/mysql-auth/server-public-key.pem&allowPublicKeyRetrieval=false
+  DB_POOL_MAX: '6'
+  DB_POOL_MIN: '1'
+  DB_POOL_WAIT_MS: '2000'
+  SPRING_JPA_HIBERNATE_DDL_AUTO: none
+  SPRING_JPA_SHOW_SQL: 'false'
+  SPRING_DATA_REDIS_HOST: redis
+  SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?Initialize config}
+  REDIS_HOST: redis
+  EUREKA_CLIENT_ENABLED: 'true'
+  EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: 'true'
+  CCADRO_CORS_ALLOWED_ORIGINS: https://${PUBLIC_HOST:?Initialize config}
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  API_DOCS_ENABLED: 'false'
+  MANAGEMENT_TRACING_ENABLED: 'false'
+  MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: 'false'
+  ROUTING_PROVIDER: mock
+  CCADRO_EMAIL_MODE: sandbox
+  CCADRO_BUSINESS_EMAIL_ENABLED: 'false'
+  CCADRO_PAYMENT_ALLOW_INSTANT_CONFIRM: 'false'
+  CCADRO_PAYMENT_ALLOW_LEGACY_WEBHOOK: 'false'
+  CCADRO_INTERNAL_TOKEN: ${CCADRO_INTERNAL_TOKEN:?Initialize config}
+  SERVICES_ASSET_URL: http://asset-service:8080
+  SERVICES_ROUTING_URL: http://routing-service:8080
+  SERVICES_TRACKING_URL: http://tracking-service:8080
+  SERVICES_NOTIFICATION_URL: http://notification-service:8080
+  NOTIFICATION_SERVICE_URL: http://notification-service:8080
+  IDENTITY_SERVICE_URL: http://identity-service:8080
+  CCADRO_CONTRACT_PORTAL_URL: https://${PUBLIC_HOST}/customer
+services:
+  ingress:
+    <<: *process
+    image: verdant/ingress:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Ingress.Dockerfile
+      args: {NGINX_IMAGE: '${NGINX_IMAGE}'}
+    mem_limit: 192m
+    ports: ['80:80', '443:443']
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST}
+    volumes:
+      - ${TLS_DIRECTORY:?Certificate directory required}:/run/tls:ro
+      - ${ACME_DIRECTORY:?ACME webroot required}:/var/lib/acme:ro
+    networks:
+      public: {}
+      edge: {ipv4_address: 172.30.62.10}
+    depends_on:
+      web: {condition: service_healthy}
+      api-gateway: {condition: service_healthy}
+  web:
+    <<: *process
+    image: verdant/web:${RELEASE_TAG:?Use immutable Git SHA}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Web.Dockerfile
+      args: {NODE_IMAGE: '${NODE_IMAGE:?Lock image digests}', NGINX_IMAGE: '${NGINX_IMAGE:?Lock image digests}'}
+    mem_limit: 128m
+    networks: [edge]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1/index.html']
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  mysql:
+    <<: *process
+    image: verdant/mysql:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/MySQL.Dockerfile
+      args: {MYSQL_IMAGE: '${MYSQL_IMAGE:?Lock image digests}', GO_IMAGE: '${GO_IMAGE:?Lock build image digest}'}
+    mem_limit: 2g
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_0900_bin, --default-time-zone=+00:00, --innodb-flush-log-at-trx-commit=1, --sync-binlog=1, --max-connections=160, --innodb-buffer-pool-size=1G, --log-bin-trust-function-creators=ON]
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Initialize config}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?Initialize config}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:?Initialize config}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - mysql-auth-key:/run/mysql-auth
+      - ./mysql-init.sh:/docker-entrypoint-initdb.d/10-verdant.sh:ro
+    networks: [services]
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD=$$MYSQL_ROOT_PASSWORD mysql -uroot -Nse "SELECT 1" && test -s /run/mysql-auth/server-public-key.pem && test -f /var/lib/mysql/.verdant-init-complete']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+  redis:
+    <<: *process
+    image: verdant/redis:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/AlpineRuntime.Dockerfile
+      args: {BASE_IMAGE: '${REDIS_IMAGE}', RUNTIME_USER: root}
+    mem_limit: 256m
+    environment: {REDIS_PASSWORD: '${REDIS_PASSWORD}'}
+    # Dropping revocation/quota keys silently would weaken protection.
+    command: [sh, -c, 'exec redis-server --requirepass "$$REDIS_PASSWORD" --appendonly yes --maxmemory 128mb --maxmemory-policy noeviction']
+    volumes: [redis-data:/data]
+    networks: [services]
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  kafka:
+    <<: *process
+    image: verdant/kafka:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Kafka.Dockerfile
+      args: {KAFKA_IMAGE: '${KAFKA_IMAGE}'}
+    mem_limit: 1g
+    networks: [services]
+    volumes: [kafka-data:/var/lib/kafka/data]
+    environment:
+      KAFKA_NODE_ID: '1'
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: '1'
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'false'
+      KAFKA_NUM_PARTITIONS: '3'
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:?Initialize config}
+    healthcheck:
+      test: [CMD-SHELL, '/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1']
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 40s
+  migrate:
+    image: verdant/migrate:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: db-migrator}
+    restart: 'no'
+    logging: *logging
+    user: '10001:10001'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    tmpfs: ['/tmp:size=32m,mode=1777']
+    environment:
+      FLYWAY_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?connectionTimeZone=UTC&serverRSAPublicKeyFile=/run/mysql-auth/server-public-key.pem&allowPublicKeyRetrieval=false
+      FLYWAY_USER: verdant_migrate
+      FLYWAY_PASSWORD: ${MIGRATION_DB_PASSWORD}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      FLYWAY_CLEAN_DISABLED: 'true'
+      FLYWAY_BASELINE_ON_MIGRATE: 'false'
+      FLYWAY_VALIDATE_MIGRATION_NAMING: 'true'
+      FLYWAY_CONNECT_RETRIES: '30'
+    volumes: [../../backend/db/mysql:/flyway/sql:ro, mysql-auth-key:/run/mysql-auth:ro]
+    networks: [services]
+    depends_on:
+      mysql: {condition: service_healthy}
+  bootstrap-admin:
+    profiles: [ops]
+    image: verdant/ops:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Ops.Dockerfile
+      args: {PYTHON_IMAGE: '${PYTHON_IMAGE:?Lock image digest}'}
+    restart: 'no'
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: verdant_app
+      MYSQL_PASSWORD: ${APP_DB_PASSWORD}
+      MYSQL_SERVER_PUBLIC_KEY_FILE: /run/mysql-auth/server-public-key.pem
+    volumes: [mysql-auth-key:/run/mysql-auth:ro]
+    networks: [services]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  eureka-server:
+    <<: *process
+    image: verdant/eureka-server:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE:?Lock image digest}', SERVICE: eureka-server}
+    mem_limit: 384m
+    environment:
+      EUREKA_BIND_ADDRESS: 0.0.0.0
+      EUREKA_INSTANCE_HOSTNAME: eureka-server
+    networks: [services]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8761/actuator/health']
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+  api-gateway:
+    <<: *java
+    image: verdant/api-gateway:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: api-gateway}
+    networks: [edge, services]
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: '8888'
+      SPRING_PROFILES_ACTIVE: production
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
+      EUREKA_CLIENT_ENABLED: 'true'
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+      CCADRO_CORS_ALLOWED_ORIGINS: https://${PUBLIC_HOST}
+      GATEWAY_SECURITY_TRUSTED_PROXY_ADDRESSES: 172.30.62.10
+      GATEWAY_SECURITY_ALLOW_QUERY_BEARER: 'false'
+      GATEWAY_RATE_LIMIT_ENABLED: 'true'
+      MANAGEMENT_TRACING_ENABLED: 'false'
+      MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED: 'false'
+      CHAT_SOCKET_URL: ws://chat-service:8091
+      CHAT_SOCKET_HTTP_URL: http://chat-service:8091
+      IDENTITY_SERVICE_URL: http://identity-service:8080
+      ASSET_SERVICE_URL: http://asset-service:8080
+      SHIPMENT_SERVICE_URL: http://shipment-service:8080
+      ROUTING_SERVICE_URL: http://routing-service:8080
+      TRACKING_SERVICE_URL: http://tracking-service:8080
+      CARBON_SERVICE_URL: http://carbon-service:8080
+      INCIDENT_SERVICE_URL: http://incident-service:8080
+      NOTIFICATION_SERVICE_URL: http://notification-service:8080
+      PAYMENT_SERVICE_URL: http://payment-service:8080
+      HUB_SHIPPER_SERVICE_URL: http://hub-shipper-service:8080
+      CHAT_SERVICE_URL: http://chat-service:8080
+    healthcheck:
+      <<: *app-health
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9888/actuator/health/readiness']
+    depends_on:
+      redis: {condition: service_healthy}
+      eureka-server: {condition: service_healthy}
+      identity-service: {condition: service_healthy}
+      asset-service: {condition: service_healthy}
+      shipment-service: {condition: service_healthy}
+      routing-service: {condition: service_healthy}
+      tracking-service: {condition: service_healthy}
+      carbon-service: {condition: service_healthy}
+      incident-service: {condition: service_healthy}
+      notification-service: {condition: service_healthy}
+      payment-service: {condition: service_healthy}
+      hub-shipper-service: {condition: service_healthy}
+      chat-service: {condition: service_healthy}
+  identity-service:
+    <<: *java
+    image: verdant/identity-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: identity-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: identity-service
+      JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Initialize config}
+      CCADRO_SECURITY_SECURE_COOKIES: 'true'
+  asset-service:
+    <<: *java
+    image: verdant/asset-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: asset-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: asset-service
+  shipment-service:
+    <<: *java
+    image: verdant/shipment-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: shipment-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: shipment-service
+  routing-service:
+    <<: *java
+    image: verdant/routing-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: routing-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: routing-service
+  tracking-service:
+    <<: *java
+    image: verdant/tracking-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: tracking-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: tracking-service
+  carbon-service:
+    <<: *java
+    image: verdant/carbon-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: carbon-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: carbon-service
+  incident-service:
+    <<: *java
+    image: verdant/incident-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: incident-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: incident-service
+  notification-service:
+    <<: *java
+    image: verdant/notification-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: notification-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: notification-service
+  payment-service:
+    <<: *java
+    image: verdant/payment-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: payment-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: payment-service
+  hub-shipper-service:
+    <<: *java
+    image: verdant/hub-shipper-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: hub-shipper-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: hub-shipper-service
+  chat-service:
+    <<: *java
+    image: verdant/chat-service:${RELEASE_TAG}
+    build:
+      context: ../..
+      dockerfile: infra/domain/Runtime.Dockerfile
+      args: {JAVA_IMAGE: '${JAVA_IMAGE}', SERVICE: chat-service}
+    environment:
+      <<: *app-env
+      EUREKA_INSTANCE_HOSTNAME: chat-service
+      CHAT_PORT: '8080'
+      CHAT_BIND_ADDRESS: 0.0.0.0
+      CHAT_SOCKET_BIND_ADDRESS: 0.0.0.0
+      CHAT_SOCKET_PORT: '8091'
+      CCADRO_CHAT_SOCKET_ORIGINS: https://${PUBLIC_HOST}
+networks:
+  public: {}
+  edge:
+    internal: true
+    ipam:
+      config: [{subnet: 172.30.62.0/24}]
+  services:
+    internal: true
+volumes:
+  mysql-data: {}
+  mysql-auth-key: {}
+  redis-data: {}
+  kafka-data: {}

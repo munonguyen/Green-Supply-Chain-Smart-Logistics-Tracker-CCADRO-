@@ -174,7 +174,7 @@ export default function CompanyRegistrationPanel({ admin = false }) {
     setBusy(true);
     setError('');
     try {
-      await api.refreshToken(window.localStorage.getItem('ccadro_refresh_token'));
+      await api.refreshToken();
       window.location.reload();
     } catch (e) {
       setError(e.message);

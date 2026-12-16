@@ -180,3 +180,7 @@ spring.kafka.listener.concurrency: ${CCADRO_KAFKA_CONCURRENCY:2}
 spring.kafka.producer.compression-type: lz4
 spring.kafka.producer.properties.linger.ms: 5
 spring.task.scheduling.pool.size: ${CCADRO_PAYMENT_SCHEDULER_THREADS:3}
+
+# Legacy generic HMAC callbacks are synthetic only and opt-in; PayOS is the live integration.
+ccadro.payment.allow-legacy-webhook: ${CCADRO_PAYMENT_ALLOW_LEGACY_WEBHOOK:false}
+ccadro.payment.reconciliation-enabled: ${CCADRO_PAYMENT_RECONCILIATION_ENABLED:true}

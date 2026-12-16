@@ -50,4 +50,16 @@ class PaymentEvidenceServiceTest {
   assertThrows(ResponseStatusException.class,()->service.get("PAY-1","bob","ROLE_ADMINISTRATOR"));
   assertDoesNotThrow(()->service.get("PAY-1","alice","ROLE_CUSTOMER"));
  }
+ @Test void corruptApprovedRecordWithoutSignedPdfFailsClosedInsteadOfInventingReceipt() {
+  var jdbc=mock(JdbcTemplate.class);var contracts=mock(B2bContractRepository.class);
+  var service=new PaymentEvidenceService(jdbc,new ObjectMapper().findAndRegisterModules(),contracts,mock(ContractSlaEventRepository.class),new EvidenceProperties());
+  var tx=PaymentTransaction.builder().transactionCode("PAY-MISSING").shipmentCode("SHIP").customerId("BUYER").paymentStatus("PAID").totalAmountVnd(1080L).build();
+  var contract=B2bContract.builder().contractNumber("CONTRACT").customerId("BUYER").build();
+  when(contracts.findTopByShipmentCodeOrderByCreatedAtDesc("SHIP")).thenReturn(Optional.of(contract));
+  var row=new HashMap<String,Object>();row.put("signed_pdf",null);
+  when(jdbc.queryForList("SELECT signed_pdf FROM contract_review WHERE contract_number=? AND status='APPROVED'","CONTRACT")).thenReturn(List.of(row));
+  var failure=assertThrows(ResponseStatusException.class,()->service.capture(tx));
+  assertEquals(409,failure.getStatusCode().value());
+  assertTrue(mockingDetails(jdbc).getInvocations().stream().noneMatch(call->call.getMethod().getName().equals("update")));
+ }
 }

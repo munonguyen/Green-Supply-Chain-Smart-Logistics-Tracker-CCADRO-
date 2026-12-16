@@ -1,0 +1,74 @@
+name: Single-host domain release acceptance
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: ['audit/domain-launch-readiness']
+permissions:
+  contents: read
+concurrency:
+  group: domain-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  actual-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Build actual service artifacts (full regression runs in core-role jobs)
+        run: mvn -B -f backend/pom.xml package -DskipTests
+      - name: Create private synthetic deployment config and test unsafe-config guards
+        run: |
+          python3 -m venv /tmp/domain-python
+          /tmp/domain-python/bin/pip install -r scripts/domain-audit-requirements.txt
+          /tmp/domain-python/bin/python -m unittest discover -s scripts/deployment -p 'test_*.py' -v
+          python3 scripts/deployment/init-config.py --host verdant-ci.example.invalid --email ops@example.invalid --output /tmp/domain-ci.env
+          python3 scripts/deployment/preflight.py --config /tmp/domain-ci.env --images infra/domain/images.lock.env --config-only
+      - name: Build full deployment and accept real HTTPS, five roles, restricted SQL and private ports
+        run: python3 scripts/deployment/accept-ci.py --config /tmp/domain-ci.env --images infra/domain/images.lock.env --output /tmp/domain-acceptance.json
+      - name: Install checksum-verified native Trivy
+        run: python3 scripts/deployment/install-trivy.py --directory /tmp/verdant-trivy
+      - name: Fresh backend graph and source secret scan
+        run: |
+          mvn -B -f backend/pom.xml compile dependency:list > /tmp/release-dependencies.log
+          python3 infra/gateway/security-scan.py /tmp/release-dependencies.log --trivy-bin /tmp/verdant-trivy/trivy --cache-dir /tmp/release-trivy-cache --output /tmp/domain-sca
+      - name: Scan every final image and block High/Critical CVEs
+        run: python3 scripts/deployment/scan-images.py --config /tmp/domain-ci.env --images infra/domain/images.lock.env --trivy-bin /tmp/verdant-trivy/trivy --cache-dir /tmp/release-trivy-cache --output /tmp/domain-images-sca.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: domain-release-acceptance
+          path: |
+            /tmp/domain-acceptance.json
+            /tmp/domain-sca/security-summary.json
+            /tmp/domain-images-sca.json
+
+  private-infrastructure-sca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Build MySQL-only migration executable
+        run: mvn -B -f backend/pom.xml -pl db-migrator -am package -DskipTests
+      - name: Build patched private infrastructure without waiting for application acceptance
+        run: |
+          python3 scripts/deployment/init-config.py --host verdant-sca.example.invalid --email ops@example.invalid --output /tmp/domain-sca.env
+          python3 - <<'PY'
+          import sys
+          sys.path.insert(0,'scripts/deployment')
+          from config import compose,environment
+          env=environment('/tmp/domain-sca.env','infra/domain/images.lock.env')
+          compose(env,'build','mysql','redis','kafka','migrate')
+          PY
+      - name: Install checksum-verified scanner
+        run: python3 scripts/deployment/install-trivy.py --directory /tmp/verdant-trivy
+      - name: Scan exact infrastructure images including unfixed findings
+        run: python3 scripts/deployment/scan-images.py --config /tmp/domain-sca.env --images infra/domain/images.lock.env --trivy-bin /tmp/verdant-trivy/trivy --cache-dir /tmp/release-trivy-cache --services mysql,redis,kafka,migrate --output /tmp/domain-infrastructure-sca.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: domain-infrastructure-sca
+          path: /tmp/domain-infrastructure-sca.json

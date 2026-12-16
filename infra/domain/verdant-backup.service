@@ -1,0 +1,12 @@
+[Unit]
+Description=Verdant encrypted offsite MySQL backup
+After=docker.service network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+User=verdant-backup
+UMask=0077
+Environment=RCLONE_CONFIG=/etc/verdant/rclone.conf
+WorkingDirectory=/opt/verdant
+ExecStart=/opt/verdant/.venv/bin/python scripts/deployment/backup.py --key /etc/verdant/backup.key create --config /etc/verdant/domain.env --images /etc/verdant/images.lock.env --output /var/backups/verdant --remote verdant-backups:production/verdant
+TimeoutStartSec=2h

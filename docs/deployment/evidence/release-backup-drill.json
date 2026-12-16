@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "Backup test account name is unused",
+      "passed": true
+    },
+    {
+      "check": "Restricted read-only backup credential creates an authenticated archive",
+      "passed": true
+    },
+    {
+      "check": "Modified archive is rejected",
+      "passed": true
+    },
+    {
+      "check": "Recovery data, foreign keys, trigger, procedure, view and event inventory match",
+      "passed": true
+    },
+    {
+      "check": "Restored procedure and trigger still operate",
+      "passed": true
+    },
+    {
+      "check": "A second restore cannot overwrite an existing recovery database",
+      "passed": true
+    },
+    {
+      "check": "Source remains unchanged by restore",
+      "passed": true
+    }
+  ],
+  "scope": "New production backup encryption/dump/restore paths, restricted credential and isolated labelled MySQL 8.4 recovery container, synthetic database only. Cached local MySQL image, not final pinned release image. Local drill only: offsite provider, schedule, key recovery and RPO/RTO on target remain unaccepted.",
+  "ownedFixturesRemoved": true
+}

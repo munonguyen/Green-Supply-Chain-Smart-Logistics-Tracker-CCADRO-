@@ -14,13 +14,27 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<PaymentTransaction> findByTransactionCode(String transactionCode);
 
-    @org.springframework.data.jpa.repository.Query(value =
-            "SELECT EXISTS(SELECT 1 FROM payos_orders WHERE transaction_code=:code)", nativeQuery = true)
-    boolean hasPayosOrder(@org.springframework.data.repository.query.Param("code") String code);
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(value = "INSERT INTO payment_manual_receipts(bank_reference,transaction_code,amount_vnd) VALUES(:reference,:code,:amount)", nativeQuery = true)
+    void reserveManualReceipt(@org.springframework.data.repository.query.Param("reference") String reference,
+            @org.springframework.data.repository.query.Param("code") String code,
+            @org.springframework.data.repository.query.Param("amount") long amount);
 
     @org.springframework.data.jpa.repository.Query(value =
-            "SELECT transaction_code FROM payment_transactions WHERE shipment_code=:shipment ORDER BY created_at DESC LIMIT 1", nativeQuery = true)
-    Optional<String> findLatestCodeByShipmentCode(@org.springframework.data.repository.query.Param("shipment") String shipment);
+            "SELECT COUNT(*) FROM payos_orders WHERE transaction_code=:code", nativeQuery = true)
+    long countPayosOrdersForCode(@org.springframework.data.repository.query.Param("code") String code);
+
+    @org.springframework.data.jpa.repository.Query(value = "SELECT order_code FROM payos_orders WHERE transaction_code=:code AND provider_state IN ('CANCELLED','EXPIRED') AND amount_paid_vnd=0 AND last_checked_at>DATE_SUB(now(),INTERVAL 5 MINUTE) FOR UPDATE", nativeQuery = true)
+    Optional<Long> lockClosedUnpaidProviderOrder(@org.springframework.data.repository.query.Param("code") String code);
+
+    default boolean hasPayosOrder(String code) {
+        // MySQL EXISTS returns a numeric scalar; do not cast its JDBC value to Boolean.
+        return countPayosOrdersForCode(code) > 0;
+    }
+
+    @org.springframework.data.jpa.repository.Query(value =
+            "SELECT transaction_code FROM payment_transactions WHERE shipment_code=:shipment AND customer_id=:customer ORDER BY created_at DESC,id DESC LIMIT 1", nativeQuery = true)
+    Optional<String> findLatestCodeByShipmentCodeAndCustomerId(@org.springframework.data.repository.query.Param("shipment") String shipment, @org.springframework.data.repository.query.Param("customer") String customer);
 
     Optional<PaymentTransaction> findTopByShipmentCodeOrderByCreatedAtDesc(String shipmentCode);
 
@@ -55,14 +69,13 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
                                 END), 0) AS `totalPendingVnd`,
                    COALESCE(SUM(CASE WHEN payment_status = 'NET30_CREDIT' THEN total_amount_vnd
                                 END), 0) AS `totalNet30Vnd`,
-                   COALESCE(SUM(CASE WHEN payment_status <> 'REFUNDED' THEN green_esg_discount_vnd
+                   COALESCE(SUM(CASE WHEN payment_status NOT IN ('REFUNDED','CANCELLED') THEN green_esg_discount_vnd
                                 END), 0) AS `totalGreenDiscountVnd`, COALESCE(SUM(CASE
-                                                                                      WHEN payment_status <> 'REFUNDED' THEN co2_saved_kg
+                                                                                      WHEN payment_status NOT IN ('REFUNDED','CANCELLED') THEN co2_saved_kg
                                                                                   END),
                                                                        0) AS `totalCo2SavedKg`
             FROM payment_transactions
-            WHERE is_deleted = FALSE
-              AND (CAST(:customer AS CHAR) IS NULL
+            WHERE (CAST(:customer AS CHAR) IS NULL
                    OR customer_id = :customer)
             """,nativeQuery=true)
     SummaryTotals summarize(@org.springframework.data.repository.query.Param("customer")String customer);

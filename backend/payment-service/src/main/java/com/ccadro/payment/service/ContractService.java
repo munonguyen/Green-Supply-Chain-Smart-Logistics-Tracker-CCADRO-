@@ -330,19 +330,30 @@ public class ContractService {
 
         // Đồng bộ giảm trừ SLA sang PaymentTransaction đang mở (nếu có)
         if (saved.getShipmentCode() != null && !saved.getShipmentCode().isBlank()) {
-            paymentTransactionRepository.findLatestCodeByShipmentCode(saved.getShipmentCode())
+            paymentTransactionRepository.findLatestCodeByShipmentCodeAndCustomerId(saved.getShipmentCode(),saved.getCustomerId())
                     .flatMap(paymentTransactionRepository::findByTransactionCode)
                     .ifPresent(tx -> {
-                        if (!"PAID".equals(tx.getPaymentStatus()) && !"REFUNDED".equals(tx.getPaymentStatus())) {
-                            long netBase = Math.max(0L, tx.getBaseFreightVnd() - deduction);
+                        if (java.util.Set.of("PENDING","NET30_CREDIT").contains(tx.getPaymentStatus())) {
+                            long netBase = settledValue;
                             long esgDiscount = Math.min(tx.getGreenEsgDiscountVnd(), netBase);
                             long taxable = Math.max(0L, netBase - esgDiscount);
-                            long vat = Math.round(taxable * paymentProperties.getVatRate());
+                            long vat = PaymentAmounts.portion(taxable, paymentProperties.getVatRate());
                             if (taxable + vat != tx.getTotalAmountVnd()
                                     && paymentTransactionRepository.hasPayosOrder(tx.getTransactionCode())) {
                                 throw new AppException(ErrorCode.CONTRACT_INVALID_STATE,
                                         "Đã phát hành lệnh PayOS. Cần đối soát và xử lý điều chỉnh riêng trước khi đổi khoản phải thu.");
                             }
+                            if ("NET30_CREDIT".equals(tx.getPaymentStatus()) && taxable + vat != tx.getTotalAmountVnd()) {
+                                if (tx.getCreditContractId() == null) throw new AppException(ErrorCode.CONTRACT_INVALID_STATE,"Thiếu MSA gốc để điều chỉnh công nợ");
+                                var msa = contractRepository.findForCredit(tx.getCreditContractId()).orElseThrow(() -> new AppException(ErrorCode.CONTRACT_INVALID_STATE));
+                                long used = msa.getUsedCreditVnd() == null ? 0L : msa.getUsedCreditVnd();
+                                if (!tx.getCustomerId().equals(msa.getCustomerId()) || used < tx.getTotalAmountVnd())
+                                    throw new AppException(ErrorCode.CONTRACT_INVALID_STATE,"Công nợ MSA không khớp");
+                                msa.setUsedCreditVnd(Math.addExact(used - tx.getTotalAmountVnd(), taxable + vat));
+                                contractRepository.save(msa);
+                            }
+                            tx.setBaseFreightVnd(netBase);
+                            tx.setGreenEsgDiscountVnd(esgDiscount);
                             tx.setVatAmountVnd(vat);
                             tx.setTotalAmountVnd(taxable + vat);
                             tx.setNotes("Đã chốt ePOD & đối soát hợp đồng " + saved.getContractNumber()

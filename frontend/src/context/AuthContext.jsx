@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { businessRoleLabels, isCoreRole, scopedProfile } from '../config/businessRoles';
 import { api } from '../services/api';
-import { useLiveIdentity } from '../hooks/useLiveIdentity';
+import { identityProfile, useLiveIdentity } from '../hooks/useLiveIdentity';
+import { sameSession, tokenSubject } from '../utils/sessionIdentity';
 
 /**
  * Định nghĩa các vai trò nghiệp vụ CCADRO v4.2
@@ -1147,9 +1148,9 @@ export function AuthProvider({ children }) {
     try {
       const saved = window.localStorage.getItem('ccadro_user');
       const storedToken = window.localStorage.getItem('ccadro_token');
-      const storedRefresh = window.localStorage.getItem('ccadro_refresh_token');
-      // Phiên cũ: JWT đã hết hạn và không còn Refresh Token -> coi như chưa đăng nhập ngay từ đầu
-      if (saved && isJwtExpired(storedToken) && !storedRefresh) {
+      window.localStorage.removeItem('ccadro_refresh_token');
+      // Cookie is HttpOnly; expiry requires a server refresh attempt, not a storage check.
+      if (saved && !storedToken) {
         clearStoredSession();
         return null;
       }
@@ -1159,6 +1160,7 @@ export function AuthProvider({ children }) {
           clearStoredSession();
           return null;
         }
+        if (tokenSubject(storedToken) && tokenSubject(storedToken) !== parsed.username) return null;
         return hydrateAccountWithRoleVisuals(parsed);
       }
     } catch (_) {
@@ -1176,13 +1178,12 @@ export function AuthProvider({ children }) {
     }
   });
 
-  // true khi đang xác minh phiên cũ (JWT đã hết hạn) với máy chủ -> các trang bảo vệ hiển thị màn chờ thay vì màn đen
+  // Verify the saved server session/profile before rendering a protected workspace.
   const [sessionChecking, setSessionChecking] = useState(() => {
     try {
       return (
         import.meta.env.VITE_DEMO_MODE !== 'true' &&
-        Boolean(window.localStorage.getItem('ccadro_user')) &&
-        isJwtExpired(window.localStorage.getItem('ccadro_token'))
+        Boolean(window.localStorage.getItem('ccadro_token')?.startsWith('eyJ'))
       );
     } catch (_) {
       return false;
@@ -1190,11 +1191,53 @@ export function AuthProvider({ children }) {
   });
 
   const [authMode, setAuthMode] = useState('IAM_MANAGED');
+  const [sessionActionError, setSessionActionError] = useState('');
   const [companies, setCompanies] = useState(() => loadSystemCompanies());
   const [hubAuthAuditLogs, setHubAuthAuditLogs] = useState(() => loadHubAuthAuditLogs());
   const demoIdentity = import.meta.env.VITE_DEMO_MODE === 'true';
   const liveIdentity = useLiveIdentity({ user, token, setUser, setToken, setAuthMode,
     templates: ENTERPRISE_ROLES, enabled: !demoIdentity });
+
+  const activeToken = useRef(token);
+  activeToken.current = token;
+
+  // A different tab can change the shared cookie/access marker. Hide the previous
+  // account immediately; hydrate the new account from the server before rendering it.
+  useEffect(() => {
+    if (demoIdentity) return undefined;
+    let cancelled = false;
+    let generation = 0;
+    const changed = async event => {
+      if (event.key !== 'ccadro_token' && event.key !== null) return;
+      const next = window.localStorage.getItem('ccadro_token');
+      if (next === activeToken.current) return;
+      const previous = activeToken.current;
+      activeToken.current = next;
+      if (sameSession(previous, next)) { setToken(next); return; }
+      const epoch = ++generation;
+      setUser(null); setToken(next); setAuthMode('IAM_MANAGED');
+      setSessionChecking(Boolean(next));
+      if (!next) return;
+      try {
+        const response = await api.getOwnProfile(next);
+        const latest = window.localStorage.getItem('ccadro_token');
+        if (cancelled || generation !== epoch || !sameSession(next, latest)) return;
+        if (!response?.result?.username) throw new Error('Chưa xác minh được tài khoản mới.');
+        const profile = identityProfile(response.result, ENTERPRISE_ROLES);
+        setUser(profile); setToken(latest); setAuthMode('SERVER_AUTHENTICATED');
+        window.localStorage.setItem('ccadro_user', JSON.stringify(profile));
+      } catch {
+        if (!cancelled && generation === epoch) {
+          setUser(null);
+          setSessionActionError('Phiên đã thay đổi ở tab khác. Vui lòng đăng nhập lại nếu chưa tải được hồ sơ.');
+        }
+      } finally {
+        if (!cancelled && generation === epoch) setSessionChecking(false);
+      }
+    };
+    window.addEventListener('storage', changed);
+    return () => { cancelled = true; ++generation; window.removeEventListener('storage', changed); };
+  }, [demoIdentity]);
 
   // Đồng bộ sự kiện xoay vòng Refresh Token (ccadro-token-refreshed) & thu hồi phiên hết hạn/blacklist (ccadro-auth-expired)
   useEffect(() => {
@@ -1207,7 +1250,10 @@ export function AuthProvider({ children }) {
       }
     };
 
-    const handleAuthExpired = () => {
+    const handleAuthExpired = (event) => {
+      if (event?.detail?.reason === 'BROWSER_LOCKS_REQUIRED') {
+        setSessionActionError('Trình duyệt chưa hỗ trợ làm mới phiên an toàn. Vui lòng đăng nhập lại.');
+      }
       setToken(null);
       setUser(null);
       setAuthMode('IAM_MANAGED');
@@ -1235,10 +1281,8 @@ export function AuthProvider({ children }) {
       return undefined;
     }
     let currentStoredToken = null;
-    let currentRefreshToken = null;
     try {
       currentStoredToken = window.localStorage.getItem('ccadro_token');
-      currentRefreshToken = window.localStorage.getItem('ccadro_refresh_token');
     } catch (_) {
       setSessionChecking(false);
       return undefined;
@@ -1264,34 +1308,49 @@ export function AuthProvider({ children }) {
           // Token chưa hết hạn theo exp -> hỏi máy chủ xem đã bị Blacklist chưa (không chặn giao diện)
           const introspectRes = await withTimeout(api.introspect(currentStoredToken), SESSION_CHECK_TIMEOUT_MS);
           const isValid = Boolean(introspectRes?.result?.valid ?? introspectRes?.valid);
-          if (isValid || cancelled) return;
+          if (cancelled) return;
+          if (isValid) {
+            const profileRes = await withTimeout(api.getOwnProfile(currentStoredToken), SESSION_CHECK_TIMEOUT_MS);
+            if (!cancelled && window.localStorage.getItem('ccadro_token') === currentStoredToken && profileRes?.result?.username) {
+              const profile = identityProfile(profileRes.result, ENTERPRISE_ROLES);
+              setUser(profile);
+              window.localStorage.setItem('ccadro_user', JSON.stringify(profile));
+            }
+            return;
+          }
         }
 
         // Token không còn hiệu lực (hết hạn hoặc đã bị Blacklist) -> thử xoay vòng bằng Refresh Token
         let refreshRejected = false;
-        if (currentRefreshToken) {
+        if (currentStoredToken) {
           try {
-            const refreshRes = await withTimeout(api.refreshToken(currentRefreshToken), SESSION_CHECK_TIMEOUT_MS);
+            const refreshRes = await withTimeout(api.refreshToken(), SESSION_CHECK_TIMEOUT_MS);
             const refreshed = refreshRes?.result || refreshRes;
             if (!cancelled && refreshed?.token) {
               window.localStorage.setItem('ccadro_token', refreshed.token);
-              if (refreshed.refreshToken) {
-                window.localStorage.setItem('ccadro_refresh_token', refreshed.refreshToken);
-              }
+              window.localStorage.removeItem('ccadro_refresh_token');
               setToken(refreshed.token);
+              const profileRes = await withTimeout(api.getOwnProfile(refreshed.token), SESSION_CHECK_TIMEOUT_MS);
+              if (!cancelled && sameSession(refreshed.token, window.localStorage.getItem('ccadro_token')) && profileRes?.result?.username) {
+                const profile = identityProfile(profileRes.result, ENTERPRISE_ROLES);
+                setUser(profile);
+                window.localStorage.setItem('ccadro_user', JSON.stringify(profile));
+              }
               return;
             }
           } catch (refreshError) {
             refreshRejected = refreshError?.status === 401 || refreshError?.status === 403;
+            if (refreshError?.code === 'BROWSER_LOCKS_REQUIRED') setSessionActionError(refreshError.message);
           }
         }
 
-        if (!cancelled && (!currentRefreshToken || refreshRejected)) clearStaleSession();
+        if (!cancelled && refreshRejected) clearStaleSession();
       } catch (_) {
         // Giữ phiên nếu máy chủ tạm thời không phản hồi; bộ hẹn giờ sẽ thử làm mới lại.
-        if (!cancelled && expiredLocally && !currentRefreshToken) clearStaleSession();
+        // A transient outage must not discard a potentially valid HttpOnly cookie session.
       } finally {
-        if (!cancelled) setSessionChecking(false);
+        const latest = window.localStorage.getItem('ccadro_token');
+        if (!cancelled && (!latest || sameSession(currentStoredToken, latest))) setSessionChecking(false);
       }
     })();
 
@@ -1326,26 +1385,19 @@ export function AuthProvider({ children }) {
       };
       const refresh = async () => {
         if (cancelled || window.localStorage.getItem('ccadro_token') !== token) return;
-        let rt = null;
         try {
-          rt = window.localStorage.getItem('ccadro_refresh_token');
-        } catch (_) {
-          // ignore
-        }
-        try {
-          const refreshRes = await api.refreshToken(rt);
+          const refreshRes = await api.refreshToken();
           const refreshed = refreshRes?.result || refreshRes;
           if (refreshed?.token) {
             window.localStorage.setItem('ccadro_token', refreshed.token);
-            if (refreshed.refreshToken) {
-              window.localStorage.setItem('ccadro_refresh_token', refreshed.refreshToken);
-            }
+            window.localStorage.removeItem('ccadro_refresh_token');
             setToken(refreshed.token);
             return;
           }
           clearIfStillCurrent();
         } catch (refreshError) {
           if (refreshError?.status === 401 || refreshError?.status === 403) {
+            if (refreshError?.code === 'BROWSER_LOCKS_REQUIRED') setSessionActionError(refreshError.message);
             clearIfStillCurrent();
             return;
           }
@@ -1574,17 +1626,9 @@ export function AuthProvider({ children }) {
     );
 
     try {
-      const prevToken = window.localStorage.getItem('ccadro_token');
-      const prevRefreshToken = window.localStorage.getItem('ccadro_refresh_token');
-      if (prevToken && prevToken.startsWith('eyJ') && prevToken !== sessionToken) {
-        await api.logout(prevToken, prevRefreshToken).catch(() => {});
-      }
+      // Login endpoint already revokes the previous cookie session before setting the new one.
       window.localStorage.setItem('ccadro_token', sessionToken);
-      if (backendAuthPayload?.refreshToken) {
-        window.localStorage.setItem('ccadro_refresh_token', backendAuthPayload.refreshToken);
-      } else {
-        window.localStorage.removeItem('ccadro_refresh_token');
-      }
+      window.localStorage.removeItem('ccadro_refresh_token');
       window.localStorage.setItem('ccadro_user', JSON.stringify(profile));
     } catch (_) {
       // ignore
@@ -2539,10 +2583,9 @@ export function AuthProvider({ children }) {
   };
 
   const logout = async ({ allDevices = false } = {}) => {
-    let storedRefreshToken = null;
+    setSessionActionError('');
     let storedAccessToken = null;
     try {
-      storedRefreshToken = window.localStorage.getItem('ccadro_refresh_token');
       storedAccessToken = window.localStorage.getItem('ccadro_token');
     } catch (_) {
       // ignore
@@ -2558,10 +2601,11 @@ export function AuthProvider({ children }) {
         if (allDevices && typeof api.logoutAll === 'function') {
           await api.logoutAll();
         } else {
-          await api.logout(effectiveToken, storedRefreshToken);
+          await api.logout(effectiveToken);
         }
-      } catch (_) {
-        // ignore
+      } catch (error) {
+        setSessionActionError(error.message || 'Chưa xác nhận đăng xuất trên máy chủ. Vui lòng thử lại.');
+        return { success: false };
       }
     }
     if (user?.username) {
@@ -2587,6 +2631,7 @@ export function AuthProvider({ children }) {
     } catch (_) {
       // ignore
     }
+    return { success: true };
   };
 
   const hasPermission = (perm) => {
@@ -2656,6 +2701,12 @@ export function AuthProvider({ children }) {
       }}
     >
       {children}
+      {sessionActionError && (
+        <div className="auth-action-notice" role="alert">
+          <span>{sessionActionError}</span>
+          <button type="button" onClick={() => setSessionActionError('')} aria-label="Đóng thông báo phiên">×</button>
+        </div>
+      )}
     </AuthContext.Provider>
   );
 }

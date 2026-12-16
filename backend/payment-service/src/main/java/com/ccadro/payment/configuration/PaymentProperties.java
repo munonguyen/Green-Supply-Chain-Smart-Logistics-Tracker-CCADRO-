@@ -11,6 +11,8 @@ public class PaymentProperties {
      * Thuế giá trị gia tăng mặc định cho dịch vụ vận tải xanh (8%).
      */
     private boolean allowInstantConfirm = false;
+    private boolean allowLegacyWebhook = false;
+    private boolean reconciliationEnabled = true;
     private double vatRate = 0.08;
 
     /**

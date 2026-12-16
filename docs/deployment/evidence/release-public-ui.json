@@ -1,0 +1,138 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "1440 / viewport",
+      "passed": true
+    },
+    {
+      "check": "1440 / no JS error",
+      "passed": true
+    },
+    {
+      "check": "1440 / honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "1440 /thong-ke-carbon viewport",
+      "passed": true
+    },
+    {
+      "check": "1440 /thong-ke-carbon no JS error",
+      "passed": true
+    },
+    {
+      "check": "1440 /thong-ke-carbon honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "1440 /dinh-huong viewport",
+      "passed": true
+    },
+    {
+      "check": "1440 /dinh-huong no JS error",
+      "passed": true
+    },
+    {
+      "check": "1440 /dinh-huong honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "390 / viewport",
+      "passed": true
+    },
+    {
+      "check": "390 / no JS error",
+      "passed": true
+    },
+    {
+      "check": "390 / honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "390 / mobile menu clears notice",
+      "passed": true
+    },
+    {
+      "check": "390 /thong-ke-carbon viewport",
+      "passed": true
+    },
+    {
+      "check": "390 /thong-ke-carbon no JS error",
+      "passed": true
+    },
+    {
+      "check": "390 /thong-ke-carbon honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "390 /thong-ke-carbon mobile menu clears notice",
+      "passed": true
+    },
+    {
+      "check": "390 /dinh-huong viewport",
+      "passed": true
+    },
+    {
+      "check": "390 /dinh-huong no JS error",
+      "passed": true
+    },
+    {
+      "check": "390 /dinh-huong honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "390 /dinh-huong mobile menu clears notice",
+      "passed": true
+    },
+    {
+      "check": "320 / viewport",
+      "passed": true
+    },
+    {
+      "check": "320 / no JS error",
+      "passed": true
+    },
+    {
+      "check": "320 / honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "320 / mobile menu clears notice",
+      "passed": true
+    },
+    {
+      "check": "320 /thong-ke-carbon viewport",
+      "passed": true
+    },
+    {
+      "check": "320 /thong-ke-carbon no JS error",
+      "passed": true
+    },
+    {
+      "check": "320 /thong-ke-carbon honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "320 /thong-ke-carbon mobile menu clears notice",
+      "passed": true
+    },
+    {
+      "check": "320 /dinh-huong viewport",
+      "passed": true
+    },
+    {
+      "check": "320 /dinh-huong no JS error",
+      "passed": true
+    },
+    {
+      "check": "320 /dinh-huong honest MVP notice",
+      "passed": true
+    },
+    {
+      "check": "320 /dinh-huong mobile menu clears notice",
+      "passed": true
+    }
+  ],
+  "scope": "Chromium, Vite source preview, public demo copy and mobile layout. Not Safari or final production image acceptance."
+}

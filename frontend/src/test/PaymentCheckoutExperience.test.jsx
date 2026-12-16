@@ -88,3 +88,21 @@ it('shows a support trace ID on failure and supports escape to close', async () 
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(close).toHaveBeenCalledOnce();
 });
+it('shows unknown provider state and reconciles without creating a replacement charge', async () => {
+  api.getPaymentJourney.mockResolvedValue({ result: { ...journey, canCheckout: false, canReconcile: true,
+    needsReconciliation: true, provider: { provider_state: 'UNKNOWN' } } });
+  const reconcile = vi.spyOn(api, 'reconcilePayment').mockResolvedValue({ result: {} });
+  const checkout = vi.spyOn(api, 'createPaymentCheckoutSession');
+  render(<PaymentCheckoutExperience invoice={invoice} user={{}} onClose={vi.fn()} />);
+  expect(await screen.findByText(/Chưa rõ kết quả từ PayOS/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Đối soát PayOS' }));
+  expect(reconcile).toHaveBeenCalledWith('PAY-QA');
+  expect(checkout).not.toHaveBeenCalled();
+});
+it('does not offer to collect money for a cancelled invoice', async () => {
+  api.getPaymentJourney.mockResolvedValue({ result: { ...journey, canCheckout: false,
+    invoice: { ...journey.invoice, payment_status: 'CANCELLED' } } });
+  render(<PaymentCheckoutExperience invoice={invoice} user={{}} onClose={vi.fn()} />);
+  expect(await screen.findByText('Hóa đơn đã hủy')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Tiếp tục với PayOS/ })).not.toBeInTheDocument();
+});

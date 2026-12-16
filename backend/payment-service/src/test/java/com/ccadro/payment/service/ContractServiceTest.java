@@ -120,7 +120,7 @@ class ContractServiceTest {
                 .totalAmountVnd(2_052_000L)
                 .paymentStatus("PENDING")
                 .build();
-        when(paymentTransactionRepository.findLatestCodeByShipmentCode("SHP-2026-7700"))
+        when(paymentTransactionRepository.findLatestCodeByShipmentCodeAndCustomerId(eq("SHP-2026-7700"), any()))
                 .thenReturn(Optional.of("PAY-7700"));
         when(paymentTransactionRepository.findByTransactionCode("PAY-7700")).thenReturn(Optional.of(openTx));
         when(paymentTransactionRepository.save(any(PaymentTransaction.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -142,7 +142,7 @@ class ContractServiceTest {
                 .paymentStatus("PENDING").baseFreightVnd(1000L).greenEsgDiscountVnd(0L).totalAmountVnd(1080L).build();
         when(contractRepository.findByContractNumber("HD-LOCKED")).thenReturn(Optional.of(contract));
         when(contractRepository.save(contract)).thenReturn(contract);
-        when(paymentTransactionRepository.findLatestCodeByShipmentCode("SHP-LOCKED")).thenReturn(Optional.of("PAY-LOCKED"));
+        when(paymentTransactionRepository.findLatestCodeByShipmentCodeAndCustomerId(eq("SHP-LOCKED"), any())).thenReturn(Optional.of("PAY-LOCKED"));
         when(paymentTransactionRepository.findByTransactionCode("PAY-LOCKED")).thenReturn(Optional.of(invoice));
         when(paymentTransactionRepository.hasPayosOrder("PAY-LOCKED")).thenReturn(true);
         assertThrows(com.ccadro.payment.exception.AppException.class,

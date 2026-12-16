@@ -120,6 +120,15 @@ public class PaymentTransaction extends BaseEntity {
   @Column(name = "paid_at")
   private Instant paidAt;
 
+  @Column(name = "refunded_at")
+  private Instant refundedAt;
+
+  @Column(name = "refund_reference", length = 120)
+  private String refundReference;
+
+  @Column(name = "refunded_amount_vnd")
+  private Long refundedAmountVnd;
+
   @Column(name = "due_at")
   private Instant dueAt;
 

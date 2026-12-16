@@ -103,7 +103,8 @@ export default function UserAccountMenu({
     setMenuOpen(false);
     setSettingsOpen(false);
     if (logout) {
-      await logout();
+      const outcome = await logout();
+      if (outcome?.success === false) return;
     }
     navigate('/login');
   };

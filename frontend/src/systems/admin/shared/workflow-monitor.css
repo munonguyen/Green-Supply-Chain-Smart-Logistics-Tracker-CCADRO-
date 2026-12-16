@@ -127,3 +127,30 @@
     }
   }
 }
+.payment-reconciliation {
+  padding: 20px;
+  margin: 20px 0;
+  border: 1px solid var(--monitor-border);
+  border-radius: 12px;
+  background: var(--bg-card, #fff);
+}
+.payment-reconciliation h3 { margin: 0 0 12px; }
+.payment-reconciliation p { overflow-wrap: anywhere; }
+.payment-reconciliation-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+  gap: 12px;
+  margin: 16px 0;
+}
+.payment-reconciliation-form label { display: grid; gap: 8px; font-size: .88rem; }
+.payment-reconciliation-form input,
+.payment-reconciliation-form select {
+  box-sizing: border-box;
+  width: 100%; min-width: 0; min-height: 42px;
+  padding: 10px; border-radius: 8px;
+  border: 1px solid var(--monitor-border);
+  color: var(--text-main, #173b31);
+  background: var(--bg-card, #fff);
+}
+.payment-reconciliation button { min-height: 42px; }

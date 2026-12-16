@@ -50,9 +50,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.getStatusCode()).body(ApiResponse.<Void>builder().message(ex.getReason()).build());
     }
 
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.error(7103,
+                "Dữ liệu đối soát trùng hoặc không hợp lệ. Kiểm tra chứng từ và tải lại hóa đơn."));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Object>> handleUnhandledException(Exception ex) {
-        log.error("Payment unhandled exception: ", ex);
+        log.error("Payment request failed type={}", ex.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ApiResponse.error(
                         ErrorCode.UNCATEGORIZED_EXCEPTION.getCode(),

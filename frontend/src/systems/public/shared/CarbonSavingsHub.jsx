@@ -691,10 +691,10 @@ export default function CarbonSavingsHub() {
             <div>
               <span className="lp-eyebrow">Thống Kê Phát Thải</span>
               <h2 className="lp-h2">
-                Đã tiết kiệm <em>{CARBON_SUMMARY.reductionPercent}% CO2e</em> cho chuỗi cung ứng
+                Ví dụ giảm <em>{CARBON_SUMMARY.reductionPercent}%</em> trong kịch bản minh họa
               </h2>
               <p className="lp-lead" style={{ textAlign: 'center', margin: '0 auto' }}>
-                Tổng hợp dữ liệu kiểm kê thực tế theo chuẩn GLEC Framework v3 trong giai đoạn{' '}
+                Bộ dữ liệu minh họa, không phải kết quả đo thực địa. Kỳ ví dụ{' '}
                 {CARBON_SUMMARY.periodLabel}.
               </p>
             </div>
@@ -704,7 +704,7 @@ export default function CarbonSavingsHub() {
           <div className="lp-carbon__grid">
             {/* Left: giant counter + equivalences */}
             <div className="lp-panel lp-panel--highlight">
-              <span className="lp-panel__label">TỔNG CO2e ĐÃ TRÁNH PHÁT THẢI</span>
+              <span className="lp-panel__label">CO2e TRÁNH PHÁT THẢI GIẢ ĐỊNH</span>
               <div className="lp-carbon__counter">
                 <CountingNumber
                   value={CARBON_SUMMARY.savedKg}
@@ -953,7 +953,7 @@ export default function CarbonSavingsHub() {
                           className="lp-btn lp-btn--primary lp-btn--sm"
                           onClick={() => setShowCert(true)}
                         >
-                          <Award size={15} /> Xem chứng nhận mẫu
+                          <Award size={15} /> Xem báo cáo minh họa
                         </button>
                         <a href="/login" className="lp-btn lp-btn--outline lp-btn--sm">
                           Lập lộ trình thực tế <ArrowRight size={14} />
@@ -1096,7 +1096,7 @@ export default function CarbonSavingsHub() {
                 }}
               >
                 <h3 style={{ fontSize: '1.15rem', fontWeight: 800 }}>
-                  Chứng Nhận Phát Thải Mẫu (ISO 14083)
+                  Báo cáo minh họa — không phải chứng nhận
                 </h3>
                 <button
                   type="button"
@@ -1112,7 +1112,7 @@ export default function CarbonSavingsHub() {
                 <div className="lp-cert__head">
                   <Leaf size={32} color="#10b981" />
                   <h4 style={{ fontWeight: 800, fontSize: '1.1rem', marginTop: 8 }}>
-                    {BRAND_NAME} Green Certificate
+                    {BRAND_NAME} — ví dụ so sánh
                   </h4>
                   <p
                     style={{
@@ -1121,7 +1121,7 @@ export default function CarbonSavingsHub() {
                       marginTop: 4
                     }}
                   >
-                    Chuẩn GLEC Framework v3 &amp; ISO 14083
+                    Mô hình minh họa; không dùng làm báo cáo phát thải thực tế
                   </p>
                 </div>
 

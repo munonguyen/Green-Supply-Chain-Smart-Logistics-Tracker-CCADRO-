@@ -6,6 +6,7 @@ specific durable crash/legacy states; normal user actions still use real Gateway
 import base64
 import concurrent.futures
 import datetime
+import json
 import threading
 import uuid
 
@@ -75,11 +76,18 @@ def run(stack, config, tokens, check):
         sql("INSERT INTO b2b_contracts(id,contract_number,contract_type,customer_id,customer_name,credit_limit_vnd,used_credit_vnd,contract_status) VALUES(%s,%s,'MASTER_MSA','QA-A','Synthetic customer',1000000,0,'SIGNED_ACTIVE')", (identifier, number))
         sql("INSERT INTO contract_review(contract_number,status,invited_by,recipient_email,document_snapshot,document_sha256) VALUES(%s,'APPROVED','synthetic-checker','billing@example.invalid','{}',%s)", (number, 'a' * 64))
         return identifier
+    def payable_shipment(amount):
+        shipment = booking()
+        number = unique('PAYMENT-SPOT-')
+        sql("INSERT INTO b2b_contracts(id,contract_number,contract_type,shipment_code,customer_id,customer_name,contract_value_vnd,contract_status) VALUES(%s,%s,'SPOT_TRIP',%s,'QA-A','Synthetic customer',%s,'SIGNED_ACTIVE')", (str(uuid.uuid4()), number, shipment['shipmentCode'], amount))
+        sql("INSERT INTO contract_review(contract_number,status,invited_by,recipient_email,document_snapshot,document_sha256,signed_pdf) VALUES(%s,'APPROVED','synthetic-checker','billing@example.invalid',%s,%s,%s)", (number, json.dumps({'contractValueVnd':amount}), 'a' * 64, base64.b64decode(pdf)))
+        return shipment
+
     original = msa()
     payments = []
     for amount in (1000, 2000):
         payments.append(call('create Net30 debt', '/payments', 'POST', {
-            'shipmentCode': unique('NET-'), 'customerId': 'QA-A', 'customerName': 'Synthetic customer',
+            'shipmentCode': payable_shipment(amount)['shipmentCode'], 'customerId': 'QA-A', 'customerName': 'Synthetic customer',
             'paymentMethod': 'GREEN_CREDIT_NET30', 'baseFreightVnd': amount, 'powertrainType': 'DIESEL', 'instantConfirm': False}, 'alice'))
     codes = [p['transactionCode'] for p in payments]
     def credit(identifier):
@@ -97,12 +105,76 @@ def run(stack, config, tokens, check):
     sql('UPDATE payment_transactions SET is_deleted=0 WHERE transaction_code=%s', (codes[0],))
     sql("UPDATE b2b_contracts SET contract_status='EXPIRED' WHERE id=%s", (original,))
     newer = msa()
-    call('settle debt after original MSA expires', '/payments/' + codes[0] + '/confirm', 'POST', {'gatewayReference': 'SYNTHETIC-RECONCILED'})
+    call('settle debt after original MSA expires', '/payments/' + codes[0] + '/confirm', 'POST', {'gatewayReference': 'SYNTHETIC-RECONCILED', 'paidAmountVnd': 1080})
     check('settlement releases original MSA only', credit(original) == 2160 and credit(newer) == 0)
     sql('UPDATE payment_transactions SET credit_contract_id=NULL WHERE transaction_code=%s', (codes[1],))
-    call('unknown legacy reservation requires reconciliation', '/payments/' + codes[1] + '/confirm', 'POST', {'gatewayReference': 'SYNTHETIC'}, expected=(409,))
+    call('unknown legacy reservation requires reconciliation', '/payments/' + codes[1] + '/confirm', 'POST', {'gatewayReference': 'SYNTHETIC', 'paidAmountVnd': 2160}, expected=(409,))
     check('failed legacy settlement rolls back status and credit', credit(original) == 2160 and
           sql('SELECT payment_status FROM payment_transactions WHERE transaction_code=%s', (codes[1],))[0][0] == 'NET30_CREDIT')
+
+    # Payment invariants: concurrent retries, authoritative prices, cancellation and external refunds.
+    billable = payable_shipment(1000)
+    payload = {'shipmentCode': billable['shipmentCode'], 'customerId': 'QA-A',
+               'paymentMethod': 'VIETQR_NAPAS', 'baseFreightVnd': 1000, 'powertrainType': 'EV'}
+    sql("UPDATE contract_review r JOIN b2b_contracts c USING(contract_number) SET r.signed_pdf=NULL WHERE c.shipment_code=%s",(billable['shipmentCode'],))
+    call('approved status alone is not a signed document','/payments','POST',payload,'alice',expected=(409,))
+    sql("UPDATE contract_review r JOIN b2b_contracts c USING(contract_number) SET r.signed_pdf=%s WHERE c.shipment_code=%s",(base64.b64decode(pdf),billable['shipmentCode']))
+    call('client cannot invent lower or higher contract price', '/payments', 'POST', {**payload, 'baseFreightVnd': 2000}, 'alice', expected=(409,))
+    check('rejected price leaves no invoice or invoice slot', sql('SELECT count(*) FROM payment_transactions WHERE shipment_code=%s', (billable['shipmentCode'],))[0][0] == 0 and sql('SELECT count(*) FROM payment_invoice_slots WHERE shipment_code=%s', (billable['shipmentCode'],))[0][0] == 0)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        issued = list(pool.map(lambda _: api('/payments', 'POST', payload, 'alice'), range(12)))
+    check('12 concurrent issues return one durable invoice', all(r[0] in (200,201) for r in issued) and len({r[1]['transactionCode'] for r in issued}) == 1)
+    invoice = issued[0][1]; code = invoice['transactionCode']
+    check('unknown assigned fuel gets no browser-invented EV discount', invoice['totalAmountVnd'] == 1080 and invoice['greenEsgDiscountVnd'] == 0 and invoice['powertrainType'] == 'UNSPECIFIED')
+    check('SQL has one creation and invoice for retry burst', sql('SELECT count(*) FROM payment_transactions WHERE shipment_code=%s', (billable['shipmentCode'],))[0][0] == 1 and sql("SELECT count(*) FROM payment_audit_logs WHERE transaction_code=%s AND event_type='CREATED'", (code,))[0][0] == 1)
+    refund = {'reason': 'Synthetic bank statement checked', 'refundReference': unique('REFUND-'), 'refundedAmountVnd': 1080, 'actor': 'forged-client'}
+    call('unpaid invoice is not refundable', '/payments/'+code+'/refund','POST',refund,expected=(422,))
+    call('customer cannot manually settle invoice','/payments/'+code+'/confirm','POST',{'gatewayReference':'SYNTHETIC-RECEIPT','paidAmountVnd':1080},'alice',expected=(403,))
+    call('manual settlement requires actual matching amount','/payments/'+code+'/confirm','POST',{'gatewayReference':'SYNTHETIC-RECEIPT','paidAmountVnd':1},expected=(422,))
+    call('manual settlement stores documented bank transfer','/payments/'+code+'/confirm','POST',{'gatewayReference':'SYNTHETIC-RECEIPT','paidAmountVnd':1080})
+    call('same documented transfer is safe to retry','/payments/'+code+'/confirm','POST',{'gatewayReference':'SYNTHETIC-RECEIPT','paidAmountVnd':1080})
+    check('manual receipt exists exactly once', sql('SELECT count(*) FROM payment_manual_receipts WHERE transaction_code=%s',(code,))[0][0] == 1)
+    call('cannot refund above received amount','/payments/'+code+'/refund','POST',{**refund,'refundedAmountVnd':1081},expected=(422,))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        refunded = list(pool.map(lambda _: api('/payments/'+code+'/refund','POST',refund), range(2)))
+    check('concurrent same refund is recorded once', all(r[0] == 200 for r in refunded) and sql("SELECT count(*) FROM payment_audit_logs WHERE transaction_code=%s AND event_type='REFUNDED'",(code,))[0][0] == 1)
+    check('refund is an external bank document with trusted actor', sql('SELECT refunded_amount_vnd,refund_reference FROM payment_transactions WHERE transaction_code=%s',(code,))[0] == (1080,refund['refundReference'].upper()) and sql("SELECT actor FROM payment_audit_logs WHERE transaction_code=%s AND event_type='REFUNDED'",(code,))[0][0] == config['users']['admin'])
+    call('different refund cannot pay twice','/payments/'+code+'/refund','POST',{**refund,'refundReference':unique('OTHER-')},expected=(422,))
+    call('refunded invoice cannot become paid again','/payments/'+code+'/confirm','POST',{'gatewayReference':unique('LATE-'),'paidAmountVnd':1080},expected=(422,))
+    call('generic callback disabled by default','/payments/webhook/VNPAY','POST',{'transactionCode':code,'paidAmountVnd':1080,'signature':'a'*64},expected=(410,))
+    other_billable = payable_shipment(1000)
+    other_invoice = call('issue second receipt test invoice','/payments','POST',{**payload,'shipmentCode':other_billable['shipmentCode']},'alice')
+    other_code = other_invoice['transactionCode']
+    call('one bank receipt cannot pay another invoice','/payments/'+other_code+'/confirm','POST',{'gatewayReference':'synthetic-receipt','paidAmountVnd':1080},expected=(422,))
+    check('receipt reuse fails without marking invoice paid',sql('SELECT payment_status FROM payment_transactions WHERE transaction_code=%s',(other_code,))[0][0] == 'PENDING')
+    call('second invoice has independent documented funds','/payments/'+other_code+'/confirm','POST',{'gatewayReference':unique('BANK-SECOND-'),'paidAmountVnd':1080})
+    call('refund reference cannot be reused on another invoice','/payments/'+other_code+'/refund','POST',refund,expected=(409,))
+    check('duplicate refund SQL constraint rolls back entire change',sql('SELECT payment_status,refund_reference FROM payment_transactions WHERE transaction_code=%s',(other_code,))[0] == ('PAID',None))
+    call('paid invoice cannot be hidden by closing shipment','/shipments/'+other_billable['id'],'DELETE',expected=(409,))
+    totals_before = call('read full financial totals','/payments/summary?customerId=QA-A')
+    call('archive paid invoice without deleting financial history','/payments/'+other_code,'DELETE')
+    call('archived invoice still blocks closing unresolved money','/shipments/'+other_billable['id'],'DELETE',expected=(409,))
+    totals_after = call('read archived-inclusive financial totals','/payments/summary?customerId=QA-A')
+    check('archiving does not remove money from aggregate',totals_before['totalPaidVnd'] == totals_after['totalPaidVnd'] and totals_after['deletedCount'] == totals_before['deletedCount']+1)
+    debt_shipment = payable_shipment(1000)
+    before_debt = credit(newer)
+    debt = call('issue cancellable debt','/payments','POST',{**payload,'shipmentCode':debt_shipment['shipmentCode'],'paymentMethod':'GREEN_CREDIT_NET30'},'alice')
+    call('cancel uncollected debt separately','/payments/'+debt['transactionCode']+'/cancel','POST',{'reason':'Synthetic cancelled booking'})
+    call('cancel retry does not release someone else credit','/payments/'+debt['transactionCode']+'/cancel','POST',{'reason':'Retry'})
+    check('cancel releases original credit once and does not invent refund',credit(newer) == before_debt and sql('SELECT payment_status,refunded_at FROM payment_transactions WHERE transaction_code=%s',(debt['transactionCode'],))[0] == ('CANCELLED',None))
+    provider_shipment = payable_shipment(1000)
+    reserved = call('issue provider reserved invoice','/payments','POST',{**payload,'shipmentCode':provider_shipment['shipmentCode']},'alice')
+    reserved_code = reserved['transactionCode']
+    sql('INSERT INTO payos_orders(transaction_code,shipment_code,customer_id,amount_vnd) VALUES(%s,%s,%s,%s)',(reserved_code,provider_shipment['shipmentCode'],'QA-A',1080))
+    call('provider order cannot be cancelled internally','/payments/'+reserved_code+'/cancel','POST',{'reason':'Synthetic cancellation race'},expected=(422,))
+    call('provider order cannot be manually paid','/payments/'+reserved_code+'/confirm','POST',{'gatewayReference':unique('BANK-'),'paidAmountVnd':1080},expected=(422,))
+    call('provider order cannot bypass finance through shipment archive','/shipments/'+provider_shipment['id'],'DELETE',expected=(409,))
+    sql("UPDATE payos_orders SET provider_state='CANCELLED',amount_paid_vnd=0,last_checked_at=DATE_SUB(now(),INTERVAL 10 MINUTE) WHERE transaction_code=%s",(reserved_code,))
+    call('stale zero-fund observation cannot authorize cancellation','/payments/'+reserved_code+'/cancel','POST',{'reason':'Synthetic closed provider'},expected=(422,))
+    sql("UPDATE payos_orders SET last_checked_at=now() WHERE transaction_code=%s",(reserved_code,))
+    call('fresh verified closed zero-fund order can be cancelled','/payments/'+reserved_code+'/cancel','POST',{'reason':'Synthetic provider closure checked'})
+    call('shipment closes only after confirmed financial cancellation','/shipments/'+provider_shipment['id'],'DELETE')
+    check('provider close preserves cancellation and never invents refund',sql('SELECT payment_status FROM payment_transactions WHERE transaction_code=%s',(reserved_code,))[0][0] == 'CANCELLED')
 
     # Duty and incident ownership are derived from trusted IAM actor, never supplied IDs.
     other = str(uuid.uuid4())

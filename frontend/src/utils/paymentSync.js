@@ -53,6 +53,7 @@ export const PAYMENT_STATUS_META = {
   PAID: { label: 'Đã thanh toán', color: '#10b981', bg: 'rgba(16, 185, 129, 0.14)' },
   PENDING: { label: 'Chờ thanh toán', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)' },
   NET30_CREDIT: { label: 'Công nợ Net-30', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
+  CANCELLED: { label: 'Đã hủy hóa đơn', color: '#64748b', bg: 'rgba(100, 116, 139, 0.14)' },
   REFUNDED: { label: 'Đã hoàn tiền', color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)' }
 };
 

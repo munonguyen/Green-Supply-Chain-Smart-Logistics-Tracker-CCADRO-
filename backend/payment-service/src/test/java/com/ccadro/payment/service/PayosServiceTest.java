@@ -30,6 +30,7 @@ class PayosServiceTest {
   private MockRestServiceServer server;
   private PayosService service;
   private PaymentTransaction tx;
+  private final java.util.concurrent.atomic.AtomicInteger openTransactions = new java.util.concurrent.atomic.AtomicInteger();
 
   @BeforeEach
   void setup() {
@@ -40,7 +41,9 @@ class PayosServiceTest {
     properties.setPayosReturnUrl("https://example.com/return");
     properties.setPayosCancelUrl("https://example.com/cancel");
     var manager = mock(PlatformTransactionManager.class);
-    when(manager.getTransaction(any())).thenAnswer(i -> new SimpleTransactionStatus());
+    when(manager.getTransaction(any())).thenAnswer(i -> { openTransactions.incrementAndGet(); return new SimpleTransactionStatus(); });
+    doAnswer(i -> { openTransactions.decrementAndGet(); return null; }).when(manager).commit(any());
+    doAnswer(i -> { openTransactions.decrementAndGet(); return null; }).when(manager).rollback(any());
     var builder = RestClient.builder().baseUrl("https://api-merchant.payos.vn")
         .messageConverters(converters -> {
           converters.removeIf(c -> c instanceof org.springframework.http.converter.json.JacksonJsonHttpMessageConverter);
@@ -92,12 +95,12 @@ class PayosServiceTest {
 
   void orderAndProvider() {
     when(jdbc.queryForList("SELECT * FROM payos_orders WHERE order_code=?", 100001L))
-        .thenReturn(List.of(Map.of("transaction_code", "PAY-TEST", "amount_vnd", 1000L)));
+        .thenReturn(List.of(Map.of("order_code", 100001L, "transaction_code", "PAY-TEST", "amount_vnd", 1000L)));
     server
         .expect(requestTo("https://api-merchant.payos.vn/v2/payment-requests/100001"))
         .andRespond(
             withSuccess(
-                "{\"code\":\"00\",\"data\":{\"id\":\"link-id\",\"status\":\"PAID\",\"amount\":1000,\"amountPaid\":1000}}",
+                "{\"code\":\"00\",\"data\":{\"orderCode\":100001,\"id\":\"link-id\",\"status\":\"PAID\",\"amount\":1000,\"amountPaid\":1000}}",
                 MediaType.APPLICATION_JSON));
   }
 
@@ -108,7 +111,7 @@ class PayosServiceTest {
         .expect(requestTo("https://api-merchant.payos.vn/v2/payment-requests/100001"))
         .andRespond(
             withSuccess(
-                "{\"code\":\"00\",\"data\":{\"id\":\"link-id\",\"status\":\"PAID\",\"amount\":1000,\"amountPaid\":1000}}",
+                "{\"code\":\"00\",\"data\":{\"orderCode\":100001,\"id\":\"link-id\",\"status\":\"PAID\",\"amount\":1000,\"amountPaid\":1000}}",
                 MediaType.APPLICATION_JSON));
     when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
     when(jdbc.queryForObject(anyString(), eq(String.class), eq("BUYER")))
@@ -116,7 +119,7 @@ class PayosServiceTest {
     service.webhook(json.readTree(payload(1000)));
     service.webhook(json.readTree(payload(1000)));
     assertEquals("PAID", tx.getPaymentStatus());
-    assertEquals("VERIFIED_PAYOS_WEBHOOK", tx.getConfirmationSource());
+    assertEquals("VERIFIED_PAYOS_RECONCILE", tx.getConfirmationSource());
     assertEquals("billing@example.com", tx.getReceiptEmail());
     verify(evidence, times(1)).capture(tx);
     verify(payments, times(1)).saveAndFlush(tx);
@@ -126,7 +129,7 @@ class PayosServiceTest {
   @Test
   void mismatchedAmountNeverConfirms() throws Exception {
     when(jdbc.queryForList("SELECT * FROM payos_orders WHERE order_code=?", 100001L))
-        .thenReturn(List.of(Map.of("transaction_code", "PAY-TEST", "amount_vnd", 1000L)));
+        .thenReturn(List.of(Map.of("order_code", 100001L, "transaction_code", "PAY-TEST", "amount_vnd", 1000L)));
     server
         .expect(requestTo("https://api-merchant.payos.vn/v2/payment-requests/100001"))
         .andRespond(
@@ -195,5 +198,73 @@ class PayosServiceTest {
       server.reset();
     }
     verifyNoInteractions(evidence);
+  }
+
+  @Test
+  void missingWebhookIsRecoveredByQueryingReservedOrderWithoutCreatingCharge() {
+    when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
+    var order = Map.<String,Object>of("order_code",100001L,"transaction_code","PAY-TEST","amount_vnd",1000L);
+    when(jdbc.queryForList("SELECT * FROM payos_orders WHERE transaction_code=?", "PAY-TEST")).thenReturn(List.of(order));
+    when(jdbc.queryForObject(anyString(), eq(String.class), eq("BUYER"))).thenReturn("billing@example.com");
+    server.expect(requestTo("https://api-merchant.payos.vn/v2/payment-requests/100001"))
+        .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.method(org.springframework.http.HttpMethod.GET))
+        .andExpect(request -> assertEquals(0, openTransactions.get(), "Provider HTTP must run after SQL transaction commit"))
+        .andRespond(withSuccess("{\"code\":\"00\",\"data\":{\"orderCode\":100001,\"id\":\"link-id\",\"status\":\"PAID\",\"amount\":1000,\"amountPaid\":1000}}",MediaType.APPLICATION_JSON));
+    service.reconcile("PAY-TEST","buyer","ROLE_CUSTOMER");
+    assertEquals("PAID", tx.getPaymentStatus());
+    assertEquals("VERIFIED_PAYOS_RECONCILE", tx.getConfirmationSource());
+    verify(access).requireCustomer("BUYER","buyer","ROLE_CUSTOMER");
+    verify(evidence).capture(tx);
+    server.verify();
+  }
+
+  @Test
+  void lateWebhookCannotUndoAnExternallyReconciledRefund() throws Exception {
+    orderAndProvider();
+    tx.setPaymentStatus("REFUNDED"); tx.setConfirmationSource("VERIFIED_PAYOS_RECONCILE");
+    when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
+    service.webhook(json.readTree(payload(1000)));
+    assertEquals("REFUNDED",tx.getPaymentStatus());
+    verifyNoInteractions(evidence);
+    verify(payments,never()).saveAndFlush(any());
+  }
+
+  @Test
+  void failedInvoiceProcessingPreservesAProviderPaidObservationForReview() throws Exception {
+    orderAndProvider();
+    when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
+    doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT)).when(reviews).requireApproved("SHP-TEST","BUYER");
+    assertThrows(ResponseStatusException.class, () -> service.webhook(json.readTree(payload(1000))));
+    verify(jdbc).update(contains("provider_state=?"),eq("PAID"),eq(1000L),eq("BANK-REF"),eq(100001L),eq("PAID"),eq("PAID"));
+    verify(jdbc).update(contains("reconciliation_status='REVIEW_REQUIRED'"),anyString(),eq(100001L));
+    verifyNoInteractions(evidence);
+  }
+
+  @Test
+  void checkoutTimeoutKeepsTheSameOrderAndNetworkRunsAfterReservationCommit() {
+    when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
+    when(jdbc.queryForObject(anyString(),eq(Integer.class),eq("SHP-TEST"),eq("BUYER"),isNull())).thenReturn(1);
+    when(jdbc.queryForList("SELECT * FROM payos_orders WHERE customer_id=? AND shipment_code=?","BUYER","SHP-TEST"))
+        .thenReturn(List.of(Map.of("order_code",100001L,"transaction_code","PAY-TEST","amount_vnd",1000L)));
+    for (int i=0;i<2;i++) server.expect(requestTo("https://api-merchant.payos.vn/v2/payment-requests/100001"))
+        .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.method(org.springframework.http.HttpMethod.GET))
+        .andExpect(request -> assertEquals(0, openTransactions.get(), "Provider HTTP must run after SQL transaction commit"))
+        .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withException(new java.net.SocketTimeoutException("synthetic")));
+    assertThrows(ResponseStatusException.class, () -> service.checkout("PAY-TEST","buyer","ROLE_CUSTOMER"));
+    assertThrows(ResponseStatusException.class, () -> service.checkout("PAY-TEST","buyer","ROLE_CUSTOMER"));
+    verify(jdbc,times(2)).update(contains("provider_state=CASE"),eq(100001L));
+    verifyNoInteractions(evidence);
+    server.verify();
+  }
+
+  @Test void verifiedLateFundsAfterCancellationAreRecordedForReviewWithoutReopeningTransport() throws Exception {
+    orderAndProvider();tx.setPaymentStatus("CANCELLED");
+    when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
+    when(jdbc.queryForObject(anyString(),eq(String.class),eq("BUYER"))).thenReturn("billing@example.com");
+    service.webhook(json.readTree(payload(1000)));
+    assertEquals("PAID",tx.getPaymentStatus());assertEquals("VERIFIED_PAYOS_LATE",tx.getConfirmationSource());
+    verify(evidence).capture(tx);
+    verify(jdbc).update(contains("reconciliation_status='REVIEW_REQUIRED'"),contains("Late verified funds"),eq(100001L));
+    verifyNoInteractions(reviews);
   }
 }

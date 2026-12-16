@@ -36,7 +36,7 @@ const ESG_COMMITMENTS = [
     icon: Globe2,
     metric: 'ISO 14083',
     title: 'Sẵn Sàng Cho Cơ Chế CBAM & Kiểm Toán Scope 3',
-    desc: 'Mỗi lô hàng xuất khẩu đi EU, Bắc Mỹ, Nhật Bản đều được đính kèm hồ sơ phát thải số định danh theo chuẩn GLEC Framework v3.'
+    desc: 'Định hướng tham khảo ISO 14083/GLEC cho các giai đoạn sau. MVP hiện chỉ ước tính CO₂ TTW từ nhiên liệu diesel khai báo.'
   }
 ];
 
@@ -271,7 +271,7 @@ export default function NetZeroPage() {
                         color: 'var(--accent-green)'
                       }}
                     >
-                      <ShieldCheck size={15} /> Đã kiểm chứng theo khung GLEC v3
+                      <ShieldCheck size={15} /> Kịch bản minh họa — chưa kiểm chứng thực địa
                     </div>
                   </div>
                 </Reveal>

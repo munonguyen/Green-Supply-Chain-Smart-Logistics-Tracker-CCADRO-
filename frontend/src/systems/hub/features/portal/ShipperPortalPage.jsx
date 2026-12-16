@@ -2185,7 +2185,8 @@ export default function ShipperPortalPage() {
   };
 
   const handleSignOut = async () => {
-    await logout();
+    const outcome = await logout();
+      if (outcome?.success === false) return;
     navigate('/login');
   };
 

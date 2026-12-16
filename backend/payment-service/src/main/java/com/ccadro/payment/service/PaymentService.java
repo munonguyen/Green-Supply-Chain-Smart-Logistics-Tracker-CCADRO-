@@ -217,12 +217,12 @@ public class PaymentService {
 
     long baseFreight = request.getBaseFreightVnd();
     double discountRate = resolveDiscountRate(powertrain);
-    long greenDiscount = Math.round(baseFreight * discountRate);
+    long greenDiscount = PaymentAmounts.portion(baseFreight, discountRate);
     long taxableAmount = Math.max(0L, baseFreight - greenDiscount);
-    long vatAmount = Math.round(taxableAmount * paymentProperties.getVatRate());
-    long totalAmount = taxableAmount + vatAmount;
+    long vatAmount = PaymentAmounts.portion(taxableAmount, paymentProperties.getVatRate());
+    long totalAmount = Math.addExact(taxableAmount, vatAmount);
 
-    String suffix = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+    String suffix = UUID.randomUUID().toString().replace("-", "").toUpperCase();
     String year = String.valueOf(Year.now().getValue());
     String transactionCode = "PAY-" + year + "-" + suffix;
     String invoiceNumber = "INV-CCADRO-" + year + "-" + suffix;
@@ -268,7 +268,7 @@ public class PaymentService {
             .co2SavedKg(request.getCo2SavedKg() != null ? request.getCo2SavedKg() : 0.0)
             .paymentStatus(initialStatus)
             .gatewayProvider(gatewayProvider)
-            .gatewayReference("GW-" + suffix)
+            .gatewayReference(instantPaid ? "DEMO-" + suffix : null)
             .qrPayload(qrPayload)
             .bankCode(paymentProperties.getMerchantBankCode())
             .bankAccountNo(paymentProperties.getMerchantAccountNo())
@@ -313,12 +313,29 @@ public class PaymentService {
   public PaymentTransactionResponse confirmPayment(
       String transactionCode, ConfirmPaymentRequest request) {
     PaymentTransaction tx = findOrThrow(transactionCode);
+    if (request == null || request.getGatewayReference() == null || request.getGatewayReference().isBlank()
+        || request.getGatewayReference().length() > 120 || request.getPaidAmountVnd() == null
+        || !Objects.equals(request.getPaidAmountVnd(), tx.getTotalAmountVnd())
+        || request.getPaidAmountVnd() <= 0 || !"VND".equals(tx.getCurrency()))
+      throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Cần số tiền khớp hóa đơn và tham chiếu ngân hàng đã đối soát");
+    request.setGatewayReference(request.getGatewayReference().trim().toUpperCase(java.util.Locale.ROOT));
+    if ("PAID".equals(tx.getPaymentStatus()) && "MANUAL_RECONCILIATION".equals(tx.getConfirmationSource())
+        && request.getGatewayReference().trim().equals(tx.getGatewayReference())) {
+      if (workflow != null) workflow.duplicate();
+      return toResponse(tx);
+    }
     financialValidator.requireConfirmablePayment(tx);
+    if (transactionRepository.hasPayosOrder(transactionCode))
+      throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Đã có lệnh PayOS, dùng chức năng kiểm tra PayOS để đối soát");
 
+    try {
+      transactionRepository.reserveManualReceipt(request.getGatewayReference(), transactionCode, tx.getTotalAmountVnd());
+    } catch (org.springframework.dao.DataIntegrityViolationException reusedReference) {
+      throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Tham chiếu ngân hàng đã được sử dụng, cần đối soát");
+    }
     String previousStatus = tx.getPaymentStatus();
     String method =
-        (request != null
-                && request.getPaymentMethod() != null
+        (request.getPaymentMethod() != null
                 && !request.getPaymentMethod().isBlank())
             ? financialValidator.normalizeAndValidatePaymentMethod(request.getPaymentMethod())
             : tx.getPaymentMethod();
@@ -329,22 +346,10 @@ public class PaymentService {
     tx.setConfirmationSource("MANUAL_RECONCILIATION");
     tx.setPaidAt(Instant.now());
 
-    if (request != null) {
-      if (request.getGatewayReference() != null && !request.getGatewayReference().isBlank()) {
-        tx.setGatewayReference(request.getGatewayReference().trim());
-      } else {
-        tx.setGatewayReference("FT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-      }
-      if (request.getPayerName() != null && !request.getPayerName().isBlank()) {
-        tx.setPayerName(request.getPayerName().trim());
-      }
-      if (request.getCardLast4() != null && !request.getCardLast4().isBlank()) {
-        tx.setCardLast4(request.getCardLast4().trim());
-      }
-      if (request.getNotes() != null && !request.getNotes().isBlank()) {
-        tx.setNotes(request.getNotes().trim());
-      }
-    }
+    tx.setGatewayReference(request.getGatewayReference());
+    if (isNotBlank(request.getPayerName())) tx.setPayerName(request.getPayerName().trim());
+    if (isNotBlank(request.getCardLast4())) tx.setCardLast4(request.getCardLast4().trim());
+    if (isNotBlank(request.getNotes())) tx.setNotes(request.getNotes().trim());
 
     if (workflow != null)
       workflow.transition(tx.getTransactionCode(), previousStatus, tx.getPaymentStatus());
@@ -359,7 +364,7 @@ public class PaymentService {
         "CONFIRMED_PAID",
         previousStatus,
         "PAID",
-        saved.getGatewayProvider(),
+        request.getActor() != null ? request.getActor() : "ADMIN",
         "Xác nhận thanh toán thành công qua "
             + saved.getPaymentMethod()
             + " (Ref: "
@@ -374,7 +379,12 @@ public class PaymentService {
   @com.ccadro.payment.observability.FinancialOperation("LEGACY_WEBHOOK")
   public PaymentTransactionResponse processWebhookCallback(
       String provider, PaymentWebhookCallbackRequest request) {
+    if (!paymentProperties.isAllowLegacyWebhook())
+      throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.GONE,
+          "Webhook mô phỏng đã tắt; sử dụng tích hợp PayOS có xác minh phía máy chủ");
     PaymentTransaction tx = findOrThrow(request.getTransactionCode());
+    if (transactionRepository.hasPayosOrder(tx.getTransactionCode()))
+      throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Lệnh PayOS không nhận callback mô phỏng");
     if (workflow != null) workflow.reference(tx.getTransactionCode());
     if (Boolean.TRUE.equals(tx.getIsDeleted())) {
       throw new AppException(ErrorCode.PAYMENT_NOT_FOUND);
@@ -396,10 +406,7 @@ public class PaymentService {
       if (workflow != null) workflow.duplicate();
       return toResponse(tx);
     }
-    if ("REFUNDED".equals(tx.getPaymentStatus())) {
-      throw new AppException(
-          ErrorCode.PAYMENT_INVALID_STATE, "Giao dịch đã hoàn tiền trước khi nhận webhook");
-    }
+    financialValidator.requireConfirmablePayment(tx);
 
     String previousStatus = tx.getPaymentStatus();
     tx.setPaymentStatus("PAID");
@@ -445,46 +452,81 @@ public class PaymentService {
       String transactionCode, RefundPaymentRequest request) {
     PaymentTransaction tx = findOrThrow(transactionCode);
 
-    if ("REFUNDED".equals(tx.getPaymentStatus())) {
-      throw new AppException(
-          ErrorCode.PAYMENT_INVALID_STATE, "Giao dịch đã được hoàn tiền trước đó");
+    if (request == null || request.getRefundReference() == null || request.getRefundReference().isBlank()
+        || request.getRefundReference().length() > 120 || request.getReason() == null || request.getReason().isBlank()
+        || !Objects.equals(request.getRefundedAmountVnd(), tx.getTotalAmountVnd()))
+      throw new AppException(ErrorCode.PAYMENT_INVALID_STATE,
+          "Cần lý do, mã chứng từ hoàn tiền và số tiền hoàn toàn phần khớp hóa đơn");
+    String refundReference = request.getRefundReference().trim().toUpperCase(java.util.Locale.ROOT);
+    if ("REFUNDED".equals(tx.getPaymentStatus()) && refundReference.equals(tx.getRefundReference())) {
+      if (workflow != null) workflow.duplicate();
+      return toResponse(tx);
     }
-
+    if (Boolean.TRUE.equals(tx.getIsDeleted()) || !"PAID".equals(tx.getPaymentStatus()))
+      throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Chỉ ghi nhận hoàn tiền cho hóa đơn đã thanh toán còn hoạt động");
     String previousStatus = tx.getPaymentStatus();
+    String reason = request.getReason().trim();
     tx.setPaymentStatus("REFUNDED");
-    String reason =
-        (request != null && request.getReason() != null && !request.getReason().isBlank())
-            ? request.getReason().trim()
-            : "Khách hàng yêu cầu hoàn tiền / hủy hóa đơn trước khi xuất bến";
+    tx.setRefundReference(refundReference);
+    tx.setRefundedAmountVnd(request.getRefundedAmountVnd());
+    tx.setRefundedAt(Instant.now());
     tx.setNotes(reason);
 
     if (workflow != null)
       workflow.transition(tx.getTransactionCode(), previousStatus, tx.getPaymentStatus());
-    PaymentTransaction saved = transactionRepository.save(tx);
-    transactionRepository.flush();
-    if ("PAID".equals(saved.getPaymentStatus())) evidenceService.capture(saved);
-    if ("NET30_CREDIT".equals(previousStatus)) {
-      releaseMsaCredit(saved);
+    PaymentTransaction saved;
+    try {
+      saved = transactionRepository.save(tx);
+      transactionRepository.flush();
+    } catch (org.springframework.dao.DataIntegrityViolationException reusedProof) {
+      throw new org.springframework.web.server.ResponseStatusException(
+          org.springframework.http.HttpStatus.CONFLICT, "Chứng từ hoàn tiền đã được sử dụng hoặc không hợp lệ; cần đối soát");
     }
     recordAudit(
         saved.getTransactionCode(),
         "REFUNDED",
         previousStatus,
         "REFUNDED",
-        (request != null && request.getActor() != null && !request.getActor().isBlank())
+        (request.getActor() != null && !request.getActor().isBlank())
             ? request.getActor()
             : tx.getCustomerId(),
         reason);
 
-    log.info("Refunded payment {} from {}", saved.getTransactionCode(), previousStatus);
+    log.info("Recorded external refund {} from {}", saved.getTransactionCode(), previousStatus);
     return toResponse(saved);
   }
 
+  @Transactional
+  @com.ccadro.payment.observability.FinancialOperation("INVOICE_CANCEL")
+  public PaymentTransactionResponse cancelPayment(String transactionCode, RefundPaymentRequest request) {
+    PaymentTransaction tx = findOrThrow(transactionCode);
+    if ("CANCELLED".equals(tx.getPaymentStatus())) {
+      if (workflow != null) workflow.duplicate();
+      return toResponse(tx);
+    }
+    if (Boolean.TRUE.equals(tx.getIsDeleted())
+        || !java.util.Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus())
+        || (transactionRepository.hasPayosOrder(transactionCode)
+            && transactionRepository.lockClosedUnpaidProviderOrder(transactionCode).isEmpty()))
+      throw new AppException(ErrorCode.PAYMENT_INVALID_STATE,
+          "Chỉ hủy hóa đơn chưa thu. Lệnh PayOS cần được xác minh đã đóng, chưa nhận tiền trong 5 phút gần nhất");
+    if (request == null || request.getReason() == null || request.getReason().isBlank())
+      throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Cần lý do hủy hóa đơn");
+    String previous = tx.getPaymentStatus();
+    if ("NET30_CREDIT".equals(previous)) releaseMsaCredit(tx);
+    if (workflow != null) workflow.transition(transactionCode, previous, "CANCELLED");
+    tx.setPaymentStatus("CANCELLED");
+    tx.setNotes(request.getReason().trim());
+    transactionRepository.saveAndFlush(tx);
+    recordAudit(transactionCode, "CANCELLED", previous, "CANCELLED", request.getActor(), request.getReason().trim());
+    return toResponse(tx);
+  }
+
   private void requireArchivableInvoice(PaymentTransaction tx) {
-    if ("NET30_CREDIT".equals(tx.getPaymentStatus()))
+    if (!java.util.Set.of("PAID", "REFUNDED", "CANCELLED").contains(tx.getPaymentStatus()))
       throw new org.springframework.web.server.ResponseStatusException(
           org.springframework.http.HttpStatus.CONFLICT,
-          "Không xóa/khôi phục hóa đơn còn công nợ; cần đối soát và thanh toán hoặc hủy nghiệp vụ");
+          "Chỉ lưu trữ/khôi phục hóa đơn đã chốt; hóa đơn đang mở cần được đối soát trước");
   }
 
   private UUID reserveMsaCredit(String customerId, long amountVnd) {
@@ -574,9 +616,6 @@ public class PaymentService {
   }
 
   public Map<String, Object> getGatewayStatus() {
-    boolean vnpayLive =
-        isNotBlank(paymentProperties.getVnpayTmnCode())
-            && isNotBlank(paymentProperties.getVnpayHashSecret());
     var missingPayos = new java.util.ArrayList<String>();
     if (!isNotBlank(paymentProperties.getPayosClientId()))
       missingPayos.add("CCADRO_PAYOS_CLIENT_ID");
@@ -588,12 +627,12 @@ public class PaymentService {
     if (!isNotBlank(paymentProperties.getPayosCancelUrl()))
       missingPayos.add("CCADRO_PAYOS_CANCEL_URL");
     boolean payosLive = missingPayos.isEmpty();
-    boolean anyLive = vnpayLive || payosLive;
+    boolean anyLive = payosLive;
     return Map.of(
         "mode",
-        anyLive ? "LIVE_3RD_PARTY" : "SANDBOX_LEDGER",
+        anyLive ? "CONFIGURED_UNVERIFIED" : "SANDBOX_LEDGER",
         "vnpayConfigured",
-        vnpayLive,
+        false,
         "payosConfigured",
         payosLive,
         "payosMissingConfiguration",
@@ -604,10 +643,8 @@ public class PaymentService {
         true,
         "note",
         anyLive
-            ? "Đã cấu hình cổng thanh toán bên thứ 3 (VNPay/PayOS)."
-            : "Đang chạy sổ cái Sandbox nội bộ & VietQR tĩnh. Để tự động trừ tiền/nhận biến động số"
-                + " dư thật, cần cấu hình VNPay (CCADRO_VNPAY_TMN_CODE +"
-                + " CCADRO_VNPAY_HASH_SECRET) hoặc PayOS/SePay.");
+            ? "PayOS có cấu hình; cần nghiệm thu kết nối và đối soát ngân hàng trước khi thu tiền thật."
+            : "PayOS chưa được cấu hình. Sổ theo dõi không tự thu hoặc hoàn tiền; ADMIN chỉ ghi nhận chứng từ đã đối soát");
   }
 
   @Transactional
