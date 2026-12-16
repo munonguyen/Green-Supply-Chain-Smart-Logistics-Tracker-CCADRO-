@@ -1,0 +1,33 @@
+{
+  "sourceHead": "343af3cf23e8bfd88daf5bfe658b4dcf8c9defd3",
+  "passed": true,
+  "command": "mvn -f backend/pom.xml -pl identity-service -am verify",
+  "modules": {
+    "observability-core": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6
+    },
+    "database-core": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    "pagination-core": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "identity-service": {
+      "tests": 87,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "formatCheckPassed": true,
+  "scope": "Local module verification and dependent modules; real MVC SecurityFilterChain/method-security boundary tests, domain unit tests and MapStruct whitelist test. Not a full-system load or public deployment acceptance."
+}
