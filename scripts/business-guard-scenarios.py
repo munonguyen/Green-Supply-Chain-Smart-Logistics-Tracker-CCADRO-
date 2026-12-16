@@ -197,9 +197,11 @@ def run(stack, config, tokens, check):
     event = {'eventId': str(uuid.uuid4()), 'eventType': 'SYNTHETIC_INTERNAL', 'severity': 'INFO', 'sourceService': 'shipment-service',
              'targetRole': 'OPERATOR', 'title': 'Synthetic only', 'message': 'Synthetic internal delivery test'}
     call('public Gateway hides internal notification dispatch', '/notifications/dispatch', 'POST', event, 'driver', (404,), headers={'X-Internal-Token': config['internal']})
-    call('direct internal dispatch requires token', '/notifications/dispatch', 'POST', event, expected=(403,), port=18007)
-    call('authorized internal HTTP dispatch succeeds', '/notifications/dispatch', 'POST', event, headers={'X-Internal-Token': config['internal']}, port=18007)
-    call('internal event retry is idempotent', '/notifications/dispatch', 'POST', event, headers={'X-Internal-Token': config['internal']}, port=18007)
+    call('admin session cannot replace an internal credential', '/notifications/dispatch', 'POST', event, expected=(403,), port=18007)
+    call('anonymous internal dispatch requires authentication', '/notifications/dispatch', 'POST', event, actor=None, expected=(401,), port=18007)
+    call('invalid internal credential is rejected', '/notifications/dispatch', 'POST', event, actor=None, expected=(401,), headers={'X-Internal-Token': 'invalid-fixture-credential'}, port=18007)
+    call('authorized internal HTTP dispatch succeeds', '/notifications/dispatch', 'POST', event, actor=None, headers={'X-Internal-Token': config['internal']}, port=18007)
+    call('internal event retry is idempotent', '/notifications/dispatch', 'POST', event, actor=None, headers={'X-Internal-Token': config['internal']}, port=18007)
     check('retried internal event has one notification', sql('SELECT COUNT(*) FROM emergency_notification WHERE event_id=%s', (event['eventId'],))[0][0] == 1)
 
     vehicle, first, second = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
