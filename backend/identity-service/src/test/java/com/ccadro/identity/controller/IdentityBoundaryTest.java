@@ -186,4 +186,35 @@ class IdentityBoundaryTest extends IdentityWebSecurityTestSupport {
                 .andExpect(jsonPath("$.code").value(1004));
         verifyNoInteractions(authentication);
     }
+
+    @Test
+    void companySelfServicePreservesSeparateReadAndSubmitPermissions() throws Exception {
+        String payload =
+                """
+                {"companyName":"Synthetic company","taxCode":"1234567890","businessLicenseNumber":"TEST",
+                 "companyEmail":"contact@example.test","companyPhone":"0900000000","address":"Synthetic address",
+                 "representativeName":"Synthetic representative","representativeTitle":"Director",
+                 "registrationPdfBase64":"JVBERi0x","authorityPdfBase64":"JVBERi0x"}
+                """;
+        for (String role : new String[] {
+            "ROLE_CUSTOMER",
+            "ROLE_ADMIN",
+            "ROLE_OPERATOR",
+            "ROLE_DISPATCHER",
+            "ROLE_SAFETY_MANAGER",
+            "ROLE_REVIEWER",
+            "ROLE_DRIVER"
+        }) {
+            actor("actor", role);
+            int read = java.util.Set.of("ROLE_REVIEWER", "ROLE_DRIVER").contains(role) ? 403 : 200;
+            int submit = java.util.Set.of("ROLE_CUSTOMER", "ROLE_ADMIN").contains(role) ? 200 : 403;
+            mvc.perform(get("/api/v1/companies/onboarding/me").header("Authorization", "Bearer valid"))
+                    .andExpect(status().is(read));
+            mvc.perform(post("/api/v1/companies/onboarding/me")
+                            .header("Authorization", "Bearer valid")
+                            .contentType("application/json")
+                            .content(payload))
+                    .andExpect(status().is(submit));
+        }
+    }
 }

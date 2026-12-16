@@ -115,7 +115,7 @@ public class AuthController {
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse)
-            throws Exception {
+            throws java.text.ParseException, com.nimbusds.jose.JOSEException {
         browserSessions.logout(request, cookieRefreshToken, authorizationHeader);
         cookies.clear(httpRequest, httpResponse);
         return ApiResponse.success(null);

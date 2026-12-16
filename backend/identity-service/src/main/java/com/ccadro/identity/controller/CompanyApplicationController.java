@@ -23,7 +23,7 @@ public class CompanyApplicationController {
     private final CompanyApplicationService service;
 
     @GetMapping("/me")
-    @PreAuthorize(IdentityAccess.AUTHENTICATED)
+    @PreAuthorize(IdentityAccess.COMPANY_SELF_READ)
     public ApiResponse<Map<String, Object>> mine(@AuthenticationPrincipal IdentityPrincipal caller) {
         return ApiResponse.<Map<String, Object>>builder()
                 .result(service.mine(caller.username()))
@@ -31,7 +31,7 @@ public class CompanyApplicationController {
     }
 
     @PostMapping("/me")
-    @PreAuthorize(IdentityAccess.AUTHENTICATED)
+    @PreAuthorize(IdentityAccess.COMPANY_SELF_WRITE)
     public ApiResponse<Map<String, Object>> submit(
             @Valid @RequestBody CompanyApplicationService.Application request,
             @AuthenticationPrincipal IdentityPrincipal caller) {
@@ -52,7 +52,7 @@ public class CompanyApplicationController {
             @PathVariable UUID id,
             @Valid @RequestBody CompanyApplicationService.Decision request,
             @AuthenticationPrincipal IdentityPrincipal caller)
-            throws Exception {
+            throws com.fasterxml.jackson.core.JsonProcessingException {
         return ApiResponse.<Map<String, Object>>builder()
                 .result(service.review(id, caller.username(), request))
                 .build();

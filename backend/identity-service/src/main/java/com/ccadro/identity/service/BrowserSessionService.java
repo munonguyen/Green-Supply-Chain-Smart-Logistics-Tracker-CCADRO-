@@ -47,7 +47,8 @@ public class BrowserSessionService {
         return result;
     }
 
-    public void logout(LogoutRequest input, String refreshCookie, String authorization) throws Exception {
+    public void logout(LogoutRequest input, String refreshCookie, String authorization)
+            throws java.text.ParseException, com.nimbusds.jose.JOSEException {
         String access = input == null ? null : input.getToken();
         if (access == null || access.isBlank()) access = accessToken(authorization);
         authentication.logout(LogoutRequest.builder()

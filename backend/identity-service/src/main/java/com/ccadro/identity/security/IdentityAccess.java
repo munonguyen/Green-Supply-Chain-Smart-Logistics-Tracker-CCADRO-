@@ -15,7 +15,9 @@ public final class IdentityAccess {
     public static final String RECRUITMENT = "hasAnyRole('ADMIN','REVIEWER','OPERATOR','SAFETY_MANAGER','HUB_MANAGER')";
     public static final String RECRUITMENT_APPROVE = "hasAnyRole('ADMIN','REVIEWER','OPERATOR','HUB_MANAGER')";
     public static final String OPERATIONS = "hasAnyRole('ADMIN','OPERATOR','DISPATCHER')";
-    public static final String CUSTOMER = "hasRole('CUSTOMER')";
+    public static final String COMPANY_SELF_READ =
+            "hasAnyRole('ADMIN','CUSTOMER','OPERATOR','DISPATCHER','SAFETY_MANAGER')";
+    public static final String COMPANY_SELF_WRITE = "hasAnyRole('ADMIN','CUSTOMER')";
     public static final String HUB_READ = "hasAnyRole('ADMIN','OPERATOR','HUB_MANAGER','HUB_AUDITOR')";
     public static final String HUB_PAGE_READ = "hasAnyRole('ADMIN','HUB_MANAGER','HUB_AUDITOR')";
     public static final String HUB_WRITE =

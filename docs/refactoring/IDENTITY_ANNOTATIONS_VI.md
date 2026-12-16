@@ -54,6 +54,7 @@ public ApiResponse<UserResponse> updateOwnProfile(
 
 - Đọc hồ sơ theo UUID cần ADMIN hoặc kiểm tra ownership trước khi truy xuất dữ liệu cá nhân. Đọc theo username phải là chính người gọi hoặc ADMIN.
 - Danh bạ của OPERATOR vẫn chỉ có DTO tối thiểu, không có giấy tờ, thông tin liên hệ riêng và ghi chú HR; không được đọc tài khoản đã xóa.
+- Hồ sơ doanh nghiệp có policy đọc/gửi riêng: ADMIN hoặc CUSTOMER được gửi; OPERATOR và alias tương ứng chỉ đọc trạng thái của chính mình; DRIVER/REVIEWER không vào luồng này. Có ma trận kiểm tra cho bảy role/alias.
 - Reviewer có thể xử lý và duyệt tuyển dụng. Alias SAFETY_MANAGER chỉ có quyền xem/xử lý như trước, không tự có quyền approve nếu thiếu vai trò approver.
 - Quyền truy cập hub và phạm vi hub là hai điều kiện riêng. `HubScopePolicy` chặn truy cập hub khác/ALL và tài khoản chưa được gán hub. Quy tắc không cho manager tự cấp manager vẫn ở service.
 - Trạng thái, chữ ký hồ sơ, tính duy nhất và các ràng buộc SQL hiện tại tiếp tục được giữ. Annotation không thay thế các guard này.
@@ -88,11 +89,11 @@ Kết quả nghiệm thu và phạm vi dữ liệu tổng hợp được lưu ri
 
 ## Kết quả nghiệm thu mã nghiệp vụ
 
-Commit mã nghiệp vụ: `343af3cf23e8bfd88daf5bfe658b4dcf8c9defd3`.
+Bộ native đầu tiên xác nhận mã nghiệp vụ `343af3cf23e8bfd88daf5bfe658b4dcf8c9defd3`. Lượt local cuối bổ sung matrix hồ sơ doanh nghiệp và thống nhất mã lỗi; snapshot Java/pom được lưu trong bằng chứng, CI kiểm tra lại trên commit PR.
 
 | Kiểm tra | Kết quả | Giới hạn |
 |---|---|---|
-| Identity module `verify` | **87 test, 0 fail/error/skip**, package và Spotless check đạt | [Bằng chứng](evidence/identity-module-verification.json). Các module phụ thuộc local có 8 test hạ tầng opt-in bị skip; không tính chúng thành pass. |
+| Identity module `verify` | **88 test, 0 fail/error/skip**, package và Spotless check đạt | [Bằng chứng snapshot cuối](evidence/identity-module-verification.json). Các module phụ thuộc local có 8 test hạ tầng opt-in bị skip; không tính chúng thành pass. |
 | Toàn quy trình qua Gateway/SQL | **232/232 đạt** | [Bằng chứng](evidence/identity-business-native.json). 12 JVM, schema MySQL và tài khoản tổng hợp riêng, OSRM replay. Admission tắt trong lượt này; không chứng minh capacity hoặc độ chính xác CO₂ thực địa. |
 
 Bộ native dùng JAR Identity mới và các JAR service khác hiện có; JVM test đã dừng. Không thay thế ứng dụng preview đang chạy hoặc ghi vào schema nghiệp vụ thật. Báo cáo CI toàn bộ source/image được bổ sung sau khi workflow trên nhánh kết thúc; không gắn kết quả CI của bản cũ cho mã mới.

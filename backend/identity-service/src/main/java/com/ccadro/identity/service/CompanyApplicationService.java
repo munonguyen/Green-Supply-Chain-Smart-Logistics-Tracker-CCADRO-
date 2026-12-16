@@ -30,6 +30,7 @@ public class CompanyApplicationService {
     private final CompanyService companies;
 
     @Transactional(readOnly = true)
+    @PreAuthorize(IdentityAccess.COMPANY_SELF_READ)
     public Map<String, Object> mine(String actor) {
         var user = users.findByUsername(actor).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         if (user.getCompanyId() != null) {
@@ -51,6 +52,7 @@ public class CompanyApplicationService {
     }
 
     @Transactional
+    @PreAuthorize(IdentityAccess.COMPANY_SELF_WRITE)
     public Map<String, Object> submit(String actor, Application a) {
         var user = users.findByUsername(actor).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         require(user.getCompanyId() == null, "Tài khoản đã liên kết doanh nghiệp, liên hệ quản trị để cập nhật hồ sơ");
@@ -122,7 +124,8 @@ ORDER BY CASE WHEN submitted_at IS NULL THEN 1 ELSE 0
 
     @Transactional
     @PreAuthorize(IdentityAccess.ADMIN)
-    public Map<String, Object> review(UUID id, String actor, Decision d) throws Exception {
+    public Map<String, Object> review(UUID id, String actor, Decision d)
+            throws com.fasterxml.jackson.core.JsonProcessingException {
         var rows = jdbc.queryForList("SELECT * FROM company_applications WHERE id=? FOR UPDATE", id);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         var row = rows.get(0);
