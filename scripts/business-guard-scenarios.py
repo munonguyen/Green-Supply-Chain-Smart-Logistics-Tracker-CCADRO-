@@ -6,6 +6,7 @@ specific durable crash/legacy states; normal user actions still use real Gateway
 import base64
 import concurrent.futures
 import datetime
+import json
 import threading
 import uuid
 
@@ -79,7 +80,7 @@ def run(stack, config, tokens, check):
         shipment = booking()
         number = unique('PAYMENT-SPOT-')
         sql("INSERT INTO b2b_contracts(id,contract_number,contract_type,shipment_code,customer_id,customer_name,contract_value_vnd,contract_status) VALUES(%s,%s,'SPOT_TRIP',%s,'QA-A','Synthetic customer',%s,'SIGNED_ACTIVE')", (str(uuid.uuid4()), number, shipment['shipmentCode'], amount))
-        sql("INSERT INTO contract_review(contract_number,status,invited_by,recipient_email,document_snapshot,document_sha256) VALUES(%s,'APPROVED','synthetic-checker','billing@example.invalid','{}',%s)", (number, 'a' * 64))
+        sql("INSERT INTO contract_review(contract_number,status,invited_by,recipient_email,document_snapshot,document_sha256,signed_pdf) VALUES(%s,'APPROVED','synthetic-checker','billing@example.invalid',%s,%s,%s)", (number, json.dumps({'contractValueVnd':amount}), 'a' * 64, base64.b64decode(pdf)))
         return shipment
 
     original = msa()
@@ -115,6 +116,9 @@ def run(stack, config, tokens, check):
     billable = payable_shipment(1000)
     payload = {'shipmentCode': billable['shipmentCode'], 'customerId': 'QA-A',
                'paymentMethod': 'VIETQR_NAPAS', 'baseFreightVnd': 1000, 'powertrainType': 'EV'}
+    sql("UPDATE contract_review r JOIN b2b_contracts c USING(contract_number) SET r.signed_pdf=NULL WHERE c.shipment_code=%s",(billable['shipmentCode'],))
+    call('approved status alone is not a signed document','/payments','POST',payload,'alice',expected=(409,))
+    sql("UPDATE contract_review r JOIN b2b_contracts c USING(contract_number) SET r.signed_pdf=%s WHERE c.shipment_code=%s",(base64.b64decode(pdf),billable['shipmentCode']))
     call('client cannot invent lower or higher contract price', '/payments', 'POST', {**payload, 'baseFreightVnd': 2000}, 'alice', expected=(409,))
     check('rejected price leaves no invoice or invoice slot', sql('SELECT count(*) FROM payment_transactions WHERE shipment_code=%s', (billable['shipmentCode'],))[0][0] == 0 and sql('SELECT count(*) FROM payment_invoice_slots WHERE shipment_code=%s', (billable['shipmentCode'],))[0][0] == 0)
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:

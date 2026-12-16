@@ -41,6 +41,8 @@ public class PaymentInvoiceService {
         LEFT JOIN vehicle v ON v.id=s.assigned_vehicle_id AND NOT v.is_deleted
         WHERE c.customer_id=? AND c.shipment_code=? AND c.contract_type='SPOT_TRIP'
           AND c.contract_status IN ('SIGNED_ACTIVE','SETTLED') AND r.status='APPROVED'
+          AND r.signed_pdf IS NOT NULL AND OCTET_LENGTH(r.signed_pdf)>0
+          AND CAST(JSON_UNQUOTE(JSON_EXTRACT(CAST(r.document_snapshot AS JSON), '$.contractValueVnd')) AS SIGNED)=c.contract_value_vnd
           AND NOT c.is_deleted AND NOT s.is_deleted AND s.status<>'CANCELLED'
         ORDER BY c.created_at DESC,c.id DESC LIMIT 1 FOR UPDATE
         """, customer, shipment);

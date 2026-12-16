@@ -165,6 +165,10 @@ public class PaymentEvidenceService {
                   "SELECT signed_pdf FROM contract_review WHERE contract_number=? AND"
                       + " status='APPROVED'",
                   linkedContract.getContractNumber());
+      if (!approvedCopies.isEmpty()
+          && (!(approvedCopies.get(0).get("signed_pdf") instanceof byte[] signed) || signed.length == 0))
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+            "Hồ sơ đã duyệt thiếu bản ký. Cần đối soát chứng từ trước khi phát hành biên nhận.");
       byte[] contractPdfBytes =
           approvedCopies.isEmpty()
               ? LegalContractDocumentRenderer.renderPdfBytes(
