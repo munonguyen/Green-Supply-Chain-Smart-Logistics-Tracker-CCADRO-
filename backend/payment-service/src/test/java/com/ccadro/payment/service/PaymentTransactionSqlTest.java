@@ -91,4 +91,30 @@ class PaymentTransactionSqlTest {
     new TransactionTemplate(manager).executeWithoutResult(status->repo.reserveManualReceipt(retry,second,1080));
     assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM payment_manual_receipts WHERE bank_reference=?",Integer.class,retry));
   }
+  @Test void refundReferenceCannotBeReusedAndFailedUpdateRollsBackTheSecondInvoice() {
+    String first=invoice(),second=invoice();
+    for (String code:List.of(first,second)) {
+      var proof=new ConfirmPaymentRequest();proof.setGatewayReference("BANK-"+code);proof.setPaidAmountVnd(1080L);
+      service.confirmPayment(code,proof);
+    }
+    var refund=new com.ccadro.payment.dto.request.RefundPaymentRequest();
+    refund.setReason("Synthetic bank refund evidence");refund.setRefundReference("REFUND-"+first);refund.setRefundedAmountVnd(1080L);
+    service.refundPayment(first,refund);
+    service.refundPayment(first,refund);
+    var failure=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.refundPayment(second,refund));
+    assertEquals(409,failure.getStatusCode().value());
+    assertEquals("PAID",jdbc.queryForObject("SELECT payment_status FROM payment_transactions WHERE transaction_code=?",String.class,second));
+    assertNull(jdbc.queryForObject("SELECT refund_reference FROM payment_transactions WHERE transaction_code=?",String.class,second));
+    assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM payment_audit_logs WHERE transaction_code=? AND event_type='REFUNDED'",Integer.class,second));
+  }
+  @Test void providerCancellationRequiresARecentTerminalZeroFundObservation() {
+    String code=invoice();
+    jdbc.update("INSERT INTO payos_orders(transaction_code,shipment_code,customer_id,amount_vnd,provider_state,amount_paid_vnd,last_checked_at) VALUES(?,?,?,1080,'CANCELLED',0,DATE_SUB(now(),INTERVAL 10 MINUTE))",code,"SHP-"+code,code);
+    var request=new com.ccadro.payment.dto.request.RefundPaymentRequest();request.setReason("Synthetic provider closure checked");
+    assertThrows(RuntimeException.class,()->service.cancelPayment(code,request));
+    assertEquals("PENDING",jdbc.queryForObject("SELECT payment_status FROM payment_transactions WHERE transaction_code=?",String.class,code));
+    jdbc.update("UPDATE payos_orders SET last_checked_at=now() WHERE transaction_code=?",code);
+    assertEquals("CANCELLED",service.cancelPayment(code,request).getPaymentStatus());
+    assertNull(jdbc.queryForObject("SELECT refunded_at FROM payment_transactions WHERE transaction_code=?",Object.class,code));
+  }
 }

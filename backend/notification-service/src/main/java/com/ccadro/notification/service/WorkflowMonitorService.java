@@ -73,6 +73,11 @@ findings AS (
      OR (o.last_checked_at IS NULL AND o.created_at<t.delivery_before)
      OR o.next_check_at<t.delivery_before
   UNION ALL
+  SELECT 'PAID_CLOSED_SHIPMENT',p.transaction_code,p.payment_status,'CRITICAL',
+    'Tiền đã nhận cho vận đơn đã đóng: kiểm tra hồ sơ và ghi nhận hoàn tiền có chứng từ; không mở lại vận chuyển',p.paid_at
+  FROM payment_transactions p LEFT JOIN shipment s ON s.shipment_code=p.shipment_code AND s.customer_id=p.customer_id
+  WHERE p.payment_status='PAID' AND (s.id IS NULL OR s.status='CANCELLED' OR (s.is_deleted AND s.status<>'COMPLETED'))
+  UNION ALL
   SELECT 'PAID_MISSING_EVIDENCE',p.transaction_code,p.payment_status,'CRITICAL',
     'Kiểm tra giao dịch đã thu và khôi phục chứng từ có kiểm soát',p.created_at
   FROM payment_transactions p LEFT JOIN payment_evidence e USING(transaction_code)

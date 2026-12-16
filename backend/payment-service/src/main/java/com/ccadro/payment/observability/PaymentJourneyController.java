@@ -69,7 +69,7 @@ WHERE e.transaction_code=?
             code);
     Map<String, Object> delivery = evidence.isEmpty() ? Map.of() : evidence.get(0);
     boolean proof =
-        Set.of("VERIFIED_PAYOS_WEBHOOK", "VERIFIED_PAYOS_RECONCILE", "VERIFIED_WEBHOOK", "MANUAL_RECONCILIATION")
+        Set.of("VERIFIED_PAYOS_WEBHOOK", "VERIFIED_PAYOS_RECONCILE", "VERIFIED_PAYOS_LATE", "VERIFIED_WEBHOOK", "MANUAL_RECONCILIATION")
                 .contains(Objects.toString(invoice.get("confirmation_source"), ""))
             && !evidence.isEmpty();
     boolean configured =
@@ -79,12 +79,14 @@ WHERE e.transaction_code=?
             && !properties.getPayosReturnUrl().isBlank()
             && !properties.getPayosCancelUrl().isBlank();
     boolean pending = "PENDING".equals(invoice.get("payment_status"));
-    var providerRows = jdbc.queryForList("SELECT provider_state,reconciliation_status,amount_paid_vnd,last_checked_at FROM payos_orders WHERE transaction_code=?", code);
+    var providerRows = jdbc.queryForList("SELECT provider_state,reconciliation_status,amount_paid_vnd,last_checked_at,CASE WHEN provider_state IN ('CANCELLED','EXPIRED') AND amount_paid_vnd=0 AND last_checked_at>DATE_SUB(now(),INTERVAL 5 MINUTE) THEN 1 ELSE 0 END AS can_cancel FROM payos_orders WHERE transaction_code=?", code);
     Map<String,Object> provider = providerRows.isEmpty() ? Map.of() : providerRows.get(0);
     boolean review = "REVIEW_REQUIRED".equals(provider.get("reconciliation_status"));
     var result = new LinkedHashMap<String, Object>();
     result.put("provider", provider);
     result.put("hasProviderOrder", !provider.isEmpty());
+    result.put("canCancel", Set.of("PENDING", "NET30_CREDIT").contains(invoice.get("payment_status"))
+        && (provider.isEmpty() || (provider.get("can_cancel") instanceof Number n && n.intValue() == 1)));
     result.put("canReconcile", !provider.isEmpty() && configured);
     result.put("observedAt", Instant.now());
     result.put("invoice", invoice);

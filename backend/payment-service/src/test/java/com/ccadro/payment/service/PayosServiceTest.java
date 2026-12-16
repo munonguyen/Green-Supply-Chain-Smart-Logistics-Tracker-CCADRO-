@@ -235,7 +235,7 @@ class PayosServiceTest {
     when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
     doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT)).when(reviews).requireApproved("SHP-TEST","BUYER");
     assertThrows(ResponseStatusException.class, () -> service.webhook(json.readTree(payload(1000))));
-    verify(jdbc).update(contains("provider_state=?"),eq("PAID"),eq(1000L),eq("BANK-REF"),eq(100001L),eq("PAID"));
+    verify(jdbc).update(contains("provider_state=?"),eq("PAID"),eq(1000L),eq("BANK-REF"),eq(100001L),eq("PAID"),eq("PAID"));
     verify(jdbc).update(contains("reconciliation_status='REVIEW_REQUIRED'"),anyString(),eq(100001L));
     verifyNoInteractions(evidence);
   }
@@ -257,4 +257,14 @@ class PayosServiceTest {
     server.verify();
   }
 
+  @Test void verifiedLateFundsAfterCancellationAreRecordedForReviewWithoutReopeningTransport() throws Exception {
+    orderAndProvider();tx.setPaymentStatus("CANCELLED");
+    when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
+    when(jdbc.queryForObject(anyString(),eq(String.class),eq("BUYER"))).thenReturn("billing@example.com");
+    service.webhook(json.readTree(payload(1000)));
+    assertEquals("PAID",tx.getPaymentStatus());assertEquals("VERIFIED_PAYOS_LATE",tx.getConfirmationSource());
+    verify(evidence).capture(tx);
+    verify(jdbc).update(contains("reconciliation_status='REVIEW_REQUIRED'"),contains("Late verified funds"),eq(100001L));
+    verifyNoInteractions(reviews);
+  }
 }

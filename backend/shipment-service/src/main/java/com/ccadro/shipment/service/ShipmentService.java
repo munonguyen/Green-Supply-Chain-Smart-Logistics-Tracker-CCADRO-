@@ -145,6 +145,11 @@ public class ShipmentService {
       throw new org.springframework.web.server.ResponseStatusException(
           org.springframework.http.HttpStatus.CONFLICT,
           "Không xóa vận đơn đã phân công hoặc đang vận chuyển");
+    if (!"COMPLETED".equals(shipment.getStatus())
+        && shipmentRepository.countUnresolvedPayments(shipment.getShipmentCode()) > 0)
+      throw new org.springframework.web.server.ResponseStatusException(
+          org.springframework.http.HttpStatus.CONFLICT,
+          "Cần đối soát hoặc hủy/hoàn hóa đơn trước khi đóng vận đơn chưa hoàn thành");
     java.time.Instant now = java.time.Instant.now();
     shipment.setIsDeleted(true);
     shipment.setDeletedAt(now);

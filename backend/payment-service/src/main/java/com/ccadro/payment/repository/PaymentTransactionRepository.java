@@ -24,6 +24,9 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
             "SELECT COUNT(*) FROM payos_orders WHERE transaction_code=:code", nativeQuery = true)
     long countPayosOrdersForCode(@org.springframework.data.repository.query.Param("code") String code);
 
+    @org.springframework.data.jpa.repository.Query(value = "SELECT order_code FROM payos_orders WHERE transaction_code=:code AND provider_state IN ('CANCELLED','EXPIRED') AND amount_paid_vnd=0 AND last_checked_at>DATE_SUB(now(),INTERVAL 5 MINUTE) FOR UPDATE", nativeQuery = true)
+    Optional<Long> lockClosedUnpaidProviderOrder(@org.springframework.data.repository.query.Param("code") String code);
+
     default boolean hasPayosOrder(String code) {
         // MySQL EXISTS returns a numeric scalar; do not cast its JDBC value to Boolean.
         return countPayosOrdersForCode(code) > 0;

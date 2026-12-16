@@ -24,6 +24,9 @@ public interface ShipmentRepository extends JpaRepository<Shipment, UUID> {
       nativeQuery = true)
   long countOpenOperations(@Param("id") UUID id);
 
+  @Query(value = "SELECT COUNT(*) FROM payment_transactions WHERE shipment_code=:code AND payment_status NOT IN ('CANCELLED','REFUNDED')", nativeQuery = true)
+  long countUnresolvedPayments(@Param("code") String code);
+
   Optional<Shipment> findByShipmentCode(String shipmentCode);
 
   List<Shipment> findByCustomerId(String customerId);

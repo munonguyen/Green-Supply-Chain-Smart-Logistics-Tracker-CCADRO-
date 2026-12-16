@@ -251,11 +251,13 @@ public class PayosService {
     long paid = remote.path("amountPaid").asLong();
     // Preserve the provider observation even if invoice/evidence processing then rolls back.
     jdbc.update("UPDATE payos_orders SET provider_state=?,amount_paid_vnd=?,provider_reference=?,"
-        + "last_checked_at=now(),next_check_at=DATE_ADD(now(),INTERVAL 5 MINUTE),reconciliation_status='PENDING' WHERE order_code=? AND (reconciliation_status<>'MATCHED' OR ?='PAID')",
-        state, paid, reference, orderCode, state);
+        + "last_checked_at=now(),next_check_at=DATE_ADD(now(),INTERVAL 5 MINUTE),reconciliation_status='PENDING' WHERE order_code=? AND (reconciliation_status<>'MATCHED' OR ?='PAID') AND (provider_state<>'PAID' OR ?='PAID')",
+        state, paid, reference, orderCode, state, state);
     if (!"PAID".equals(state) || paid != amount) {
-      if (paid > 0 || Set.of("CANCELLED", "EXPIRED").contains(state))
-        review(orderCode, "Provider order ended or paid amount requires manual reconciliation");
+      if (paid == 0 && Set.of("CANCELLED", "EXPIRED").contains(state)) {
+        int closed = jdbc.update("UPDATE payos_orders o SET reconciliation_status='MATCHED',reconciliation_note=NULL,next_check_at=DATE_ADD(now(),INTERVAL 1 DAY) WHERE order_code=? AND provider_state IN ('CANCELLED','EXPIRED') AND amount_paid_vnd=0 AND EXISTS(SELECT 1 FROM payment_transactions p WHERE p.transaction_code=o.transaction_code AND p.payment_status='CANCELLED')", orderCode);
+        if (closed == 0) review(orderCode, "Provider ended without funds; admin may cancel after fresh reconciliation");
+      } else if (paid > 0) review(orderCode, "Provider paid amount requires manual reconciliation");
       return;
     }
     try {
@@ -264,29 +266,34 @@ public class PayosService {
         if (workflow != null) workflow.reference(tx.getTransactionCode());
         if (Set.of("PAID", "REFUNDED").contains(tx.getPaymentStatus())) {
           if (!"VERIFIED_PAYOS_WEBHOOK".equals(tx.getConfirmationSource())
-              && !"VERIFIED_PAYOS_RECONCILE".equals(tx.getConfirmationSource()))
+              && !"VERIFIED_PAYOS_RECONCILE".equals(tx.getConfirmationSource())
+              && !"VERIFIED_PAYOS_LATE".equals(tx.getConfirmationSource()))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Khoản thu đã có nguồn đối soát khác");
           if (workflow != null) workflow.duplicate();
         } else {
-          if (Boolean.TRUE.equals(tx.getIsDeleted()) || !"PENDING".equals(tx.getPaymentStatus())
+          boolean late = "CANCELLED".equals(tx.getPaymentStatus());
+          if (Boolean.TRUE.equals(tx.getIsDeleted()) || (!"PENDING".equals(tx.getPaymentStatus()) && !late)
               || tx.getTotalAmountVnd() != amount || !"VND".equals(tx.getCurrency()))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Trạng thái hóa đơn cần đối soát");
-          reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
-          if (workflow != null) workflow.transition(tx.getTransactionCode(), tx.getPaymentStatus(), "PAID");
+          if (!late) reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
+          String previous = tx.getPaymentStatus();
+          if (workflow != null) workflow.transition(tx.getTransactionCode(), previous, "PAID");
           tx.setPaymentStatus("PAID");
           tx.setGatewayProvider("PAYOS");
           tx.setGatewayReference(reference);
           tx.setPaidAt(java.time.Instant.now());
-          tx.setConfirmationSource("VERIFIED_PAYOS_RECONCILE");
+          tx.setConfirmationSource(late ? "VERIFIED_PAYOS_LATE" : "VERIFIED_PAYOS_RECONCILE");
           String email = jdbc.queryForObject("SELECT company_email FROM companies WHERE company_code=? AND kyc_status='VERIFIED' AND is_deleted=false", String.class, tx.getCustomerId());
           if (email == null || email.isBlank())
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Thiếu email doanh nghiệp đã xác minh");
           tx.setReceiptEmail(email);
           payments.saveAndFlush(tx);
-          jdbc.update("INSERT INTO payment_audit_logs(id,transaction_code,event_type,previous_status,new_status,actor,detail) VALUES (?,?,'PAYOS_CONFIRMED','PENDING','PAID','PAYOS',?)", UUID.randomUUID(), tx.getTransactionCode(), reference);
+          jdbc.update("INSERT INTO payment_audit_logs(id,transaction_code,event_type,previous_status,new_status,actor,detail) VALUES (?,?,'PAYOS_CONFIRMED',?,'PAID','PAYOS',?)", UUID.randomUUID(), tx.getTransactionCode(), previous, reference);
           evidence.capture(tx);
         }
-        jdbc.update("UPDATE payos_orders SET reconciliation_status='MATCHED',reconciliation_note=NULL,next_check_at=DATE_ADD(now(),INTERVAL 1 DAY) WHERE order_code=?", orderCode);
+        if ("VERIFIED_PAYOS_LATE".equals(tx.getConfirmationSource()) && "PAID".equals(tx.getPaymentStatus()))
+          review(orderCode, "Late verified funds after invoice cancellation; manual refund or review required");
+        else jdbc.update("UPDATE payos_orders SET reconciliation_status='MATCHED',reconciliation_note=NULL,next_check_at=DATE_ADD(now(),INTERVAL 1 DAY) WHERE order_code=?", orderCode);
       });
     } catch (RuntimeException failure) {
       review(orderCode, "Provider verified funds but invoice processing needs review");
@@ -329,7 +336,8 @@ public class PayosService {
             SELECT count(*)
             FROM b2b_contracts c
             JOIN contract_review r ON r.contract_number=c.contract_number
-            WHERE c.shipment_code=?
+            JOIN shipment s ON s.shipment_code=c.shipment_code AND s.customer_id=c.customer_id
+            WHERE NOT s.is_deleted AND s.status<>'CANCELLED' AND c.shipment_code=?
               AND c.customer_id=?
               AND c.is_deleted=FALSE
               AND r.status='APPROVED'

@@ -320,7 +320,10 @@ public class PaymentService {
       throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Cần số tiền khớp hóa đơn và tham chiếu ngân hàng đã đối soát");
     request.setGatewayReference(request.getGatewayReference().trim().toUpperCase(java.util.Locale.ROOT));
     if ("PAID".equals(tx.getPaymentStatus()) && "MANUAL_RECONCILIATION".equals(tx.getConfirmationSource())
-        && request.getGatewayReference().trim().equals(tx.getGatewayReference())) return toResponse(tx);
+        && request.getGatewayReference().trim().equals(tx.getGatewayReference())) {
+      if (workflow != null) workflow.duplicate();
+      return toResponse(tx);
+    }
     financialValidator.requireConfirmablePayment(tx);
     if (transactionRepository.hasPayosOrder(transactionCode))
       throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Đã có lệnh PayOS, dùng chức năng kiểm tra PayOS để đối soát");
@@ -455,8 +458,10 @@ public class PaymentService {
       throw new AppException(ErrorCode.PAYMENT_INVALID_STATE,
           "Cần lý do, mã chứng từ hoàn tiền và số tiền hoàn toàn phần khớp hóa đơn");
     String refundReference = request.getRefundReference().trim().toUpperCase(java.util.Locale.ROOT);
-    if ("REFUNDED".equals(tx.getPaymentStatus()) && refundReference.equals(tx.getRefundReference()))
+    if ("REFUNDED".equals(tx.getPaymentStatus()) && refundReference.equals(tx.getRefundReference())) {
+      if (workflow != null) workflow.duplicate();
       return toResponse(tx);
+    }
     if (Boolean.TRUE.equals(tx.getIsDeleted()) || !"PAID".equals(tx.getPaymentStatus()))
       throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Chỉ ghi nhận hoàn tiền cho hóa đơn đã thanh toán còn hoạt động");
     String previousStatus = tx.getPaymentStatus();
@@ -469,8 +474,14 @@ public class PaymentService {
 
     if (workflow != null)
       workflow.transition(tx.getTransactionCode(), previousStatus, tx.getPaymentStatus());
-    PaymentTransaction saved = transactionRepository.save(tx);
-    transactionRepository.flush();
+    PaymentTransaction saved;
+    try {
+      saved = transactionRepository.save(tx);
+      transactionRepository.flush();
+    } catch (org.springframework.dao.DataIntegrityViolationException reusedProof) {
+      throw new org.springframework.web.server.ResponseStatusException(
+          org.springframework.http.HttpStatus.CONFLICT, "Chứng từ hoàn tiền đã được sử dụng hoặc không hợp lệ; cần đối soát");
+    }
     recordAudit(
         saved.getTransactionCode(),
         "REFUNDED",
@@ -486,18 +497,24 @@ public class PaymentService {
   }
 
   @Transactional
+  @com.ccadro.payment.observability.FinancialOperation("INVOICE_CANCEL")
   public PaymentTransactionResponse cancelPayment(String transactionCode, RefundPaymentRequest request) {
     PaymentTransaction tx = findOrThrow(transactionCode);
-    if ("CANCELLED".equals(tx.getPaymentStatus())) return toResponse(tx);
+    if ("CANCELLED".equals(tx.getPaymentStatus())) {
+      if (workflow != null) workflow.duplicate();
+      return toResponse(tx);
+    }
     if (Boolean.TRUE.equals(tx.getIsDeleted())
         || !java.util.Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus())
-        || transactionRepository.hasPayosOrder(transactionCode))
+        || (transactionRepository.hasPayosOrder(transactionCode)
+            && transactionRepository.lockClosedUnpaidProviderOrder(transactionCode).isEmpty()))
       throw new AppException(ErrorCode.PAYMENT_INVALID_STATE,
-          "Chỉ hủy hóa đơn chưa thu và chưa có lệnh PayOS; lệnh đã gửi cần đối soát nhà cung cấp");
+          "Chỉ hủy hóa đơn chưa thu. Lệnh PayOS cần được xác minh đã đóng, chưa nhận tiền trong 5 phút gần nhất");
     if (request == null || request.getReason() == null || request.getReason().isBlank())
       throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Cần lý do hủy hóa đơn");
     String previous = tx.getPaymentStatus();
     if ("NET30_CREDIT".equals(previous)) releaseMsaCredit(tx);
+    if (workflow != null) workflow.transition(transactionCode, previous, "CANCELLED");
     tx.setPaymentStatus("CANCELLED");
     tx.setNotes(request.getReason().trim());
     transactionRepository.saveAndFlush(tx);

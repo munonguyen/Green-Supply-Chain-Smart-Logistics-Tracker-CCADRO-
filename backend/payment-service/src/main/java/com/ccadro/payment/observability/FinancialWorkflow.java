@@ -175,7 +175,7 @@ public class FinancialWorkflow {
   }
 
   private String tag(String state) {
-    return Set.of("NONE", "PENDING", "PAID", "REFUNDED", "NET30_CREDIT").contains(state)
+    return Set.of("NONE", "PENDING", "PAID", "REFUNDED", "NET30_CREDIT", "CANCELLED").contains(state)
         ? state
         : "OTHER";
   }

@@ -10,7 +10,7 @@ Nguồn đối chiếu: bài Tips JavaScript ngày 14/12/2026, [liên kết ngư
 | API cổng chậm làm giữ DB transaction | PayOS đã reserve rồi commit trước HTTP | Giữ cách này; kiểm tra hồi quy để cuộc gọi HTTP nằm ngoài transaction |
 | Timeout bị hiểu thành thất bại | Giữ mã đơn nhưng chưa có trạng thái đối soát lưu bền | Lưu `UNKNOWN`, hỏi lại mã cũ; tuyệt đối không suy luận chưa thu tiền hoặc tự tạo mã mới |
 | Webhook trùng/trễ/mất | Webhook có chữ ký, hỏi lại PayOS, khóa invoice, tạo bằng chứng một lần | Dùng cùng hàm chốt tiền cho webhook, kiểm tra chủ động và lịch kiểm tra lại; kết quả không khớp chuyển cần đối soát |
-| Hủy đúng lúc khách trả | Chưa phân biệt hủy và hoàn | Chỉ hủy hóa đơn chưa có lệnh PayOS. Có lệnh thì chặn hủy nội bộ và yêu cầu kiểm tra nhà cung cấp; không tự giải phóng giao dịch mơ hồ |
+| Hủy đúng lúc khách trả | Chưa phân biệt hủy và hoàn | Chỉ hủy hóa đơn chưa có lệnh PayOS. Có lệnh thì chặn hủy nội bộ và chặn xóa vận đơn chưa hoàn thành khi còn nghĩa vụ tài chính (kể cả hóa đơn đã lưu trữ) và yêu cầu kiểm tra nhà cung cấp; không tự giải phóng giao dịch mơ hồ |
 | Hoàn trùng / quá số tiền | API có thể đổi mọi trạng thái thành REFUNDED | Chỉ ghi nhận hoàn toàn phần từ PAID, yêu cầu mã hoàn duy nhất, đúng tổng tiền và lý do; retry cùng chứng từ trả lại kết quả; đây là ghi nhận hoàn ngoài hệ thống, không tự chuyển tiền |
 | Không đối soát | Chỉ webhook | Kiểm tra các lệnh còn mở theo lô nhỏ; hỏi lại lệnh đã khớp sau 24 giờ, có thời điểm kiểm tra/lease và retry trễ; ADMIN/customer có thể yêu cầu hỏi lại lệnh của mình |
 | Giá do client gửi | Checkout chỉ kiểm tra cước, ưu đãi còn lấy từ request | Đọc giá hợp đồng chuyến, doanh nghiệp/vận đơn và loại nhiên liệu từ SQL; client chỉ gửi dữ liệu để phát hiện giao diện cũ |
@@ -19,9 +19,9 @@ Nguồn đối chiếu: bài Tips JavaScript ngày 14/12/2026, [liên kết ngư
 
 Giữ payment-service, MySQL và outbox Kafka hiện có; không thêm wallet, service tài chính, sharding hoặc sổ cái ngân hàng. Số liệu tài chính tính cả hóa đơn đã lưu trữ; thao tác lưu trữ không xóa tiền khỏi tổng đối soát. VND dùng số nguyên, phép tính tỷ lệ dùng BigDecimal và làm tròn HALF_UP. Phát hành một hóa đơn cho một vận đơn trong MVP; dữ liệu cũ có nhiều hóa đơn phải đối soát, không tự xóa/gộp.
 
-Trạng thái hóa đơn: `PENDING`/`NET30_CREDIT` → `PAID` → `REFUNDED`; `PENDING`/`NET30_CREDIT` → `CANCELLED` chỉ khi chưa có lệnh nhà cung cấp. Hóa đơn hủy/hoàn không tái sử dụng để thu lần nữa. Thay đổi thương mại cần ADMIN xử lý riêng.
+Trạng thái hóa đơn: `PENDING`/`NET30_CREDIT` → `PAID` → `REFUNDED`; `PENDING`/`NET30_CREDIT` → `CANCELLED` khi chưa có lệnh nhà cung cấp hoặc đã hỏi lại và xác nhận lệnh đóng, chưa nhận tiền trong 5 phút gần nhất. Không tạo lệnh thu mới từ hóa đơn hủy/hoàn. Nếu PayOS xác minh tiền đến muộn cho hóa đơn hủy, ghi nhận PAID với nguồn VERIFIED_PAYOS_LATE và giữ REVIEW_REQUIRED; không mở lại vận chuyển. ADMIN kiểm tra và ghi nhận hoàn ngoài hệ thống bằng chứng từ duy nhất. Thay đổi thương mại cần ADMIN xử lý riêng.
 
-Trạng thái nhà cung cấp và trạng thái hóa đơn lưu riêng. `UNKNOWN` là chưa xác định kết quả, không phải lỗi thu tiền đã chắc chắn. Tiền đã được PayOS xác minh nhưng hồ sơ chưa thể chốt phải có trạng thái `REVIEW_REQUIRED`, giữ tham chiếu để xử lý, không tạo lệnh thay thế.
+Trạng thái nhà cung cấp và trạng thái hóa đơn lưu riêng. `UNKNOWN` là chưa xác định kết quả, không phải lỗi thu tiền đã chắc chắn. Tiền về cho vận đơn đóng cũ phải hiện cảnh báo để ADMIN xử lý hoàn có chứng từ; không mở lại vận chuyển. MVP không tự chuyển tiền hoàn. Tiền đã được PayOS xác minh nhưng hồ sơ chưa thể chốt phải có trạng thái `REVIEW_REQUIRED`, giữ tham chiếu để xử lý, không tạo lệnh thay thế.
 
 Mọi thay đổi hóa đơn, audit và bằng chứng/outbox phải commit cùng transaction SQL. Cuộc gọi nhà cung cấp luôn nằm ngoài transaction đó. Email lỗi không được thu tiền lại. Việc hỏi PayOS không thay thế đối chiếu sao kê ngân hàng/settlement: bước đó cần người vận hành và tài khoản nhà cung cấp thật. Trang redirect chỉ hiển thị tiến độ; không dùng query trên URL để công nhận đã trả tiền.
 

@@ -34,4 +34,18 @@ class ShipmentArchivalTest {
     assertFalse(shipment.getIsDeleted());
     verify(repository, never()).save(any());
   }
+  @Test void hidingAnInvoiceDoesNotAllowClosingUnresolvedShipmentMoney() {
+    var repository=mock(ShipmentRepository.class);
+    var service=new ShipmentService(repository,mock(ShipmentMapper.class),mock(DispatchOrderService.class));
+    UUID id=UUID.randomUUID();
+    var shipment=Shipment.builder().id(id).shipmentCode("SHIP-MONEY").status("PENDING").isDeleted(false).build();
+    when(repository.findForDispatch(id)).thenReturn(Optional.of(shipment));
+    when(repository.countUnresolvedPayments("SHIP-MONEY")).thenReturn(1L);
+    assertThrows(ResponseStatusException.class,()->service.softDeleteShipment(id,"operator"));
+    assertFalse(shipment.getIsDeleted());
+    verify(repository,never()).save(any());
+    when(repository.countUnresolvedPayments("SHIP-MONEY")).thenReturn(0L);
+    service.softDeleteShipment(id,"operator");
+    assertTrue(shipment.getIsDeleted());
+  }
 }
