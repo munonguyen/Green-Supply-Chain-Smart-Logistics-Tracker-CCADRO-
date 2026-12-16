@@ -13,7 +13,9 @@ export default function PaymentReconciliationPanel() {
   const [message, setMessage] = useState('');
   const invoice = journey?.invoice;
   const open = ['PENDING', 'NET30_CREDIT'].includes(invoice?.payment_status);
-  const allowed = operation === 'REFUND' ? invoice?.payment_status === 'PAID' : open && !journey?.hasProviderOrder;
+  const allowed = operation === 'REFUND' ? invoice?.payment_status === 'PAID'
+    : operation === 'CANCEL' ? (journey?.canCancel ?? (open && !journey?.hasProviderOrder))
+      : open && !journey?.hasProviderOrder;
   const unchanged = loadedCode && loadedCode === code.trim();
   const load = async (e) => {
     e.preventDefault(); setBusy(true); setMessage(''); setJourney(null); setLoadedCode('');
@@ -73,7 +75,7 @@ export default function PaymentReconciliationPanel() {
         <label>Lý do / ghi chú<input required value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} /></label>
         <button type="submit" disabled={busy || !allowed || !unchanged}>Lưu chứng từ đã kiểm tra</button>
       </form>
-      {!allowed && <p>Nghiệp vụ này không áp dụng cho trạng thái hiện tại. Lệnh PayOS đang mở phải được đối soát tại nhà cung cấp.</p>}
+      {!allowed && <p>Nghiệp vụ này không áp dụng cho trạng thái hiện tại. Chỉ hủy lệnh PayOS đã đóng, chưa nhận tiền và vừa được đối soát trong 5 phút.</p>}
     </>}
     {message && <p role="status">{message}</p>}
   </section>;
