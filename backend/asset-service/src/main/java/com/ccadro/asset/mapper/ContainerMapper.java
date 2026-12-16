@@ -14,6 +14,7 @@ public interface ContainerMapper {
     // Lombok's getESeal… accessors expose the JavaBeans property ESeal…,
     // while Lombok builders use the field name eSeal…. Map explicitly.
     @Mapping(target = "eSealNumber", source = "ESealNumber")
+    @Mapping(target = "isReefer", source = "isReefer", defaultValue = "false")
     Container toEntity(ContainerCreateRequest request);
 
     @Mapping(target = "eSealNumber", source = "ESealNumber")

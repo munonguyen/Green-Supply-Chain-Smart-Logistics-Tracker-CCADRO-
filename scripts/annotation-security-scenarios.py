@@ -30,6 +30,9 @@ def run(stack, config, tokens, check):
     # Exercise the named JPA/JDBC parameters and preserve tenant ownership after extraction.
     shipment = sql("SELECT id FROM shipment WHERE customer_id='QA-A' AND NOT is_deleted ORDER BY created_at,id LIMIT 1")[0][0]
     code = 'ANNOTATION-' + uuid.uuid4().hex[:10]
+    api('/assets/containers', 'POST', {'containerCode': code + '-INVALID', 'containerType': 'DRY_40FT'}, expected=(400,))
+    api('/assets/containers', 'POST', {'containerCode': code + '-INVALID', 'containerType': 'DRY_40FT', 'tareWeightTons': -1, 'maxPayloadTons': 20}, expected=(400,))
+    check('invalid container weights never reach SQL', sql('SELECT COUNT(*) FROM container WHERE container_code=%s', (code + '-INVALID',))[0][0] == 0)
     container = api('/assets/containers', 'POST', {
         'containerCode': code, 'containerType': 'DRY_40FT', 'tareWeightTons': 2,
         'maxPayloadTons': 20, 'ownerName': 'Synthetic owner', 'isoType': '45G1',

@@ -7,6 +7,7 @@ import java.util.UUID;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 
 import com.ccadro.asset.entity.enums.ContainerType;
 
@@ -39,8 +40,15 @@ public class ContainerCreateRequest {
     UUID responsibleCompanyId;
     String responsibleCompanyCode;
     String responsibleCompanyName;
+
+    @NotNull
+    @Positive
     BigDecimal tareWeightTons;
+
+    @NotNull
+    @Positive
     BigDecimal maxPayloadTons;
+
     BigDecimal cubicCapacityM3;
     Boolean isReefer;
     String eSealNumber;
