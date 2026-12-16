@@ -8,7 +8,11 @@ import org.springframework.context.annotation.Configuration;
 /** Child LoadBalancer context only: actively exclude unreachable serving endpoints. */
 @Configuration(proxyBeanMethods = false)
 public class HealthyInstances {
-  @Bean ServiceInstanceListSupplier serviceInstanceListSupplier(ConfigurableApplicationContext context) {
-    return ServiceInstanceListSupplier.builder().withDiscoveryClient().withHealthChecks().build(context);
-  }
+    @Bean
+    ServiceInstanceListSupplier serviceInstanceListSupplier(ConfigurableApplicationContext context) {
+        return ServiceInstanceListSupplier.builder()
+                .withDiscoveryClient()
+                .withHealthChecks()
+                .build(context);
+    }
 }

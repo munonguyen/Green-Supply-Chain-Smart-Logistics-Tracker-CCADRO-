@@ -1,22 +1,23 @@
 package com.ccadro.tracking.service;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.tracking.client.EmergencyNotificationPublisher;
 import com.ccadro.tracking.configuration.CcadroProperties;
 import com.ccadro.tracking.entity.DeviationAlert;
 import com.ccadro.tracking.entity.TelemetryEvent;
 import com.ccadro.tracking.repository.DeviationAlertRepository;
 import com.ccadro.tracking.repository.TelemetryEventRepository;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.context.annotation.Lazy;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Phát hiện và cảnh báo lệch hành lang đệm (Deviation Detection Service - UC09 / BRULE-10):
@@ -47,8 +48,8 @@ public class DeviationDetectionService {
     public void evaluateDeviationStateMachine(
             UUID tripId, TelemetryEvent latestEvent, double yellowThreshold, double redThreshold) {
         int requiredPoints = ccadroProperties.getDeviation().getConsecutivePointsRequired();
-        List<TelemetryEvent> recentPoints = telemetryEventRepository
-                .findTop3ByTripIdAndQualityPassedTrueOrderByTimestampDesc(tripId);
+        List<TelemetryEvent> recentPoints =
+                telemetryEventRepository.findTop3ByTripIdAndQualityPassedTrueOrderByTimestampDesc(tripId);
         if (recentPoints.size() < requiredPoints) {
             return;
         }
@@ -104,13 +105,7 @@ public class DeviationDetectionService {
                     ? event.getDistanceFromRouteMeters().doubleValue()
                     : 0.0;
             notificationPublisher.publishDeviationEmergency(
-                    tripId,
-                    savedAlert.getId(),
-                    severity,
-                    distance,
-                    event.getLatitude(),
-                    event.getLongitude()
-            );
+                    tripId, savedAlert.getId(), severity, distance, event.getLatitude(), event.getLongitude());
         }
     }
 

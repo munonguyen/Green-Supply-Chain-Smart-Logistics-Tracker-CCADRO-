@@ -1,20 +1,24 @@
 package com.ccadro.incident.json;
 
-import com.ccadro.incident.entity.FieldIncident;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.junit.jupiter.api.Test;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
-import static org.assertj.core.api.Assertions.assertThat;
 
-@org.springframework.boot.autoconfigure.ImportAutoConfiguration(org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration.class)
+import com.ccadro.incident.entity.FieldIncident;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+@org.springframework.boot.autoconfigure.ImportAutoConfiguration(
+        org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration.class)
 @JsonTest
 class GeometryJsonContractTest {
     @Autowired
     ObjectMapper json;
+
     private final GeometryFactory geometry = new GeometryFactory();
 
     @Test

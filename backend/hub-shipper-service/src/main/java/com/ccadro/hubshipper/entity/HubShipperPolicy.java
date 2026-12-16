@@ -1,11 +1,12 @@
 package com.ccadro.hubshipper.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -70,4 +71,3 @@ public class HubShipperPolicy {
     @Builder.Default
     Instant updatedAt = Instant.now();
 }
-

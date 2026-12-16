@@ -1,6 +1,7 @@
 package com.ccadro.routing.mapper;
 
-import com.ccadro.routing.entity.RouteWaypoint;
+import java.util.List;
+
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
@@ -8,7 +9,7 @@ import org.locationtech.jts.geom.PrecisionModel;
 import org.mapstruct.Named;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
+import com.ccadro.routing.entity.RouteWaypoint;
 
 @Component
 public class GeometryMapper {

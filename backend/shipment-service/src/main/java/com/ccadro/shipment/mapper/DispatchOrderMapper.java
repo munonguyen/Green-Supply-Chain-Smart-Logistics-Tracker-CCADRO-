@@ -1,12 +1,13 @@
 package com.ccadro.shipment.mapper;
 
-import com.ccadro.shipment.entity.DispatchOrder;
-import com.ccadro.shipment.dto.request.DispatchOrderRequest;
-import com.ccadro.shipment.dto.response.DispatchOrderResponse;
+import java.util.List;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import java.util.List;
+import com.ccadro.shipment.dto.request.DispatchOrderRequest;
+import com.ccadro.shipment.dto.response.DispatchOrderResponse;
+import com.ccadro.shipment.entity.DispatchOrder;
 
 @Mapper(componentModel = "spring")
 public interface DispatchOrderMapper {
@@ -21,4 +22,3 @@ public interface DispatchOrderMapper {
 
     List<DispatchOrderResponse> toResponseList(List<DispatchOrder> entities);
 }
-

@@ -1,12 +1,13 @@
 package com.ccadro.chat.service;
 
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import org.junit.jupiter.api.Test;
+
 import com.ccadro.chat.client.IdentityClient;
 import com.ccadro.chat.dto.response.IntrospectionResponse;
 import com.ccadro.chat.exception.AppException;
-import org.junit.jupiter.api.Test;
-
-import static org.assertj.core.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 class ChatAuthenticationServiceTest {
     private final IdentityClient identity = mock(IdentityClient.class);

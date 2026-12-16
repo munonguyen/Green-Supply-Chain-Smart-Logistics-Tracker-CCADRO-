@@ -1,21 +1,23 @@
 package com.ccadro.payment.service;
 
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+
 import com.ccadro.payment.configuration.EvidenceProperties;
 import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.entity.PaymentTransaction;
 import com.ccadro.payment.service.LegalContractDocumentRenderer.BuyerLegalProfile;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Resolve B2B buyer legal profile from public.companies and write payment-evidence
@@ -32,7 +34,9 @@ public class PaymentOutboxService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final EvidenceProperties properties;
-    @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.ccadro.observability.TraceCarrier traces;
 
     public BuyerLegalProfile resolveBuyerProfile(PaymentTransaction tx, B2bContract contract) {
         BuyerLegalProfile fallback = BuyerLegalProfile.fallback(tx, contract);
@@ -65,23 +69,21 @@ public class PaymentOutboxService {
             String contractPdfBase64,
             String contractPdfSha256,
             String receiptPdfBase64,
-            String receiptPdfSha256
-    ) {
+            String receiptPdfSha256) {
         if (!properties.isKafkaEnabled()) {
             return null;
         }
         UUID outboxId = UUID.randomUUID();
-        String contractNo = contract != null && contract.getContractNumber() != null && !contract.getContractNumber().isBlank()
+        String contractNo = contract != null
+                        && contract.getContractNumber() != null
+                        && !contract.getContractNumber().isBlank()
                 ? contract.getContractNumber()
                 : "HD-SPOT-" + tx.getTransactionCode();
         String subject = String.format(
-                "[CCADRO Legal] Xác nhận thanh toán & Hợp đồng vận tải %s (%s)",
-                contractNo,
-                tx.getTransactionCode()
-        );
+                "[CCADRO Legal] Xác nhận thanh toán & Hợp đồng vận tải %s (%s)", contractNo, tx.getTransactionCode());
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        if(traces!=null)payload.putAll(traces.capture());
+        if (traces != null) payload.putAll(traces.capture());
         payload.put("eventId", outboxId.toString());
         payload.put("eventType", EVENT_TYPE_PAYMENT_EVIDENCE_READY);
         payload.put("occurredAt", Instant.now().toString());
@@ -114,8 +116,7 @@ public class PaymentOutboxService {
                     evidenceId,
                     EVENT_TYPE_PAYMENT_EVIDENCE_READY,
                     properties.getKafkaTopic(),
-                    serialized
-            );
+                    serialized);
             return outboxId;
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Cannot serialize payment evidence outbox payload", ex);
@@ -134,8 +135,7 @@ public class PaymentOutboxService {
               AND LOWER(company_code) = LOWER(?)
             LIMIT 1
             """,
-                        tx.getCustomerId()
-                );
+                        tx.getCustomerId());
                 if (!byCode.isEmpty()) {
                     return byCode.get(0);
                 }
@@ -151,8 +151,7 @@ public class PaymentOutboxService {
               AND c.is_deleted = FALSE
             LIMIT 1
             """,
-                        tx.getCreatedByUsername()
-                );
+                        tx.getCreatedByUsername());
                 if (!byUser.isEmpty()) {
                     return byUser.get(0);
                 }
@@ -171,4 +170,3 @@ public class PaymentOutboxService {
         return text.isEmpty() ? fallback : text;
     }
 }
-

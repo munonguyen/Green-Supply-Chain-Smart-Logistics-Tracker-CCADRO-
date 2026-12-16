@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class IncidentServiceApplication {
 
-  public static void main(String[] args) {
-    SpringApplication.run(IncidentServiceApplication.class, args);
-  }
+    public static void main(String[] args) {
+        SpringApplication.run(IncidentServiceApplication.class, args);
+    }
 }

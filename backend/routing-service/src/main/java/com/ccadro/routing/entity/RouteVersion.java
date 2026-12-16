@@ -1,16 +1,17 @@
 package com.ccadro.routing.entity;
 
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
-
-import jakarta.persistence.*;
-import org.locationtech.jts.geom.LineString;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import org.locationtech.jts.geom.LineString;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "route_version")

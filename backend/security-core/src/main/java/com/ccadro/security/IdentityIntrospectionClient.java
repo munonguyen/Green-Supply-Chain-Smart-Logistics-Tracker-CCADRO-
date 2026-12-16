@@ -28,7 +28,7 @@ public class IdentityIntrospectionClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Envelope(int code, Claims result) {}
+    public record Envelope(Claims result) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Claims(

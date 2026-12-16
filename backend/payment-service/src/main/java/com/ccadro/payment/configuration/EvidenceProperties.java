@@ -1,7 +1,8 @@
 package com.ccadro.payment.configuration;
 
-import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import lombok.Data;
 
 @Data
 @ConfigurationProperties(prefix = "ccadro.evidence")

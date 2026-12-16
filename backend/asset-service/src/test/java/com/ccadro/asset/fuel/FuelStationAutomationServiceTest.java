@@ -1,5 +1,18 @@
 package com.ccadro.asset.fuel;
 
+import static com.ccadro.asset.fuel.FuelAutomationDtos.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.*;
+
+import jakarta.persistence.EntityManager;
+
+import org.junit.jupiter.api.Test;
+
 import com.ccadro.asset.entity.Container;
 import com.ccadro.asset.entity.Vehicle;
 import com.ccadro.asset.entity.enums.ContainerStatus;
@@ -7,33 +20,24 @@ import com.ccadro.asset.entity.enums.ContainerType;
 import com.ccadro.asset.entity.enums.VehicleStatus;
 import com.ccadro.asset.repository.ContainerRepository;
 import com.ccadro.asset.repository.VehicleRepository;
-import jakarta.persistence.EntityManager;
-import org.junit.jupiter.api.Test;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.*;
-
-import static com.ccadro.asset.fuel.FuelAutomationDtos.*;
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 class FuelStationAutomationServiceTest {
 
     @Test
     void authorizePumpBlocksHighSulfurDieselForEuro5AndReeferGenset() {
         var f = new Fixture();
-        var decisionEuro5Bad = f.service.authorizePump("DEPOT-CATLAI-01",
-            new AuthorizePumpRequest("NZ-DO2-02", "VEHICLE", "VEH-01", BigDecimal.valueOf(120)),
-            "ROLE_DISPATCHER");
+        var decisionEuro5Bad = f.service.authorizePump(
+                "DEPOT-CATLAI-01",
+                new AuthorizePumpRequest("NZ-DO2-02", "VEHICLE", "VEH-01", BigDecimal.valueOf(120)),
+                "ROLE_DISPATCHER");
         assertFalse(decisionEuro5Bad.allowed());
         assertEquals("BLOCKED", decisionEuro5Bad.decisionStatus());
         assertTrue(String.join(" ", decisionEuro5Bad.reasons()).contains("10 ppm"));
 
-        var decisionReeferOk = f.service.authorizePump("DEPOT-CATLAI-01",
-            new AuthorizePumpRequest("NZ-DO5-01", "CONTAINER_GENSET", "CCLU-619284-5", BigDecimal.valueOf(100)),
-            "ROLE_DISPATCHER");
+        var decisionReeferOk = f.service.authorizePump(
+                "DEPOT-CATLAI-01",
+                new AuthorizePumpRequest("NZ-DO5-01", "CONTAINER_GENSET", "CCLU-619284-5", BigDecimal.valueOf(100)),
+                "ROLE_DISPATCHER");
         assertTrue(decisionReeferOk.allowed());
         assertEquals("APPROVED", decisionReeferOk.decisionStatus());
     }
@@ -41,8 +45,18 @@ class FuelStationAutomationServiceTest {
     @Test
     void ingestTransactionsDeductsStockCalculatesCo2AndEnforcesIdempotency() {
         var f = new Fixture();
-        var req = new IngestTransactionRequest("TX-RFID-9001", "NZ-DO5-01", "VEHICLE", "VEH-01",
-            BigDecimal.valueOf(100), null, BigDecimal.valueOf(12500), null, "DEPOT_RFID", "HD-001", Instant.now());
+        var req = new IngestTransactionRequest(
+                "TX-RFID-9001",
+                "NZ-DO5-01",
+                "VEHICLE",
+                "VEH-01",
+                BigDecimal.valueOf(100),
+                null,
+                BigDecimal.valueOf(12500),
+                null,
+                "DEPOT_RFID",
+                "HD-001",
+                Instant.now());
         var first = f.service.ingestTransactions("DEPOT-CATLAI-01", List.of(req, req), "rfid-bot", "ROLE_DISPATCHER");
         assertEquals(2, first.size());
         assertEquals("AUTHORIZED", first.get(0).validationStatus());
@@ -55,12 +69,24 @@ class FuelStationAutomationServiceTest {
         var f = new Fixture();
         var prevTx = new FuelPumpTransaction();
         prevTx.setOdometerKm(new BigDecimal("50000"));
-        when(f.txs.findFirstByAssetKindAndAssetCodeAndValidationStatusOrderByPumpedAtDesc("VEHICLE", "VEH-01", "AUTHORIZED"))
-            .thenReturn(Optional.of(prevTx));
+        when(f.txs.findFirstByAssetKindAndAssetCodeAndValidationStatusOrderByPumpedAtDesc(
+                        "VEHICLE", "VEH-01", "AUTHORIZED"))
+                .thenReturn(Optional.of(prevTx));
 
-        var req = new IngestTransactionRequest("TX-ANOMALY-1", "NZ-DO5-01", "VEHICLE", "VEH-01",
-            BigDecimal.valueOf(200), null, BigDecimal.valueOf(49500), null, "DEPOT_RFID", "HD-002", Instant.now(),
-            BigDecimal.valueOf(20), BigDecimal.valueOf(35));
+        var req = new IngestTransactionRequest(
+                "TX-ANOMALY-1",
+                "NZ-DO5-01",
+                "VEHICLE",
+                "VEH-01",
+                BigDecimal.valueOf(200),
+                null,
+                BigDecimal.valueOf(49500),
+                null,
+                "DEPOT_RFID",
+                "HD-002",
+                Instant.now(),
+                BigDecimal.valueOf(20),
+                BigDecimal.valueOf(35));
         var res = f.service.ingestTransactions("DEPOT-CATLAI-01", List.of(req), "rfid-bot", "ROLE_DISPATCHER");
         assertEquals("FLAGGED_ANOMALY", res.get(0).validationStatus());
         assertTrue(res.get(0).validationReason().contains("Odometer"));
@@ -72,11 +98,14 @@ class FuelStationAutomationServiceTest {
     void batchOptimizeEvaluatesBothTrucksAndReeferContainerGensets() {
         var f = new Fixture();
         var res = f.service.batchOptimizeFleet(
-            new BatchOptimizeRequest(BigDecimal.valueOf(300), BigDecimal.valueOf(12), 60, "PHYSICAL_CO2", null, null),
-            "ROLE_DISPATCHER");
+                new BatchOptimizeRequest(
+                        BigDecimal.valueOf(300), BigDecimal.valueOf(12), 60, "PHYSICAL_CO2", null, null),
+                "ROLE_DISPATCHER");
         assertEquals(2, res.totalAssetsEvaluated());
         assertEquals(2, res.optimizedAssetsCount());
-        assertTrue(res.rows().stream().anyMatch(r -> "CONTAINER_GENSET".equals(r.assetKind()) && "DEPOT-CATLAI-01".equals(r.recommendedStationCode())));
+        assertTrue(res.rows().stream()
+                .anyMatch(r -> "CONTAINER_GENSET".equals(r.assetKind())
+                        && "DEPOT-CATLAI-01".equals(r.recommendedStationCode())));
     }
 
     private static class Fixture {
@@ -91,7 +120,7 @@ class FuelStationAutomationServiceTest {
         final VietnamFuelCatalog catalog = new VietnamFuelCatalog();
         final VehicleFuelService fuelService = new VehicleFuelService(vehicles, profiles, catalog, em);
         final FuelStationAutomationService service = new FuelStationAutomationService(
-            stations, nozzles, units, txs, vehicles, containers, profiles, fuelService, catalog);
+                stations, nozzles, units, txs, vehicles, containers, profiles, fuelService, catalog);
 
         final FuelStation station = new FuelStation();
         final FuelStationNozzle nozzleEuro5 = new FuelStationNozzle();
@@ -148,9 +177,12 @@ class FuelStationAutomationServiceTest {
 
             when(stations.findAll()).thenReturn(List.of(station));
             when(stations.findByStationCode("DEPOT-CATLAI-01")).thenReturn(Optional.of(station));
-            when(nozzles.findByStationIdOrderByNozzleCodeAsc(station.getId())).thenReturn(List.of(nozzleEuro5, nozzleDo2));
-            when(nozzles.findByStationIdAndNozzleCode(station.getId(), "NZ-DO5-01")).thenReturn(Optional.of(nozzleEuro5));
-            when(nozzles.findByStationIdAndNozzleCode(station.getId(), "NZ-DO2-02")).thenReturn(Optional.of(nozzleDo2));
+            when(nozzles.findByStationIdOrderByNozzleCodeAsc(station.getId()))
+                    .thenReturn(List.of(nozzleEuro5, nozzleDo2));
+            when(nozzles.findByStationIdAndNozzleCode(station.getId(), "NZ-DO5-01"))
+                    .thenReturn(Optional.of(nozzleEuro5));
+            when(nozzles.findByStationIdAndNozzleCode(station.getId(), "NZ-DO2-02"))
+                    .thenReturn(Optional.of(nozzleDo2));
             when(vehicles.findByVehicleCode("VEH-01")).thenReturn(Optional.of(truck));
             when(vehicles.findById(truck.getId())).thenReturn(Optional.of(truck));
             when(vehicles.findAll()).thenReturn(List.of(truck));

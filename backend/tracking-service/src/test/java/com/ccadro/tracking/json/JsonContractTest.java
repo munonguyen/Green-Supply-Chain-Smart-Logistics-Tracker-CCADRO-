@@ -1,16 +1,20 @@
 package com.ccadro.tracking.json;
 
-import com.ccadro.tracking.dto.ApiResponse;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.time.Instant;
 import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.json.JsonTest;
-import static org.assertj.core.api.Assertions.assertThat;
 
-@org.springframework.boot.autoconfigure.ImportAutoConfiguration(org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration.class)
+import com.ccadro.tracking.dto.ApiResponse;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+@org.springframework.boot.autoconfigure.ImportAutoConfiguration(
+        org.springframework.boot.jackson2.autoconfigure.Jackson2AutoConfiguration.class)
 @JsonTest
 class JsonContractTest {
     @Autowired
@@ -19,7 +23,10 @@ class JsonContractTest {
     @Test
     void preservesUnicodeAndIso8601Dates() throws Exception {
         Instant occurredAt = Instant.parse("2026-11-19T08:30:00Z");
-        JsonNode document = json.readTree(json.writeValueAsBytes(ApiResponse.<Map<String, Object>>builder().code(1000).result(Map.of("occurredAt", occurredAt, "label", "Vận chuyển 🚚")).build()));
+        JsonNode document = json.readTree(json.writeValueAsBytes(ApiResponse.<Map<String, Object>>builder()
+                .code(1000)
+                .result(Map.of("occurredAt", occurredAt, "label", "Vận chuyển 🚚"))
+                .build()));
         assertThat(document.at("/result/occurredAt").asText()).isEqualTo(occurredAt.toString());
         assertThat(document.path("code").asInt()).isEqualTo(1000);
         assertThat(document.path("result").path("label").asText()).isEqualTo("Vận chuyển 🚚");
@@ -28,7 +35,8 @@ class JsonContractTest {
 
     @Test
     void omitsNullResultFromErrorEnvelope() throws Exception {
-        JsonNode document = json.readTree(json.writeValueAsBytes(ApiResponse.builder().code(1002).message("Không có quyền").build()));
+        JsonNode document = json.readTree(json.writeValueAsBytes(
+                ApiResponse.builder().code(1002).message("Không có quyền").build()));
         assertThat(document.has("result")).isFalse();
         assertThat(document.path("code").asInt()).isEqualTo(1002);
     }

@@ -1,5 +1,13 @@
 package com.ccadro.asset.service;
 
+import java.time.Instant;
+import java.util.UUID;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ccadro.asset.application.port.InspectionChecklistEncoder;
 import com.ccadro.asset.dto.ChecklistEvaluation;
 import com.ccadro.asset.dto.request.PreTripInspectionRequest;
 import com.ccadro.asset.dto.response.PreTripInspectionResponse;
@@ -14,16 +22,10 @@ import com.ccadro.asset.repository.DriverRepository;
 import com.ccadro.asset.repository.PreTripInspectionRepository;
 import com.ccadro.asset.repository.VehicleRepository;
 import com.ccadro.asset.validate.AssetBusinessValidator;
-import com.ccadro.asset.application.port.InspectionChecklistEncoder;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.UUID;
 
 /**
  * Kiểm tra an toàn kỹ thuật 6 điểm tiền xuất bến (Pre-Trip Inspection Service - UC03):
@@ -52,7 +54,8 @@ public class PreTripInspectionService {
         ChecklistEvaluation eval = ChecklistEvaluation.from(request);
 
         if (vehicle.getStatus() == VehicleStatus.MAINTENANCE && eval.allPassed()) {
-            throw new AppException(ErrorCode.VEHICLE_MAINTENANCE_REQUIRED,
+            throw new AppException(
+                    ErrorCode.VEHICLE_MAINTENANCE_REQUIRED,
                     "Xe đang trong trạng thái bảo dưỡng (MAINTENANCE), cần Safety Manager nghiệm thu hoàn tất bảo dưỡng trước khi xuất bến.");
         }
 
@@ -69,9 +72,10 @@ public class PreTripInspectionService {
                 String timeStr = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")
                         .withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
                         .format(Instant.now());
-                drv.setPreTripTime(eval.allPassed()
-                        ? timeStr + " (6/6 Đạt)"
-                        : timeStr + " (Không đạt " + eval.failuresCount() + " mục)");
+                drv.setPreTripTime(
+                        eval.allPassed()
+                                ? timeStr + " (6/6 Đạt)"
+                                : timeStr + " (Không đạt " + eval.failuresCount() + " mục)");
                 driverRepository.save(drv);
             });
         }
@@ -86,8 +90,8 @@ public class PreTripInspectionService {
     public PreTripInspectionResponse getLatestInspectionByVehicle(UUID vehicleId) {
         PreTripInspection inspection = preTripInspectionRepository
                 .findFirstByVehicleIdOrderByInspectionTimeDesc(vehicleId)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
-                        "Chưa có biên bản kiểm tra an toàn cho phương tiện này"));
+                .orElseThrow(() -> new AppException(
+                        ErrorCode.INVALID_REQUEST_ARGUMENT, "Chưa có biên bản kiểm tra an toàn cho phương tiện này"));
         return preTripInspectionMapper.toResponse(inspection);
     }
 
@@ -99,6 +103,4 @@ public class PreTripInspectionService {
         inspection.setInspectionTime(Instant.now());
         return inspection;
     }
-
 }
-

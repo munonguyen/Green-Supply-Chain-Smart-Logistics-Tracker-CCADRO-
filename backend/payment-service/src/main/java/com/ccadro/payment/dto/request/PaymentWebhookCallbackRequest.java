@@ -1,10 +1,10 @@
 package com.ccadro.payment.dto.request;
 
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-
 import jakarta.validation.constraints.NotBlank;
+
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
@@ -19,4 +19,3 @@ public class PaymentWebhookCallbackRequest {
     private Long paidAmountVnd;
     private String payerName;
 }
-

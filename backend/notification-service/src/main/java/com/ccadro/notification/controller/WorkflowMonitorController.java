@@ -1,23 +1,41 @@
 package com.ccadro.notification.controller;
 
+import java.util.Map;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
 import com.ccadro.notification.dto.ApiResponse;
 import com.ccadro.notification.service.WorkflowMonitorService;
-import java.util.Map;
+import com.ccadro.security.ServiceActor;
+import com.ccadro.security.ServicePermissions;
+
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
 
 @org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RestController
 @RequestMapping("/api/v1/notifications/workflow-monitor")
 @RequiredArgsConstructor
+@PreAuthorize(ServicePermissions.ADMIN)
 public class WorkflowMonitorController {
-  private final WorkflowMonitorService service;
+    private final WorkflowMonitorService service;
 
-  @GetMapping
-  public ApiResponse<Map<String, Object>> snapshot(@RequestHeader("X-Auth-Scope") String scope,@RequestParam(defaultValue="false")boolean summaryOnly) {
-    return ApiResponse.<Map<String, Object>>builder().result(service.snapshot(scope,!summaryOnly)).build();
-  }
-  @GetMapping("/findings/page")
-  public com.ccadro.pagination.PageEnvelope<com.ccadro.pagination.PageResult<Map<String,Object>>> findings(@RequestHeader("X-Auth-Scope")String scope,@ModelAttribute com.ccadro.pagination.PageInput input,@RequestParam(required=false)String severity){return com.ccadro.pagination.PageEnvelope.of(service.findings(scope,input,severity));}
+    @GetMapping
+    @PreAuthorize(ServicePermissions.FLEET_READ)
+    public ApiResponse<Map<String, Object>> snapshot(
+            @RequestParam(defaultValue = "false") boolean summaryOnly, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.<Map<String, Object>>builder()
+                .result(service.snapshot(caller.scope(), !summaryOnly))
+                .build();
+    }
 
+    @GetMapping("/findings/page")
+    @PreAuthorize(ServicePermissions.FLEET_READ)
+    public com.ccadro.pagination.PageEnvelope<com.ccadro.pagination.PageResult<Map<String, Object>>> findings(
+            @ModelAttribute com.ccadro.pagination.PageInput input,
+            @RequestParam(required = false) String severity,
+            @AuthenticationPrincipal ServiceActor caller) {
+        return com.ccadro.pagination.PageEnvelope.of(service.findings(caller.scope(), input, severity));
+    }
 }

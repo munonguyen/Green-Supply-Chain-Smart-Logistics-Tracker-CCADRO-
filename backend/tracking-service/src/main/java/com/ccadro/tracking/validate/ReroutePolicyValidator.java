@@ -1,15 +1,16 @@
 package com.ccadro.tracking.validate;
 
-import com.ccadro.tracking.entity.RerouteProposal;
-import com.ccadro.tracking.exception.AppException;
-import com.ccadro.tracking.exception.ErrorCode;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+
+import org.springframework.stereotype.Component;
+
+import com.ccadro.tracking.entity.RerouteProposal;
+import com.ccadro.tracking.exception.AppException;
+import com.ccadro.tracking.exception.ErrorCode;
 
 /**
  * Validator quy tắc đổi tuyến động (UC10 / BRULE-08, BRULE-09):
@@ -22,15 +23,15 @@ public class ReroutePolicyValidator {
 
     public boolean isWithinCooldownWindow(Optional<RerouteProposal> lastProposal, long cooldownSeconds) {
         if (lastProposal.isEmpty()) return false;
-        long elapsedSeconds = Duration.between(lastProposal.get().getCreatedAt(), Instant.now()).getSeconds();
+        long elapsedSeconds = Duration.between(lastProposal.get().getCreatedAt(), Instant.now())
+                .getSeconds();
         return elapsedSeconds < cooldownSeconds;
     }
 
     public Optional<BigDecimal> calculateValidBenefitRatio(
-            BigDecimal originalRemainingMeters,
-            BigDecimal proposedMeters,
-            BigDecimal minimumBenefitRatio) {
-        if (originalRemainingMeters == null || originalRemainingMeters.compareTo(BigDecimal.ZERO) <= 0
+            BigDecimal originalRemainingMeters, BigDecimal proposedMeters, BigDecimal minimumBenefitRatio) {
+        if (originalRemainingMeters == null
+                || originalRemainingMeters.compareTo(BigDecimal.ZERO) <= 0
                 || proposedMeters == null) {
             return Optional.empty();
         }
@@ -52,9 +53,9 @@ public class ReroutePolicyValidator {
 
     public void requirePendingDispatcher(RerouteProposal proposal) {
         if (!"PENDING_DISPATCHER".equalsIgnoreCase(proposal.getStatus())) {
-            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
+            throw new AppException(
+                    ErrorCode.INVALID_REQUEST_ARGUMENT,
                     "Đề xuất đổi tuyến đã được xử lý trước đó với trạng thái: " + proposal.getStatus());
         }
     }
 }
-

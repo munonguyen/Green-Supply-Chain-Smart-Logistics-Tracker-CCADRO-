@@ -1,0 +1,587 @@
+[
+  {
+    "method": "getContracts",
+    "path": "/api/v1/contracts",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDeleteContract",
+    "path": "/api/v1/contracts/{contractNumber}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "restoreContract",
+    "path": "/api/v1/contracts/{contractNumber}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "getContract",
+    "path": "/api/v1/contracts/{contractNumber}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "getContractEvents",
+    "path": "/api/v1/contracts/{contractNumber}/events",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "createContract",
+    "path": "/api/v1/contracts",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "signContract",
+    "path": "/api/v1/contracts/{contractNumber}/sign",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "recordSlaEvent",
+    "path": "/api/v1/contracts/{contractNumber}/sla-events",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "settleContractWithEpod",
+    "path": "/api/v1/contracts/{contractNumber}/settle-epod",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractController",
+    "publicIngress": false
+  },
+  {
+    "method": "view",
+    "path": "/api/v1/contracts/{number}/verification",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractReviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "document",
+    "path": "/api/v1/contracts/{number}/verification/document",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractReviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "invite",
+    "path": "/api/v1/contracts/{number}/verification/invite",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractReviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "submit",
+    "path": "/api/v1/contracts/{number}/verification/submission",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractReviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "review",
+    "path": "/api/v1/contracts/{number}/verification/review",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractReviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "attachment",
+    "path": "/api/v1/contracts/{number}/verification/attachment",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractReviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "payments",
+    "path": "/api/v1/payments/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "contracts",
+    "path": "/api/v1/contracts/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "shipmentPayments",
+    "path": "/api/v1/payments/for-shipments",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "shipmentContracts",
+    "path": "/api/v1/contracts/for-shipments",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "contractSummary",
+    "path": "/api/v1/contracts/summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "partnership",
+    "path": "/api/v1/contracts/partnership",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "evidence",
+    "path": "/api/v1/payments/{transactionCode}/evidence",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "retryEvidence",
+    "path": "/api/v1/payments/{transactionCode}/evidence/retry",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getPayments",
+    "path": "/api/v1/payments",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDeletePayment",
+    "path": "/api/v1/payments/{transactionCode}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "restorePayment",
+    "path": "/api/v1/payments/{transactionCode}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getSummary",
+    "path": "/api/v1/payments/summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getPaymentDetail",
+    "path": "/api/v1/payments/{transactionCode}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getPaymentLogs",
+    "path": "/api/v1/payments/{transactionCode}/logs",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "createPayment",
+    "path": "/api/v1/payments",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "confirmPayment",
+    "path": "/api/v1/payments/{transactionCode}/confirm",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "refundPayment",
+    "path": "/api/v1/payments/{transactionCode}/refund",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "cancelPayment",
+    "path": "/api/v1/payments/{transactionCode}/cancel",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getGatewayStatus",
+    "path": "/api/v1/payments/gateway/status",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "createCheckoutSession",
+    "path": "/api/v1/payments/{transactionCode}/checkout-session",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "reconcile",
+    "path": "/api/v1/payments/{transactionCode}/reconcile",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": false
+  },
+  {
+    "method": "payosWebhook",
+    "path": "/api/v1/payments/webhook/payos",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": true
+  },
+  {
+    "method": "handleWebhook",
+    "path": "/api/v1/payments/webhook/{provider}",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.controller.PaymentController",
+    "publicIngress": true
+  },
+  {
+    "method": "overview",
+    "path": "/api/v1/payments/observability/overview",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.observability.FinancialObservabilityController",
+    "publicIngress": false
+  },
+  {
+    "method": "attempts",
+    "path": "/api/v1/payments/observability/attempts/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.observability.FinancialObservabilityController",
+    "publicIngress": false
+  },
+  {
+    "method": "health",
+    "path": "/api/v1/payments/observability/health",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.observability.FinancialObservabilityController",
+    "publicIngress": false
+  },
+  {
+    "method": "kafka",
+    "path": "/api/v1/payments/observability/kafka",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.observability.FinancialObservabilityController",
+    "publicIngress": false
+  },
+  {
+    "method": "latency",
+    "path": "/api/v1/payments/observability/latency",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.observability.FinancialObservabilityController",
+    "publicIngress": false
+  },
+  {
+    "method": "trace",
+    "path": "/api/v1/payments/observability/traces/{traceId}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.observability.FinancialObservabilityController",
+    "publicIngress": false
+  },
+  {
+    "method": "journey",
+    "path": "/api/v1/payments/{code}/journey",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.payment.observability.PaymentJourneyController",
+    "publicIngress": false
+  }
+]

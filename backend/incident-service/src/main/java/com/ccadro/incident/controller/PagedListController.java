@@ -1,49 +1,35 @@
 package com.ccadro.incident.controller;
 
-import static com.ccadro.pagination.JpaPages.filters;
+import java.util.*;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
 
 import com.ccadro.incident.dto.response.FieldIncidentResponse;
-import com.ccadro.incident.entity.FieldIncident;
-import com.ccadro.incident.mapper.FieldIncidentMapper;
+import com.ccadro.incident.service.IncidentListQueryService;
 import com.ccadro.pagination.*;
-import jakarta.persistence.EntityManager;
-import java.util.*;
+import com.ccadro.security.ServiceActor;
+import com.ccadro.security.ServicePermissions;
+
 import lombok.RequiredArgsConstructor;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.bind.annotation.*;
 
 @RestController
 @org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
-@Transactional(
-    readOnly = true,
-    isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+@PreAuthorize(ServicePermissions.ADMIN)
 public class PagedListController {
-  private final EntityManager em;
-  private final FieldIncidentMapper incidents;
-  private final com.ccadro.incident.service.IncidentActorAccess access;
+    private final IncidentListQueryService application;
 
-  @GetMapping("/incidents/page")
-  public PageEnvelope<PageResult<FieldIncidentResponse>> incidents(
-      @ModelAttribute PageInput input,
-      @RequestParam(required = false) String status,
-      @RequestParam(required = false) String severity,
-      @RequestParam(required = false) UUID tripId,
-      @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
-    UUID own = access.driverFilter(actor, scope);
-    access.requireTrip(tripId, actor, scope);
-    if (own != null) {
-      input.setIncludeDeleted(false);
-      input.setDeletedOnly(false);
+    @GetMapping("/incidents/page")
+    @PreAuthorize(ServicePermissions.FLEET_READ)
+    public PageEnvelope<PageResult<FieldIncidentResponse>> incidents(
+            @ModelAttribute PageInput input,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String severity,
+            @RequestParam(required = false) UUID tripId,
+            @AuthenticationPrincipal ServiceActor caller) {
+        return PageEnvelope.of(application.incidents(input, status, severity, tripId, caller));
     }
-    return PageEnvelope.of(
-        JpaPages.query(
-                em,
-                FieldIncident.class,
-                input,
-                filters("status", status, "severity", severity, "tripId", tripId, "driverId", own))
-            .map(incidents::toResponse));
-  }
 }

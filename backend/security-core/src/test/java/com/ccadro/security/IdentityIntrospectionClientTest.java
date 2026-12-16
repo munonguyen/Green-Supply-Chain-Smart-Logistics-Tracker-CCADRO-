@@ -31,4 +31,18 @@ class IdentityIntrospectionClientTest {
         assertEquals("", actor.email());
         server.verify();
     }
+
+    @Test
+    void acceptsTheMinimalIntrospectionEnvelope() {
+        var builder = RestClient.builder().baseUrl("http://identity.test");
+        var server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("http://identity.test/api/v1/auth/introspect"))
+                .andRespond(withSuccess(
+                        "{\"result\":{\"valid\":true,\"username\":\"alice\",\"scope\":\"ROLE_CUSTOMER\"}}",
+                        MediaType.APPLICATION_JSON));
+        assertTrue(new IdentityIntrospectionClient(builder.build())
+                .introspect("fixture")
+                .valid());
+        server.verify();
+    }
 }

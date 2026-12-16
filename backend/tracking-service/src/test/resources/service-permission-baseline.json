@@ -1,0 +1,231 @@
+[
+  {
+    "method": "trips",
+    "path": "/api/v1/tracking/trips/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "ingestTelemetry",
+    "path": "/api/v1/tracking/telemetry",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "createTrip",
+    "path": "/api/v1/tracking/trips",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getAllTrips",
+    "path": "/api/v1/tracking/trips",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDeleteTrip",
+    "path": "/api/v1/tracking/trips/{tripId}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "restoreTrip",
+    "path": "/api/v1/tracking/trips/{tripId}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getLiveFleetTelemetry",
+    "path": "/api/v1/tracking/fleet/live",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getLiveTripTelemetry",
+    "path": "/api/v1/tracking/trips/{tripId}/live",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "streamFleetTelemetry",
+    "path": "/api/v1/tracking/stream",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getTrip",
+    "path": "/api/v1/tracking/trips/{tripId}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "startTrip",
+    "path": "/api/v1/tracking/trips/{tripId}/start",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "completeTrip",
+    "path": "/api/v1/tracking/trips/{tripId}/complete",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getTelemetryHistory",
+    "path": "/api/v1/tracking/trips/{tripId}/telemetry",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getAlerts",
+    "path": "/api/v1/tracking/trips/{tripId}/alerts",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getProposals",
+    "path": "/api/v1/tracking/trips/{tripId}/proposals",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "decideRerouteProposal",
+    "path": "/api/v1/tracking/reroute-proposals/{proposalId}/decision",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  },
+  {
+    "method": "calculateRoadReroute",
+    "path": "/api/v1/tracking/trips/{tripId}/proposals/calculate",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.tracking.controller.TrackingController",
+    "publicIngress": false
+  }
+]

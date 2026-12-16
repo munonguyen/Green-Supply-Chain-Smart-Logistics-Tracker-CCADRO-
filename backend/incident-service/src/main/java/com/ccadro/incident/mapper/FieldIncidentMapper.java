@@ -1,21 +1,26 @@
 package com.ccadro.incident.mapper;
 
+import java.util.List;
+import java.util.UUID;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+
 import com.ccadro.incident.dto.request.ExceptionResolutionRequest;
 import com.ccadro.incident.dto.request.FieldIncidentCreateRequest;
 import com.ccadro.incident.dto.response.FieldIncidentResponse;
 import com.ccadro.incident.entity.ExceptionResolution;
 import com.ccadro.incident.entity.FieldIncident;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
 
-import java.util.List;
-import java.util.UUID;
-
-@Mapper(componentModel = "spring", uses = {GeometryMapper.class})
+@Mapper(
+        componentModel = "spring",
+        uses = {GeometryMapper.class})
 public interface FieldIncidentMapper {
 
     @Mapping(target = "id", ignore = true)
-    @Mapping(target = "incidentLocation", expression = "java(geometryMapper.toPoint(request.getLongitude(), request.getLatitude()))")
+    @Mapping(
+            target = "incidentLocation",
+            expression = "java(geometryMapper.toPoint(request.getLongitude(), request.getLatitude()))")
     @Mapping(target = "reportedAt", expression = "java(java.time.Instant.now())")
     @Mapping(target = "createdAt", expression = "java(java.time.Instant.now())")
     @Mapping(target = "status", constant = "PENDING_REVIEW")

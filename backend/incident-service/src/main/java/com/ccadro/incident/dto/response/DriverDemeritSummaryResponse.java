@@ -1,11 +1,12 @@
 package com.ccadro.incident.dto.response;
 
-import com.ccadro.incident.entity.DemeritRecord;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.util.List;
 import java.util.UUID;
+
+import com.ccadro.incident.entity.DemeritRecord;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -20,4 +21,3 @@ public class DriverDemeritSummaryResponse {
     String governanceStatus; // GOOD_STANDING, WARNING, REVIEW_REQUIRED, BLACKLISTED, SUSPENDED
     List<DemeritRecord> records;
 }
-

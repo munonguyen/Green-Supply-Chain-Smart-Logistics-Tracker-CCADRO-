@@ -1,20 +1,21 @@
 package com.ccadro.tracking.service;
 
-import com.ccadro.tracking.dto.request.CreateTripRequest;
-import com.ccadro.tracking.entity.Trip;
-import com.ccadro.tracking.repository.TripRepository;
-import org.junit.jupiter.api.Test;
-
-import java.util.Optional;
-import java.util.UUID;
-import java.util.regex.Pattern;
-
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Pattern;
+
+import org.junit.jupiter.api.Test;
+
+import com.ccadro.tracking.dto.request.CreateTripRequest;
+import com.ccadro.tracking.entity.Trip;
+import com.ccadro.tracking.repository.TripRepository;
 
 class TripCodeGeneratorTest {
 

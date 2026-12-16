@@ -10,4 +10,3 @@ public class InspectionFailedException extends AppException {
         super(errorCode, customMessage);
     }
 }
-

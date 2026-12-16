@@ -1,15 +1,17 @@
 package com.ccadro.asset.entity;
 
-import com.ccadro.asset.entity.enums.ContainerStatus;
-import com.ccadro.asset.entity.enums.ContainerType;
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import com.ccadro.asset.entity.enums.ContainerStatus;
+import com.ccadro.asset.entity.enums.ContainerType;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -21,9 +23,8 @@ import java.util.UUID;
 @Table(name = "container")
 public class Container extends BaseEntity {
     @com.fasterxml.jackson.annotation.JsonIgnore
-    @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
+    @jakarta.persistence.Column(name = "search_document", insertable = false, updatable = false)
     private String searchDocument;
-
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)

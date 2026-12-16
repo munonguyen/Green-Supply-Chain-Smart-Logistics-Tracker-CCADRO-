@@ -1,16 +1,17 @@
 package com.ccadro.tracking.entity;
 
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
-
-import jakarta.persistence.*;
-import org.locationtech.jts.geom.Point;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import org.locationtech.jts.geom.Point;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "telemetry_event")
@@ -23,7 +24,8 @@ public class TelemetryEvent {
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
     private UUID id;
-    @Column(name="external_event_id")
+
+    @Column(name = "external_event_id")
     private UUID externalEventId;
 
     @Column(name = "trip_id", nullable = false)
@@ -38,8 +40,13 @@ public class TelemetryEvent {
     @Column(name = "location_geom", nullable = false, columnDefinition = "GEOMETRY")
     private Point locationGeom;
 
-    public Double getLatitude() { return locationGeom != null ? locationGeom.getY() : null; }
-    public Double getLongitude() { return locationGeom != null ? locationGeom.getX() : null; }
+    public Double getLatitude() {
+        return locationGeom != null ? locationGeom.getY() : null;
+    }
+
+    public Double getLongitude() {
+        return locationGeom != null ? locationGeom.getX() : null;
+    }
 
     @Column(name = "speed_kmh", precision = 6, scale = 2)
     private BigDecimal speedKmh;

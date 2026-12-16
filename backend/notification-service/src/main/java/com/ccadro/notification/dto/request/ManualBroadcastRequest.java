@@ -1,10 +1,11 @@
 package com.ccadro.notification.dto.request;
 
+import java.util.UUID;
+
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.UUID;
 
 /**
  * Yêu cầu phát lệnh cảnh báo khẩn cấp thủ công từ Safety Manager / Dispatcher / Admin:
@@ -52,4 +53,3 @@ public class ManualBroadcastRequest {
 
     String senderRole; // SAFETY_MANAGER, DISPATCHER, ADMIN
 }
-

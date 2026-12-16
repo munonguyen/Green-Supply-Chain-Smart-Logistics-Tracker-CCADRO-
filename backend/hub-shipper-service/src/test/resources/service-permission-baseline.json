@@ -1,0 +1,310 @@
+[
+  {
+    "method": "streamWorkspaceEvents",
+    "path": "/api/v1/hub-shipper/stream",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "HUB_AUDITOR",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "getIsolatedWorkspace",
+    "path": "/api/v1/hub-shipper/workspace",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "HUB_AUDITOR",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "pagedWorkspace",
+    "path": "/api/v1/hub-shipper/workspace/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "HUB_AUDITOR",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "item",
+    "path": "/api/v1/hub-shipper/items/{itemCode}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "HUB_AUDITOR",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "checkInHubShift",
+    "path": "/api/v1/hub-shipper/shippers/{shipperCode}/check-in-shift",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "endShiftCheckout",
+    "path": "/api/v1/hub-shipper/shippers/{shipperCode}/end-shift",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "remitCodCash",
+    "path": "/api/v1/hub-shipper/cod-remittances",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "confirmCash",
+    "path": "/api/v1/hub-shipper/cod-remittances/{receiptCode}/confirm",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "confirmQr",
+    "path": "/api/v1/hub-shipper/items/{itemCode}/confirm-qr-cod",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "assignTaskByCodeRange",
+    "path": "/api/v1/hub-shipper/assign-range",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "batchPickupItems",
+    "path": "/api/v1/hub-shipper/batch-pickup",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "executeItemFieldAction",
+    "path": "/api/v1/hub-shipper/items/{itemCode}/field-action",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "submitItemTrackingAndPhotoPod",
+    "path": "/api/v1/hub-shipper/items/{itemCode}/photo-pod",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateShipperTelemetryAndShift",
+    "path": "/api/v1/hub-shipper/shippers/{shipperCode}/telemetry",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "settleShiftPod",
+    "path": "/api/v1/hub-shipper/settlements",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDeleteManifestItem",
+    "path": "/api/v1/hub-shipper/items/{itemCode}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "restoreManifestItem",
+    "path": "/api/v1/hub-shipper/items/{itemCode}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateShipperProfile",
+    "path": "/api/v1/hub-shipper/shippers/{shipperCode}/profile",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  },
+  {
+    "method": "verifyShipperKyc",
+    "path": "/api/v1/hub-shipper/shippers/{shipperCode}/verify",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.hubshipper.controller.HubShipperController",
+    "publicIngress": false
+  }
+]

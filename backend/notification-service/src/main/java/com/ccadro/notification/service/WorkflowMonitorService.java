@@ -2,7 +2,7 @@ package com.ccadro.notification.service;
 
 import java.time.Instant;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -10,22 +10,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import lombok.RequiredArgsConstructor;
+
 /** Read-only operational checks. Provider configuration and manual review are not certification. */
 @Service
 @RequiredArgsConstructor
 public class WorkflowMonitorService {
-  private final JdbcTemplate jdbc;
-  private final BusinessEmailService emails;
+    private final JdbcTemplate jdbc;
+    private final BusinessEmailService emails;
 
-  @Value("${ccadro.workflow.review-alert-hours:24}")
-  private int reviewHours;
+    @Value("${ccadro.workflow.review-alert-hours:24}")
+    private int reviewHours;
 
-  @Value("${ccadro.workflow.delivery-alert-seconds:300}")
-  private int deliverySeconds;
+    @Value("${ccadro.workflow.delivery-alert-seconds:300}")
+    private int deliverySeconds;
 
-  // Preserve counts for the whole dataset even when only the first 100 findings are displayed.
-  private static final String FINDINGS =
-      """
+    // Preserve counts for the whole dataset even when only the first 100 findings are displayed.
+    private static final String FINDINGS =
+            """
 WITH thresholds AS (SELECT now()-INTERVAL ? HOUR AS review_before,
                             now()-INTERVAL ? SECOND AS delivery_before),
 findings AS (
@@ -107,61 +109,68 @@ findings AS (
 )
 """;
 
-  @Transactional(
-      readOnly = true,
-      isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
-  public Map<String,Object> snapshot(String scope) { return snapshot(scope,true); }
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Map<String, Object> snapshot(String scope) {
+        return snapshot(scope, true);
+    }
 
-  @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
-  public Map<String, Object> snapshot(String scope,boolean includeFindings) {
-    if (scope == null || Arrays.stream(scope.split("\\s+")).noneMatch("ROLE_ADMIN"::equals))
-      throw new ResponseStatusException(
-          HttpStatus.FORBIDDEN, "Chỉ quản trị viên được xem giám sát nghiệp vụ");
-    var findings = includeFindings ?
-        jdbc.queryForList(
-            FINDINGS
-                + " SELECT * FROM findings ORDER BY CASE severity WHEN 'CRITICAL' THEN 0 WHEN"
-                + " 'WARNING' THEN 1 ELSE 2 END,observed_at LIMIT 100",
-            reviewHours,
-            deliverySeconds) : List.of();
-    var counts =
-        jdbc.queryForList(
-            FINDINGS + " SELECT severity,count(*) AS count FROM findings GROUP BY severity",
-            reviewHours,
-            deliverySeconds);
-    var stages =
-        jdbc.queryForList(
-            """
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Map<String, Object> snapshot(String scope, boolean includeFindings) {
+        if (scope == null || Arrays.stream(scope.split("\\s+")).noneMatch("ROLE_ADMIN"::equals))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Chỉ quản trị viên được xem giám sát nghiệp vụ");
+        var findings = includeFindings
+                ? jdbc.queryForList(
+                        FINDINGS
+                                + " SELECT * FROM findings ORDER BY CASE severity WHEN 'CRITICAL' THEN 0 WHEN"
+                                + " 'WARNING' THEN 1 ELSE 2 END,observed_at LIMIT 100",
+                        reviewHours,
+                        deliverySeconds)
+                : List.of();
+        var counts = jdbc.queryForList(
+                FINDINGS + " SELECT severity,count(*) AS count FROM findings GROUP BY severity",
+                reviewHours,
+                deliverySeconds);
+        var stages = jdbc.queryForList(
+                """
 SELECT 'COMPANY_REGISTRATION' AS stage,status,count(*) AS count FROM company_applications GROUP BY status
 UNION ALL SELECT contract_type,contract_status,count(*) FROM b2b_contracts WHERE NOT is_deleted GROUP BY contract_type,contract_status
 UNION ALL SELECT 'PAYMENT',payment_status,count(*) FROM payment_transactions WHERE NOT is_deleted GROUP BY payment_status
 UNION ALL SELECT 'RECEIPT',delivery_status,count(*) FROM payment_evidence GROUP BY delivery_status
 """);
-    return Map.of(
-        "observedAt",
-        Instant.now(),
-        "findings",
-        findings,
-        "counts",
-        counts,
-        "stages",
-        stages,
-        "detailLimit",
-        100,
-        "reviewAlertHours",
-        reviewHours,
-        "deliveryAlertSeconds",
-        deliverySeconds,
-        "emailConfigured",
-        emails.deliveryConfigured(),
-        "signatureVerification",
-        "MANUAL_INDEPENDENT_REVIEW");
-  }
-  @Transactional(readOnly=true,isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
-  public com.ccadro.pagination.PageResult<Map<String,Object>> findings(String scope,com.ccadro.pagination.PageInput input,String severity){
-    if(scope==null||Arrays.stream(scope.split("\\s+")).noneMatch("ROLE_ADMIN"::equals))throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-    String sql=FINDINGS.replace("INTERVAL ? HOUR","INTERVAL :review HOUR").replace("INTERVAL ? SECOND","INTERVAL :delivery SECOND")+" SELECT * FROM findings WHERE (:severity='' OR severity=:severity)";
-    return com.ccadro.pagination.JdbcPages.query(jdbc,sql,"CASE severity WHEN 'CRITICAL' THEN 0 WHEN 'WARNING' THEN 1 ELSE 2 END,(observed_at IS NULL),observed_at,category,reference",Map.of("review",reviewHours,"delivery",deliverySeconds,"severity",Objects.toString(severity,"")),input);
-  }
+        return Map.of(
+                "observedAt",
+                Instant.now(),
+                "findings",
+                findings,
+                "counts",
+                counts,
+                "stages",
+                stages,
+                "detailLimit",
+                100,
+                "reviewAlertHours",
+                reviewHours,
+                "deliveryAlertSeconds",
+                deliverySeconds,
+                "emailConfigured",
+                emails.deliveryConfigured(),
+                "signatureVerification",
+                "MANUAL_INDEPENDENT_REVIEW");
+    }
 
+    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public com.ccadro.pagination.PageResult<Map<String, Object>> findings(
+            String scope, com.ccadro.pagination.PageInput input, String severity) {
+        if (scope == null || Arrays.stream(scope.split("\\s+")).noneMatch("ROLE_ADMIN"::equals))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        String sql = FINDINGS.replace("INTERVAL ? HOUR", "INTERVAL :review HOUR")
+                        .replace("INTERVAL ? SECOND", "INTERVAL :delivery SECOND")
+                + " SELECT * FROM findings WHERE (:severity='' OR severity=:severity)";
+        return com.ccadro.pagination.JdbcPages.query(
+                jdbc,
+                sql,
+                "CASE severity WHEN 'CRITICAL' THEN 0 WHEN 'WARNING' THEN 1 ELSE 2 END,(observed_at IS NULL),observed_at,category,reference",
+                Map.of("review", reviewHours, "delivery", deliverySeconds, "severity", Objects.toString(severity, "")),
+                input);
+    }
 }

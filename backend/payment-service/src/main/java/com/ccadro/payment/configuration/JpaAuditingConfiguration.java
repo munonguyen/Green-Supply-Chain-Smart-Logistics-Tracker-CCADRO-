@@ -6,5 +6,4 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 /** Persistence auditing belongs to the JPA boundary, not every application test slice. */
 @Configuration(proxyBeanMethods = false)
 @EnableJpaAuditing
-public class JpaAuditingConfiguration {
-}
+public class JpaAuditingConfiguration {}

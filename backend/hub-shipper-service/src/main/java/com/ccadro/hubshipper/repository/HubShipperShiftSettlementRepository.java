@@ -1,12 +1,13 @@
 package com.ccadro.hubshipper.repository;
 
-import com.ccadro.hubshipper.entity.HubShipperShiftSettlement;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.ccadro.hubshipper.entity.HubShipperShiftSettlement;
 
 @Repository
 public interface HubShipperShiftSettlementRepository extends JpaRepository<HubShipperShiftSettlement, UUID> {
@@ -17,4 +18,3 @@ public interface HubShipperShiftSettlementRepository extends JpaRepository<HubSh
     Optional<HubShipperShiftSettlement> findFirstByShipperCodeAndShiftDateOrderBySettledAtDesc(
             String shipperCode, String shiftDate);
 }
-

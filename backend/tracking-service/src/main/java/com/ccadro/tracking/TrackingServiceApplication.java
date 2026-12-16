@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 @ConfigurationPropertiesScan
 public class TrackingServiceApplication {
 
-  public static void main(String[] args) {
-    SpringApplication.run(TrackingServiceApplication.class, args);
-  }
+    public static void main(String[] args) {
+        SpringApplication.run(TrackingServiceApplication.class, args);
+    }
 }

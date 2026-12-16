@@ -1,12 +1,13 @@
 package com.ccadro.carbon.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 /**
  * Danh mục đơn giá bán lẻ tham chiếu (VNĐ), định mức tiêu thụ (L/100km)
@@ -65,4 +66,3 @@ public class FuelPriceCatalog {
     @Builder.Default
     Instant updatedAt = Instant.now();
 }
-

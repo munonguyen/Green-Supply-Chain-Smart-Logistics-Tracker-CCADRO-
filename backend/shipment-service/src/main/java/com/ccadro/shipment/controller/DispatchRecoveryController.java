@@ -1,27 +1,36 @@
 package com.ccadro.shipment.controller;
 
-import com.ccadro.shipment.saga.DispatchRecoveryService;
+import java.util.Map;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
-import java.util.Map;
-import lombok.RequiredArgsConstructor;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import com.ccadro.security.ServiceActor;
+import com.ccadro.security.ServicePermissions;
+import com.ccadro.shipment.saga.DispatchRecoveryService;
+
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/shipments/dispatch")
+@PreAuthorize(ServicePermissions.ADMIN)
 public class DispatchRecoveryController {
-  private final DispatchRecoveryService recovery;
+    private final DispatchRecoveryService recovery;
 
-  public record Request(@NotBlank @Size(min = 10, max = 500) String evidenceReference) {}
+    public record Request(@NotBlank @Size(min = 10, max = 500) String evidenceReference) {}
 
-  @PostMapping("/{code}/recover")
-  public Map<String, Object> recover(
-      @PathVariable String code,
-      @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope,
-      @Valid @RequestBody Request request) {
-    recovery.recover(code, actor, scope, request.evidenceReference());
-    return Map.of("code", 1000, "message", "Đã đối soát; gửi lại cùng mã điều phối để tiếp tục");
-  }
+    @PostMapping("/{code}/recover")
+    @PreAuthorize(ServicePermissions.ADMIN)
+    public Map<String, Object> recover(
+            @PathVariable String code,
+            @Valid @RequestBody Request request,
+            @AuthenticationPrincipal ServiceActor caller) {
+        recovery.recover(code, caller.username(), caller.scope(), request.evidenceReference());
+        return Map.of("code", 1000, "message", "Đã đối soát; gửi lại cùng mã điều phối để tiếp tục");
+    }
 }

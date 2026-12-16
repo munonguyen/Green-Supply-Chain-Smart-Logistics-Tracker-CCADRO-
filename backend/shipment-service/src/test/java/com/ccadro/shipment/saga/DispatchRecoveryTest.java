@@ -4,126 +4,124 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import com.ccadro.shipment.entity.*;
-import com.ccadro.shipment.repository.*;
 import java.time.Instant;
 import java.util.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.shipment.entity.*;
+import com.ccadro.shipment.repository.*;
+
 class DispatchRecoveryTest {
-  private final ShipmentRepository shipments = mock(ShipmentRepository.class);
-  private final DispatchOrderRepository orders = mock(DispatchOrderRepository.class);
-  private final SagaStateLogRepository sagas = mock(SagaStateLogRepository.class);
-  private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
-  private final DispatchRecoveryService service =
-      new DispatchRecoveryService(shipments, orders, sagas, jdbc);
-  private final UUID shipment = UUID.randomUUID();
-  private final DispatchOrder order = new DispatchOrder();
-  private final SagaStateLog saga = new SagaStateLog();
-  private static final String REASON = "Synthetic reconciliation evidence";
+    private final ShipmentRepository shipments = mock(ShipmentRepository.class);
+    private final DispatchOrderRepository orders = mock(DispatchOrderRepository.class);
+    private final SagaStateLogRepository sagas = mock(SagaStateLogRepository.class);
+    private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
+    private final DispatchRecoveryService service = new DispatchRecoveryService(shipments, orders, sagas, jdbc);
+    private final UUID shipment = UUID.randomUUID();
+    private final DispatchOrder order = new DispatchOrder();
+    private final SagaStateLog saga = new SagaStateLog();
+    private static final String REASON = "Synthetic reconciliation evidence";
 
-  @BeforeEach
-  void fixture() {
-    order.setShipmentId(shipment);
-    order.setStatus("PROCESSING");
-    order.setDriverId(UUID.randomUUID());
-    order.setVehicleId(UUID.randomUUID());
-    saga.setId(UUID.randomUUID());
-    saga.setSagaStatus("STARTED");
-    saga.setClaimToken(UUID.randomUUID());
-    saga.setUpdatedAt(Instant.now());
-  }
+    @BeforeEach
+    void fixture() {
+        order.setShipmentId(shipment);
+        order.setStatus("PROCESSING");
+        order.setDriverId(UUID.randomUUID());
+        order.setVehicleId(UUID.randomUUID());
+        saga.setId(UUID.randomUUID());
+        saga.setSagaStatus("STARTED");
+        saga.setClaimToken(UUID.randomUUID());
+        saga.setUpdatedAt(Instant.now());
+    }
 
-  private void persisted() {
-    when(jdbc.queryForList(anyString(), eq(String.class), eq("CODE")))
-        .thenReturn(List.of(shipment.toString()));
-    when(shipments.findForDispatch(shipment)).thenReturn(Optional.of(new Shipment()));
-    when(orders.findByDispatchCode("CODE")).thenReturn(Optional.of(order));
-    when(sagas.findFirstByShipmentIdOrderByCreatedAtDesc(shipment)).thenReturn(Optional.of(saga));
-  }
+    private void persisted() {
+        when(jdbc.queryForList(anyString(), eq(String.class), eq("CODE"))).thenReturn(List.of(shipment.toString()));
+        when(shipments.findForDispatch(shipment)).thenReturn(Optional.of(new Shipment()));
+        when(orders.findByDispatchCode("CODE")).thenReturn(Optional.of(order));
+        when(sagas.findFirstByShipmentIdOrderByCreatedAtDesc(shipment)).thenReturn(Optional.of(saga));
+    }
 
-  @Test
-  void nonAdminCannotInspectOrMutateRecoveryState() {
-    assertEquals(
-        403,
-        assertThrows(
-                ResponseStatusException.class,
-                () -> service.recover("CODE", "operator", "ROLE_OPERATOR", REASON))
-            .getStatusCode()
-            .value());
-    verifyNoInteractions(jdbc, shipments, orders, sagas);
-  }
+    @Test
+    void nonAdminCannotInspectOrMutateRecoveryState() {
+        assertEquals(
+                403,
+                assertThrows(
+                                ResponseStatusException.class,
+                                () -> service.recover("CODE", "operator", "ROLE_OPERATOR", REASON))
+                        .getStatusCode()
+                        .value());
+        verifyNoInteractions(jdbc, shipments, orders, sagas);
+    }
 
-  @Test
-  void liveClaimCannotBeStolenEvenByAdmin() {
-    persisted();
-    saga.setClaimExpiresAt(Instant.now().plusSeconds(120));
-    assertEquals(
-        409,
-        assertThrows(
-                ResponseStatusException.class,
-                () -> service.recover("CODE", "admin", "ROLE_ADMIN", REASON))
-            .getStatusCode()
-            .value());
-    verify(sagas, never()).save(any());
-    verify(jdbc, never()).update(anyString(), any(Object[].class));
-  }
+    @Test
+    void liveClaimCannotBeStolenEvenByAdmin() {
+        persisted();
+        saga.setClaimExpiresAt(Instant.now().plusSeconds(120));
+        assertEquals(
+                409,
+                assertThrows(
+                                ResponseStatusException.class,
+                                () -> service.recover("CODE", "admin", "ROLE_ADMIN", REASON))
+                        .getStatusCode()
+                        .value());
+        verify(sagas, never()).save(any());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
 
-  @Test
-  void expiredLegacyClaimIsFencedAndAuditedWithoutReleasingResources() {
-    persisted();
-    saga.setUpdatedAt(Instant.now().minusSeconds(600));
-    UUID original = saga.getClaimToken();
-    service.recover("CODE", "admin", "ROLE_ADMIN", REASON);
-    assertNotEquals(original, saga.getClaimToken());
-    assertNull(saga.getClaimExpiresAt());
-    assertEquals("RECOVERY_REQUIRED", saga.getSagaStatus());
-    verify(jdbc).update(contains("INSERT INTO dispatch_recovery_audit"), any(Object[].class));
-    verify(shipments, never()).save(any());
-  }
+    @Test
+    void expiredLegacyClaimIsFencedAndAuditedWithoutReleasingResources() {
+        persisted();
+        saga.setUpdatedAt(Instant.now().minusSeconds(600));
+        UUID original = saga.getClaimToken();
+        service.recover("CODE", "admin", "ROLE_ADMIN", REASON);
+        assertNotEquals(original, saga.getClaimToken());
+        assertNull(saga.getClaimExpiresAt());
+        assertEquals("RECOVERY_REQUIRED", saga.getSagaStatus());
+        verify(jdbc).update(contains("INSERT INTO dispatch_recovery_audit"), any(Object[].class));
+        verify(shipments, never()).save(any());
+    }
 
-  @Test
-  void hiddenLegacyTripCannotBeAutomaticallyRecovered() {
-    persisted();
-    saga.setUpdatedAt(Instant.now().minusSeconds(600));
-    when(jdbc.queryForObject(contains("AND is_deleted"), eq(Integer.class), eq(shipment)))
-        .thenReturn(1);
-    assertEquals(
-        409,
-        assertThrows(
-                ResponseStatusException.class,
-                () -> service.recover("CODE", "admin", "ROLE_ADMIN", REASON))
-            .getStatusCode()
-            .value());
-    verify(sagas, never()).save(any());
-    verify(jdbc, never()).update(anyString(), any(Object[].class));
-  }
+    @Test
+    void hiddenLegacyTripCannotBeAutomaticallyRecovered() {
+        persisted();
+        saga.setUpdatedAt(Instant.now().minusSeconds(600));
+        when(jdbc.queryForObject(contains("AND is_deleted"), eq(Integer.class), eq(shipment)))
+                .thenReturn(1);
+        assertEquals(
+                409,
+                assertThrows(
+                                ResponseStatusException.class,
+                                () -> service.recover("CODE", "admin", "ROLE_ADMIN", REASON))
+                        .getStatusCode()
+                        .value());
+        verify(sagas, never()).save(any());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
 
-  @Test
-  void mismatchedRemoteTripRequiresManualReconciliation() {
-    persisted();
-    saga.setUpdatedAt(Instant.now().minusSeconds(600));
-    when(jdbc.queryForList(contains("FROM trip"), eq(shipment)))
-        .thenReturn(
-            List.of(
-                Map.of(
-                    "vehicle_id",
-                    UUID.randomUUID().toString(),
-                    "driver_id",
-                    order.getDriverId().toString(),
-                    "status",
-                    "SCHEDULED")));
-    assertEquals(
-        409,
-        assertThrows(
-                ResponseStatusException.class,
-                () -> service.recover("CODE", "admin", "ROLE_ADMIN", REASON))
-            .getStatusCode()
-            .value());
-    verify(sagas, never()).save(any());
-    verify(jdbc, never()).update(anyString(), any(Object[].class));
-  }
+    @Test
+    void mismatchedRemoteTripRequiresManualReconciliation() {
+        persisted();
+        saga.setUpdatedAt(Instant.now().minusSeconds(600));
+        when(jdbc.queryForList(contains("FROM trip"), eq(shipment)))
+                .thenReturn(List.of(Map.of(
+                        "vehicle_id",
+                        UUID.randomUUID().toString(),
+                        "driver_id",
+                        order.getDriverId().toString(),
+                        "status",
+                        "SCHEDULED")));
+        assertEquals(
+                409,
+                assertThrows(
+                                ResponseStatusException.class,
+                                () -> service.recover("CODE", "admin", "ROLE_ADMIN", REASON))
+                        .getStatusCode()
+                        .value());
+        verify(sagas, never()).save(any());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
 }

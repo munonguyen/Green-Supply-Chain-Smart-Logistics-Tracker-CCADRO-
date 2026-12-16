@@ -2,6 +2,7 @@ package com.ccadro.hubshipper.dto.request;
 
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -75,7 +76,8 @@ public class UpdateShipperProfileRequest {
     @Size(max = 20)
     String healthCheckExpiryDate;
 
-    @Pattern(regexp = "^(AVAILABLE|ON_DELIVERY|OFF_SHIFT)?$", message = "Trạng thái ca phải là AVAILABLE, ON_DELIVERY hoặc OFF_SHIFT")
+    @Pattern(
+            regexp = "^(AVAILABLE|ON_DELIVERY|OFF_SHIFT)?$",
+            message = "Trạng thái ca phải là AVAILABLE, ON_DELIVERY hoặc OFF_SHIFT")
     String shiftStatus;
 }
-

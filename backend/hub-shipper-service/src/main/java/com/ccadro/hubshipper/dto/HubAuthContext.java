@@ -3,13 +3,12 @@ package com.ccadro.hubshipper.dto;
 import lombok.Builder;
 
 @Builder
-public record HubAuthContext(
-        String username,
-        String scope,
-        String assignedHubCode,
-        String assignedShipperCode
-) {
-    private java.util.Set<String> tokens() { return scope == null ? java.util.Set.of() : new java.util.HashSet<>(java.util.Arrays.asList(scope.split("\\s+"))); }
+public record HubAuthContext(String username, String scope, String assignedHubCode, String assignedShipperCode) {
+    private java.util.Set<String> tokens() {
+        return scope == null
+                ? java.util.Set.of()
+                : new java.util.HashSet<>(java.util.Arrays.asList(scope.split("\\s+")));
+    }
 
     public boolean isAuthenticated() {
         return username != null && !username.isBlank() && scope != null && !scope.isBlank();
@@ -20,9 +19,10 @@ public record HubAuthContext(
     }
 
     public boolean isManager() {
-        return scope != null && (tokens().contains("ROLE_OPERATOR")
-                || tokens().contains("ROLE_HUB_MANAGER")
-                || tokens().contains("HUB_TASK_RANGE_ASSIGN"));
+        return scope != null
+                && (tokens().contains("ROLE_OPERATOR")
+                        || tokens().contains("ROLE_HUB_MANAGER")
+                        || tokens().contains("HUB_TASK_RANGE_ASSIGN"));
     }
 
     public boolean isAuditorOnly() {
@@ -42,4 +42,3 @@ public record HubAuthContext(
         return isAdmin() || (scope != null && tokens().contains(token));
     }
 }
-

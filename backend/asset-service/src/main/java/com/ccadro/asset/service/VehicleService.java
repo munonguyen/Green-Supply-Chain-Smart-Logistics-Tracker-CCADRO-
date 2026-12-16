@@ -1,5 +1,12 @@
 package com.ccadro.asset.service;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.asset.dto.request.VehicleCreateRequest;
 import com.ccadro.asset.dto.response.VehicleResponse;
 import com.ccadro.asset.entity.Vehicle;
@@ -8,15 +15,10 @@ import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.mapper.VehicleMapper;
 import com.ccadro.asset.repository.VehicleRepository;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Quản trị hồ sơ và trạng thái phương tiện (Vehicle Domain Service - UC01):
@@ -48,9 +50,8 @@ public class VehicleService {
                         new ElasticSearchSupport.WeightedField(v.getPlateNumber(), 5.0),
                         new ElasticSearchSupport.WeightedField(v.getFuelType(), 2.5),
                         new ElasticSearchSupport.WeightedField(v.getEuroStandard(), 2.0),
-                        new ElasticSearchSupport.WeightedField(v.getStatus() != null ? v.getStatus().name() : "", 1.5)
-                )
-        );
+                        new ElasticSearchSupport.WeightedField(
+                                v.getStatus() != null ? v.getStatus().name() : "", 1.5)));
         return vehicleMapper.toResponseList(ranked);
     }
 
@@ -97,8 +98,7 @@ public class VehicleService {
     }
 
     public Vehicle findVehicleOrThrow(UUID id) {
-        return vehicleRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.VEHICLE_NOT_FOUND));
+        return vehicleRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.VEHICLE_NOT_FOUND));
     }
 
     public List<Vehicle> getAllVehicles() {
@@ -109,4 +109,3 @@ public class VehicleService {
         return vehicleRepository.findByVehicleCode(code);
     }
 }
-

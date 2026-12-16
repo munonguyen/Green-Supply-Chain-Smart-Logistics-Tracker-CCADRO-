@@ -1,9 +1,10 @@
 package com.ccadro.payment.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
 
 @Entity
 @Table(name = "contract_sla_events")
@@ -41,4 +42,3 @@ public class ContractSlaEvent extends BaseEntity {
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 }
-

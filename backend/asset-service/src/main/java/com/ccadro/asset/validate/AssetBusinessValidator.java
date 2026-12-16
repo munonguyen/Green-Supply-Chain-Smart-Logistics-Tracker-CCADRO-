@@ -1,5 +1,9 @@
 package com.ccadro.asset.validate;
 
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
 import com.ccadro.asset.entity.ContainerCargoManifestItem;
 import com.ccadro.asset.entity.Vehicle;
 import com.ccadro.asset.exception.AppException;
@@ -7,12 +11,10 @@ import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.repository.ContainerCargoManifestItemRepository;
 import com.ccadro.asset.repository.DriverRepository;
 import com.ccadro.asset.repository.VehicleRepository;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Component;
-
-import java.util.UUID;
 
 /**
  * Shared validator for Fleet Vehicle, Driver, Pre-Trip safety and 3PL Handover manifests.
@@ -27,8 +29,7 @@ public class AssetBusinessValidator {
     ContainerCargoManifestItemRepository manifestItemRepository;
 
     public Vehicle requireVehicleForPreTrip(UUID vehicleId) {
-        return vehicleRepository.findById(vehicleId)
-                .orElseThrow(() -> new AppException(ErrorCode.VEHICLE_NOT_FOUND));
+        return vehicleRepository.findById(vehicleId).orElseThrow(() -> new AppException(ErrorCode.VEHICLE_NOT_FOUND));
     }
 
     public void requireDriverExists(UUID driverId) {
@@ -41,10 +42,9 @@ public class AssetBusinessValidator {
         if (itemCode == null || itemCode.isBlank()) {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mã kiện hàng không được để trống");
         }
-        return manifestItemRepository.findByItemCode(itemCode.trim())
-                .orElseThrow(() -> new AppException(
-                        ErrorCode.INVALID_REQUEST_ARGUMENT,
-                        "Không tìm thấy kiện hàng: " + itemCode));
+        return manifestItemRepository
+                .findByItemCode(itemCode.trim())
+                .orElseThrow(() ->
+                        new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy kiện hàng: " + itemCode));
     }
 }
-

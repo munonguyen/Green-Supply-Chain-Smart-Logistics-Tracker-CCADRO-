@@ -1,9 +1,9 @@
 package com.ccadro.asset.dto.request;
 
+import java.math.BigDecimal;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.math.BigDecimal;
 
 @Data
 @Builder
@@ -28,4 +28,3 @@ public class ContainerTelemetryUpdateRequest {
     String eSealStatus;
     Integer eSealIntegrityPct;
 }
-

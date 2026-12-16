@@ -1,10 +1,11 @@
 package com.ccadro.asset.dto.request;
 
+import java.util.List;
+
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.List;
 
 @Data
 @Builder

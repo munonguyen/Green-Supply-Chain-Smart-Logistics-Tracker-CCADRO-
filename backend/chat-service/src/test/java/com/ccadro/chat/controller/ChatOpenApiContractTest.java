@@ -1,17 +1,19 @@
 package com.ccadro.chat.controller;
 
-import com.ccadro.chat.configuration.OpenApiConfig;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import io.swagger.v3.oas.models.OpenAPI;
-import org.junit.jupiter.api.Test;
-import org.springframework.web.bind.annotation.RequestAttribute;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Method;
 import java.util.Arrays;
 
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.RequestAttribute;
+
+import com.ccadro.chat.configuration.OpenApiConfig;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.models.OpenAPI;
 
 class ChatOpenApiContractTest {
 
@@ -36,7 +38,9 @@ class ChatOpenApiContractTest {
                 if (p.isAnnotationPresent(RequestAttribute.class)) {
                     Parameter swaggerParam = p.getAnnotation(Parameter.class);
                     assertNotNull(swaggerParam, "Missing @Parameter(hidden=true) on " + m.getName());
-                    assertTrue(swaggerParam.hidden(), "Internal @RequestAttribute must be hidden in Swagger: " + m.getName());
+                    assertTrue(
+                            swaggerParam.hidden(),
+                            "Internal @RequestAttribute must be hidden in Swagger: " + m.getName());
                 }
             }
         }

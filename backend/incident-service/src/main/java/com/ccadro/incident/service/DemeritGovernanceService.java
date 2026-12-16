@@ -1,5 +1,12 @@
 package com.ccadro.incident.service;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.incident.configuration.CcadroProperties;
 import com.ccadro.incident.dto.request.DemeritReviewRequest;
 import com.ccadro.incident.dto.response.DriverDemeritSummaryResponse;
@@ -7,15 +14,10 @@ import com.ccadro.incident.entity.DemeritRecord;
 import com.ccadro.incident.exception.AppException;
 import com.ccadro.incident.exception.ErrorCode;
 import com.ccadro.incident.repository.DemeritRecordRepository;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Quản trị điểm phạt và kỷ luật tài xế (Demerit Governance Service - UC18 / BRULE-17, BRULE-18):
@@ -71,7 +73,8 @@ public class DemeritGovernanceService {
 
     @Transactional
     public DemeritRecord reviewDemeritRecord(UUID demeritId, DemeritReviewRequest request) {
-        DemeritRecord record = demeritRecordRepository.findById(demeritId)
+        DemeritRecord record = demeritRecordRepository
+                .findById(demeritId)
                 .orElseThrow(() -> new AppException(ErrorCode.DEMERIT_RECORD_NOT_FOUND));
 
         String decision = request.getAuditDecision().trim().toUpperCase();
@@ -84,7 +87,8 @@ public class DemeritGovernanceService {
     }
 
     @Transactional
-    public DemeritRecord issueDemeritForDriver(UUID driverId, UUID incidentId, int points, String category, String notes) {
+    public DemeritRecord issueDemeritForDriver(
+            UUID driverId, UUID incidentId, int points, String category, String notes) {
         List<DemeritRecord> existing = demeritRecordRepository.findByDriverId(driverId);
         int cumulativePoints = calculateActiveDemeritPoints(existing) + points;
 
@@ -118,4 +122,3 @@ public class DemeritGovernanceService {
                 .sum();
     }
 }
-

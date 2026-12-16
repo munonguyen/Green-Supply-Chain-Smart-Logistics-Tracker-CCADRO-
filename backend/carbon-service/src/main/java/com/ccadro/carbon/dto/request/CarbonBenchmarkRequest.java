@@ -1,6 +1,7 @@
 package com.ccadro.carbon.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -12,8 +13,8 @@ import lombok.experimental.FieldDefaults;
 public class CarbonBenchmarkRequest {
     @NotBlank(message = "corridorCode must not be blank")
     String corridorCode;
+
     String corridorName;
     Double benchmarkIntensityGPerTonKm;
     Double targetReductionPercentage;
 }
-

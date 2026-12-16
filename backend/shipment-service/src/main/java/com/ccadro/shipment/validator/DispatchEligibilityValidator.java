@@ -1,12 +1,9 @@
 package com.ccadro.shipment.validator;
 
-import com.ccadro.shipment.dto.ApiResponse;
-import com.ccadro.shipment.entity.Shipment;
-import com.ccadro.shipment.exception.AppException;
-import com.ccadro.shipment.exception.ErrorCode;
-import lombok.AccessLevel;
-import lombok.experimental.FieldDefaults;
-import lombok.extern.slf4j.Slf4j;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -14,9 +11,14 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
-import java.math.BigDecimal;
-import java.util.Map;
-import java.util.UUID;
+import com.ccadro.shipment.dto.ApiResponse;
+import com.ccadro.shipment.entity.Shipment;
+import com.ccadro.shipment.exception.AppException;
+import com.ccadro.shipment.exception.ErrorCode;
+
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Validator nghiệp vụ điều phối xuất bến (UC06, BRULE-01, BRULE-03):
@@ -35,8 +37,9 @@ public class DispatchEligibilityValidator {
     @Autowired
     public DispatchEligibilityValidator(
             @Value("${services.asset.url:http://localhost:8081}") String assetServiceUrl,
-            @Value("${ccadro.dispatch.strict-remote-validation:true}") boolean strictRemoteValidation) {
-        this.assetRestClient = RestClient.builder().baseUrl(assetServiceUrl).build();
+            @Value("${ccadro.dispatch.strict-remote-validation:true}") boolean strictRemoteValidation,
+            com.ccadro.security.InternalRestClientFactory internalClients) {
+        this.assetRestClient = internalClients.builder(assetServiceUrl).build();
         this.strictRemoteValidation = strictRemoteValidation;
     }
 
@@ -52,7 +55,8 @@ public class DispatchEligibilityValidator {
 
     private void validateVehicle(Shipment shipment, UUID vehicleId) {
         try {
-            ApiResponse<Map<String, Object>> vehicleResp = assetRestClient.get()
+            ApiResponse<Map<String, Object>> vehicleResp = assetRestClient
+                    .get()
                     .uri("/api/v1/assets/vehicles/{id}", vehicleId)
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
@@ -66,7 +70,8 @@ public class DispatchEligibilityValidator {
 
             // BRULE-01: Phương tiện phải ở trạng thái sẵn sàng (AVAILABLE)
             if (!"AVAILABLE".equalsIgnoreCase(status)) {
-                throw new AppException(ErrorCode.VEHICLE_MAINTENANCE_REQUIRED,
+                throw new AppException(
+                        ErrorCode.VEHICLE_MAINTENANCE_REQUIRED,
                         "Phương tiện không ở trạng thái sẵn sàng (status = " + status + ")");
             }
 
@@ -75,9 +80,10 @@ public class DispatchEligibilityValidator {
             if (maxPayloadObj != null && shipment.getCargoWeightTons() != null) {
                 BigDecimal maxPayload = new BigDecimal(maxPayloadObj.toString());
                 if (shipment.getCargoWeightTons().compareTo(maxPayload) > 0) {
-                    throw new AppException(ErrorCode.INVALID_CARGO_WEIGHT,
-                            "Khối lượng hàng (" + shipment.getCargoWeightTons()
-                                    + " tấn) vượt tải trọng xe (" + maxPayload + " tấn)!");
+                    throw new AppException(
+                            ErrorCode.INVALID_CARGO_WEIGHT,
+                            "Khối lượng hàng (" + shipment.getCargoWeightTons() + " tấn) vượt tải trọng xe ("
+                                    + maxPayload + " tấn)!");
                 }
             }
         } catch (HttpClientErrorException.NotFound e) {
@@ -86,16 +92,21 @@ public class DispatchEligibilityValidator {
             throw e;
         } catch (Exception e) {
             if (strictRemoteValidation) {
-                throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
-                        "Không thể kết nối Asset Service để thẩm định phương tiện " + vehicleId + ": " + e.getMessage());
+                throw new AppException(
+                        ErrorCode.INVALID_REQUEST_ARGUMENT,
+                        "Không thể kết nối Asset Service để thẩm định phương tiện " + vehicleId + ": "
+                                + e.getMessage());
             }
-            log.warn("Non-strict mode: Không thể kết nối trực tiếp tới Asset Service để đối soát xe: {}", e.getMessage());
+            log.warn(
+                    "Non-strict mode: Không thể kết nối trực tiếp tới Asset Service để đối soát xe: {}",
+                    e.getMessage());
         }
     }
 
     private void validateDriver(UUID driverId) {
         try {
-            ApiResponse<Map<String, Object>> driverResp = assetRestClient.get()
+            ApiResponse<Map<String, Object>> driverResp = assetRestClient
+                    .get()
                     .uri("/api/v1/assets/drivers/dispatch-eligibility/{id}", driverId)
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {});
@@ -106,8 +117,10 @@ public class DispatchEligibilityValidator {
 
             Map<String, Object> assessment = driverResp.getResult();
             if (!Boolean.TRUE.equals(assessment.get("eligible"))) {
-                throw new AppException("AVAILABLE".equals(assessment.get("status"))
-                        ? ErrorCode.DRIVER_LICENSE_INVALID : ErrorCode.DRIVER_NOT_AVAILABLE,
+                throw new AppException(
+                        "AVAILABLE".equals(assessment.get("status"))
+                                ? ErrorCode.DRIVER_LICENSE_INVALID
+                                : ErrorCode.DRIVER_NOT_AVAILABLE,
                         "Tài xế chưa đủ điều kiện phân công · " + assessment.get("reasons"));
             }
         } catch (HttpClientErrorException.NotFound e) {
@@ -116,10 +129,13 @@ public class DispatchEligibilityValidator {
             throw e;
         } catch (Exception e) {
             if (strictRemoteValidation) {
-                throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
+                throw new AppException(
+                        ErrorCode.INVALID_REQUEST_ARGUMENT,
                         "Không thể kết nối Asset Service để thẩm định tài xế " + driverId + ": " + e.getMessage());
             }
-            log.warn("Non-strict mode: Không thể kết nối trực tiếp tới Asset Service để đối soát tài xế: {}", e.getMessage());
+            log.warn(
+                    "Non-strict mode: Không thể kết nối trực tiếp tới Asset Service để đối soát tài xế: {}",
+                    e.getMessage());
         }
     }
 
@@ -128,7 +144,8 @@ public class DispatchEligibilityValidator {
      */
     public void updateAssetStatusesOnDispatch(UUID vehicleId, UUID driverId) {
         try {
-            assetRestClient.put()
+            assetRestClient
+                    .put()
                     .uri(uriBuilder -> uriBuilder
                             .path("/api/v1/assets/vehicles/{id}/status")
                             .queryParam("status", "ASSIGNED")
@@ -136,7 +153,8 @@ public class DispatchEligibilityValidator {
                     .retrieve()
                     .toBodilessEntity();
 
-            assetRestClient.put()
+            assetRestClient
+                    .put()
                     .uri(uriBuilder -> uriBuilder
                             .path("/api/v1/assets/drivers/{id}/status")
                             .queryParam("status", "ASSIGNED")
@@ -146,10 +164,13 @@ public class DispatchEligibilityValidator {
             log.info("Cập nhật trạng thái thành công: Xe {} -> ASSIGNED, Tài xế {} -> ASSIGNED", vehicleId, driverId);
         } catch (Exception e) {
             if (strictRemoteValidation) {
-                throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
+                throw new AppException(
+                        ErrorCode.INVALID_REQUEST_ARGUMENT,
                         "Không thể khóa phương tiện/tài xế tại Asset Service: " + e.getMessage());
             }
-            log.warn("Non-strict mode: Không thể cập nhật trạng thái xe/tài xế sang IN_TRANSIT/ON_TRIP: {}", e.getMessage());
+            log.warn(
+                    "Non-strict mode: Không thể cập nhật trạng thái xe/tài xế sang IN_TRANSIT/ON_TRIP: {}",
+                    e.getMessage());
         }
     }
 }

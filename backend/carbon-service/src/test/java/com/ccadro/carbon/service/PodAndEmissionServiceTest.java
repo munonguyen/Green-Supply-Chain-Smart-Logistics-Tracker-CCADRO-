@@ -4,36 +4,35 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.*;
+
+import org.junit.jupiter.api.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
 import com.ccadro.carbon.configuration.CcadroProperties;
 import com.ccadro.carbon.dto.request.*;
 import com.ccadro.carbon.entity.*;
 import com.ccadro.carbon.mapper.*;
 import com.ccadro.carbon.repository.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.math.BigDecimal;
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.util.*;
-import org.junit.jupiter.api.*;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.web.server.ResponseStatusException;
 
 class PodAndEmissionServiceTest {
-  final EmissionFactorRepository factors = mock(EmissionFactorRepository.class);
-  final EmissionCalculationRepository results = mock(EmissionCalculationRepository.class);
-  final TripCarbonAccess access = mock(TripCarbonAccess.class);
-  final UUID tripId = UUID.randomUUID(), shipmentId = UUID.randomUUID();
-  final CarbonMapper mapper = org.mapstruct.factory.Mappers.getMapper(CarbonMapper.class);
-  final EmissionAccountingService service =
-      new EmissionAccountingService(
-          factors, results, mapper, new CcadroProperties(), access, new ObjectMapper());
-  Map<String, Object> context;
+    final EmissionFactorRepository factors = mock(EmissionFactorRepository.class);
+    final EmissionCalculationRepository results = mock(EmissionCalculationRepository.class);
+    final TripCarbonAccess access = mock(TripCarbonAccess.class);
+    final UUID tripId = UUID.randomUUID(), shipmentId = UUID.randomUUID();
+    final CarbonMapper mapper = org.mapstruct.factory.Mappers.getMapper(CarbonMapper.class);
+    final EmissionAccountingService service =
+            new EmissionAccountingService(factors, results, mapper, new CcadroProperties(), access, new ObjectMapper());
+    Map<String, Object> context;
 
-  @BeforeEach
-  void setup() {
-    context =
-        new HashMap<>(
-            Map.of(
+    @BeforeEach
+    void setup() {
+        context = new HashMap<>(Map.of(
                 "shipment_id",
                 shipmentId,
                 "status",
@@ -48,132 +47,126 @@ class PodAndEmissionServiceTest {
                 new BigDecimal("20"),
                 "end_time",
                 Timestamp.from(Instant.parse("2026-11-30T23:00:00Z"))));
-    when(access.context(tripId, "driver", "ROLE_DRIVER", true)).thenReturn(context);
-    when(results.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
-  }
+        when(access.context(tripId, "driver", "ROLE_DRIVER", true)).thenReturn(context);
+        when(results.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+    }
 
-  EmissionCalculationRequest fuel() {
-    return EmissionCalculationRequest.builder()
-        .tripId(tripId)
-        .calculationType("POST_TRIP_ACCOUNTING")
-        .fuelConsumedLiters(new BigDecimal("100"))
-        .fuelEvidenceReference("Tank balance covers whole trip")
-        .build();
-  }
-
-  @Test
-  void declaredDieselUsesWholeTripLitersOnceAndDoesNotInventCo2e() {
-    var r = service.calculateGlecV3Emissions(fuel(), "driver", "ROLE_DRIVER");
-    assertEquals(new BigDecimal("269.7197"), r.getTtwCo2Kg());
-    assertNull(r.getWtwCo2eKg());
-    assertNull(r.getTotalCo2eKg());
-    assertEquals("TTW_CO2", r.getAccountingBoundary());
-    assertEquals(new BigDecimal("20"), r.getEmptyRunningDistanceKm());
-    assertEquals("DECLARED_INPUT", r.getDataQualityTier());
-    assertNotNull(r.getFactorSource());
-    assertEquals(Instant.parse("2026-11-30T23:00:00Z"), r.getActivityEndedAt());
-  }
-
-  @Test
-  void postTripRequiresCompletionAndFuelEvidence() {
-    context.put("status", "EN_ROUTE");
-    assertEquals(
-        409,
-        assertThrows(
-                ResponseStatusException.class,
-                () -> service.calculateGlecV3Emissions(fuel(), "driver", "ROLE_DRIVER"))
-            .getStatusCode()
-            .value());
-    context.put("status", "COMPLETED");
-    var missing = fuel();
-    missing.setFuelConsumedLiters(null);
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> service.calculateGlecV3Emissions(missing, "driver", "ROLE_DRIVER"));
-    var request = fuel();
-    request.setTotalDistanceKm(new BigDecimal("999"));
-    final var changed = request;
-    assertThrows(
-        IllegalArgumentException.class,
-        () -> service.calculateGlecV3Emissions(changed, "driver", "ROLE_DRIVER"));
-  }
-
-  @Test
-  void unsupportedFuelSupersedesOldResultRatherThanLeavingAReportableNumber() {
-    context.put("fuel_type", "ELECTRIC");
-    var old = new EmissionCalculation();
-    old.setVersionNumber(1);
-    old.setCalculationType("POST_TRIP_ACCOUNTING");
-    when(results.findByTripId(tripId)).thenReturn(List.of(old));
-    var r = service.calculateGlecV3Emissions(fuel(), "driver", "ROLE_DRIVER");
-    assertEquals("BLOCKED", r.getCalculationStatus());
-    assertNull(r.getFactorVersion(), "No factor was applied to a blocked result");
-    assertNull(r.getTtwCo2Kg());
-    assertEquals("SUPERSEDED", old.getCalculationStatus());
-    assertEquals(2, r.getVersionNumber());
-  }
-
-  @Test
-  void missingOrAmbiguousPlanningMetadataDoesNotPickAnArbitraryFactor() {
-    assertTrue(service.resolveEmissionFactor(null, null).isEmpty());
-    var f = new EmissionFactor();
-    f.setFuelType("DIESEL");
-    f.setEuroStandard("EURO_5");
-    f.setDefaultTonneKmFactor(new BigDecimal(".08"));
-    f.setEmptyFactorKgPerKm(new BigDecimal(".55"));
-    f.setSourceReference("Synthetic");
-    when(factors.findAll()).thenReturn(List.of(f, f));
-    assertTrue(service.resolveEmissionFactor("DIESEL", "EURO_5").isEmpty());
-    f.setDefaultTonneKmFactor(new BigDecimal("-.08"));
-    when(factors.findAll()).thenReturn(List.of(f));
-    assertTrue(service.resolveEmissionFactor("DIESEL", "EURO_5").isEmpty());
-  }
-
-  @Test
-  void deliveryIsSeparateFromCompletionAndDistanceIsDeclared() {
-    context.put("status", "EN_ROUTE");
-    var pods = mock(ProofOfDeliveryRepository.class);
-    var jdbc = mock(JdbcTemplate.class);
-    when(pods.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
-    var podService =
-        new PodService(
-            pods, org.mapstruct.factory.Mappers.getMapper(PodMapper.class), access, jdbc);
-    var response =
-        podService.submit(
-            PodSubmissionRequest.builder()
+    EmissionCalculationRequest fuel() {
+        return EmissionCalculationRequest.builder()
                 .tripId(tripId)
-                .shipmentId(shipmentId)
-                .recipientName("Receiver")
-                .actualDistanceKm(new BigDecimal("100"))
-                .build(),
-            "driver",
-            "ROLE_DRIVER");
-    assertEquals("DRIVER_DECLARED", response.getDistanceSource());
-    verify(jdbc).update(contains("status='DELIVERED'"), eq(tripId));
-    verifyNoInteractions(results);
-  }
+                .calculationType("POST_TRIP_ACCOUNTING")
+                .fuelConsumedLiters(new BigDecimal("100"))
+                .fuelEvidenceReference("Tank balance covers whole trip")
+                .build();
+    }
 
-  @Test
-  void podRejectsMismatchedShipment() {
-    var pods = mock(ProofOfDeliveryRepository.class);
-    var jdbc = mock(JdbcTemplate.class);
-    var p =
-        new PodService(
-            pods, org.mapstruct.factory.Mappers.getMapper(PodMapper.class), access, jdbc);
-    assertEquals(
-        422,
+    @Test
+    void declaredDieselUsesWholeTripLitersOnceAndDoesNotInventCo2e() {
+        var r = service.calculateGlecV3Emissions(fuel(), "driver", "ROLE_DRIVER");
+        assertEquals(new BigDecimal("269.7197"), r.getTtwCo2Kg());
+        assertNull(r.getWtwCo2eKg());
+        assertNull(r.getTotalCo2eKg());
+        assertEquals("TTW_CO2", r.getAccountingBoundary());
+        assertEquals(new BigDecimal("20"), r.getEmptyRunningDistanceKm());
+        assertEquals("DECLARED_INPUT", r.getDataQualityTier());
+        assertNotNull(r.getFactorSource());
+        assertEquals(Instant.parse("2026-11-30T23:00:00Z"), r.getActivityEndedAt());
+    }
+
+    @Test
+    void postTripRequiresCompletionAndFuelEvidence() {
+        context.put("status", "EN_ROUTE");
+        assertEquals(
+                409,
+                assertThrows(
+                                ResponseStatusException.class,
+                                () -> service.calculateGlecV3Emissions(fuel(), "driver", "ROLE_DRIVER"))
+                        .getStatusCode()
+                        .value());
+        context.put("status", "COMPLETED");
+        var missing = fuel();
+        missing.setFuelConsumedLiters(null);
         assertThrows(
-                ResponseStatusException.class,
-                () ->
-                    p.submit(
-                        PodSubmissionRequest.builder()
-                            .tripId(tripId)
-                            .shipmentId(UUID.randomUUID())
-                            .build(),
-                        "driver",
-                        "ROLE_DRIVER"))
-            .getStatusCode()
-            .value());
-    verifyNoInteractions(pods, jdbc);
-  }
+                IllegalArgumentException.class,
+                () -> service.calculateGlecV3Emissions(missing, "driver", "ROLE_DRIVER"));
+        var request = fuel();
+        request.setTotalDistanceKm(new BigDecimal("999"));
+        final var changed = request;
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> service.calculateGlecV3Emissions(changed, "driver", "ROLE_DRIVER"));
+    }
+
+    @Test
+    void unsupportedFuelSupersedesOldResultRatherThanLeavingAReportableNumber() {
+        context.put("fuel_type", "ELECTRIC");
+        var old = new EmissionCalculation();
+        old.setVersionNumber(1);
+        old.setCalculationType("POST_TRIP_ACCOUNTING");
+        when(results.findByTripId(tripId)).thenReturn(List.of(old));
+        var r = service.calculateGlecV3Emissions(fuel(), "driver", "ROLE_DRIVER");
+        assertEquals("BLOCKED", r.getCalculationStatus());
+        assertNull(r.getFactorVersion(), "No factor was applied to a blocked result");
+        assertNull(r.getTtwCo2Kg());
+        assertEquals("SUPERSEDED", old.getCalculationStatus());
+        assertEquals(2, r.getVersionNumber());
+    }
+
+    @Test
+    void missingOrAmbiguousPlanningMetadataDoesNotPickAnArbitraryFactor() {
+        assertTrue(service.resolveEmissionFactor(null, null).isEmpty());
+        var f = new EmissionFactor();
+        f.setFuelType("DIESEL");
+        f.setEuroStandard("EURO_5");
+        f.setDefaultTonneKmFactor(new BigDecimal(".08"));
+        f.setEmptyFactorKgPerKm(new BigDecimal(".55"));
+        f.setSourceReference("Synthetic");
+        when(factors.findAll()).thenReturn(List.of(f, f));
+        assertTrue(service.resolveEmissionFactor("DIESEL", "EURO_5").isEmpty());
+        f.setDefaultTonneKmFactor(new BigDecimal("-.08"));
+        when(factors.findAll()).thenReturn(List.of(f));
+        assertTrue(service.resolveEmissionFactor("DIESEL", "EURO_5").isEmpty());
+    }
+
+    @Test
+    void deliveryIsSeparateFromCompletionAndDistanceIsDeclared() {
+        context.put("status", "EN_ROUTE");
+        var pods = mock(ProofOfDeliveryRepository.class);
+        var jdbc = mock(JdbcTemplate.class);
+        when(pods.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        var podService = new PodService(pods, org.mapstruct.factory.Mappers.getMapper(PodMapper.class), access, jdbc);
+        var response = podService.submit(
+                PodSubmissionRequest.builder()
+                        .tripId(tripId)
+                        .shipmentId(shipmentId)
+                        .recipientName("Receiver")
+                        .actualDistanceKm(new BigDecimal("100"))
+                        .build(),
+                "driver",
+                "ROLE_DRIVER");
+        assertEquals("DRIVER_DECLARED", response.getDistanceSource());
+        verify(jdbc).update(contains("status='DELIVERED'"), eq(tripId));
+        verifyNoInteractions(results);
+    }
+
+    @Test
+    void podRejectsMismatchedShipment() {
+        var pods = mock(ProofOfDeliveryRepository.class);
+        var jdbc = mock(JdbcTemplate.class);
+        var p = new PodService(pods, org.mapstruct.factory.Mappers.getMapper(PodMapper.class), access, jdbc);
+        assertEquals(
+                422,
+                assertThrows(
+                                ResponseStatusException.class,
+                                () -> p.submit(
+                                        PodSubmissionRequest.builder()
+                                                .tripId(tripId)
+                                                .shipmentId(UUID.randomUUID())
+                                                .build(),
+                                        "driver",
+                                        "ROLE_DRIVER"))
+                        .getStatusCode()
+                        .value());
+        verifyNoInteractions(pods, jdbc);
+    }
 }

@@ -1,6 +1,7 @@
 package com.ccadro.asset.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -18,4 +19,3 @@ public class ContainerEpodRequest {
 
     String notes;
 }
-

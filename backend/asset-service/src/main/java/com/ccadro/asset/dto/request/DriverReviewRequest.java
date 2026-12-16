@@ -3,6 +3,7 @@ package com.ccadro.asset.dto.request;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -15,6 +16,7 @@ public class DriverReviewRequest {
 
     @jakarta.validation.constraints.Size(max = 150)
     String authorName;
+
     @jakarta.validation.constraints.Size(max = 50)
     String shipmentCode;
 
@@ -26,4 +28,3 @@ public class DriverReviewRequest {
     @jakarta.validation.constraints.Size(max = 2000)
     String comment;
 }
-

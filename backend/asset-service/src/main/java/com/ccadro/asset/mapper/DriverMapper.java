@@ -1,5 +1,11 @@
 package com.ccadro.asset.mapper;
 
+import java.util.List;
+
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingTarget;
+
 import com.ccadro.asset.dto.request.DriverCreateRequest;
 import com.ccadro.asset.dto.response.DriverDispatchMessageResponse;
 import com.ccadro.asset.dto.response.DriverResponse;
@@ -7,11 +13,6 @@ import com.ccadro.asset.dto.response.DriverReviewResponse;
 import com.ccadro.asset.entity.Driver;
 import com.ccadro.asset.entity.DriverDispatchMessage;
 import com.ccadro.asset.entity.DriverReview;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-
-import java.util.List;
 
 @Mapper(componentModel = "spring")
 public interface DriverMapper {

@@ -1,9 +1,10 @@
 package com.ccadro.hubshipper.configuration;
 
-import io.swagger.v3.oas.models.OpenAPI;
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import io.swagger.v3.oas.models.OpenAPI;
 
 class OpenApiConfigTest {
 
@@ -17,4 +18,3 @@ class OpenApiConfigTest {
         assertTrue(api.getComponents().getSecuritySchemes().containsKey("bearerAuth"));
     }
 }
-

@@ -1,11 +1,12 @@
 package com.ccadro.carbon.repository;
 
-import com.ccadro.carbon.entity.EmissionCalculation;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
+import com.ccadro.carbon.entity.EmissionCalculation;
 
 @Repository
 public interface EmissionCalculationRepository extends JpaRepository<EmissionCalculation, UUID> {

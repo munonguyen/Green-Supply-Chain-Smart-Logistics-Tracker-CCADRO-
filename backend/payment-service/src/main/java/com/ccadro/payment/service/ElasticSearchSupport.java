@@ -8,11 +8,9 @@ import java.util.*;
  */
 public final class ElasticSearchSupport {
 
-    private ElasticSearchSupport() {
-    }
+    private ElasticSearchSupport() {}
 
-    public record WeightedField(String value, double weight) {
-    }
+    public record WeightedField(String value, double weight) {}
 
     public static String normalize(String input) {
         if (input == null) {
@@ -25,15 +23,15 @@ public final class ElasticSearchSupport {
         return folded.toLowerCase(Locale.ROOT).trim().replaceAll("\\s+", " ");
     }
 
-    public static <T> List<T> filterAndRank(List<T> items, String query, java.util.function.Function<T, List<WeightedField>> extractor) {
+    public static <T> List<T> filterAndRank(
+            List<T> items, String query, java.util.function.Function<T, List<WeightedField>> extractor) {
         String normalizedQuery = normalize(query);
         if (normalizedQuery.isEmpty() || items == null) {
             return items == null ? List.of() : items;
         }
         String[] tokens = normalizedQuery.split("\\s+");
 
-        record ScoredItem<E>(E item, double score) {
-        }
+        record ScoredItem<E>(E item, double score) {}
 
         List<ScoredItem<T>> scored = new ArrayList<>();
         for (T item : items) {
@@ -120,4 +118,3 @@ public final class ElasticSearchSupport {
         return dp[b.length()];
     }
 }
-

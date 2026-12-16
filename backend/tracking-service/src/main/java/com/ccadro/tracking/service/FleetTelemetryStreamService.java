@@ -1,17 +1,19 @@
 package com.ccadro.tracking.service;
 
-import com.ccadro.tracking.dto.response.LiveFleetTelemetryResponse;
-import lombok.AccessLevel;
-import lombok.experimental.FieldDefaults;
-import lombok.experimental.NonFinal;
-import lombok.extern.slf4j.Slf4j;
+import java.io.IOException;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import com.ccadro.tracking.dto.response.LiveFleetTelemetryResponse;
+
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Luồng phát Telemetry GPS đội xe thời gian thực qua Server-Sent Events (SSE)
@@ -37,9 +39,7 @@ public class FleetTelemetryStreamService {
         emitter.onError(ex -> emitters.remove(emitter));
 
         try {
-            emitter.send(SseEmitter.event()
-                    .name("fleet-snapshot")
-                    .data(initialSnapshot));
+            emitter.send(SseEmitter.event().name("fleet-snapshot").data(initialSnapshot));
         } catch (IOException | IllegalStateException ex) {
             emitters.remove(emitter);
         }
@@ -52,9 +52,7 @@ public class FleetTelemetryStreamService {
         }
         for (SseEmitter emitter : emitters) {
             try {
-                emitter.send(SseEmitter.event()
-                        .name("fleet-telemetry-update")
-                        .data(telemetry));
+                emitter.send(SseEmitter.event().name("fleet-telemetry-update").data(telemetry));
             } catch (IOException | IllegalStateException ex) {
                 emitters.remove(emitter);
             }
@@ -65,4 +63,3 @@ public class FleetTelemetryStreamService {
         return emitters.size();
     }
 }
-

@@ -1,10 +1,22 @@
 package com.ccadro.chat.service;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.stereotype.Service;
+
 import com.ccadro.chat.dto.ChatActor;
 import com.ccadro.chat.dto.request.SendMessageRequest;
 import com.ccadro.chat.dto.response.MessagePageResponse;
 import com.ccadro.chat.dto.response.MessageResponse;
 import com.ccadro.chat.entity.Message;
+import com.ccadro.chat.event.ChatChangedEvent;
 import com.ccadro.chat.exception.AppException;
 import com.ccadro.chat.exception.ErrorCode;
 import com.ccadro.chat.mapper.ChatMapper;
@@ -12,16 +24,6 @@ import com.ccadro.chat.repository.MessageRepository;
 import com.ccadro.chat.util.ChatIdentifiers;
 import com.ccadro.chat.util.MessageCursor;
 import com.ccadro.chat.validate.ChatMessageValidator;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.Set;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DuplicateKeyException;
-import org.springframework.stereotype.Service;
-import org.springframework.context.ApplicationEventPublisher;
-import com.ccadro.chat.event.ChatChangedEvent;
 
 @Service
 public class MessageService {
@@ -32,12 +34,21 @@ public class MessageService {
     private final ChatMapper mapper;
     private final ChatMessageValidator chatMessageValidator;
 
-    public MessageService(ConversationService conversations, MessageRepository messages, ChatMapper mapper, ApplicationEventPublisher events) {
+    public MessageService(
+            ConversationService conversations,
+            MessageRepository messages,
+            ChatMapper mapper,
+            ApplicationEventPublisher events) {
         this(conversations, messages, mapper, events, new ChatMessageValidator());
     }
 
     @Autowired
-    public MessageService(ConversationService conversations, MessageRepository messages, ChatMapper mapper, ApplicationEventPublisher events, ChatMessageValidator chatMessageValidator) {
+    public MessageService(
+            ConversationService conversations,
+            MessageRepository messages,
+            ChatMapper mapper,
+            ApplicationEventPublisher events,
+            ChatMessageValidator chatMessageValidator) {
         this.events = events;
         this.conversations = conversations;
         this.messages = messages;

@@ -1,11 +1,12 @@
 package com.ccadro.asset.repository;
 
-import com.ccadro.asset.entity.DriverDispatchMessage;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
+import com.ccadro.asset.entity.DriverDispatchMessage;
 
 @Repository
 public interface DriverDispatchMessageRepository extends JpaRepository<DriverDispatchMessage, UUID> {
@@ -13,4 +14,3 @@ public interface DriverDispatchMessageRepository extends JpaRepository<DriverDis
 
     List<DriverDispatchMessage> findByDriverIdOrderByCreatedAtAsc(UUID driverId);
 }
-

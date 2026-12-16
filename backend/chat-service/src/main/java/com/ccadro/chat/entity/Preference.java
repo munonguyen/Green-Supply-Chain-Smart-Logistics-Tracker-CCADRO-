@@ -9,9 +9,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Preference {
-  private String id;
-  private String username;
-  private String conversationId;
-  private boolean pinned;
-  private boolean muted;
+    private String id;
+    private String username;
+    private String conversationId;
+    private boolean pinned;
+    private boolean muted;
 }

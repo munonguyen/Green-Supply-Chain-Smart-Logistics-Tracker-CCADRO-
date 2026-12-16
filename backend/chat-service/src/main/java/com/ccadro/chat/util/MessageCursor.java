@@ -1,12 +1,14 @@
 package com.ccadro.chat.util;
 
-import com.ccadro.chat.exception.AppException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
 
+import com.ccadro.chat.exception.AppException;
+
 public final class MessageCursor {
     private MessageCursor() {}
+
     public record Position(Instant createdAt, String messageId) {}
 
     public static Position decode(String cursor) {
@@ -22,7 +24,8 @@ public final class MessageCursor {
     }
 
     public static String encode(Instant createdAt, String messageId) {
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(
-                (createdAt + "|" + messageId).getBytes(StandardCharsets.UTF_8));
+        return Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString((createdAt + "|" + messageId).getBytes(StandardCharsets.UTF_8));
     }
 }

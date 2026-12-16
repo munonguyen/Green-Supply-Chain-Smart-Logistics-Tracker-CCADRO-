@@ -1,11 +1,12 @@
 package com.ccadro.asset.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -64,4 +65,3 @@ public class DriverDispatchMessage {
     @Builder.Default
     Instant createdAt = Instant.now();
 }
-

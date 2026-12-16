@@ -1,12 +1,13 @@
 package com.ccadro.payment.validate;
 
+import java.util.Set;
+
+import org.springframework.stereotype.Component;
+
 import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.entity.PaymentTransaction;
 import com.ccadro.payment.exception.AppException;
 import com.ccadro.payment.exception.ErrorCode;
-import org.springframework.stereotype.Component;
-
-import java.util.Set;
 
 /**
  * Shared validator for B2B contract lifecycle, Net-30 credit guard, and payment gateway transitions.
@@ -14,35 +15,27 @@ import java.util.Set;
 @Component
 public class FinancialGovernanceValidator {
 
-    public static final Set<String> SUPPORTED_METHODS = Set.of(
-            "VIETQR_NAPAS", "VNPAY_QR", "MOMO_WALLET", "CORPORATE_CARD", "GREEN_CREDIT_NET30"
-    );
+    public static final Set<String> SUPPORTED_METHODS =
+            Set.of("VIETQR_NAPAS", "VNPAY_QR", "MOMO_WALLET", "CORPORATE_CARD", "GREEN_CREDIT_NET30");
 
     public void requireContractDraftForSign(B2bContract contract) {
         if (!"DRAFT".equals(contract.getContractStatus())) {
             throw new AppException(
-                    ErrorCode.CONTRACT_INVALID_STATE,
-                    "Chỉ hợp đồng ở trạng thái Dự thảo (DRAFT) mới được ký số."
-            );
+                    ErrorCode.CONTRACT_INVALID_STATE, "Chỉ hợp đồng ở trạng thái Dự thảo (DRAFT) mới được ký số.");
         }
     }
 
     public void requireContractMutableForSla(B2bContract contract) {
         if ("SETTLED".equals(contract.getContractStatus()) || "CANCELLED".equals(contract.getContractStatus())) {
             throw new AppException(
-                    ErrorCode.CONTRACT_INVALID_STATE,
-                    "Hợp đồng đã tất toán hoặc hủy, không thể ghi nhận SLA mới"
-            );
+                    ErrorCode.CONTRACT_INVALID_STATE, "Hợp đồng đã tất toán hoặc hủy, không thể ghi nhận SLA mới");
         }
     }
 
     public String normalizeAndValidatePaymentMethod(String method) {
         String normalized = method == null ? "" : method.trim().toUpperCase();
         if (!SUPPORTED_METHODS.contains(normalized)) {
-            throw new AppException(
-                    ErrorCode.INVALID_PAYMENT_METHOD,
-                    "Phương thức thanh toán không hợp lệ: " + method
-            );
+            throw new AppException(ErrorCode.INVALID_PAYMENT_METHOD, "Phương thức thanh toán không hợp lệ: " + method);
         }
         return normalized;
     }
@@ -58,13 +51,13 @@ public class FinancialGovernanceValidator {
         if (instantPaid && !allowInstantConfirm) {
             throw new AppException(
                     ErrorCode.PAYMENT_INVALID_STATE,
-                    "Tự xác nhận chỉ được bật trong môi trường demo; chờ webhook đối soát hoặc ADMIN xác nhận thủ công"
-            );
+                    "Tự xác nhận chỉ được bật trong môi trường demo; chờ webhook đối soát hoặc ADMIN xác nhận thủ công");
         }
     }
 
     public void requireConfirmablePayment(PaymentTransaction tx) {
-        if (Boolean.TRUE.equals(tx.getIsDeleted()) || !Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus()))
+        if (Boolean.TRUE.equals(tx.getIsDeleted())
+                || !Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus()))
             throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Hóa đơn không còn ở trạng thái chờ thanh toán");
     }
 
@@ -74,8 +67,7 @@ public class FinancialGovernanceValidator {
         if (limit > 0 && used + amountVnd > limit) {
             throw new AppException(
                     ErrorCode.CREDIT_LIMIT_EXCEEDED,
-                    "Hạn mức Net-30 còn lại (" + (limit - used) + " ₫) không đủ cho hóa đơn " + amountVnd + " ₫"
-            );
+                    "Hạn mức Net-30 còn lại (" + (limit - used) + " ₫) không đủ cho hóa đơn " + amountVnd + " ₫");
         }
     }
 }

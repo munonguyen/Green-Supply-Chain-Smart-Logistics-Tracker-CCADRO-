@@ -1,8 +1,9 @@
 package com.ccadro.shipment.exception;
 
-import com.ccadro.shipment.dto.ApiResponse;
+import java.util.Map;
+
 import jakarta.validation.ConstraintViolation;
-import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -10,7 +11,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.util.Map;
+import com.ccadro.shipment.dto.ApiResponse;
+
+import lombok.extern.slf4j.Slf4j;
 
 @RestControllerAdvice
 @Slf4j
@@ -62,8 +65,8 @@ public class GlobalExceptionHandler {
         if (enumKey != null) {
             try {
                 errorCode = ErrorCode.valueOf(enumKey);
-                ConstraintViolation<?> constraintViolation = ex.getBindingResult().getAllErrors().get(0)
-                        .unwrap(ConstraintViolation.class);
+                ConstraintViolation<?> constraintViolation =
+                        ex.getBindingResult().getAllErrors().get(0).unwrap(ConstraintViolation.class);
                 attributes = constraintViolation.getConstraintDescriptor().getAttributes();
             } catch (Exception e) {
                 log.debug("Validation message is not an ErrorCode enum name: {}", enumKey);
@@ -71,15 +74,17 @@ public class GlobalExceptionHandler {
         }
 
         String message = (attributes != null && errorCode.getMessage().contains("{" + MIN_ATTRIBUTE + "}"))
-                ? errorCode.getMessage().replace("{" + MIN_ATTRIBUTE + "}", String.valueOf(attributes.get(MIN_ATTRIBUTE)))
-                : (fieldError != null ? fieldError.getField() + ": " + fieldError.getDefaultMessage() : errorCode.getMessage());
+                ? errorCode
+                        .getMessage()
+                        .replace("{" + MIN_ATTRIBUTE + "}", String.valueOf(attributes.get(MIN_ATTRIBUTE)))
+                : (fieldError != null
+                        ? fieldError.getField() + ": " + fieldError.getDefaultMessage()
+                        : errorCode.getMessage());
 
         log.warn("Validation error: {}", message);
 
-        ApiResponse<Object> response = ApiResponse.builder()
-                .code(errorCode.getCode())
-                .message(message)
-                .build();
+        ApiResponse<Object> response =
+                ApiResponse.builder().code(errorCode.getCode()).message(message).build();
 
         return ResponseEntity.status(errorCode.getStatusCode()).body(response);
     }

@@ -1,9 +1,9 @@
 package com.ccadro.asset.dto.response;
 
+import java.util.UUID;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.UUID;
 
 @Data
 @Builder
@@ -23,4 +23,3 @@ public class LocalDistributionHubResponse {
     Double centerLng;
     Double coverageRadiusKm;
 }
-

@@ -1,8 +1,8 @@
 package com.ccadro.payment.dto.request;
 
 import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
@@ -14,7 +14,7 @@ public class ConfirmPaymentRequest {
     private String cardLast4;
     private String notes;
     private Long paidAmountVnd;
+
     @com.fasterxml.jackson.annotation.JsonIgnore
     private String actor;
 }
-

@@ -2,7 +2,7 @@ name: Single-host domain release acceptance
 on:
   workflow_dispatch:
   pull_request:
-    branches: ['audit/domain-launch-readiness', 'fix/public-release-session-and-deployment']
+    branches: ['refactor/identity-annotation-security', 'audit/domain-launch-readiness', 'fix/public-release-session-and-deployment']
 permissions:
   contents: read
 concurrency:

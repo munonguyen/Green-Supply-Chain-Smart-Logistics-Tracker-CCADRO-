@@ -1,11 +1,12 @@
 package com.ccadro.shipment.util;
 
-import com.ccadro.shipment.dto.request.ShipmentCreationRequest;
-import com.ccadro.shipment.entity.Shipment;
-import lombok.experimental.UtilityClass;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+
+import com.ccadro.shipment.dto.request.ShipmentCreationRequest;
+import com.ccadro.shipment.entity.Shipment;
+
+import lombok.experimental.UtilityClass;
 
 /**
  * Utility class xử lý các phép toán không gian, tính toán và chuẩn hóa khoảng cách (GLEC v3 & BRULE-02).
@@ -48,13 +49,16 @@ public class DistanceUtils {
             }
         }
 
-        // 2. Nếu chưa có giá trị số (distanceKm == null), tự động ước tính theo tọa độ GPS Origin - Destination (Haversine)
-        if (distanceKm == null && request.getOriginLatitude() != null && request.getOriginLongitude() != null
-                && request.getDestinationLatitude() != null && request.getDestinationLongitude() != null) {
+        // 2. Nếu chưa có giá trị số (distanceKm == null), tự động ước tính theo tọa độ GPS Origin - Destination
+        // (Haversine)
+        if (distanceKm == null
+                && request.getOriginLatitude() != null
+                && request.getOriginLongitude() != null
+                && request.getDestinationLatitude() != null
+                && request.getDestinationLongitude() != null) {
             distanceKm = estimateRoadDistanceKm(
                     request.getOriginLatitude(), request.getOriginLongitude(),
-                    request.getDestinationLatitude(), request.getDestinationLongitude()
-            );
+                    request.getDestinationLatitude(), request.getDestinationLongitude());
         }
 
         shipment.setDistanceKm(distanceKm);
@@ -69,8 +73,10 @@ public class DistanceUtils {
         double latDistance = Math.toRadians(lat2 - lat1);
         double lonDistance = Math.toRadians(lon2 - lon1);
         double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
-                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
+                + Math.cos(Math.toRadians(lat1))
+                        * Math.cos(Math.toRadians(lat2))
+                        * Math.sin(lonDistance / 2)
+                        * Math.sin(lonDistance / 2);
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         return EARTH_RADIUS_KM * c;
     }
@@ -83,4 +89,3 @@ public class DistanceUtils {
         return BigDecimal.valueOf(straightKm * ROAD_CIRCUITY_FACTOR).setScale(2, RoundingMode.HALF_UP);
     }
 }
-

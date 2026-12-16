@@ -1,8 +1,9 @@
 package com.ccadro.asset.exception;
 
-import lombok.Getter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
+
+import lombok.Getter;
 
 @Getter
 public enum ErrorCode {
@@ -18,12 +19,14 @@ public enum ErrorCode {
     // 1100 - 1999: Asset Module
     VEHICLE_NOT_FOUND(1101, "Không tìm thấy phương tiện vận tải", HttpStatus.NOT_FOUND),
     VEHICLE_ALREADY_EXISTS(1102, "Biển số xe đã tồn tại trong hệ thống", HttpStatus.CONFLICT),
-    VEHICLE_MAINTENANCE_REQUIRED(1103, "Phương tiện đang đến hạn bảo dưỡng, không đủ điều kiện xuất bến", HttpStatus.BAD_REQUEST),
+    VEHICLE_MAINTENANCE_REQUIRED(
+            1103, "Phương tiện đang đến hạn bảo dưỡng, không đủ điều kiện xuất bến", HttpStatus.BAD_REQUEST),
     DRIVER_NOT_FOUND(1104, "Không tìm thấy tài xế", HttpStatus.NOT_FOUND),
     DRIVER_LICENSE_INVALID(1105, "Giấy phép lái xe hết hạn hoặc không phù hợp tải trọng", HttpStatus.BAD_REQUEST),
     DRIVER_NOT_AVAILABLE(1106, "Tài xế đang bận chuyến khác hoặc nghỉ phép", HttpStatus.BAD_REQUEST),
     CONTAINER_NOT_FOUND(1107, "Không tìm thấy container", HttpStatus.NOT_FOUND),
-    PRE_TRIP_INSPECTION_FAILED(1108, "Kiểm tra an toàn tiền xuất bến (Pre-trip Inspection) không đạt", HttpStatus.UNPROCESSABLE_ENTITY),
+    PRE_TRIP_INSPECTION_FAILED(
+            1108, "Kiểm tra an toàn tiền xuất bến (Pre-trip Inspection) không đạt", HttpStatus.UNPROCESSABLE_ENTITY),
 
     CONTAINER_CONTROL_CONFLICT(1109, "Xung đột kiểm soát container", HttpStatus.CONFLICT),
 
@@ -36,8 +39,12 @@ public enum ErrorCode {
 
     // 3100 - 3999: Routing Module
     ROUTE_NOT_FOUND(3101, "Không tìm thấy lộ trình tính toán", HttpStatus.NOT_FOUND),
-    ROUTING_PROVIDER_FAILED(3102, "Lỗi kết nối nhà cung cấp bản đồ và tính lộ trình (OSRM/GraphHopper)", HttpStatus.SERVICE_UNAVAILABLE),
-    REROUTE_BENEFIT_INSUFFICIENT(3103, "Phương án đổi lộ trình không đạt ngưỡng tối thiểu 10% cải thiện", HttpStatus.BAD_REQUEST),
+    ROUTING_PROVIDER_FAILED(
+            3102,
+            "Lỗi kết nối nhà cung cấp bản đồ và tính lộ trình (OSRM/GraphHopper)",
+            HttpStatus.SERVICE_UNAVAILABLE),
+    REROUTE_BENEFIT_INSUFFICIENT(
+            3103, "Phương án đổi lộ trình không đạt ngưỡng tối thiểu 10% cải thiện", HttpStatus.BAD_REQUEST),
     ROUTE_VERSION_CONFLICT(3104, "Xung đột phiên bản lộ trình đang hoạt động", HttpStatus.CONFLICT),
 
     // 4100 - 4999: Tracking Module
@@ -48,8 +55,12 @@ public enum ErrorCode {
 
     // 5100 - 5999: Carbon Module
     EMISSION_CALCULATION_FAILED(5101, "Lỗi tính toán phát thải theo chuẩn GLEC v3", HttpStatus.INTERNAL_SERVER_ERROR),
-    EMISSION_FACTOR_NOT_FOUND(5102, "Không tìm thấy hệ số phát thải phù hợp loại phương tiện/nhiên liệu", HttpStatus.NOT_FOUND),
-    CORRIDOR_BENCHMARK_NOT_FOUND(5103, "Không tìm thấy chuẩn phát thải hành lang vận tải (Freight Corridor Benchmark)", HttpStatus.NOT_FOUND),
+    EMISSION_FACTOR_NOT_FOUND(
+            5102, "Không tìm thấy hệ số phát thải phù hợp loại phương tiện/nhiên liệu", HttpStatus.NOT_FOUND),
+    CORRIDOR_BENCHMARK_NOT_FOUND(
+            5103,
+            "Không tìm thấy chuẩn phát thải hành lang vận tải (Freight Corridor Benchmark)",
+            HttpStatus.NOT_FOUND),
     POD_ALREADY_SUBMITTED(5104, "Biên bản giao hàng điện tử (ePOD) đã được xác nhận", HttpStatus.CONFLICT),
 
     // 6100 - 6999: Incident Module

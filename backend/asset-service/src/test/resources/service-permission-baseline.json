@@ -1,0 +1,1311 @@
+[
+  {
+    "method": "getVehicles",
+    "path": "/api/v1/assets/vehicles",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDeleteVehicle",
+    "path": "/api/v1/assets/vehicles/{id}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "restoreVehicle",
+    "path": "/api/v1/assets/vehicles/{id}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getVehicleById",
+    "path": "/api/v1/assets/vehicles/{id}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "createVehicle",
+    "path": "/api/v1/assets/vehicles",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateVehicleStatus",
+    "path": "/api/v1/assets/vehicles/{id}/status",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDispatchDrivers",
+    "path": "/api/v1/assets/drivers/dispatch-eligibility",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDriverEligibility",
+    "path": "/api/v1/assets/drivers/dispatch-eligibility/{id}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDrivers",
+    "path": "/api/v1/assets/drivers",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDeleteDriver",
+    "path": "/api/v1/assets/drivers/{id}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "restoreDriver",
+    "path": "/api/v1/assets/drivers/{id}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getCurrentDriver",
+    "path": "/api/v1/assets/drivers/me",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDriverById",
+    "path": "/api/v1/assets/drivers/{id}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "createDriver",
+    "path": "/api/v1/assets/drivers",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateDriverProfile",
+    "path": "/api/v1/assets/drivers/{id}",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateDriverStatus",
+    "path": "/api/v1/assets/drivers/{id}/status",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDriverReviews",
+    "path": "/api/v1/assets/drivers/{id}/reviews",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "addDriverReview",
+    "path": "/api/v1/assets/drivers/{id}/reviews",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDriverMessages",
+    "path": "/api/v1/assets/drivers/{id}/messages",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "sendDispatchMessage",
+    "path": "/api/v1/assets/drivers/{id}/messages",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "markDriverMessagesAsRead",
+    "path": "/api/v1/assets/drivers/{id}/messages/read",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getContainers",
+    "path": "/api/v1/assets/containers",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDeleteContainer",
+    "path": "/api/v1/assets/containers/{containerCode}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "restoreContainer",
+    "path": "/api/v1/assets/containers/{containerCode}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getContainerByCode",
+    "path": "/api/v1/assets/containers/{containerCode}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "createContainer",
+    "path": "/api/v1/assets/containers",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateContainerCscData",
+    "path": "/api/v1/assets/containers/{containerCode}/csc",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateContainerTelemetry",
+    "path": "/api/v1/assets/containers/{containerCode}/telemetry",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "assignContainerTrip",
+    "path": "/api/v1/assets/containers/{containerCode}/assign-trip",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "submitContainerEpod",
+    "path": "/api/v1/assets/containers/{containerCode}/epod",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateContainerStatus",
+    "path": "/api/v1/assets/containers/{containerCode}/status",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getVehicleMaintenances",
+    "path": "/api/v1/assets/vehicles/{vehicleId}/maintenances",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "scheduleMaintenance",
+    "path": "/api/v1/assets/maintenances",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "completeMaintenance",
+    "path": "/api/v1/assets/maintenances/{maintenanceId}/complete",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "inspection",
+    "path": "/api/v1/assets",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getLatestInspection",
+    "path": "/api/v1/assets/vehicles/{vehicleId}/inspections/latest",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getShipperHandovers",
+    "path": "/api/v1/assets/shipper-handovers",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "HUB_AUDITOR",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateShipperHandoverStatus",
+    "path": "/api/v1/assets/shipper-handovers/{containerCode}/status",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "syncShipperWebhook",
+    "path": "/api/v1/assets/shipper-handovers/{containerCode}/sync-webhook",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDistributionHubs",
+    "path": "/api/v1/assets/shipper-hubs",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "HUB_AUDITOR",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getHubLocalShippers",
+    "path": "/api/v1/assets/shipper-hubs/shippers",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "HUB_AUDITOR",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "getContainerManifestItems",
+    "path": "/api/v1/assets/shipper-hubs/manifest-items",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "HUB_AUDITOR",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "createContainerManifestItem",
+    "path": "/api/v1/assets/containers/{containerCode}/manifest-items",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDeleteManifestItem",
+    "path": "/api/v1/assets/shipper-hubs/manifest-items/{itemCode}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "restoreManifestItem",
+    "path": "/api/v1/assets/shipper-hubs/manifest-items/{itemCode}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "ingestContainerManifest",
+    "path": "/api/v1/assets/shipper-hubs/containers/{containerCode}/ingest-manifest",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "autoDispatchByProximity",
+    "path": "/api/v1/assets/shipper-hubs/auto-dispatch",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "assignManifestItemToShipper",
+    "path": "/api/v1/assets/shipper-hubs/manifest-items/{itemCode}/assign",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "updateManifestItemStatus",
+    "path": "/api/v1/assets/shipper-hubs/manifest-items/{itemCode}/status",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/assets/containers/{containerCode}/control",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerControlController",
+    "publicIngress": false
+  },
+  {
+    "method": "start",
+    "path": "/api/v1/assets/containers/{containerCode}/control/rounds",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerControlController",
+    "publicIngress": false
+  },
+  {
+    "method": "complete",
+    "path": "/api/v1/assets/containers/{containerCode}/control/stages/{stage}",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerControlController",
+    "publicIngress": false
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/assets/containers/{code}/device-connection",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerDeviceController",
+    "publicIngress": false
+  },
+  {
+    "method": "configure",
+    "path": "/api/v1/assets/containers/{code}/device-connection",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerDeviceController",
+    "publicIngress": false
+  },
+  {
+    "method": "link",
+    "path": "/api/v1/assets/containers/{code}/device-connection/link-trip",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerDeviceController",
+    "publicIngress": false
+  },
+  {
+    "method": "disable",
+    "path": "/api/v1/assets/containers/{code}/device-connection",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerDeviceController",
+    "publicIngress": false
+  },
+  {
+    "method": "ingest",
+    "path": "/api/v1/assets/device-ingest/{deviceId}",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerDeviceController",
+    "publicIngress": true
+  },
+  {
+    "method": "list",
+    "path": "/api/v1/assets/containers/{code}/dispatch-notes",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerDispatchNoteController",
+    "publicIngress": false
+  },
+  {
+    "method": "create",
+    "path": "/api/v1/assets/containers/{code}/dispatch-notes",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerDispatchNoteController",
+    "publicIngress": false
+  },
+  {
+    "method": "overview",
+    "path": "/api/v1/assets/container-inspections",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerInspectionOverviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "update",
+    "path": "/api/v1/assets/containers/{code}/profile",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerProfileController",
+    "publicIngress": false
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/assets/containers/{containerCode}/safety-inspections",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerSafetyInspectionController",
+    "publicIngress": false
+  },
+  {
+    "method": "submit",
+    "path": "/api/v1/assets/containers/{containerCode}/safety-inspections",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.ContainerSafetyInspectionController",
+    "publicIngress": false
+  },
+  {
+    "method": "vehicles",
+    "path": "/api/v1/assets/vehicles/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "drivers",
+    "path": "/api/v1/assets/drivers/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "containers",
+    "path": "/api/v1/assets/containers/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "containerSummary",
+    "path": "/api/v1/assets/containers/summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "ownContainers",
+    "path": "/api/v1/assets/customer/containers",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER"
+    ],
+    "className": "com.ccadro.asset.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "ownDrivers",
+    "path": "/api/v1/assets/customer/drivers/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER"
+    ],
+    "className": "com.ccadro.asset.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "list",
+    "path": "/api/v1/assets/quality-reviews/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "REVIEWER"
+    ],
+    "className": "com.ccadro.asset.controller.QualityReviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "handle",
+    "path": "/api/v1/assets/quality-reviews/{id}/handling",
+    "verb": "PATCH",
+    "gatewayRoles": [
+      "ADMIN",
+      "REVIEWER"
+    ],
+    "className": "com.ccadro.asset.controller.QualityReviewController",
+    "publicIngress": false
+  },
+  {
+    "method": "container",
+    "path": "/api/v1/assets/containers/{code}/transport-history",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.TransportHistoryController",
+    "publicIngress": false
+  },
+  {
+    "method": "driver",
+    "path": "/api/v1/assets/drivers/{id}/transport-history",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.TransportHistoryController",
+    "publicIngress": false
+  },
+  {
+    "method": "staffDriver",
+    "path": "/api/v1/assets/staff-drivers/{id}/transport-history",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.controller.TransportHistoryController",
+    "publicIngress": false
+  },
+  {
+    "method": "overview",
+    "path": "/api/v1/assets/vehicle-fuels",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "profile",
+    "path": "/api/v1/assets/vehicles/{id}/fuel-profile",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "save",
+    "path": "/api/v1/assets/vehicles/{id}/fuel-profile",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "assess",
+    "path": "/api/v1/assets/vehicles/{id}/fuel-assessment",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "stations",
+    "path": "/api/v1/assets/fuel-stations",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "createStation",
+    "path": "/api/v1/assets/fuel-stations",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "authorizePump",
+    "path": "/api/v1/assets/fuel-stations/{stationCode}/authorize",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "ingestTransactions",
+    "path": "/api/v1/assets/fuel-stations/{stationCode}/transactions",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "listTransactions",
+    "path": "/api/v1/assets/fuel-transactions",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "listContainerFuelUnits",
+    "path": "/api/v1/assets/container-fuel-units",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "batchOptimize",
+    "path": "/api/v1/assets/vehicle-fuels/batch-optimize",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.asset.fuel.VehicleFuelController",
+    "publicIngress": false
+  },
+  {
+    "method": "warehouses",
+    "path": "/api/v1/assets/warehouses",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "register",
+    "path": "/api/v1/assets/warehouses",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "balances",
+    "path": "/api/v1/assets/warehouses/{code}/balances",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "receive",
+    "path": "/api/v1/assets/warehouses/{code}/receipts",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "allocate",
+    "path": "/api/v1/assets/warehouses/{code}/releases",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "external",
+    "path": "/api/v1/assets/warehouses/{code}/external-releases",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "releases",
+    "path": "/api/v1/assets/warehouse-releases",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "release",
+    "path": "/api/v1/assets/warehouse-releases/{id}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "load",
+    "path": "/api/v1/assets/warehouse-releases/{id}/load",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "cancel",
+    "path": "/api/v1/assets/warehouse-releases/{id}/cancel",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "returns",
+    "path": "/api/v1/assets/warehouse-releases/{id}/returns",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  },
+  {
+    "method": "manifestReceipt",
+    "path": "/api/v1/assets/containers/{code}/manifest-receipt",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER"
+    ],
+    "className": "com.ccadro.asset.warehouse.WarehouseController",
+    "publicIngress": false
+  }
+]

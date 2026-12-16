@@ -1,10 +1,10 @@
 package com.ccadro.incident.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -27,4 +27,3 @@ public class FieldIncidentResponse {
     String deletedBy;
     Instant reportedAt;
 }
-

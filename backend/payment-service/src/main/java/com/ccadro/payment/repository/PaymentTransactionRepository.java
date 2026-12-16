@@ -1,12 +1,13 @@
 package com.ccadro.payment.repository;
 
-import com.ccadro.payment.entity.PaymentTransaction;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.ccadro.payment.entity.PaymentTransaction;
 
 @Repository
 public interface PaymentTransactionRepository extends JpaRepository<PaymentTransaction, UUID> {
@@ -15,16 +16,24 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
     Optional<PaymentTransaction> findByTransactionCode(String transactionCode);
 
     @org.springframework.data.jpa.repository.Modifying
-    @org.springframework.data.jpa.repository.Query(value = "INSERT INTO payment_manual_receipts(bank_reference,transaction_code,amount_vnd) VALUES(:reference,:code,:amount)", nativeQuery = true)
-    void reserveManualReceipt(@org.springframework.data.repository.query.Param("reference") String reference,
+    @org.springframework.data.jpa.repository.Query(
+            value =
+                    "INSERT INTO payment_manual_receipts(bank_reference,transaction_code,amount_vnd) VALUES(:reference,:code,:amount)",
+            nativeQuery = true)
+    void reserveManualReceipt(
+            @org.springframework.data.repository.query.Param("reference") String reference,
             @org.springframework.data.repository.query.Param("code") String code,
             @org.springframework.data.repository.query.Param("amount") long amount);
 
-    @org.springframework.data.jpa.repository.Query(value =
-            "SELECT COUNT(*) FROM payos_orders WHERE transaction_code=:code", nativeQuery = true)
+    @org.springframework.data.jpa.repository.Query(
+            value = "SELECT COUNT(*) FROM payos_orders WHERE transaction_code=:code",
+            nativeQuery = true)
     long countPayosOrdersForCode(@org.springframework.data.repository.query.Param("code") String code);
 
-    @org.springframework.data.jpa.repository.Query(value = "SELECT order_code FROM payos_orders WHERE transaction_code=:code AND provider_state IN ('CANCELLED','EXPIRED') AND amount_paid_vnd=0 AND last_checked_at>DATE_SUB(now(),INTERVAL 5 MINUTE) FOR UPDATE", nativeQuery = true)
+    @org.springframework.data.jpa.repository.Query(
+            value =
+                    "SELECT order_code FROM payos_orders WHERE transaction_code=:code AND provider_state IN ('CANCELLED','EXPIRED') AND amount_paid_vnd=0 AND last_checked_at>DATE_SUB(now(),INTERVAL 5 MINUTE) FOR UPDATE",
+            nativeQuery = true)
     Optional<Long> lockClosedUnpaidProviderOrder(@org.springframework.data.repository.query.Param("code") String code);
 
     default boolean hasPayosOrder(String code) {
@@ -32,9 +41,13 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
         return countPayosOrdersForCode(code) > 0;
     }
 
-    @org.springframework.data.jpa.repository.Query(value =
-            "SELECT transaction_code FROM payment_transactions WHERE shipment_code=:shipment AND customer_id=:customer ORDER BY created_at DESC,id DESC LIMIT 1", nativeQuery = true)
-    Optional<String> findLatestCodeByShipmentCodeAndCustomerId(@org.springframework.data.repository.query.Param("shipment") String shipment, @org.springframework.data.repository.query.Param("customer") String customer);
+    @org.springframework.data.jpa.repository.Query(
+            value =
+                    "SELECT transaction_code FROM payment_transactions WHERE shipment_code=:shipment AND customer_id=:customer ORDER BY created_at DESC,id DESC LIMIT 1",
+            nativeQuery = true)
+    Optional<String> findLatestCodeByShipmentCodeAndCustomerId(
+            @org.springframework.data.repository.query.Param("shipment") String shipment,
+            @org.springframework.data.repository.query.Param("customer") String customer);
 
     Optional<PaymentTransaction> findTopByShipmentCodeOrderByCreatedAtDesc(String shipmentCode);
 
@@ -46,11 +59,34 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
             String customerId, String paymentStatus);
 
     List<PaymentTransaction> findByPaymentStatusOrderByCreatedAtDesc(String paymentStatus);
+
     interface SummaryTotals {
-        long getTotalTransactions();long getDeletedCount();long getPaidCount();long getPendingCount();long getNet30Count();long getRefundedCount();
-        long getTotalPaidVnd();long getTotalPendingVnd();long getTotalNet30Vnd();long getTotalGreenDiscountVnd();double getTotalCo2SavedKg();
+        long getTotalTransactions();
+
+        long getDeletedCount();
+
+        long getPaidCount();
+
+        long getPendingCount();
+
+        long getNet30Count();
+
+        long getRefundedCount();
+
+        long getTotalPaidVnd();
+
+        long getTotalPendingVnd();
+
+        long getTotalNet30Vnd();
+
+        long getTotalGreenDiscountVnd();
+
+        double getTotalCo2SavedKg();
     }
-    @org.springframework.data.jpa.repository.Query(value="""
+
+    @org.springframework.data.jpa.repository.Query(
+            value =
+                    """
             SELECT COUNT(*) AS `totalTransactions`,
 
               (SELECT COUNT(*)
@@ -77,8 +113,7 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
             FROM payment_transactions
             WHERE (CAST(:customer AS CHAR) IS NULL
                    OR customer_id = :customer)
-            """,nativeQuery=true)
-    SummaryTotals summarize(@org.springframework.data.repository.query.Param("customer")String customer);
-
+            """,
+            nativeQuery = true)
+    SummaryTotals summarize(@org.springframework.data.repository.query.Param("customer") String customer);
 }
-

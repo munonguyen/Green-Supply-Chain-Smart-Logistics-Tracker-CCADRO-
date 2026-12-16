@@ -1,5 +1,16 @@
 package com.ccadro.asset.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ccadro.asset.application.port.DriverCertificationCodec;
 import com.ccadro.asset.configuration.CcadroProperties;
 import com.ccadro.asset.dto.request.DriverCreateRequest;
 import com.ccadro.asset.dto.request.DriverDispatchMessageRequest;
@@ -21,19 +32,10 @@ import com.ccadro.asset.repository.ContainerRepository;
 import com.ccadro.asset.repository.DriverDispatchMessageRepository;
 import com.ccadro.asset.repository.DriverRepository;
 import com.ccadro.asset.repository.DriverReviewRepository;
-import com.ccadro.asset.application.port.DriverCertificationCodec;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Instant;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Quản trị hồ sơ chuẩn Grab Driver, giờ lái HOS, đánh giá khách hàng B2B và lệnh điều phối (UC01).
@@ -57,10 +59,7 @@ public class DriverService {
     }
 
     public List<DriverResponse> getAllDriversResponse(
-            DriverStatus status,
-            String licenseClass,
-            String q,
-            boolean includeDeleted) {
+            DriverStatus status, String licenseClass, String q, boolean includeDeleted) {
         List<Driver> drivers;
         if (status != null && licenseClass != null && !licenseClass.isBlank()) {
             drivers = driverRepository.findByStatusAndLicenseClassIgnoreCase(status, licenseClass.trim());
@@ -85,16 +84,14 @@ public class DriverService {
                         new ElasticSearchSupport.WeightedField(d.getLicenseNumber(), 3.0),
                         new ElasticSearchSupport.WeightedField(d.getLicenseClass(), 2.5),
                         new ElasticSearchSupport.WeightedField(d.getHometown(), 2.0),
-                        new ElasticSearchSupport.WeightedField(d.getStatus() != null ? d.getStatus().name() : "", 1.5)
-                )
-        );
+                        new ElasticSearchSupport.WeightedField(
+                                d.getStatus() != null ? d.getStatus().name() : "", 1.5)));
         return ranked.stream().map(this::enrichDriverResponse).toList();
     }
 
     @Transactional
     public DriverResponse softDeleteDriver(UUID id, String deletedBy) {
-        Driver driver = driverRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
+        Driver driver = driverRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
         driver.setIsDeleted(true);
         driver.setDeletedAt(Instant.now());
         driver.setDeletedBy(deletedBy != null && !deletedBy.isBlank() ? deletedBy : "ADMIN");
@@ -103,8 +100,7 @@ public class DriverService {
 
     @Transactional
     public DriverResponse restoreDriver(UUID id) {
-        Driver driver = driverRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
+        Driver driver = driverRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
         driver.setIsDeleted(false);
         driver.setDeletedAt(null);
         driver.setDeletedBy(null);
@@ -112,8 +108,7 @@ public class DriverService {
     }
 
     public DriverResponse getDriverResponseById(UUID id) {
-        Driver driver = driverRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
+        Driver driver = driverRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
         return enrichDriverResponse(driver);
     }
 
@@ -131,21 +126,21 @@ public class DriverService {
             throw new AppException(
                     ErrorCode.DRIVER_NOT_FOUND,
                     "Cảnh báo 404 Xác thực Phân hệ: Tài khoản '" + (normalized.isEmpty() ? "current" : normalized)
-                            + "' không thuộc vai trò DRIVER nên không thể truy cập API khoang lái tài xế (/api/v1/assets/drivers/me). Vui lòng đăng xuất (Blacklist Token hiện tại) và đăng nhập lại bằng tài khoản DRIVER."
-            );
+                            + "' không thuộc vai trò DRIVER nên không thể truy cập API khoang lái tài xế (/api/v1/assets/drivers/me). Vui lòng đăng xuất (Blacklist Token hiện tại) và đăng nhập lại bằng tài khoản DRIVER.");
         }
 
-        Driver driver = driverRepository.findByAccountUsernameIgnoreCaseAndIsDeletedFalse(normalized)
-                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND,
-                        "Tài khoản chưa liên kết với hồ sơ tài xế đang hoạt động"));
+        Driver driver = driverRepository
+                .findByAccountUsernameIgnoreCaseAndIsDeletedFalse(normalized)
+                .orElseThrow(() -> new AppException(
+                        ErrorCode.DRIVER_NOT_FOUND, "Tài khoản chưa liên kết với hồ sơ tài xế đang hoạt động"));
         return enrichDriverResponse(driver);
     }
 
     @Transactional
     public DriverResponse createDriver(DriverCreateRequest request) {
         if (driverRepository.findByDriverCode(request.getDriverCode()).isPresent()) {
-            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
-                    "Mã tài xế đã tồn tại: " + request.getDriverCode());
+            throw new AppException(
+                    ErrorCode.INVALID_REQUEST_ARGUMENT, "Mã tài xế đã tồn tại: " + request.getDriverCode());
         }
         Driver driver = driverMapper.toEntity(request);
         if (driver.getLicenseClass() == null || driver.getLicenseClass().isBlank()) {
@@ -167,8 +162,7 @@ public class DriverService {
 
     @Transactional
     public DriverResponse updateDriverProfile(UUID id, DriverUpdateRequest request) {
-        Driver driver = driverRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
+        Driver driver = driverRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
 
         if (request.getFullName() != null) driver.setFullName(request.getFullName());
         if (request.getPhone() != null) driver.setPhone(request.getPhone());
@@ -186,7 +180,8 @@ public class DriverService {
         if (request.getHosDailyMin() != null) driver.setHosDailyMin(request.getHosDailyMin());
         if (request.getPreTripPassed() != null) driver.setPreTripPassed(request.getPreTripPassed());
         if (request.getPreTripTime() != null) driver.setPreTripTime(request.getPreTripTime());
-        if (request.getAssignedVehiclePlate() != null) driver.setAssignedVehiclePlate(request.getAssignedVehiclePlate());
+        if (request.getAssignedVehiclePlate() != null)
+            driver.setAssignedVehiclePlate(request.getAssignedVehiclePlate());
         if (request.getAssignedVehicleType() != null) driver.setAssignedVehicleType(request.getAssignedVehicleType());
         if (request.getSafetyCerts() != null) {
             driver.setSafetyCertsJson(serializeCerts(request.getSafetyCerts()));
@@ -197,18 +192,21 @@ public class DriverService {
 
     @Transactional
     public DriverResponse updateDriverStatus(UUID id, DriverStatus nextStatus) {
-        Driver driver = driverRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
+        Driver driver = driverRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
 
         int continuousLimit = ccadroProperties.getHos().getContinuousLimitMinutes();
         int dailyLimit = ccadroProperties.getHos().getDailyLimitMinutes();
         if (nextStatus == DriverStatus.ON_TRIP && driver.getHosContinuousMin() >= continuousLimit) {
-            throw new AppException(ErrorCode.DRIVER_NOT_AVAILABLE,
-                    "Tài xế đã chạm ngưỡng giờ lái liên tục (" + continuousLimit + " phút), cần nghỉ ca HOS trước khi nhận chuyến.");
+            throw new AppException(
+                    ErrorCode.DRIVER_NOT_AVAILABLE,
+                    "Tài xế đã chạm ngưỡng giờ lái liên tục (" + continuousLimit
+                            + " phút), cần nghỉ ca HOS trước khi nhận chuyến.");
         }
         if (nextStatus == DriverStatus.ON_TRIP && driver.getHosDailyMin() >= dailyLimit) {
-            throw new AppException(ErrorCode.DRIVER_NOT_AVAILABLE,
-                    "Tài xế đã chạm ngưỡng giờ lái trong ngày (" + dailyLimit + " phút), cần nghỉ hết ca trước khi nhận chuyến.");
+            throw new AppException(
+                    ErrorCode.DRIVER_NOT_AVAILABLE,
+                    "Tài xế đã chạm ngưỡng giờ lái trong ngày (" + dailyLimit
+                            + " phút), cần nghỉ hết ca trước khi nhận chuyến.");
         }
         if (driver.getStatus() == DriverStatus.INACTIVE && nextStatus == DriverStatus.AVAILABLE) {
             driver.setHosContinuousMin(0);
@@ -220,15 +218,18 @@ public class DriverService {
 
     @Transactional
     public DriverReviewResponse addDriverReview(UUID driverId, DriverReviewRequest request, String username) {
-        Driver driver = driverRepository.findForAssignment(driverId)
+        Driver driver = driverRepository
+                .findForAssignment(driverId)
                 .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
 
         DriverReview review = DriverReview.builder()
                 .driverId(driverId)
                 .submittedBy(username)
-                .authorName(request.getAuthorName() != null && !request.getAuthorName().isBlank()
-                        ? request.getAuthorName().trim()
-                        : "Khách hàng Doanh nghiệp B2B")
+                .authorName(
+                        request.getAuthorName() != null
+                                        && !request.getAuthorName().isBlank()
+                                ? request.getAuthorName().trim()
+                                : "Khách hàng Doanh nghiệp B2B")
                 .shipmentCode(request.getShipmentCode())
                 .rating(request.getRating())
                 .comment(request.getComment())
@@ -249,35 +250,39 @@ public class DriverService {
 
     public List<DriverReviewResponse> getDriverReviews(UUID driverId) {
         validateDriverExists(driverId);
-        return driverMapper.toReviewResponseList(
-                driverReviewRepository.findByDriverIdOrderByCreatedAtDesc(driverId));
+        return driverMapper.toReviewResponseList(driverReviewRepository.findByDriverIdOrderByCreatedAtDesc(driverId));
     }
 
     @Transactional
     public DriverDispatchMessageResponse sendDispatchMessage(UUID driverId, DriverDispatchMessageRequest request) {
         validateDriverExists(driverId);
-        String senderRole = request.getSenderRole() != null && !request.getSenderRole().isBlank()
-                ? request.getSenderRole().trim().toUpperCase()
-                : "CUSTOMER";
+        String senderRole =
+                request.getSenderRole() != null && !request.getSenderRole().isBlank()
+                        ? request.getSenderRole().trim().toUpperCase()
+                        : "CUSTOMER";
         String defaultSenderName = "DRIVER".equals(senderRole) ? "Tài xế Cabin" : "Khách hàng B2B";
-        String messageType = request.getMessageType() != null && !request.getMessageType().isBlank()
-                ? request.getMessageType().trim().toUpperCase()
-                : "TEXT";
+        String messageType =
+                request.getMessageType() != null && !request.getMessageType().isBlank()
+                        ? request.getMessageType().trim().toUpperCase()
+                        : "TEXT";
 
         DriverDispatchMessage message = DriverDispatchMessage.builder()
                 .driverId(driverId)
-                .senderName(request.getSenderName() != null && !request.getSenderName().isBlank()
-                        ? request.getSenderName().trim()
-                        : defaultSenderName)
+                .senderName(
+                        request.getSenderName() != null
+                                        && !request.getSenderName().isBlank()
+                                ? request.getSenderName().trim()
+                                : defaultSenderName)
                 .senderRole(senderRole)
                 .senderUsername(request.getSenderUsername())
                 .containerCode(request.getContainerCode())
                 .shipmentCode(request.getShipmentCode())
                 .messageText(request.getMessageText().trim())
                 .messageType(messageType)
-                .channel(request.getChannel() != null && !request.getChannel().isBlank()
-                        ? request.getChannel().trim()
-                        : "GRAB_CHAT")
+                .channel(
+                        request.getChannel() != null && !request.getChannel().isBlank()
+                                ? request.getChannel().trim()
+                                : "GRAB_CHAT")
                 .deliveryStatus("DRIVER".equals(senderRole) ? "DELIVERED_PORTAL" : "DELIVERED_CABIN_OS")
                 .read(false)
                 .createdAt(Instant.now())
@@ -294,8 +299,10 @@ public class DriverService {
     @Transactional
     public int markMessagesAsRead(UUID driverId, String viewerRole) {
         validateDriverExists(driverId);
-        String normalizedViewer = viewerRole == null ? "CUSTOMER" : viewerRole.trim().toUpperCase();
-        List<DriverDispatchMessage> messages = driverDispatchMessageRepository.findByDriverIdOrderByCreatedAtAsc(driverId);
+        String normalizedViewer =
+                viewerRole == null ? "CUSTOMER" : viewerRole.trim().toUpperCase();
+        List<DriverDispatchMessage> messages =
+                driverDispatchMessageRepository.findByDriverIdOrderByCreatedAtAsc(driverId);
         int updated = 0;
         for (DriverDispatchMessage msg : messages) {
             if (!msg.isRead() && !normalizedViewer.equalsIgnoreCase(msg.getSenderRole())) {

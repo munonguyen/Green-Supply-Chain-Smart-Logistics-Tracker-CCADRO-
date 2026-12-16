@@ -1,9 +1,9 @@
 name: Core roles and logistics carbon checks
 on:
   push:
-    branches: ['refactor/identity-annotation-security', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'fix/business-workflows-and-flow-docs', 'fix/mysql-query-load-hardening']
+    branches: ['refactor/all-services-annotation-security', 'refactor/identity-annotation-security', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'fix/business-workflows-and-flow-docs', 'fix/mysql-query-load-hardening']
   pull_request:
-    branches: ['fix/public-release-session-and-deployment', 'fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system', 'fix/business-workflow-guards', 'fix/careers-layout-and-readability', 'feat/reviewer-recruitment-quality', 'fix/workflow-ui-and-capacity-controls', 'audit/domain-launch-readiness']
+    branches: ['refactor/identity-annotation-security', 'fix/public-release-session-and-deployment', 'fix/gateway-production-hardening', 'simplify/core-roles-keep-services', 'chore/project-readiness-and-setup', 'audit/mysql-query-concurrency', 'fix/mysql-query-load-hardening', 'fix/kafka-relays-and-design-system', 'fix/business-workflow-guards', 'fix/careers-layout-and-readability', 'feat/reviewer-recruitment-quality', 'fix/workflow-ui-and-capacity-controls', 'audit/domain-launch-readiness']
 permissions:
   contents: read
 concurrency:

@@ -1,0 +1,104 @@
+[
+  {
+    "method": "planRoutes",
+    "path": "/api/v1/routing/plan",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.routing.controller.RoutingController",
+    "publicIngress": false
+  },
+  {
+    "method": "calculateRoutes",
+    "path": "/api/v1/routing/calculate/{shipmentId}",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.routing.controller.RoutingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getCandidates",
+    "path": "/api/v1/routing/candidates/{shipmentId}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.routing.controller.RoutingController",
+    "publicIngress": false
+  },
+  {
+    "method": "calculateRemainingRoutes",
+    "path": "/api/v1/routing/reroute/calculate/{shipmentId}",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.routing.controller.RoutingController",
+    "publicIngress": false
+  },
+  {
+    "method": "selectRoute",
+    "path": "/api/v1/routing/select",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.routing.controller.RoutingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getActiveRouteVersion",
+    "path": "/api/v1/routing/versions/{shipmentId}/active",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.routing.controller.RoutingController",
+    "publicIngress": false
+  },
+  {
+    "method": "getRouteVersions",
+    "path": "/api/v1/routing/versions/{shipmentId}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.routing.controller.RoutingController",
+    "publicIngress": false
+  },
+  {
+    "method": "createRerouteVersion",
+    "path": "/api/v1/routing/versions/reroute",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.routing.controller.RoutingController",
+    "publicIngress": false
+  }
+]

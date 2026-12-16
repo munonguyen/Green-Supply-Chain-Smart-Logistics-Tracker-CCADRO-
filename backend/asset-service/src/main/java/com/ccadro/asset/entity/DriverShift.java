@@ -1,12 +1,14 @@
 package com.ccadro.asset.entity;
 
-import com.ccadro.asset.entity.enums.ShiftStatus;
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import com.ccadro.asset.entity.enums.ShiftStatus;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter

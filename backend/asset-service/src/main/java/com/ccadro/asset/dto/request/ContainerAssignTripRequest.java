@@ -1,10 +1,10 @@
 package com.ccadro.asset.dto.request;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -25,4 +25,3 @@ public class ContainerAssignTripRequest {
     String originName;
     String destinationName;
 }
-

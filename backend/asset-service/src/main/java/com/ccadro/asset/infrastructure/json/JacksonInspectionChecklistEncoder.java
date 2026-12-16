@@ -1,12 +1,14 @@
 package com.ccadro.asset.infrastructure.json;
 
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
 import com.ccadro.asset.application.port.InspectionChecklistEncoder;
 import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.Map;
-import org.springframework.stereotype.Component;
 
 @Component
 public final class JacksonInspectionChecklistEncoder implements InspectionChecklistEncoder {

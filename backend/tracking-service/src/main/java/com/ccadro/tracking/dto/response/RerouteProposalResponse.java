@@ -1,11 +1,11 @@
 package com.ccadro.tracking.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -27,4 +27,3 @@ public class RerouteProposalResponse {
     java.util.List<java.util.List<Double>> routeWaypoints;
     Instant createdAt;
 }
-

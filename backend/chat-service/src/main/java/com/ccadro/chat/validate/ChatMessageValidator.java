@@ -1,13 +1,14 @@
 package com.ccadro.chat.validate;
 
+import java.util.Set;
+
+import org.springframework.stereotype.Component;
+
 import com.ccadro.chat.dto.ChatActor;
 import com.ccadro.chat.dto.request.SendMessageRequest;
 import com.ccadro.chat.entity.Message;
 import com.ccadro.chat.exception.AppException;
 import com.ccadro.chat.exception.ErrorCode;
-import org.springframework.stereotype.Component;
-
-import java.util.Set;
 
 /**
  * Validator tin nhắn, idempotency replay và chuẩn hóa phân trang của Chat Service.
@@ -33,11 +34,7 @@ public class ChatMessageValidator {
     }
 
     public void validateIdempotentReplay(
-            Message existing,
-            String conversationId,
-            ChatActor actor,
-            String normalizedText,
-            String messageType) {
+            Message existing, String conversationId, ChatActor actor, String normalizedText, String messageType) {
         if (existing == null
                 || !existing.getConversationId().equals(conversationId)
                 || !existing.getSenderUsername().equals(actor.username())
@@ -47,4 +44,3 @@ public class ChatMessageValidator {
         }
     }
 }
-
