@@ -4,13 +4,13 @@ Nguồn đối chiếu: bài Tips JavaScript ngày 14/12/2026, [liên kết ngư
 
 ## Đối chiếu và quyết định
 
-| Rủi ro trong bài | Hiện trạng | Cách xử lý MVP |
+| Rủi ro trong bài | Trước khi sửa | Cách xử lý MVP |
 |---|---|---|
 | Bấm nhiều lần | PayOS đã có unique order theo doanh nghiệp/vận đơn; bước tạo hóa đơn vẫn có thể trùng | Khóa hàng MySQL theo doanh nghiệp/vận đơn khi phát hành; trả lại hóa đơn hiện có; giữ nguyên mã PayOS khi retry |
 | API cổng chậm làm giữ DB transaction | PayOS đã reserve rồi commit trước HTTP | Giữ cách này; kiểm tra hồi quy để cuộc gọi HTTP nằm ngoài transaction |
 | Timeout bị hiểu thành thất bại | Giữ mã đơn nhưng chưa có trạng thái đối soát lưu bền | Lưu `UNKNOWN`, hỏi lại mã cũ; tuyệt đối không suy luận chưa thu tiền hoặc tự tạo mã mới |
 | Webhook trùng/trễ/mất | Webhook có chữ ký, hỏi lại PayOS, khóa invoice, tạo bằng chứng một lần | Dùng cùng hàm chốt tiền cho webhook, kiểm tra chủ động và lịch kiểm tra lại; kết quả không khớp chuyển cần đối soát |
-| Hủy đúng lúc khách trả | Chưa phân biệt hủy và hoàn | Chỉ hủy hóa đơn chưa có lệnh PayOS. Có lệnh thì chặn hủy nội bộ và chặn xóa vận đơn chưa hoàn thành khi còn nghĩa vụ tài chính (kể cả hóa đơn đã lưu trữ) và yêu cầu kiểm tra nhà cung cấp; không tự giải phóng giao dịch mơ hồ |
+| Hủy đúng lúc khách trả | Chưa phân biệt hủy và hoàn | Chỉ hủy lệnh chưa gửi hoặc đã xác minh đóng, chưa nhận tiền trong 5 phút gần nhất. Chặn xóa vận đơn chưa hoàn thành khi còn nghĩa vụ tài chính, kể cả hóa đơn đã lưu trữ. Tiền về muộn phải được ghi nhận và giữ cảnh báo để ADMIN xử lý |
 | Hoàn trùng / quá số tiền | API có thể đổi mọi trạng thái thành REFUNDED | Chỉ ghi nhận hoàn toàn phần từ PAID, yêu cầu mã hoàn duy nhất, đúng tổng tiền và lý do; retry cùng chứng từ trả lại kết quả; đây là ghi nhận hoàn ngoài hệ thống, không tự chuyển tiền |
 | Không đối soát | Chỉ webhook | Kiểm tra các lệnh còn mở theo lô nhỏ; hỏi lại lệnh đã khớp sau 24 giờ, có thời điểm kiểm tra/lease và retry trễ; ADMIN/customer có thể yêu cầu hỏi lại lệnh của mình |
 | Giá do client gửi | Checkout chỉ kiểm tra cước, ưu đãi còn lấy từ request | Đọc giá hợp đồng chuyến, doanh nghiệp/vận đơn và loại nhiên liệu từ SQL; client chỉ gửi dữ liệu để phát hiện giao diện cũ |
@@ -54,6 +54,13 @@ flowchart TD
   N --> O[Commit rồi gửi biên nhận qua Kafka]
   N --> P[ADMIN ghi nhận chứng từ hoàn toàn phần ngoài hệ thống]
   P --> Q[Khóa hóa đơn, mã hoàn duy nhất, lưu REFUNDED]
+  J -->|Lệnh đóng hoặc hết hạn| R[Hỏi lại PayOS]
+  R --> S{Đã đóng và chưa nhận tiền, kết quả còn mới?}
+  S -->|Có| T[ADMIN hủy hóa đơn]
+  S -->|Chưa rõ| M
+  T --> U{Tiền đến muộn đã được PayOS xác minh?}
+  U -->|Có| V[Ghi nhận PAID với nguồn LATE và giữ cảnh báo]
+  V --> P
 ```
 
 ## Kết quả kiểm tra trước nghiệm thu provider
