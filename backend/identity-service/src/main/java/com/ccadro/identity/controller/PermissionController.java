@@ -1,24 +1,31 @@
 package com.ccadro.identity.controller;
 
+import java.util.List;
+
+import jakarta.validation.Valid;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
 import com.ccadro.identity.dto.ApiResponse;
 import com.ccadro.identity.dto.request.PermissionRequest;
 import com.ccadro.identity.dto.response.PermissionResponse;
+import com.ccadro.identity.security.IdentityAccess;
 import com.ccadro.identity.service.PermissionService;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/permissions")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Tag(name = "Permission Management", description = "Quản lý danh mục quyền nguyên tử (Permissions)")
+@PreAuthorize(IdentityAccess.ADMIN)
 public class PermissionController {
     PermissionService permissionService;
 
@@ -41,4 +48,3 @@ public class PermissionController {
         return ApiResponse.success(null);
     }
 }
-

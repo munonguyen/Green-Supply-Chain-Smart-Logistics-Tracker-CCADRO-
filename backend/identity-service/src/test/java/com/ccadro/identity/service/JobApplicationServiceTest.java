@@ -1,5 +1,21 @@
 package com.ccadro.identity.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.time.LocalDate;
+import java.util.*;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
 import com.ccadro.identity.dto.request.JobApplicationDecisionRequest;
 import com.ccadro.identity.dto.request.JobApplicationStageRequest;
 import com.ccadro.identity.dto.request.JobApplicationSubmitRequest;
@@ -16,32 +32,30 @@ import com.ccadro.identity.repository.*;
 import com.ccadro.identity.validate.JobApplicationValidator;
 import com.ccadro.identity.validate.StaffComplianceValidator;
 import com.ccadro.identity.validate.StaffOrganizationValidator;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mapstruct.factory.Mappers;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.time.LocalDate;
-import java.util.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class JobApplicationServiceTest {
 
-    @Mock JobApplicationRepository jobApplicationRepository;
-    @Mock BranchRepository branchRepository;
-    @Mock StaffProfileRepository staffProfileRepository;
-    @Mock UserRepository userRepository;
-    @Mock RoleRepository roleRepository;
-    @Mock HubIamAccountRepository hubIamAccountRepository;
-    @Mock HubAuthAuditLogRepository hubAuthAuditLogRepository;
+    @Mock
+    JobApplicationRepository jobApplicationRepository;
+
+    @Mock
+    BranchRepository branchRepository;
+
+    @Mock
+    StaffProfileRepository staffProfileRepository;
+
+    @Mock
+    UserRepository userRepository;
+
+    @Mock
+    RoleRepository roleRepository;
+
+    @Mock
+    HubIamAccountRepository hubIamAccountRepository;
+
+    @Mock
+    HubAuthAuditLogRepository hubAuthAuditLogRepository;
 
     JobApplicationService jobApplicationService;
     Map<UUID, JobApplication> appDb;
@@ -55,12 +69,19 @@ class JobApplicationServiceTest {
         staffDb = new LinkedHashMap<>();
         userDb = new LinkedHashMap<>();
         hqId = UUID.randomUUID();
-        Branch hq = Branch.builder().id(hqId).branchCode("BR-HCM-HQ").branchName("Trụ Sở Chính Cát Lái").status("ACTIVE").build();
+        Branch hq = Branch.builder()
+                .id(hqId)
+                .branchCode("BR-HCM-HQ")
+                .branchName("Trụ Sở Chính Cát Lái")
+                .status("ACTIVE")
+                .build();
 
         lenient().when(branchRepository.findById(hqId)).thenReturn(Optional.of(hq));
         lenient().when(branchRepository.findAll()).thenReturn(List.of(hq));
         lenient().when(staffProfileRepository.findAll()).thenAnswer(inv -> new ArrayList<>(staffDb.values()));
-        lenient().when(staffProfileRepository.existsByEmployeeCodeIgnoreCase(any())).thenReturn(false);
+        lenient()
+                .when(staffProfileRepository.existsByEmployeeCodeIgnoreCase(any()))
+                .thenReturn(false);
         lenient().when(staffProfileRepository.save(any(StaffProfile.class))).thenAnswer(inv -> {
             StaffProfile s = inv.getArgument(0);
             if (s.getId() == null) s.setId(UUID.randomUUID());
@@ -69,20 +90,32 @@ class JobApplicationServiceTest {
         });
 
         lenient().when(jobApplicationRepository.findAll()).thenAnswer(inv -> new ArrayList<>(appDb.values()));
-        lenient().when(jobApplicationRepository.findForReview(any(UUID.class))).thenAnswer(inv -> Optional.ofNullable(appDb.get(inv.getArgument(0))));
-        lenient().when(jobApplicationRepository.findByApplicationCodeIgnoreCase(any())).thenAnswer(inv -> {
-            String code = inv.getArgument(0);
-            return appDb.values().stream().filter(a -> code.equalsIgnoreCase(a.getApplicationCode())).findFirst();
-        });
+        lenient()
+                .when(jobApplicationRepository.findForReview(any(UUID.class)))
+                .thenAnswer(inv -> Optional.ofNullable(appDb.get(inv.getArgument(0))));
+        lenient()
+                .when(jobApplicationRepository.findByApplicationCodeIgnoreCase(any()))
+                .thenAnswer(inv -> {
+                    String code = inv.getArgument(0);
+                    return appDb.values().stream()
+                            .filter(a -> code.equalsIgnoreCase(a.getApplicationCode()))
+                            .findFirst();
+                });
         lenient().when(jobApplicationRepository.findByEmailIgnoreCase(any())).thenAnswer(inv -> {
             String mail = inv.getArgument(0);
-            return appDb.values().stream().filter(a -> mail.equalsIgnoreCase(a.getEmail())).toList();
+            return appDb.values().stream()
+                    .filter(a -> mail.equalsIgnoreCase(a.getEmail()))
+                    .toList();
         });
         lenient().when(jobApplicationRepository.findByNationalId(any())).thenAnswer(inv -> {
             String nid = inv.getArgument(0);
-            return appDb.values().stream().filter(a -> nid.equals(a.getNationalId())).toList();
+            return appDb.values().stream()
+                    .filter(a -> nid.equals(a.getNationalId()))
+                    .toList();
         });
-        lenient().when(jobApplicationRepository.existsByApplicationCodeIgnoreCase(any())).thenReturn(false);
+        lenient()
+                .when(jobApplicationRepository.existsByApplicationCodeIgnoreCase(any()))
+                .thenReturn(false);
         lenient().when(jobApplicationRepository.save(any(JobApplication.class))).thenAnswer(inv -> {
             JobApplication a = inv.getArgument(0);
             if (a.getId() == null) a.setId(UUID.randomUUID());
@@ -90,9 +123,11 @@ class JobApplicationServiceTest {
             return a;
         });
 
-        lenient().when(userRepository.existsByEmail(any())).thenAnswer(inv ->
-                userDb.values().stream().anyMatch(u -> inv.getArgument(0).toString().equalsIgnoreCase(u.getEmail())));
-        lenient().when(userRepository.existsByUsername(any())).thenAnswer(inv -> userDb.containsKey(inv.getArgument(0).toString()));
+        lenient().when(userRepository.existsByEmail(any())).thenAnswer(inv -> userDb.values().stream()
+                .anyMatch(u -> inv.getArgument(0).toString().equalsIgnoreCase(u.getEmail())));
+        lenient()
+                .when(userRepository.existsByUsername(any()))
+                .thenAnswer(inv -> userDb.containsKey(inv.getArgument(0).toString()));
         lenient().when(userRepository.save(any(User.class))).thenAnswer(inv -> {
             User u = inv.getArgument(0);
             if (u.getId() == null) u.setId(UUID.randomUUID());
@@ -100,14 +135,24 @@ class JobApplicationServiceTest {
             return u;
         });
 
-        lenient().when(roleRepository.findById(any())).thenAnswer(inv ->
-                Optional.of(Role.builder().name(inv.getArgument(0)).description("Role").build()));
+        lenient()
+                .when(roleRepository.findById(any()))
+                .thenAnswer(inv -> Optional.of(Role.builder()
+                        .name(inv.getArgument(0))
+                        .description("Role")
+                        .build()));
 
-        BranchService branchService = new BranchService(Mappers.getMapper(BranchMapper.class), branchRepository, staffProfileRepository);
+        BranchService branchService =
+                new BranchService(Mappers.getMapper(BranchMapper.class), branchRepository, staffProfileRepository);
         StaffComplianceValidator complianceValidator = new StaffComplianceValidator();
-        StaffOrganizationValidator orgValidator = new StaffOrganizationValidator(branchRepository, staffProfileRepository);
+        StaffOrganizationValidator orgValidator =
+                new StaffOrganizationValidator(branchRepository, staffProfileRepository);
         StaffProfileService staffService = new StaffProfileService(
-                Mappers.getMapper(StaffProfileMapper.class), staffProfileRepository, complianceValidator, orgValidator, org.mockito.Mockito.mock(StaffDriverLink.class));
+                Mappers.getMapper(StaffProfileMapper.class),
+                staffProfileRepository,
+                complianceValidator,
+                orgValidator,
+                org.mockito.Mockito.mock(StaffDriverLink.class));
         JobApplicationValidator appValidator = new JobApplicationValidator(
                 jobApplicationRepository, userRepository, staffProfileRepository, complianceValidator);
         PasswordEncoder encoder = new BCryptPasswordEncoder();
@@ -123,14 +168,14 @@ class JobApplicationServiceTest {
                 roleRepository,
                 hubIamAccountRepository,
                 hubAuthAuditLogRepository,
-                encoder
-        );
+                encoder);
     }
 
     @Test
     void submitApplication_shouldBlockAdminEscalationAndDuplicateOpenSubmissions() {
-        assertThrows(AppException.class, () -> jobApplicationService.submitPublicApplication(
-                JobApplicationSubmitRequest.builder()
+        assertThrows(
+                AppException.class,
+                () -> jobApplicationService.submitPublicApplication(JobApplicationSubmitRequest.builder()
                         .fullName("Hacker Escalator")
                         .email("hacker@test.vn")
                         .phone("0900111222")
@@ -138,8 +183,8 @@ class JobApplicationServiceTest {
                         .appliedRoleCode("ADMIN")
                         .build()));
 
-        Map<String, Object> submitted = jobApplicationService.submitPublicApplication(
-                JobApplicationSubmitRequest.builder()
+        Map<String, Object> submitted =
+                jobApplicationService.submitPublicApplication(JobApplicationSubmitRequest.builder()
                         .fullName("Nguyễn Hữu Tín")
                         .email("tin.driver@ccadro.vn")
                         .phone("0908771223")
@@ -148,8 +193,8 @@ class JobApplicationServiceTest {
                         .preferredBranchId(hqId)
                         .licenseNumber("790155667788")
                         .dateOfBirth(java.time.LocalDate.of(1980, 1, 1))
-                .licenseIssueDate(java.time.LocalDate.of(2020, 1, 1))
-                .licenseClass("FC")
+                        .licenseIssueDate(java.time.LocalDate.of(2020, 1, 1))
+                        .licenseClass("FC")
                         .licenseExpiryDate(LocalDate.now().plusYears(3))
                         .healthCheckDeclared(true)
                         .safetyTrainingDeclared(true)
@@ -162,13 +207,17 @@ class JobApplicationServiceTest {
         assertEquals("DRIVER", dto.getAppliedRoleCode());
         assertEquals("SUBMITTED", dto.getApplicationStatus());
 
-        JobApplicationPublicStatusResponse status = jobApplicationService.lookupPublicStatus(dto.getApplicationCode(), pin);
+        JobApplicationPublicStatusResponse status =
+                jobApplicationService.lookupPublicStatus(dto.getApplicationCode(), pin);
         assertEquals("SUBMITTED", status.getApplicationStatus());
-        assertThrows(AppException.class, () -> jobApplicationService.lookupPublicStatus(dto.getApplicationCode(), "wrong-pin"));
+        assertThrows(
+                AppException.class,
+                () -> jobApplicationService.lookupPublicStatus(dto.getApplicationCode(), "wrong-pin"));
 
         // Duplicate email blocked while open
-        assertThrows(AppException.class, () -> jobApplicationService.submitPublicApplication(
-                JobApplicationSubmitRequest.builder()
+        assertThrows(
+                AppException.class,
+                () -> jobApplicationService.submitPublicApplication(JobApplicationSubmitRequest.builder()
                         .fullName("Duplicate Applicant")
                         .email("tin.driver@ccadro.vn")
                         .phone("0908000111")
@@ -176,15 +225,15 @@ class JobApplicationServiceTest {
                         .appliedRoleCode("DRIVER")
                         .licenseNumber("790155667799")
                         .dateOfBirth(java.time.LocalDate.of(1980, 1, 1))
-                .licenseIssueDate(java.time.LocalDate.of(2020, 1, 1))
-                .licenseClass("FC")
+                        .licenseIssueDate(java.time.LocalDate.of(2020, 1, 1))
+                        .licenseClass("FC")
                         .build()));
     }
 
     @Test
     void approveAndOnboard_shouldEnforceComplianceGuardThenProvisionUserAndStaffProfile() {
-        Map<String, Object> submitted = jobApplicationService.submitPublicApplication(
-                JobApplicationSubmitRequest.builder()
+        Map<String, Object> submitted =
+                jobApplicationService.submitPublicApplication(JobApplicationSubmitRequest.builder()
                         .fullName("Phan Văn Lộc")
                         .email("loc.shipper@ccadro.vn")
                         .phone("0974331890")
@@ -201,15 +250,26 @@ class JobApplicationServiceTest {
         UUID appId = ((JobApplicationResponse) submitted.get("application")).getId();
 
         // Missing drive test -> onboarding blocked
-        assertThrows(AppException.class, () -> jobApplicationService.approveAndOnboard(appId,
-                JobApplicationDecisionRequest.builder().build(), "admin"));
+        assertThrows(
+                AppException.class,
+                () -> jobApplicationService.approveAndOnboard(
+                        appId, JobApplicationDecisionRequest.builder().build(), "admin"));
 
-        jobApplicationService.advanceStage(appId, JobApplicationStageRequest.builder()
-                .applicationStatus("SCREENING").build(), "reviewer");
-        jobApplicationService.advanceStage(appId, JobApplicationStageRequest.builder()
-                .applicationStatus("INTERVIEW_OR_DRIVE_TEST").build(), "reviewer");
+        jobApplicationService.advanceStage(
+                appId,
+                JobApplicationStageRequest.builder()
+                        .applicationStatus("SCREENING")
+                        .build(),
+                "reviewer");
+        jobApplicationService.advanceStage(
+                appId,
+                JobApplicationStageRequest.builder()
+                        .applicationStatus("INTERVIEW_OR_DRIVE_TEST")
+                        .build(),
+                "reviewer");
         // Pass screening + drive test -> advance stage
-        JobApplicationResponse staged = jobApplicationService.advanceStage(appId,
+        JobApplicationResponse staged = jobApplicationService.advanceStage(
+                appId,
                 JobApplicationStageRequest.builder()
                         .applicationStatus("COMPLIANCE_CHECKING")
                         .interviewScore(90)
@@ -221,7 +281,8 @@ class JobApplicationServiceTest {
         assertTrue(Boolean.TRUE.equals(staged.getDriveTestPassed()));
 
         // Approve & Onboard -> provisions User (mustChangePassword=true), HubIamAccount & StaffProfile
-        JobApplicationApproveResponse approved = jobApplicationService.approveAndOnboard(appId,
+        JobApplicationApproveResponse approved = jobApplicationService.approveAndOnboard(
+                appId,
                 JobApplicationDecisionRequest.builder()
                         .username("loc_hub01")
                         .assignedHubCode("HUB-DINHBANG-BN")
@@ -241,8 +302,8 @@ class JobApplicationServiceTest {
         verify(hubIamAccountRepository, times(1)).save(any(HubIamAccount.class));
         verify(hubAuthAuditLogRepository, times(1)).save(any(HubAuthAuditLog.class));
 
-        List<BranchResponse> openings = jobApplicationService.getPublicOpenings().get(0).getActiveBranches();
+        List<BranchResponse> openings =
+                jobApplicationService.getPublicOpenings().get(0).getActiveBranches();
         assertEquals(1, openings.size());
     }
 }
-

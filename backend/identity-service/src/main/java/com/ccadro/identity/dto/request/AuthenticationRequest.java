@@ -14,6 +14,7 @@ public class AuthenticationRequest {
     String username;
 
     @NotBlank(message = "Password không được để trống")
+    @ToString.Exclude
     String password;
 }
 

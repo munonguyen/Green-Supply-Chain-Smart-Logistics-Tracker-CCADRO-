@@ -1,0 +1,1714 @@
+{
+  "commit": "343af3cf23e8bfd88daf5bfe658b4dcf8c9defd3",
+  "workingTreeDirty": false,
+  "scope": "Synthetic 12-JVM/IAM/MySQL/Redis workflow; OSRM replay; no field CO2 accuracy claim",
+  "checks": [
+    {
+      "check": "real IAM admin",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "real IAM alice",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "real IAM bob",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "real IAM driver",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "create OPERATOR through IAM",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "create DRIVER through IAM",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "concurrent booking gives success or explicit retryable backpressure",
+      "passed": true,
+      "observed": {
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ]
+      }
+    },
+    {
+      "check": "12 concurrent booking retries create one shipment",
+      "passed": true,
+      "observed": {
+        "initialStatuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "finalStatuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "distinctIds": 1
+      }
+    },
+    {
+      "check": "booking details round-trip through API",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "cargo and booking preferences actually persisted in SQL",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "same request key with changed payload conflicts",
+      "passed": true,
+      "observed": {
+        "http": 409
+      }
+    },
+    {
+      "check": "invalid booking values rejected before SQL write originLatitude",
+      "passed": true,
+      "observed": {
+        "http": 400
+      }
+    },
+    {
+      "check": "invalid booking values rejected before SQL write cargoWeightTons",
+      "passed": true,
+      "observed": {
+        "http": 400
+      }
+    },
+    {
+      "check": "invalid booking values rejected before SQL write originName",
+      "passed": true,
+      "observed": {
+        "http": 400
+      }
+    },
+    {
+      "check": "duplicate shipment code fails without new request record",
+      "passed": true,
+      "observed": {
+        "http": 409
+      }
+    },
+    {
+      "check": "failed shipment creation rolls back request claim",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "exactly one matching SQL shipment persisted",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "rolled-back key accepts corrected booking",
+      "passed": true,
+      "observed": {
+        "http": 200
+      }
+    },
+    {
+      "check": "customer creates own shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "other customer cannot read shipment",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "operator plans route",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "operator selects route",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "selected version",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "operator dispatches vehicle and driver",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "created trip exists",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "scheduled trip cannot be delivered",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "other driver cannot submit POD",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "scheduled trip cannot be completed",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "post-trip fuel blocked before completion",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "departure blocked before inspection",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "driver records six real checklist fields",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "assigned driver starts",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "POD shipment must match trip",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "missing planning metadata blocks factor",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "missing factors are unknown, not zero",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "planning uses explicitly matched factor",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "planning remains a labeled distance model",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "empty km cannot exceed total km",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "negative km rejected",
+      "passed": true,
+      "observed": {
+        "http": 400,
+        "message": null
+      }
+    },
+    {
+      "check": "trip POD waits for linked container handover",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "other driver cannot sign container POD",
+      "passed": true,
+      "observed": {
+        "http": 404,
+        "message": null
+      }
+    },
+    {
+      "check": "assigned driver signs container POD",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "container delivery does not release vehicle or driver early",
+      "passed": true,
+      "observed": {
+        "driver": "ON_TRIP",
+        "vehicle": "IN_TRANSIT"
+      }
+    },
+    {
+      "check": "POD records delivery only",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "manual km are labeled declared",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "trip stays open after delivery",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "shipment delivery agrees with trip",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "delivery does not complete whole cycle",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "GPS remains accepted on the empty return leg",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "read fleet during return interval",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "delivered but unfinished trip stays in active fleet",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "duplicate POD rejected",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "other customer cannot read carbon",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "own customer can read carbon",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "customer cannot read aggregate report",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "customer cannot read paged aggregate reports",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "invalid empty km rejected on completion",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "driver closes entire cycle",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "shipment after full completion",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "completion stores declared km separately from GPS",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "whole-trip completion releases driver and vehicle",
+      "passed": true,
+      "observed": {
+        "driver": "AVAILABLE",
+        "vehicle": "AVAILABLE"
+      }
+    },
+    {
+      "check": "completion retry is idempotent",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "completed km cannot be silently overwritten",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "calculate from declared diesel liters",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "100L diesel returns 269.7197kg TTW CO2 only",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "empty running is not added to measured quantity again",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "missing fuel is rejected",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "negative fuel is rejected",
+      "passed": true,
+      "observed": {
+        "http": 400,
+        "message": null
+      }
+    },
+    {
+      "check": "client cannot override authoritative payload",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "client cannot override vehicle fuel",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "other driver cannot recalculate carbon",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "correct declared consumption",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "monthly report",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "fuel correction replaces old result without double count",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "customer reads own monthly fuel report",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "own customer total matches its trip",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "other customer report ignores forged customer query",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "other customer summary excludes this shipment",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "staff cannot impersonate a customer report",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "persist report snapshot",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "report distinguishes CO2 from CO2e",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "concurrent requests return success or explicit conflict, not 500",
+      "passed": true,
+      "observed": [
+        200,
+        200
+      ]
+    },
+    {
+      "check": "history after concurrent corrections",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "only one current fuel result",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "report after concurrency",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "report agrees with single current result",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "unsupported real vehicle fuel blocks accepted revision",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "unsupported fuel is not a zero result",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "report after blocked accepted revision",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "blocked source correction removes stale result",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "cannot export fake zero report",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "OPERATOR review reaches data validation rather than role denial",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "create QA-A company",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "bind existing customer account",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "reject rename of used company identity",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "allow company display name change",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "company code and customer history identity retained",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "customer still reads existing shipment history",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "existing customer shipment history remains visible",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "create separate onboarding applicant",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "submit company onboarding",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "approve application with existing companies on MySQL",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "approved application actually committed",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "create isolated workflow shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "create Net30 debt",
+      "passed": true,
+      "observed": {
+        "http": 201,
+        "message": null
+      }
+    },
+    {
+      "check": "create isolated workflow shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "create Net30 debt",
+      "passed": true,
+      "observed": {
+        "http": 201,
+        "message": null
+      }
+    },
+    {
+      "check": "two debts reserve exactly 3240 VND on original MSA",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "debt cannot be soft deleted",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "debt cannot be soft deleted",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "restore of already active debt is harmless",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "delete and active-restore leave reserved debt unchanged",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "legacy hidden debt cannot be blindly restored",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "blocked legacy restore has no SQL side effects",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "settle debt after original MSA expires",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "settlement releases original MSA only",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "unknown legacy reservation requires reconciliation",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "failed legacy settlement rolls back status and credit",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "create isolated workflow shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "approved status alone is not a signed document",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "client cannot invent lower or higher contract price",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "rejected price leaves no invoice or invoice slot",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "12 concurrent issues return one durable invoice",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "unknown assigned fuel gets no browser-invented EV discount",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "SQL has one creation and invoice for retry burst",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "unpaid invoice is not refundable",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "customer cannot manually settle invoice",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "manual settlement requires actual matching amount",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "manual settlement stores documented bank transfer",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "same documented transfer is safe to retry",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "manual receipt exists exactly once",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "cannot refund above received amount",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "concurrent same refund is recorded once",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "refund is an external bank document with trusted actor",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "different refund cannot pay twice",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "refunded invoice cannot become paid again",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "generic callback disabled by default",
+      "passed": true,
+      "observed": {
+        "http": 410,
+        "message": null
+      }
+    },
+    {
+      "check": "create isolated workflow shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "issue second receipt test invoice",
+      "passed": true,
+      "observed": {
+        "http": 201,
+        "message": null
+      }
+    },
+    {
+      "check": "one bank receipt cannot pay another invoice",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "receipt reuse fails without marking invoice paid",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "second invoice has independent documented funds",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "refund reference cannot be reused on another invoice",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "duplicate refund SQL constraint rolls back entire change",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "paid invoice cannot be hidden by closing shipment",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "read full financial totals",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "archive paid invoice without deleting financial history",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "archived invoice still blocks closing unresolved money",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "read archived-inclusive financial totals",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "archiving does not remove money from aggregate",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "create isolated workflow shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "issue cancellable debt",
+      "passed": true,
+      "observed": {
+        "http": 201,
+        "message": null
+      }
+    },
+    {
+      "check": "cancel uncollected debt separately",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "cancel retry does not release someone else credit",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "cancel releases original credit once and does not invent refund",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "create isolated workflow shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "issue provider reserved invoice",
+      "passed": true,
+      "observed": {
+        "http": 201,
+        "message": null
+      }
+    },
+    {
+      "check": "provider order cannot be cancelled internally",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "provider order cannot be manually paid",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "provider order cannot bypass finance through shipment archive",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "stale zero-fund observation cannot authorize cancellation",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "fresh verified closed zero-fund order can be cancelled",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "shipment closes only after confirmed financial cancellation",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "provider close preserves cancellation and never invents refund",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "driver cannot change another driver status",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "foreign driver unchanged in SQL",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "driver changes own free duty INACTIVE",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "driver changes own free duty AVAILABLE",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "driver cannot report against another driver",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "foreign incident was never persisted",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "other driver reports own incident",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "driver reports own incident",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "cannot read other driver incident",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "driver incident list",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "legacy incident list scoped to own driver",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "driver paged incidents ignore foreign driver filter",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "paged incident list scoped to own driver",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "public Gateway hides internal notification dispatch",
+      "passed": true,
+      "observed": {
+        "http": 404,
+        "message": null
+      }
+    },
+    {
+      "check": "direct internal dispatch requires token",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "authorized internal HTTP dispatch succeeds",
+      "passed": true,
+      "observed": {
+        "http": 201,
+        "message": null
+      }
+    },
+    {
+      "check": "internal event retry is idempotent",
+      "passed": true,
+      "observed": {
+        "http": 201,
+        "message": null
+      }
+    },
+    {
+      "check": "retried internal event has one notification",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "complete first of two repairs",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "remaining repair keeps vehicle locked",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "repeat repair completion is idempotent",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "complete final repair",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "vehicle released after final repair with no trip",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "create isolated workflow shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "unassigned shipment can still be archived",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "unassigned archival is persisted",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "restore unassigned shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "calculate route candidates",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "select initial route",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "read active route",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "cannot reselect initial route while dispatch is processing",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "operator cannot authorize interrupted dispatch recovery",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "admin cannot recover a live claim",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "ordinary retry does not silently steal interrupted claim",
+      "passed": true,
+      "observed": {
+        "http": 400,
+        "message": null
+      }
+    },
+    {
+      "check": "admin reconciles expired claim",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "recovery persists audit and retains resource reservation",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "resume same dispatch code",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "recovery creates one trip and succeeds saga",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "mismatched committed trip blocks automatic recovery",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "failed recovery does not create audit or alter claim state",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "hidden legacy trip blocks automatic recovery",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "hidden legacy trip recovery does not write audit",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "recover matching already committed trip",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "resume after lost Tracking response reuses original trip",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "second recovery keeps exactly the same trip",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "complete repair while trip is scheduled",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "repair completion restores ASSIGNED rather than AVAILABLE",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "cannot free assigned driver through status shortcut",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "cannot soft delete active trip",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "cannot soft delete assigned shipment",
+      "passed": true,
+      "observed": {
+        "http": 409,
+        "message": null
+      }
+    },
+    {
+      "check": "start still requires inspection",
+      "passed": true,
+      "observed": {
+        "http": 422,
+        "message": null
+      }
+    },
+    {
+      "check": "GPS cannot start scheduled trip with or without event ID",
+      "passed": true,
+      "observed": {
+        "http": 400,
+        "message": null
+      }
+    },
+    {
+      "check": "GPS cannot start scheduled trip with or without event ID",
+      "passed": true,
+      "observed": {
+        "http": 400,
+        "message": null
+      }
+    },
+    {
+      "check": "blocked telemetry and deletes do not mutate trip or shipment",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "own driver cannot attach incident to another driver trip",
+      "passed": true,
+      "observed": {
+        "http": 403,
+        "message": null
+      }
+    },
+    {
+      "check": "valid inspection on recovered dispatch",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "driver starts recovered trip",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "POD on recovered trip works",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "complete recovered trip after empty return",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "normal lifecycle after recovery releases resources",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "create isolated workflow shipment",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "calculate route candidates",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "select initial route",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "read active route",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "concurrent route writes return success or conflict, never 500",
+      "passed": true,
+      "observed": [
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "check": "concurrent routing preserves unique versions and one active",
+      "passed": true,
+      "observed": null
+    },
+    {
+      "check": "active route remains readable after concurrent selection",
+      "passed": true,
+      "observed": {
+        "http": 200,
+        "message": null
+      }
+    },
+    {
+      "check": "workflow finished",
+      "passed": true,
+      "observed": null
+    }
+  ],
+  "passed": true,
+  "count": 232
+}

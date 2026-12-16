@@ -1,5 +1,13 @@
 package com.ccadro.identity.service;
 
+import java.time.Instant;
+import java.util.*;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.identity.dto.request.ProvisionHubAccountRequest;
 import com.ccadro.identity.entity.HubAuthAuditLog;
 import com.ccadro.identity.entity.HubIamAccount;
@@ -11,19 +19,14 @@ import com.ccadro.identity.repository.HubAuthAuditLogRepository;
 import com.ccadro.identity.repository.HubIamAccountRepository;
 import com.ccadro.identity.repository.RoleRepository;
 import com.ccadro.identity.repository.UserRepository;
+import com.ccadro.identity.security.HubScopePolicy;
+import com.ccadro.identity.security.IdentityAccess;
+import com.ccadro.identity.security.IdentityPrincipal;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.*;
-import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -31,7 +34,8 @@ import java.util.regex.Pattern;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class HubIamAccountService {
 
-    private static final Set<String> HUB_ROLES = Set.of("OPERATOR", "DRIVER", "HUB_MANAGER", "HUB_SHIPPER", "HUB_AUDITOR");
+    private static final Set<String> HUB_ROLES =
+            Set.of("OPERATOR", "DRIVER", "HUB_MANAGER", "HUB_SHIPPER", "HUB_AUDITOR");
     private static final int MIN_PASSWORD_LENGTH = 3;
 
     HubIamAccountRepository hubIamAccountRepository;
@@ -40,57 +44,43 @@ public class HubIamAccountService {
     RoleRepository roleRepository;
     PasswordEncoder passwordEncoder;
 
-    @NonFinal
-    @Autowired(required = false)
     AuthenticationService authenticationService;
 
-    private boolean hasValidScope(String callerScope) {
-        return callerScope != null && !callerScope.isBlank();
+    @PreAuthorize(IdentityAccess.HUB_READ)
+    public List<HubIamAccount> getAccountsByHubScope(String requestedHubCode, IdentityPrincipal caller) {
+        return getAccountsByHubScope(requestedHubCode, null, false, caller);
     }
 
-    private boolean isGlobalAdmin(String callerScope) {
-        return hasScope(callerScope, "ROLE_ADMIN");
-    }
-
-    private boolean hasScope(String scope, String required) {
-        return scope != null && Arrays.asList(scope.trim().split("\\s+")).contains(required);
-    }
-
-    public List<HubIamAccount> getAccountsByHubScope(String requestedHubCode, String callerScope,
-            String callerHubCode) {
-        return getAccountsByHubScope(requestedHubCode, null, false, callerScope, callerHubCode);
-    }
-
+    @PreAuthorize(IdentityAccess.HUB_READ)
     public List<HubIamAccount> getAccountsByHubScope(
-            String requestedHubCode,
-            String q,
-            boolean includeDeleted,
-            String callerScope,
-            String callerHubCode) {
-        if (!hasValidScope(callerScope)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Yêu cầu xác thực danh tính và phân quyền (X-Auth-Scope).");
-        }
-        boolean isAdmin = isGlobalAdmin(callerScope);
+            String requestedHubCode, String q, boolean includeDeleted, IdentityPrincipal caller) {
+        boolean isAdmin = caller.isAdmin();
         List<HubIamAccount> scoped;
         if (!isAdmin) {
-            if (callerHubCode == null || callerHubCode.isBlank()) {
+            if (caller.hubCode() == null || caller.hubCode().isBlank()) {
                 throw new AppException(ErrorCode.UNAUTHORIZED, "Tài khoản chưa được gắn Trụ sở (assignedHubCode).");
             }
-            if (requestedHubCode != null && !requestedHubCode.isBlank()
-                    && !requestedHubCode.trim().equalsIgnoreCase(callerHubCode.trim())) {
+            if (requestedHubCode != null
+                    && !requestedHubCode.isBlank()
+                    && !requestedHubCode
+                            .trim()
+                            .equalsIgnoreCase(caller.hubCode().trim())) {
                 recordAudit(
                         "GATEWAY_CALLER",
-                        callerScope,
-                        callerHubCode,
+                        String.join(" ", caller.authorities()),
+                        caller.hubCode(),
                         "CROSS_HUB_FORBIDDEN",
                         403,
                         "Từ chối xem danh sách tài khoản của Trụ sở " + requestedHubCode + " (Caller thuộc "
-                                + callerHubCode + ")");
-                throw new AppException(ErrorCode.UNAUTHORIZED,
-                        "Bạn chỉ được xem danh bạ tài khoản thuộc Trụ sở " + callerHubCode);
+                                + caller.hubCode() + ")");
+                throw new AppException(
+                        ErrorCode.UNAUTHORIZED, "Bạn chỉ được xem danh bạ tài khoản thuộc Trụ sở " + caller.hubCode());
             }
-            scoped = hubIamAccountRepository.findByAssignedHubCodeOrderByAccountCodeAsc(callerHubCode.trim());
-        } else if (requestedHubCode != null && !requestedHubCode.isBlank() && !"ALL".equalsIgnoreCase(requestedHubCode)) {
+            scoped = hubIamAccountRepository.findByAssignedHubCodeOrderByAccountCodeAsc(
+                    caller.hubCode().trim());
+        } else if (requestedHubCode != null
+                && !requestedHubCode.isBlank()
+                && !"ALL".equalsIgnoreCase(requestedHubCode)) {
             scoped = hubIamAccountRepository.findByAssignedHubCodeOrderByAccountCodeAsc(requestedHubCode.trim());
         } else {
             scoped = hubIamAccountRepository.findAllByOrderByAccountCodeAsc();
@@ -111,21 +101,18 @@ public class HubIamAccountService {
                         new ElasticSearchSupport.WeightedField(acc.getFunctionalRole(), 2.5),
                         new ElasticSearchSupport.WeightedField(acc.getAssignedHubCode(), 3.0),
                         new ElasticSearchSupport.WeightedField(acc.getAssignedShipperCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(acc.getScopeSummary(), 1.5)
-                )
-        );
+                        new ElasticSearchSupport.WeightedField(acc.getScopeSummary(), 1.5)));
     }
 
-    public List<HubAuthAuditLog> getAuditLogs(String requestedHubCode, String callerScope, String callerHubCode) {
-        if (!hasValidScope(callerScope)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Yêu cầu xác thực phân quyền để xem nhật ký bảo mật.");
-        }
-        boolean isAdmin = isGlobalAdmin(callerScope);
+    @PreAuthorize(IdentityAccess.HUB_READ)
+    public List<HubAuthAuditLog> getAuditLogs(String requestedHubCode, IdentityPrincipal caller) {
+        boolean isAdmin = caller.isAdmin();
         if (!isAdmin) {
-            if (callerHubCode == null || callerHubCode.isBlank()) {
+            if (caller.hubCode() == null || caller.hubCode().isBlank()) {
                 throw new AppException(ErrorCode.UNAUTHORIZED, "Tài khoản chưa được gắn Trụ sở (assignedHubCode).");
             }
-            return auditLogRepository.findTop50ByHubCodeOrderByCreatedAtDesc(callerHubCode.trim());
+            return auditLogRepository.findTop50ByHubCodeOrderByCreatedAtDesc(
+                    caller.hubCode().trim());
         }
         if (requestedHubCode != null && !requestedHubCode.isBlank() && !"ALL".equalsIgnoreCase(requestedHubCode)) {
             return auditLogRepository.findTop50ByHubCodeOrderByCreatedAtDesc(requestedHubCode.trim());
@@ -134,56 +121,47 @@ public class HubIamAccountService {
     }
 
     @Transactional
-    public HubIamAccount provisionAccount(
-            ProvisionHubAccountRequest request,
-            String callerUsername,
-            String callerScope,
-            String callerHubCode) {
-        if (!hasValidScope(callerScope)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Thiếu thông tin phân quyền xác thực (X-Auth-Scope).");
-        }
+    @PreAuthorize(IdentityAccess.HUB_WRITE)
+    public HubIamAccount provisionAccount(ProvisionHubAccountRequest request, IdentityPrincipal caller) {
         String requested = request.getFunctionalRole().trim().toUpperCase(Locale.ROOT);
-        String role = switch (requested) {
-            case "OPERATOR" -> "HUB_MANAGER";
-            case "DRIVER" -> "HUB_SHIPPER";
-            default -> requested;
-        };
+        String role =
+                switch (requested) {
+                    case "OPERATOR" -> "HUB_MANAGER";
+                    case "DRIVER" -> "HUB_SHIPPER";
+                    default -> requested;
+                };
         if (!HUB_ROLES.contains(role)) {
             throw new AppException(
                     ErrorCode.INVALID_REQUEST_ARGUMENT,
                     "Vai trò tài khoản Trụ sở phải thuộc: OPERATOR, DRIVER, HUB_MANAGER, HUB_SHIPPER, HUB_AUDITOR");
         }
 
-        boolean isAdmin = isGlobalAdmin(callerScope);
-        boolean isManager = hasScope(callerScope, "ROLE_OPERATOR") || hasScope(callerScope, "ROLE_HUB_MANAGER") || hasScope(callerScope, "HUB_ACCOUNT_MANAGE");
-        if (!isAdmin && !isManager) {
-            throw new AppException(ErrorCode.UNAUTHORIZED,
-                    "Chỉ Quản trị viên hoặc Điều hành Trụ sở mới có quyền cấp phát tài khoản Trụ sở.");
-        }
+        boolean isAdmin = caller.isAdmin();
 
         String hubCode = request.getAssignedHubCode().trim().toUpperCase(Locale.ROOT);
         if (!isAdmin && "HUB_MANAGER".equals(role)) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Chỉ quản trị viên được cấp quyền trưởng bưu cục.");
         }
-        if (!isAdmin && (callerHubCode == null || callerHubCode.isBlank() || !callerHubCode.equalsIgnoreCase(hubCode))) {
+        if (!isAdmin
+                && (caller.hubCode() == null
+                        || caller.hubCode().isBlank()
+                        || !caller.hubCode().equalsIgnoreCase(hubCode))) {
             throw new AppException(
                     ErrorCode.UNAUTHORIZED,
-                    "Vi phạm cô lập Trụ sở: Điều hành Trụ sở " + callerHubCode + " không được cấp tài khoản cho Trụ sở "
-                            + hubCode);
+                    "Vi phạm cô lập Trụ sở: Điều hành Trụ sở " + caller.hubCode()
+                            + " không được cấp tài khoản cho Trụ sở " + hubCode);
         }
 
         if (("HUB_SHIPPER".equals(role) || "DRIVER".equals(role))
-                && (request.getAssignedShipperCode() == null || request.getAssignedShipperCode().isBlank())) {
+                && (request.getAssignedShipperCode() == null
+                        || request.getAssignedShipperCode().isBlank())) {
             throw new AppException(
                     ErrorCode.INVALID_REQUEST_ARGUMENT,
                     "Tài khoản Shipper/Tài xế bưu cục bắt buộc gắn mã Shipper nội khu (ví dụ: SHP-BN-001).");
         }
 
         if (request.getPassword() == null || request.getPassword().trim().length() < MIN_PASSWORD_LENGTH) {
-            throw new AppException(
-                    ErrorCode.INVALID_REQUEST_ARGUMENT,
-                    "Mật khẩu phải có tối thiểu 3 ký tự."
-            );
+            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mật khẩu phải có tối thiểu 3 ký tự.");
         }
 
         String cleanUsername = request.getUsername().trim().toLowerCase(Locale.ROOT);
@@ -198,7 +176,8 @@ public class HubIamAccountService {
         }
 
         String encodedPassword = passwordEncoder.encode(request.getPassword());
-        Role roleEntity = roleRepository.findById(role)
+        Role roleEntity = roleRepository
+                .findById(role)
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND, "Không tìm thấy role: " + role));
 
         String[] parts = request.getFullName().trim().split("\\s+");
@@ -214,7 +193,8 @@ public class HubIamAccountService {
                 .status("ACTIVE")
                 .assignedHubCode(hubCode)
                 .assignedShipperCode(
-                        request.getAssignedShipperCode() != null && !request.getAssignedShipperCode().isBlank()
+                        request.getAssignedShipperCode() != null
+                                        && !request.getAssignedShipperCode().isBlank()
                                 ? request.getAssignedShipperCode().trim().toUpperCase(Locale.ROOT)
                                 : null)
                 .roles(new HashSet<>(Set.of(roleEntity)))
@@ -243,16 +223,19 @@ public class HubIamAccountService {
                 .functionalRole(role)
                 .assignedHubCode(hubCode)
                 .assignedShipperCode(shipperCode)
-                .scopeSummary(request.getScopeSummary() != null && !request.getScopeSummary().isBlank()
-                        ? request.getScopeSummary().trim()
-                        : "Phân quyền " + role + " trực thuộc " + hubCode)
+                .scopeSummary(
+                        request.getScopeSummary() != null
+                                        && !request.getScopeSummary().isBlank()
+                                ? request.getScopeSummary().trim()
+                                : "Phân quyền " + role + " trực thuộc " + hubCode)
                 .canIngestManifest(isMgr)
                 .canAssignCodeRange(isMgr)
                 .canSubmitPhotoPod(isMgr || isShipper)
                 .canManageAccounts(isMgr)
                 .readOnlyAudit(isAuditor)
                 .status("ACTIVE")
-                .createdBy(callerUsername != null && !callerUsername.isBlank() ? callerUsername : "HUB_IAM_ADMIN")
+                .createdBy(
+                        caller.username() != null && !caller.username().isBlank() ? caller.username() : "HUB_IAM_ADMIN")
                 .build());
 
         recordAudit(
@@ -268,30 +251,20 @@ public class HubIamAccountService {
     }
 
     @Transactional
-    public HubIamAccount toggleStatus(
-            String username,
-            String status,
-            String callerUsername,
-            String callerScope,
-            String callerHubCode) {
-        HubIamAccount account = hubIamAccountRepository.findByUsernameIgnoreCase(username.trim())
+    @PreAuthorize(IdentityAccess.HUB_WRITE)
+    public HubIamAccount toggleStatus(String username, String status, IdentityPrincipal caller) {
+        HubIamAccount account = hubIamAccountRepository
+                .findByUsernameIgnoreCase(username.trim())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
         if ("admin".equalsIgnoreCase(account.getUsername())) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Không thể khóa tài khoản Root Admin.");
         }
-
-        if (!hasValidScope(callerScope)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Thiếu thông tin phân quyền xác thực (X-Auth-Scope).");
-        }
-        boolean isAdmin = isGlobalAdmin(callerScope);
-        boolean isManager = hasScope(callerScope, "ROLE_OPERATOR") || hasScope(callerScope, "ROLE_HUB_MANAGER") || hasScope(callerScope, "HUB_ACCOUNT_MANAGE");
-        if (!isAdmin && !isManager) {
-            throw new AppException(ErrorCode.UNAUTHORIZED,
-                    "Chỉ Quản trị viên hoặc Điều hành Trụ sở mới có quyền khóa/mở khóa tài khoản Trụ sở.");
-        }
-        if (!isAdmin && (callerHubCode == null || callerHubCode.isBlank()
-                || !callerHubCode.equalsIgnoreCase(account.getAssignedHubCode()))) {
+        boolean isAdmin = caller.isAdmin();
+        if (!isAdmin
+                && (caller.hubCode() == null
+                        || caller.hubCode().isBlank()
+                        || !caller.hubCode().equalsIgnoreCase(account.getAssignedHubCode()))) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Không thể khóa/mở khóa tài khoản thuộc Trụ sở khác.");
         }
 
@@ -313,7 +286,7 @@ public class HubIamAccountService {
             userRepository.save(u);
         });
 
-        if (!"ACTIVE".equals(nextStatus) && authenticationService != null) {
+        if (!"ACTIVE".equals(nextStatus)) {
             authenticationService.revokeAllSessionsForUser(account.getUsername(), "HUB_ACCOUNT_LOCKED");
         }
 
@@ -324,27 +297,25 @@ public class HubIamAccountService {
                 "STATUS_TOGGLED",
                 200,
                 "Đổi trạng thái @" + account.getUsername() + " → " + nextStatus + " bởi "
-                        + (callerUsername != null ? callerUsername : "ADMIN"));
+                        + (caller.username() != null ? caller.username() : "ADMIN"));
 
         return account;
     }
 
     @Transactional
-    public HubIamAccount softDeleteAccount(
-            String username,
-            String callerUsername,
-            String callerScope,
-            String callerHubCode) {
-        HubIamAccount account = hubIamAccountRepository.findByUsernameIgnoreCase(username.trim())
+    @PreAuthorize(IdentityAccess.HUB_WRITE)
+    public HubIamAccount softDeleteAccount(String username, IdentityPrincipal caller) {
+        HubIamAccount account = hubIamAccountRepository
+                .findByUsernameIgnoreCase(username.trim())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
         if ("admin".equalsIgnoreCase(account.getUsername())) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Không thể xóa mềm tài khoản Root Admin.");
         }
-        authorizeMutation(account, callerScope, callerHubCode, "xóa mềm");
+        authorizeMutation(account, caller, "xóa mềm");
 
         Instant now = Instant.now();
-        String actor = callerUsername != null && !callerUsername.isBlank() ? callerUsername : "ADMIN";
+        String actor = caller.username() != null && !caller.username().isBlank() ? caller.username() : "ADMIN";
         account.setIsDeleted(true);
         account.setDeletedAt(now);
         account.setDeletedBy(actor);
@@ -361,9 +332,7 @@ public class HubIamAccountService {
             userRepository.save(u);
         });
 
-        if (authenticationService != null) {
-            authenticationService.revokeAllSessionsForUser(account.getUsername(), "HUB_ACCOUNT_SOFT_DELETED");
-        }
+        authenticationService.revokeAllSessionsForUser(account.getUsername(), "HUB_ACCOUNT_SOFT_DELETED");
 
         recordAudit(
                 account.getUsername(),
@@ -371,23 +340,20 @@ public class HubIamAccountService {
                 account.getAssignedHubCode(),
                 "ACCOUNT_SOFT_DELETED",
                 200,
-                "Xóa mềm @" + account.getUsername() + " bởi " + actor
-        );
+                "Xóa mềm @" + account.getUsername() + " bởi " + actor);
         return account;
     }
 
     @Transactional
-    public HubIamAccount restoreAccount(
-            String username,
-            String callerUsername,
-            String callerScope,
-            String callerHubCode) {
-        HubIamAccount account = hubIamAccountRepository.findByUsernameIgnoreCase(username.trim())
+    @PreAuthorize(IdentityAccess.HUB_WRITE)
+    public HubIamAccount restoreAccount(String username, IdentityPrincipal caller) {
+        HubIamAccount account = hubIamAccountRepository
+                .findByUsernameIgnoreCase(username.trim())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-        authorizeMutation(account, callerScope, callerHubCode, "khôi phục");
+        authorizeMutation(account, caller, "khôi phục");
 
         Instant now = Instant.now();
-        String actor = callerUsername != null && !callerUsername.isBlank() ? callerUsername : "ADMIN";
+        String actor = caller.username() != null && !caller.username().isBlank() ? caller.username() : "ADMIN";
         account.setIsDeleted(false);
         account.setDeletedAt(null);
         account.setDeletedBy(null);
@@ -414,29 +380,17 @@ public class HubIamAccountService {
                 account.getAssignedHubCode(),
                 "ACCOUNT_RESTORED",
                 200,
-                "Khôi phục tài khoản @" + account.getUsername() + " bởi " + actor
-        );
+                "Khôi phục tài khoản @" + account.getUsername() + " bởi " + actor);
         return account;
     }
 
-    private void authorizeMutation(HubIamAccount account, String callerScope, String callerHubCode, String actionLabel) {
-        if (!hasValidScope(callerScope)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Thiếu thông tin phân quyền xác thực (X-Auth-Scope).");
-        }
-        boolean isAdmin = isGlobalAdmin(callerScope);
-        boolean isManager = hasScope(callerScope, "ROLE_OPERATOR") || hasScope(callerScope, "ROLE_HUB_MANAGER") || hasScope(callerScope, "HUB_ACCOUNT_MANAGE");
-        if (!isAdmin && !isManager) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Chỉ Quản trị viên hoặc Điều hành Trụ sở mới có quyền " + actionLabel + " tài khoản Trụ sở.");
-        }
-        if (!isAdmin && (callerHubCode == null || callerHubCode.isBlank()
-                || !callerHubCode.equalsIgnoreCase(account.getAssignedHubCode()))) {
-            throw new AppException(ErrorCode.UNAUTHORIZED, "Không thể " + actionLabel + " tài khoản thuộc Trụ sở khác.");
-        }
+    private void authorizeMutation(HubIamAccount account, IdentityPrincipal caller, String actionLabel) {
+        HubScopePolicy.resolve(account.getAssignedHubCode(), caller);
     }
 
     @Transactional
-    public void recordAudit(String username, String role, String hubCode, String eventType, int httpStatus,
-            String detail) {
+    public void recordAudit(
+            String username, String role, String hubCode, String eventType, int httpStatus, String detail) {
         try {
             auditLogRepository.save(HubAuthAuditLog.builder()
                     .username(username != null ? username : "anonymous")

@@ -1,13 +1,14 @@
 # Verdant — quản lý chuyến xe và ước tính CO₂
 
-**Trước khi gắn domain:** xem [kiểm tra sẵn sàng và các lỗi chặn public](docs/deployment/DOMAIN_READINESS_VI.md).
+**Trước khi gắn domain:** xem [trạng thái các sửa chặn public và điều kiện nghiệm thu](docs/deployment/PUBLIC_RELEASE_STATUS_VI.md).
 
 MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring Boot 4 và MySQL 8.4. Giữ 11 service nghiệp vụ, API Gateway và Eureka; năm vai trò trung tâm: **ADMIN, OPERATOR, REVIEWER, DRIVER, CUSTOMER**.
 
 **Luồng chính đã được kiểm thử:** tạo vận đơn → chọn tuyến → phân công xe/tài xế → checklist/xuất phát → giao hàng → kết thúc cả chu kỳ → khai nhiên liệu diesel → ước tính CO₂ TTW → báo cáo tháng. Đây chưa phải hệ thống hoàn chỉnh toàn bộ BRD hoặc vận hành production.
 
 - [Bộ hình flow toàn bộ nghiệp vụ: PNG, SVG và HTML phóng to](docs/flows/README.md)
-- [Đánh giá toàn hệ thống, bằng chứng và phần còn thiếu](docs/readiness/SYSTEM_REVIEW_VI.md)
+- [Clean Identity theo cấu trúc và annotation của BookShop](docs/refactoring/IDENTITY_ANNOTATIONS_VI.md)
+- [Đánh giá hệ thống ở mốc trước, giữ để đối chiếu lịch sử](docs/readiness/SYSTEM_REVIEW_VI.md)
 - [Lộ trình tham chiếu tháng 6–12/2026](docs/readiness/ROADMAP_JUNE_DECEMBER_2026_VI.md)
 - [Nhánh, commit và thứ tự review](docs/readiness/BRANCHES_AND_COMMITS_VI.md)
 - [MySQL, migration và cách đọc bảng](docs/simplification/MYSQL_ONLY_VI.md)
@@ -16,10 +17,10 @@ MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring
 
 ## Chọn đúng nhánh
 
-`main`/`develop` là các mốc cũ. Các sửa MySQL và CO₂ hiện ở `simplify/core-roles-keep-services` (PR #5); sửa setup/đánh giá/lộ trình ở `chore/project-readiness-and-setup` (PR #6); sửa hub/COD/POD và bộ flow ở `fix/business-workflows-and-flow-docs` (PR #7), kế thừa #6. Nhánh `fix/mysql-query-load-hardening` kế thừa báo cáo #8 và sửa query, phân trang, khóa hub và xử lý quá tải. Nhánh `fix/business-workflow-guards` kế thừa #10, bổ sung các chốt nghiệp vụ và kiểm thử SQL. Chọn nhánh này khi làm theo README:
+Nhánh đang bàn giao là `refactor/identity-annotation-security`, kế thừa `fix/public-release-session-and-deployment` ([PR #16](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/pull/16)). Nhánh này có năm role, cookie-only refresh, các sửa payment/public và refactor Identity. Các PR vẫn cần review; đây chưa phải bản đã merge/release trên `main`. Dùng đúng nhánh để tránh chạy lại bản cũ thiếu các sửa mới:
 
 ```bash
-git clone --branch fix/business-workflow-guards https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
+git clone --branch refactor/identity-annotation-security https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
 cd Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-
 ```
 
@@ -33,7 +34,7 @@ Linux/WSL2, Bash 4+, Java 17, Maven 3.9+, Node 22 LTS/npm, Python 3 có venv, Do
 make setup
 ```
 
-Lệnh tạo `.env` và secret ngẫu nhiên nếu chưa có, chờ MySQL/Redis/Kafka, chạy Flyway V001–V015, cài Python tools vào `.venv`, đóng gói JAR và build frontend. Không tự seed dữ liệu giả, tạo mật khẩu mặc định hoặc bật sandbox thanh toán thành giao dịch thật.
+Lệnh tạo `.env` và secret ngẫu nhiên nếu chưa có, chờ MySQL/Redis/Kafka, chạy Flyway V001–V017, cài Python tools vào `.venv`, đóng gói JAR và build frontend. Không tự seed dữ liệu giả, tạo mật khẩu mặc định hoặc bật sandbox thanh toán thành giao dịch thật.
 
 Tạo Admin đầu tiên trên DB **chưa có user**. Nạp `.env` rồi nhập mật khẩu khi được hỏi:
 

@@ -1,5 +1,17 @@
 package com.ccadro.identity.controller;
 
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
 import com.ccadro.identity.dto.ApiResponse;
 import com.ccadro.identity.dto.request.AuthenticationRequest;
 import com.ccadro.identity.dto.request.ChangePasswordRequest;
@@ -10,94 +22,76 @@ import com.ccadro.identity.dto.request.RegisterCustomerRequest;
 import com.ccadro.identity.dto.response.AuthenticationResponse;
 import com.ccadro.identity.dto.response.IntrospectResponse;
 import com.ccadro.identity.dto.response.UserSessionResponse;
-import com.ccadro.identity.exception.AppException;
-import com.ccadro.identity.exception.ErrorCode;
+import com.ccadro.identity.security.IdentityAccess;
+import com.ccadro.identity.security.IdentityPrincipal;
+import com.ccadro.identity.security.RefreshTokenCookie;
 import com.ccadro.identity.service.AuthenticationService;
-import com.nimbusds.jose.JOSEException;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
+import com.ccadro.identity.service.BrowserSessionService;
+import com.ccadro.identity.service.ChatDirectoryService;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseCookie;
-import org.springframework.web.bind.annotation.*;
 
-import java.text.ParseException;
-import java.time.Duration;
-import java.util.List;
-import java.util.UUID;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Tag(name = "Authentication & Authorization", description = "Quản lý phiên đăng nhập, Access/Refresh Token Rotation, Redis/DB Blacklist và thẩm định JWT")
+@Tag(
+        name = "Authentication & Authorization",
+        description = "Quản lý phiên đăng nhập, Access/Refresh Token Rotation, Redis/MySQL Blacklist và thẩm định JWT")
 public class AuthController {
-    private static final String REFRESH_COOKIE_NAME = "ccadro_refresh_token";
-    private static final long REFRESH_COOKIE_MAX_AGE_SECONDS = 7 * 24 * 3600L;
-
-    @org.springframework.beans.factory.annotation.Value("${ccadro.security.secure-cookies:false}")
-    @lombok.experimental.NonFinal
-    boolean requireSecureCookies;
-
-    private boolean secureCookie(HttpServletRequest request) {
-        return requireSecureCookies || request.isSecure() || "https".equals(request.getHeader("X-Auth-Transport"));
-    }
-
     AuthenticationService authenticationService;
-    com.ccadro.identity.repository.UserRepository chatUsers;
+    BrowserSessionService browserSessions;
+    ChatDirectoryService directory;
+    RefreshTokenCookie cookies;
 
     @PostMapping("/token")
-    @Operation(summary = "Đăng nhập và lấy cặp Access + Refresh Token", description = "Cấp Access JWT ngắn hạn (15p) và Refresh Token (7 ngày) gắn HttpOnly Cookie + bảng user_sessions")
+    @Operation(
+            summary = "Đăng nhập và lấy cặp Access + Refresh Token",
+            description =
+                    "Cấp Access JWT ngắn hạn (15p) và Refresh Token (7 ngày) gắn HttpOnly Cookie + bảng user_sessions")
     public ApiResponse<AuthenticationResponse> authenticate(
             @RequestBody @Valid AuthenticationRequest request,
-            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String previousCookieRefreshToken,
+            @CookieValue(name = RefreshTokenCookie.NAME, required = false) String previousCookieRefreshToken,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String previousAuthorizationHeader,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        AuthenticationResponse result = authenticationService.authenticate(
-                request, userAgent, extractClientIp(httpRequest));
-        revokePreviousBrowserSession(previousAuthorizationHeader, previousCookieRefreshToken);
-        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, secureCookie(httpRequest));
+        var result = browserSessions.login(
+                request,
+                previousCookieRefreshToken,
+                previousAuthorizationHeader,
+                userAgent,
+                httpRequest.getRemoteAddr());
+        cookies.issue(httpRequest, httpResponse, result.getRefreshToken());
         return ApiResponse.success(result);
     }
 
     @PostMapping("/refresh")
-    @Operation(summary = "Xoay vòng Refresh Token & cấp Access Token mới", description = "Refresh Token Rotation + Phát hiện tái sử dụng Token cũ (Reuse Detection)")
+    @Operation(
+            summary = "Xoay vòng Refresh Token & cấp Access Token mới",
+            description = "Refresh Token Rotation + Phát hiện tái sử dụng Token cũ (Reuse Detection)")
     public ApiResponse<AuthenticationResponse> refresh(
             @RequestBody(required = false) RefreshTokenRequest request,
-            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String cookieRefreshToken,
+            @CookieValue(name = RefreshTokenCookie.NAME, required = false) String cookieRefreshToken,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        if (cookieRefreshToken == null || cookieRefreshToken.isBlank()) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-        // Browser refresh credentials are accepted only through the HttpOnly cookie.
-        String effectiveRefreshToken = cookieRefreshToken;
-        String previousAccessToken = (authorizationHeader != null && authorizationHeader.startsWith("Bearer "))
-                ? authorizationHeader.substring(7).trim()
-                : null;
-        AuthenticationResponse result = authenticationService.refreshAccessToken(
-                RefreshTokenRequest.builder().refreshToken(effectiveRefreshToken).build(),
-                userAgent,
-                extractClientIp(httpRequest)
-        );
-        if (previousAccessToken != null && !previousAccessToken.isBlank()) {
-            authenticationService.blacklistPreviousAccessTokenOnRotation(previousAccessToken, "TOKEN_REFRESH_ROTATED");
-        }
-        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, secureCookie(httpRequest));
+        var result = browserSessions.refresh(
+                cookieRefreshToken, authorizationHeader, userAgent, httpRequest.getRemoteAddr());
+        cookies.issue(httpRequest, httpResponse, result.getRefreshToken());
         return ApiResponse.success(result);
     }
 
     @PostMapping("/introspect")
-    @Operation(summary = "Kiểm tra tính hợp lệ của Token", description = "Thẩm định chữ ký số, hạn dùng, Redis Hot-Blacklist & PostgreSQL invalidated_tokens")
+    @Operation(
+            summary = "Kiểm tra tính hợp lệ của Token",
+            description = "Thẩm định chữ ký số, hạn dùng, Redis Hot-Blacklist & MySQL invalidated_tokens")
     public ApiResponse<IntrospectResponse> introspect(@RequestBody IntrospectRequest request) {
         var result = authenticationService.introspect(request);
         return ApiResponse.success(result);
@@ -105,168 +99,91 @@ public class AuthController {
 
     /** Minimal authenticated directory: no email, phone, password hash or identity documents. */
     @GetMapping("/chat-directory")
-    public ApiResponse<java.util.List<java.util.Map<String, String>>> chatDirectory(
-            @RequestHeader(value = "Authorization", required = false) String authorization) {
-        if (authorization == null || !authorization.startsWith("Bearer ")) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-        var request = new IntrospectRequest();
-        request.setToken(authorization.substring(7));
-        if (!authenticationService.introspect(request).isValid()) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-        var directory = chatUsers.findAll().stream()
-                .filter(u -> !Boolean.TRUE.equals(u.getIsDeleted()) && "ACTIVE".equals(u.getStatus()))
-                .filter(u -> u.getLockedUntil() == null || !u.getLockedUntil().isAfter(java.time.Instant.now()))
-                .map(u -> {
-                    String name = ((u.getFirstName() == null ? "" : u.getFirstName()) + " "
-                            + (u.getLastName() == null ? "" : u.getLastName())).trim();
-                    String role = u.getRoles() == null ? "USER" : u.getRoles().stream()
-                            .map(r -> r.getName()).sorted().findFirst().orElse("USER");
-                    return java.util.Map.of("username", u.getUsername(), "fullName", name.isBlank() ? u.getUsername() : name,
-                            "role", role.replaceFirst("^ROLE_", ""));
-                }).sorted(java.util.Comparator.comparing(u -> u.get("username"))).toList();
-        return ApiResponse.success(directory);
+    @PreAuthorize(IdentityAccess.AUTHENTICATED)
+    public ApiResponse<java.util.List<java.util.Map<String, String>>> chatDirectory() {
+        return ApiResponse.success(directory.listActiveAccounts());
     }
 
     @PostMapping("/logout")
-    @Operation(summary = "Đăng xuất tài khoản", description = "Đưa Access JWT JTI vào Redis Blacklist + bảng invalidated_tokens và thu hồi Session/Refresh Token")
+    @Operation(
+            summary = "Đăng xuất tài khoản",
+            description =
+                    "Đưa Access JWT JTI vào Redis Blacklist + bảng invalidated_tokens và thu hồi Session/Refresh Token")
     public ApiResponse<Void> logout(
             @RequestBody(required = false) LogoutRequest request,
-            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String cookieRefreshToken,
+            @CookieValue(name = RefreshTokenCookie.NAME, required = false) String cookieRefreshToken,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
             HttpServletRequest httpRequest,
-            HttpServletResponse httpResponse) throws ParseException, JOSEException {
-        String accessToken = request != null ? request.getToken() : null;
-        if ((accessToken == null || accessToken.isBlank()) && authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-            accessToken = authorizationHeader.substring(7).trim();
-        }
-        String refreshToken = cookieRefreshToken;
-
-        authenticationService.logout(LogoutRequest.builder()
-                .token(accessToken)
-                .refreshToken(refreshToken)
-                .build());
-        attachRefreshCookie(httpResponse, "", 0, secureCookie(httpRequest));
+            HttpServletResponse httpResponse)
+            throws java.text.ParseException, com.nimbusds.jose.JOSEException {
+        browserSessions.logout(request, cookieRefreshToken, authorizationHeader);
+        cookies.clear(httpRequest, httpResponse);
         return ApiResponse.success(null);
     }
 
     @PostMapping("/logout-all")
-    @Operation(summary = "Đăng xuất khỏi tất cả thiết bị", description = "Thu hồi toàn bộ user_sessions và đánh dấu revoked_before trên Redis cho tài khoản hiện tại")
+    @Operation(
+            summary = "Đăng xuất khỏi tất cả thiết bị",
+            description = "Thu hồi toàn bộ user_sessions và đánh dấu revoked_before trên Redis cho tài khoản hiện tại")
+    @PreAuthorize(IdentityAccess.AUTHENTICATED)
     public ApiResponse<Void> logoutAll(
-            @RequestHeader(value = "X-Auth-Username", required = false) String authUsername,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
             HttpServletRequest httpRequest,
-            HttpServletResponse httpResponse) {
-        String username = resolveCallerUsername(authUsername, authorizationHeader);
-        authenticationService.revokeAllSessionsForUser(username, "USER_LOGOUT_ALL");
-        attachRefreshCookie(httpResponse, "", 0, secureCookie(httpRequest));
+            HttpServletResponse httpResponse,
+            @AuthenticationPrincipal IdentityPrincipal caller) {
+        authenticationService.revokeAllSessionsForUser(caller.username(), "USER_LOGOUT_ALL");
+        cookies.clear(httpRequest, httpResponse);
         return ApiResponse.success(null);
     }
 
     @GetMapping("/sessions")
-    @Operation(summary = "Danh sách phiên đăng nhập đang hoạt động", description = "Hiển thị thiết bị, IP và hạn phiên của tài khoản đang đăng nhập")
-    public ApiResponse<List<UserSessionResponse>> listSessions(
-            @RequestHeader(value = "X-Auth-Username", required = false) String authUsername,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
-        IntrospectResponse claims = introspectAuthorization(authorizationHeader);
-        String username = (authUsername != null && !authUsername.isBlank()) ? authUsername.trim()
-                : (claims != null ? claims.getUsername() : null);
-        if (username == null || username.isBlank()) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-        return ApiResponse.success(
-                authenticationService.listActiveSessions(username, claims != null ? claims.getSessionId() : null)
-        );
+    @Operation(
+            summary = "Danh sách phiên đăng nhập đang hoạt động",
+            description = "Hiển thị thiết bị, IP và hạn phiên của tài khoản đang đăng nhập")
+    @PreAuthorize(IdentityAccess.AUTHENTICATED)
+    public ApiResponse<List<UserSessionResponse>> listSessions(@AuthenticationPrincipal IdentityPrincipal caller) {
+        return ApiResponse.success(authenticationService.listActiveSessions(caller.username(), caller.sessionId()));
     }
 
     @DeleteMapping("/sessions/{sessionId}")
-    @Operation(summary = "Thu hồi 1 phiên thiết bị cụ thể", description = "Đăng xuất từ xa phiên làm việc theo sessionId và đẩy sang Redis blacklist")
+    @Operation(
+            summary = "Thu hồi 1 phiên thiết bị cụ thể",
+            description = "Đăng xuất từ xa phiên làm việc theo sessionId và đẩy sang Redis blacklist")
+    @PreAuthorize(IdentityAccess.AUTHENTICATED)
     public ApiResponse<Void> revokeSession(
-            @PathVariable UUID sessionId,
-            @RequestHeader(value = "X-Auth-Username", required = false) String authUsername,
-            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
-        String username = resolveCallerUsername(authUsername, authorizationHeader);
-        authenticationService.revokeSingleSession(username, sessionId);
+            @PathVariable UUID sessionId, @AuthenticationPrincipal IdentityPrincipal caller) {
+        authenticationService.revokeSingleSession(caller.username(), sessionId);
         return ApiResponse.success(null);
     }
 
     @PostMapping("/register")
-    @Operation(summary = "Đăng ký tài khoản Khách hàng B2B", description = "Mở tài khoản CUSTOMER mới (luôn khóa cứng quyền CUSTOMER, mã hóa BCrypt và cấp cặp Token)")
+    @Operation(
+            summary = "Đăng ký tài khoản Khách hàng B2B",
+            description = "Mở tài khoản CUSTOMER mới (luôn khóa cứng quyền CUSTOMER, mã hóa BCrypt và cấp cặp Token)")
     public ApiResponse<AuthenticationResponse> registerCustomer(
             @RequestBody @Valid RegisterCustomerRequest request,
-            @CookieValue(name = REFRESH_COOKIE_NAME, required = false) String previousCookieRefreshToken,
+            @CookieValue(name = RefreshTokenCookie.NAME, required = false) String previousCookieRefreshToken,
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String previousAuthorizationHeader,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent,
             HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        AuthenticationResponse result = authenticationService.registerCustomer(
-                request, userAgent, extractClientIp(httpRequest));
-        revokePreviousBrowserSession(previousAuthorizationHeader, previousCookieRefreshToken);
-        attachRefreshCookie(httpResponse, result.getRefreshToken(), REFRESH_COOKIE_MAX_AGE_SECONDS, secureCookie(httpRequest));
+        var result = browserSessions.register(
+                request,
+                previousCookieRefreshToken,
+                previousAuthorizationHeader,
+                userAgent,
+                httpRequest.getRemoteAddr());
+        cookies.issue(httpRequest, httpResponse, result.getRefreshToken());
         return ApiResponse.success(result);
     }
 
     @PostMapping("/change-password")
-    @Operation(summary = "Đổi mật khẩu tài khoản đang đăng nhập", description = "Xác thực mật khẩu hiện tại, cập nhật BCrypt hash và thu hồi toàn bộ phiên cũ qua Redis + DB")
+    @Operation(
+            summary = "Đổi mật khẩu tài khoản đang đăng nhập",
+            description = "Xác thực mật khẩu hiện tại, cập nhật BCrypt hash và thu hồi toàn bộ phiên cũ qua Redis + DB")
+    @PreAuthorize(IdentityAccess.AUTHENTICATED)
     public ApiResponse<Void> changePassword(
-            @RequestHeader(value = "X-Auth-Username", required = false) String authUsername,
-            @RequestHeader(value = "Authorization", required = false) String authorizationHeader,
-            @RequestBody @Valid ChangePasswordRequest request) throws ParseException, JOSEException {
-        authenticationService.changePassword(authUsername, authorizationHeader, request);
+            @RequestBody @Valid ChangePasswordRequest request, @AuthenticationPrincipal IdentityPrincipal caller) {
+        authenticationService.changePassword(caller.username(), request);
         return ApiResponse.success(null);
-    }
-
-    private void revokePreviousBrowserSession(String authorization, String refreshCookie) {
-        String access = authorization != null && authorization.startsWith("Bearer ")
-                ? authorization.substring(7).trim() : null;
-        if ((access == null || access.isBlank()) && (refreshCookie == null || refreshCookie.isBlank())) return;
-        try {
-            authenticationService.logout(LogoutRequest.builder().token(access).refreshToken(refreshCookie).build());
-        } catch (Exception ignored) {
-            // Invalid/expired previous credentials must not prevent the new sign-in.
-            // The client must never clean up afterwards: its cookie now belongs to the new session.
-        }
-    }
-
-    private IntrospectResponse introspectAuthorization(String authorizationHeader) {
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
-            return null;
-        }
-        IntrospectResponse res = authenticationService.introspect(
-                IntrospectRequest.builder().token(authorizationHeader.substring(7).trim()).build()
-        );
-        return (res != null && res.isValid()) ? res : null;
-    }
-
-    private String resolveCallerUsername(String authUsername, String authorizationHeader) {
-        if (authUsername != null && !authUsername.isBlank()) {
-            return authUsername.trim();
-        }
-        IntrospectResponse claims = introspectAuthorization(authorizationHeader);
-        if (claims != null && claims.getUsername() != null && !claims.getUsername().isBlank()) {
-            return claims.getUsername();
-        }
-        throw new AppException(ErrorCode.UNAUTHENTICATED);
-    }
-
-    private void attachRefreshCookie(HttpServletResponse response, String tokenValue, long maxAgeSeconds, boolean isSecure) {
-        if (response == null) return;
-        if (tokenValue == null && maxAgeSeconds > 0) return;
-        ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE_NAME, tokenValue != null ? tokenValue : "")
-                .httpOnly(true)
-                .secure(isSecure)
-                .sameSite("Lax")
-                .path("/api/v1/auth")
-                .maxAge(Duration.ofSeconds(Math.max(0, maxAgeSeconds)))
-                .build();
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-    }
-
-    private String extractClientIp(HttpServletRequest request) {
-        if (request == null) return null;
-        String verified = request.getHeader("X-Auth-Client-IP");
-        if (verified != null && !verified.isBlank()) return verified;
-        return request.getRemoteAddr();
     }
 }

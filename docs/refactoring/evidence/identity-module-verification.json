@@ -1,0 +1,36 @@
+{
+  "sourceParent": "79aacf7ef309b1361226f5f61a1942df74dd0f03",
+  "workingTreeDirty": true,
+  "sourceSnapshotSha256": "7c239c1b866d0935bc128ce3c2c946906c9c042e6b3df54185dcb60b8a11ace7",
+  "snapshotAlgorithm": "SHA256 of sorted relative-path + NUL + binary SHA256(file contents), for Identity src/**/*.java and pom.xml.",
+  "passed": true,
+  "command": "mvn -f backend/pom.xml -pl identity-service -am verify",
+  "modules": {
+    "observability-core": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 6
+    },
+    "database-core": {
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 2
+    },
+    "pagination-core": {
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "identity-service": {
+      "tests": 88,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "formatCheckPassed": true,
+  "scope": "Final local working-tree verify including company self-service read/write role matrix and precise exception signatures. Eight infrastructure opt-in skips in dependency modules are not counted as passed. Full CI validates the committed PR head."
+}
