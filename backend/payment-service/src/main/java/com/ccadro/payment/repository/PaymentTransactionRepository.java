@@ -21,8 +21,13 @@ public interface PaymentTransactionRepository extends JpaRepository<PaymentTrans
             @org.springframework.data.repository.query.Param("amount") long amount);
 
     @org.springframework.data.jpa.repository.Query(value =
-            "SELECT EXISTS(SELECT 1 FROM payos_orders WHERE transaction_code=:code)", nativeQuery = true)
-    boolean hasPayosOrder(@org.springframework.data.repository.query.Param("code") String code);
+            "SELECT COUNT(*) FROM payos_orders WHERE transaction_code=:code", nativeQuery = true)
+    long countPayosOrdersForCode(@org.springframework.data.repository.query.Param("code") String code);
+
+    default boolean hasPayosOrder(String code) {
+        // MySQL EXISTS returns a numeric scalar; do not cast its JDBC value to Boolean.
+        return countPayosOrdersForCode(code) > 0;
+    }
 
     @org.springframework.data.jpa.repository.Query(value =
             "SELECT transaction_code FROM payment_transactions WHERE shipment_code=:shipment AND customer_id=:customer ORDER BY created_at DESC,id DESC LIMIT 1", nativeQuery = true)
