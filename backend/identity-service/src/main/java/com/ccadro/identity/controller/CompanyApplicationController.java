@@ -1,55 +1,68 @@
 package com.ccadro.identity.controller;
 
-import com.ccadro.identity.dto.ApiResponse;
-import com.ccadro.identity.service.CompanyApplicationService;
-import jakarta.validation.Valid;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+
+import jakarta.validation.Valid;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import com.ccadro.identity.dto.ApiResponse;
+import com.ccadro.identity.security.IdentityAccess;
+import com.ccadro.identity.security.IdentityPrincipal;
+import com.ccadro.identity.service.CompanyApplicationService;
+
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/v1/companies/onboarding")
 @RequiredArgsConstructor
+@PreAuthorize(IdentityAccess.ADMIN)
 public class CompanyApplicationController {
-  private final CompanyApplicationService service;
+    private final CompanyApplicationService service;
 
-  @GetMapping("/me")
-  public ApiResponse<Map<String, Object>> mine(@RequestHeader("X-Auth-Username") String actor) {
-    return ApiResponse.<Map<String, Object>>builder().result(service.mine(actor)).build();
-  }
+    @GetMapping("/me")
+    @PreAuthorize(IdentityAccess.AUTHENTICATED)
+    public ApiResponse<Map<String, Object>> mine(@AuthenticationPrincipal IdentityPrincipal caller) {
+        return ApiResponse.<Map<String, Object>>builder()
+                .result(service.mine(caller.username()))
+                .build();
+    }
 
-  @PostMapping("/me")
-  public ApiResponse<Map<String, Object>> submit(
-      @RequestHeader("X-Auth-Username") String actor,
-      @Valid @RequestBody CompanyApplicationService.Application request) {
-    return ApiResponse.<Map<String, Object>>builder()
-        .result(service.submit(actor, request))
-        .build();
-  }
+    @PostMapping("/me")
+    @PreAuthorize(IdentityAccess.AUTHENTICATED)
+    public ApiResponse<Map<String, Object>> submit(
+            @Valid @RequestBody CompanyApplicationService.Application request,
+            @AuthenticationPrincipal IdentityPrincipal caller) {
+        return ApiResponse.<Map<String, Object>>builder()
+                .result(service.submit(caller.username(), request))
+                .build();
+    }
 
-  @GetMapping
-  public ApiResponse<List<Map<String, Object>>> pending(
-      @RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.<List<Map<String, Object>>>builder().result(service.pending(scope)).build();
-  }
+    @GetMapping
+    public ApiResponse<List<Map<String, Object>>> pending() {
+        return ApiResponse.<List<Map<String, Object>>>builder()
+                .result(service.pending())
+                .build();
+    }
 
-  @PostMapping("/{id}/review")
-  public ApiResponse<Map<String, Object>> review(
-      @PathVariable UUID id,
-      @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope,
-      @Valid @RequestBody CompanyApplicationService.Decision request)
-      throws Exception {
-    return ApiResponse.<Map<String, Object>>builder()
-        .result(service.review(id, actor, scope, request))
-        .build();
-  }
+    @PostMapping("/{id}/review")
+    public ApiResponse<Map<String, Object>> review(
+            @PathVariable UUID id,
+            @Valid @RequestBody CompanyApplicationService.Decision request,
+            @AuthenticationPrincipal IdentityPrincipal caller)
+            throws Exception {
+        return ApiResponse.<Map<String, Object>>builder()
+                .result(service.review(id, caller.username(), request))
+                .build();
+    }
 
-  @GetMapping("/{id}/attachment")
-  public ApiResponse<String> attachment(
-      @PathVariable UUID id,
-      @RequestParam(defaultValue = "false") boolean authority,
-      @RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.<String>builder().result(service.attachment(id, authority, scope)).build();
-  }
+    @GetMapping("/{id}/attachment")
+    public ApiResponse<String> attachment(
+            @PathVariable UUID id, @RequestParam(defaultValue = "false") boolean authority) {
+        return ApiResponse.<String>builder()
+                .result(service.attachment(id, authority))
+                .build();
+    }
 }

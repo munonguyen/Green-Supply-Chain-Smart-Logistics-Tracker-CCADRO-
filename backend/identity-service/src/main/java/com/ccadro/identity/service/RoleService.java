@@ -1,5 +1,11 @@
 package com.ccadro.identity.service;
 
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.stereotype.Service;
+
 import com.ccadro.identity.dto.request.RoleRequest;
 import com.ccadro.identity.dto.response.RoleResponse;
 import com.ccadro.identity.entity.BusinessRole;
@@ -7,12 +13,8 @@ import com.ccadro.identity.exception.AppException;
 import com.ccadro.identity.exception.ErrorCode;
 import com.ccadro.identity.mapper.RoleMapper;
 import com.ccadro.identity.repository.RoleRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 
-import java.util.EnumMap;
-import java.util.List;
-import java.util.Map;
+import lombok.RequiredArgsConstructor;
 
 /** Five assignable roles. Existing specialist accounts are not silently granted broader access. */
 @Service
@@ -36,7 +38,11 @@ public class RoleService {
         var groups = new EnumMap<BusinessRole, List<RoleResponse>>(BusinessRole.class);
         List<RoleResponse> roles = getAll();
         for (BusinessRole role : BusinessRole.values()) {
-            groups.put(role, roles.stream().filter(row -> row.getName().equals(role.name())).toList());
+            groups.put(
+                    role,
+                    roles.stream()
+                            .filter(row -> row.getName().equals(role.name()))
+                            .toList());
         }
         return groups;
     }
@@ -46,7 +52,8 @@ public class RoleService {
     }
 
     private AppException fixedRoles() {
-        return new AppException(ErrorCode.UNAUTHORIZED,
+        return new AppException(
+                ErrorCode.UNAUTHORIZED,
                 "Hệ thống dùng năm vai trò cố định ADMIN, OPERATOR, REVIEWER, DRIVER, CUSTOMER; không sửa danh mục vai trò.");
     }
 }

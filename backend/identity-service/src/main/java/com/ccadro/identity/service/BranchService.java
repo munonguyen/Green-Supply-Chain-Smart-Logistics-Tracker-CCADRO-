@@ -1,5 +1,11 @@
 package com.ccadro.identity.service;
 
+import java.time.Instant;
+import java.util.*;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.identity.dto.request.BranchRequest;
 import com.ccadro.identity.dto.response.BranchResponse;
 import com.ccadro.identity.entity.Branch;
@@ -10,14 +16,10 @@ import com.ccadro.identity.mapper.BranchMapper;
 import com.ccadro.identity.mapper.MapperTextUtils;
 import com.ccadro.identity.repository.BranchRepository;
 import com.ccadro.identity.repository.StaffProfileRepository;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Instant;
-import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -36,15 +38,17 @@ public class BranchService {
                 .filter(b -> normalizedRegion == null || normalizedRegion.equalsIgnoreCase(b.getRegion()))
                 .toList();
 
-        List<Branch> ranked = ElasticSearchSupport.filterAndRank(filtered, q, b -> List.of(
-                new ElasticSearchSupport.WeightedField(b.getBranchCode(), 5.0),
-                new ElasticSearchSupport.WeightedField(b.getBranchName(), 4.5),
-                new ElasticSearchSupport.WeightedField(b.getCity(), 4.0),
-                new ElasticSearchSupport.WeightedField(b.getRegion(), 3.0),
-                new ElasticSearchSupport.WeightedField(b.getManagerName(), 3.0),
-                new ElasticSearchSupport.WeightedField(b.getAddress(), 2.0),
-                new ElasticSearchSupport.WeightedField(b.getBranchType(), 2.0)
-        ));
+        List<Branch> ranked = ElasticSearchSupport.filterAndRank(
+                filtered,
+                q,
+                b -> List.of(
+                        new ElasticSearchSupport.WeightedField(b.getBranchCode(), 5.0),
+                        new ElasticSearchSupport.WeightedField(b.getBranchName(), 4.5),
+                        new ElasticSearchSupport.WeightedField(b.getCity(), 4.0),
+                        new ElasticSearchSupport.WeightedField(b.getRegion(), 3.0),
+                        new ElasticSearchSupport.WeightedField(b.getManagerName(), 3.0),
+                        new ElasticSearchSupport.WeightedField(b.getAddress(), 2.0),
+                        new ElasticSearchSupport.WeightedField(b.getBranchType(), 2.0)));
 
         Map<UUID, Long> staffCounts = countActiveStaffByBranch();
         return ranked.stream()
@@ -53,8 +57,10 @@ public class BranchService {
     }
 
     public BranchResponse getBranchById(UUID id) {
-        Branch branch = branchRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chi nhánh: " + id));
+        Branch branch = branchRepository
+                .findById(id)
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chi nhánh: " + id));
         long staffCount = staffProfileRepository.findByBranchId(branch.getId()).stream()
                 .filter(s -> !Boolean.TRUE.equals(s.getIsDeleted()))
                 .count();
@@ -78,8 +84,10 @@ public class BranchService {
 
     @Transactional
     public BranchResponse updateBranch(UUID id, BranchRequest req) {
-        Branch existing = branchRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chi nhánh: " + id));
+        Branch existing = branchRepository
+                .findById(id)
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chi nhánh: " + id));
 
         if (req.getBranchCode() != null && !req.getBranchCode().isBlank()) {
             String nextCode = req.getBranchCode().trim().toUpperCase(Locale.ROOT);
@@ -111,8 +119,10 @@ public class BranchService {
 
     @Transactional
     public BranchResponse softDeleteBranch(UUID id, String callerUsername) {
-        Branch existing = branchRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chi nhánh: " + id));
+        Branch existing = branchRepository
+                .findById(id)
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chi nhánh: " + id));
         if ("BR-HCM-HQ".equalsIgnoreCase(existing.getBranchCode())) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Không thể xóa mềm Trụ sở chính mặc định (BR-HCM-HQ).");
         }
@@ -133,8 +143,10 @@ public class BranchService {
 
     @Transactional
     public BranchResponse restoreBranch(UUID id) {
-        Branch existing = branchRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chi nhánh: " + id));
+        Branch existing = branchRepository
+                .findById(id)
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chi nhánh: " + id));
 
         existing.setIsDeleted(false);
         existing.setDeletedAt(null);

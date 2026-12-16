@@ -13,6 +13,7 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class JobApplicationDecisionRequest {
     String username;
+    @ToString.Exclude
     String temporaryPassword;
     String department;
     String jobTitle;

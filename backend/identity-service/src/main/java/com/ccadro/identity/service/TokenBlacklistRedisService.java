@@ -1,15 +1,16 @@
 package com.ccadro.identity.service;
 
-import lombok.extern.slf4j.Slf4j;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Locale;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.Locale;
-import java.util.UUID;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Lớp Redis Hot-Blacklist phục vụ kiểm tra thu hồi JWT tức thời (O(1)):
@@ -45,11 +46,12 @@ public class TokenBlacklistRedisService {
             return;
         }
         try {
-            redisTemplate.opsForValue().set(
-                    JTI_BLACKLIST_PREFIX + jti,
-                    reason != null ? reason : "LOGOUT",
-                    Duration.ofSeconds(ttlSeconds)
-            );
+            redisTemplate
+                    .opsForValue()
+                    .set(
+                            JTI_BLACKLIST_PREFIX + jti,
+                            reason != null ? reason : "LOGOUT",
+                            Duration.ofSeconds(ttlSeconds));
         } catch (Exception ex) {
             log.warn("Redis unavailable while blacklisting JTI={}: {}", jti, ex.getMessage());
         }
@@ -77,11 +79,12 @@ public class TokenBlacklistRedisService {
         }
         try {
             long ttl = Math.max(60L, accessTokenDurationSeconds + 60L);
-            redisTemplate.opsForValue().set(
-                    SESSION_REVOKED_PREFIX + sessionId,
-                    reason != null ? reason : "REVOKED",
-                    Duration.ofSeconds(ttl)
-            );
+            redisTemplate
+                    .opsForValue()
+                    .set(
+                            SESSION_REVOKED_PREFIX + sessionId,
+                            reason != null ? reason : "REVOKED",
+                            Duration.ofSeconds(ttl));
         } catch (Exception ex) {
             log.warn("Redis unavailable while revoking sessionId={}: {}", sessionId, ex.getMessage());
         }
@@ -105,11 +108,13 @@ public class TokenBlacklistRedisService {
         }
         try {
             long ttl = Math.max(60L, accessTokenDurationSeconds + 60L);
-            redisTemplate.opsForValue().set(
-                    USER_REVOKED_BEFORE_PREFIX + username.toLowerCase(Locale.ROOT).trim(),
-                    String.valueOf(cutoff.getEpochSecond()),
-                    Duration.ofSeconds(ttl)
-            );
+            redisTemplate
+                    .opsForValue()
+                    .set(
+                            USER_REVOKED_BEFORE_PREFIX
+                                    + username.toLowerCase(Locale.ROOT).trim(),
+                            String.valueOf(cutoff.getEpochSecond()),
+                            Duration.ofSeconds(ttl));
         } catch (Exception ex) {
             log.warn("Redis unavailable while marking revoked_before for {}: {}", username, ex.getMessage());
         }
@@ -120,9 +125,10 @@ public class TokenBlacklistRedisService {
             return null;
         }
         try {
-            String raw = redisTemplate.opsForValue().get(
-                    USER_REVOKED_BEFORE_PREFIX + username.toLowerCase(Locale.ROOT).trim()
-            );
+            String raw = redisTemplate
+                    .opsForValue()
+                    .get(USER_REVOKED_BEFORE_PREFIX
+                            + username.toLowerCase(Locale.ROOT).trim());
             if (raw == null || raw.isBlank()) {
                 return Boolean.FALSE;
             }
@@ -134,4 +140,3 @@ public class TokenBlacklistRedisService {
         }
     }
 }
-

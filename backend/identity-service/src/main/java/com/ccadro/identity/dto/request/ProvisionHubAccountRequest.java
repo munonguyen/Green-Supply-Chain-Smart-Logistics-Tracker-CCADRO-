@@ -18,6 +18,7 @@ public class ProvisionHubAccountRequest {
 
     @NotBlank(message = "Mật khẩu không được để trống")
     @Size(min = 3, message = "Mật khẩu bảo mật phải từ 3 ký tự trở lên")
+    @ToString.Exclude
     String password;
 
     @NotBlank(message = "Email không được để trống")

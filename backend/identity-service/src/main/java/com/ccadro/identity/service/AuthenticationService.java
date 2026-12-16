@@ -1,5 +1,19 @@
 package com.ccadro.identity.service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.text.ParseException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.identity.dto.request.AuthenticationRequest;
 import com.ccadro.identity.dto.request.ChangePasswordRequest;
 import com.ccadro.identity.dto.request.IntrospectRequest;
@@ -9,10 +23,10 @@ import com.ccadro.identity.dto.request.RegisterCustomerRequest;
 import com.ccadro.identity.dto.response.AuthenticationResponse;
 import com.ccadro.identity.dto.response.IntrospectResponse;
 import com.ccadro.identity.dto.response.UserSessionResponse;
+import com.ccadro.identity.entity.BusinessRole;
 import com.ccadro.identity.entity.HubAuthAuditLog;
 import com.ccadro.identity.entity.InvalidatedToken;
 import com.ccadro.identity.entity.Role;
-import com.ccadro.identity.entity.BusinessRole;
 import com.ccadro.identity.entity.User;
 import com.ccadro.identity.entity.UserSession;
 import com.ccadro.identity.exception.AppException;
@@ -29,26 +43,15 @@ import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+
 import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.text.ParseException;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
 
 @Service
+@RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AuthenticationService {
@@ -70,45 +73,6 @@ public class AuthenticationService {
     UserSessionRepository userSessionRepository;
     TokenBlacklistRedisService tokenBlacklistRedisService;
 
-    public AuthenticationService(
-            UserRepository userRepository,
-            InvalidatedTokenRepository invalidatedTokenRepository,
-            HubIamAccountRepository hubIamAccountRepository,
-            HubAuthAuditLogRepository hubAuthAuditLogRepository,
-            RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder) {
-        this(
-                userRepository,
-                invalidatedTokenRepository,
-                hubIamAccountRepository,
-                hubAuthAuditLogRepository,
-                roleRepository,
-                passwordEncoder,
-                null,
-                null
-        );
-    }
-
-    @Autowired
-    public AuthenticationService(
-            UserRepository userRepository,
-            InvalidatedTokenRepository invalidatedTokenRepository,
-            HubIamAccountRepository hubIamAccountRepository,
-            HubAuthAuditLogRepository hubAuthAuditLogRepository,
-            RoleRepository roleRepository,
-            PasswordEncoder passwordEncoder,
-            @Autowired(required = false) UserSessionRepository userSessionRepository,
-            @Autowired(required = false) TokenBlacklistRedisService tokenBlacklistRedisService) {
-        this.userRepository = userRepository;
-        this.invalidatedTokenRepository = invalidatedTokenRepository;
-        this.hubIamAccountRepository = hubIamAccountRepository;
-        this.hubAuthAuditLogRepository = hubAuthAuditLogRepository;
-        this.roleRepository = roleRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.userSessionRepository = userSessionRepository;
-        this.tokenBlacklistRedisService = tokenBlacklistRedisService;
-    }
-
     @NonFinal
     @Value("${jwt.signerKey}")
     protected String SIGNER_KEY;
@@ -128,12 +92,13 @@ public class AuthenticationService {
 
     @Transactional(noRollbackFor = AppException.class)
     public AuthenticationResponse authenticate(AuthenticationRequest request, String deviceInfo, String ipAddress) {
-        String cleanUsername = request.getUsername() != null ? request.getUsername().trim() : "";
+        String cleanUsername =
+                request.getUsername() != null ? request.getUsername().trim() : "";
         log.info("Authenticating user: {}", cleanUsername);
-        User user = userRepository.findForLoginByUsername(cleanUsername)
+        User user = userRepository
+                .findForLoginByUsername(cleanUsername)
                 .or(() -> userRepository.findForLoginByEmail(cleanUsername))
-                .or(() -> userRepository.findLoginIdIgnoreCase(cleanUsername)
-                        .flatMap(userRepository::findForLoginById))
+                .or(() -> userRepository.findLoginIdIgnoreCase(cleanUsername).flatMap(userRepository::findForLoginById))
                 .orElseThrow(() -> {
                     writeAudit(cleanUsername, null, null, "LOGIN_FAILED", 404, "Tài khoản không tồn tại");
                     return new AppException(ErrorCode.UNAUTHENTICATED);
@@ -146,8 +111,11 @@ public class AuthenticationService {
         String resolvedShipperCode = user.getAssignedShipperCode() != null
                 ? user.getAssignedShipperCode()
                 : iamAccountOpt.map(a -> a.getAssignedShipperCode()).orElse(null);
-        String primaryRole = BusinessRole.scopedProfile(resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
-                resolvedHubCode, resolvedShipperCode);
+        String primaryRole = BusinessRole.scopedProfile(
+                resolvePrimaryRole(
+                        user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
+                resolvedHubCode,
+                resolvedShipperCode);
 
         ensureUserEligibleToLogin(user, primaryRole, resolvedHubCode);
 
@@ -172,14 +140,12 @@ public class AuthenticationService {
                     resolvedHubCode,
                     nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS ? "ACCOUNT_LOCKED" : "LOGIN_FAILED",
                     401,
-                    "Sai mật khẩu lần thứ " + nextAttempts + "/" + MAX_FAILED_LOGIN_ATTEMPTS
-            );
+                    "Sai mật khẩu lần thứ " + nextAttempts + "/" + MAX_FAILED_LOGIN_ATTEMPTS);
             throw new AppException(
                     ErrorCode.UNAUTHENTICATED,
                     nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS
                             ? "Sai mật khẩu 5 lần liên tiếp — Tài khoản đã bị tạm khóa 15 phút."
-                            : "Mật khẩu không chính xác (Lần " + nextAttempts + "/" + MAX_FAILED_LOGIN_ATTEMPTS + ")"
-            );
+                            : "Mật khẩu không chính xác (Lần " + nextAttempts + "/" + MAX_FAILED_LOGIN_ATTEMPTS + ")");
         }
 
         // Reset failure counters on successful login
@@ -195,14 +161,8 @@ public class AuthenticationService {
             hubIamAccountRepository.save(acc);
         });
 
-        AuthenticationResponse response = issueTokenPairForUser(
-                user,
-                primaryRole,
-                resolvedHubCode,
-                resolvedShipperCode,
-                deviceInfo,
-                ipAddress
-        );
+        AuthenticationResponse response =
+                issueTokenPairForUser(user, primaryRole, resolvedHubCode, resolvedShipperCode, deviceInfo, ipAddress);
 
         writeAudit(
                 user.getUsername(),
@@ -212,8 +172,7 @@ public class AuthenticationService {
                 200,
                 "Đăng nhập thành công với vai trò " + primaryRole
                         + (resolvedHubCode != null ? " (Cô lập Trụ sở " + resolvedHubCode + ")" : "")
-                        + (response.getSessionId() != null ? " [SID=" + response.getSessionId() + "]" : "")
-        );
+                        + (response.getSessionId() != null ? " [SID=" + response.getSessionId() + "]" : ""));
 
         return response;
     }
@@ -241,24 +200,26 @@ public class AuthenticationService {
                     null,
                     "TOKEN_REUSE_DETECTED",
                     401,
-                    "Phát hiện Refresh Token cũ bị sử dụng lại cho familyId=" + compromised.getFamilyId() + " — đã thu hồi toàn bộ phiên."
-            );
+                    "Phát hiện Refresh Token cũ bị sử dụng lại cho familyId=" + compromised.getFamilyId()
+                            + " — đã thu hồi toàn bộ phiên.");
             throw new AppException(
                     ErrorCode.UNAUTHENTICATED,
-                    "Phát hiện dấu hiệu dùng lại Refresh Token bất thường. Toàn bộ phiên đã bị thu hồi để bảo vệ tài khoản."
-            );
+                    "Phát hiện dấu hiệu dùng lại Refresh Token bất thường. Toàn bộ phiên đã bị thu hồi để bảo vệ tài khoản.");
         }
 
         // 2. Lookup active session by current refresh hash
-        UserSession session = userSessionRepository.findByRefreshTokenHash(tokenHash)
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED, "Refresh Token không hợp lệ hoặc không tồn tại."));
+        UserSession session = userSessionRepository
+                .findByRefreshTokenHash(tokenHash)
+                .orElseThrow(() ->
+                        new AppException(ErrorCode.UNAUTHENTICATED, "Refresh Token không hợp lệ hoặc không tồn tại."));
 
         Instant now = Instant.now();
         if (session.isRevoked() || session.getExpiresAt().isBefore(now)) {
             throw new AppException(ErrorCode.UNAUTHENTICATED, "Phiên đăng nhập đã bị thu hồi hoặc hết hạn.");
         }
 
-        User user = userRepository.findByUsername(session.getUsername())
+        User user = userRepository
+                .findByUsername(session.getUsername())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         var iamAccountOpt = hubIamAccountRepository.findByUsernameIgnoreCase(user.getUsername());
         String resolvedHubCode = user.getAssignedHubCode() != null
@@ -267,15 +228,19 @@ public class AuthenticationService {
         String resolvedShipperCode = user.getAssignedShipperCode() != null
                 ? user.getAssignedShipperCode()
                 : iamAccountOpt.map(a -> a.getAssignedShipperCode()).orElse(null);
-        String primaryRole = BusinessRole.scopedProfile(resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
-                resolvedHubCode, resolvedShipperCode);
+        String primaryRole = BusinessRole.scopedProfile(
+                resolvePrimaryRole(
+                        user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
+                resolvedHubCode,
+                resolvedShipperCode);
 
         ensureUserEligibleToLogin(user, primaryRole, resolvedHubCode);
 
         // 3. Rotate Refresh Token & record previous hash for reuse detection
         String nextRawRefreshToken = generateOpaqueRefreshToken();
         String nextHash = hashRefreshToken(nextRawRefreshToken);
-        Date nextRefreshExpiry = new Date(now.plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS).toEpochMilli());
+        Date nextRefreshExpiry =
+                new Date(now.plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS).toEpochMilli());
 
         session.setPreviousRefreshTokenHash(tokenHash);
         session.setRefreshTokenHash(nextHash);
@@ -289,15 +254,15 @@ public class AuthenticationService {
         }
         userSessionRepository.save(session);
 
-        Date accessExpiry = new Date(now.plus(VALID_DURATION, ChronoUnit.SECONDS).toEpochMilli());
+        Date accessExpiry =
+                new Date(now.plus(VALID_DURATION, ChronoUnit.SECONDS).toEpochMilli());
         String accessToken = generateToken(
                 user,
                 primaryRole,
                 resolvedHubCode,
                 resolvedShipperCode,
                 accessExpiry,
-                session.getId().toString()
-        );
+                session.getId().toString());
 
         writeAudit(
                 user.getUsername(),
@@ -305,8 +270,7 @@ public class AuthenticationService {
                 resolvedHubCode,
                 "TOKEN_REFRESHED",
                 200,
-                "Xoay vòng Refresh Token thành công [SID=" + session.getId() + "]"
-        );
+                "Xoay vòng Refresh Token thành công [SID=" + session.getId() + "]");
 
         return AuthenticationResponse.builder()
                 .token(accessToken)
@@ -332,17 +296,21 @@ public class AuthenticationService {
             String username = claims.getSubject();
             String jti = claims.getJWTID();
             String sid = claims.getStringClaim("sid");
-            Instant issuedAt = claims.getIssueTime() != null ? claims.getIssueTime().toInstant() : null;
+            Instant issuedAt =
+                    claims.getIssueTime() != null ? claims.getIssueTime().toInstant() : null;
 
             Optional<User> currentUser = userRepository.findByUsername(username);
-            if (currentUser.isEmpty()) return IntrospectResponse.builder().valid(false).build();
+            if (currentUser.isEmpty())
+                return IntrospectResponse.builder().valid(false).build();
             User u = currentUser.get();
             if (Boolean.TRUE.equals(u.getIsDeleted()) || !"ACTIVE".equalsIgnoreCase(u.getStatus())) {
                 return IntrospectResponse.builder().valid(false).build();
             }
 
             // Safeguard: reject legacy tokens without sid issued well before password change
-            if (sid == null && u.getPasswordChangedAt() != null && issuedAt != null
+            if (sid == null
+                    && u.getPasswordChangedAt() != null
+                    && issuedAt != null
                     && issuedAt.plusSeconds(1).isBefore(u.getPasswordChangedAt())) {
                 return IntrospectResponse.builder().valid(false).build();
             }
@@ -350,10 +318,12 @@ public class AuthenticationService {
             // Check session state in DB when session repository is enabled
             if (userSessionRepository != null) {
                 try {
-                    if (sid == null || sid.isBlank()) return IntrospectResponse.builder().valid(false).build();
+                    if (sid == null || sid.isBlank())
+                        return IntrospectResponse.builder().valid(false).build();
                     UUID sidUuid = UUID.fromString(sid);
                     Optional<UserSession> sessionOpt = userSessionRepository.findById(sidUuid);
-                    if (sessionOpt.isEmpty() || sessionOpt.get().isRevoked()
+                    if (sessionOpt.isEmpty()
+                            || sessionOpt.get().isRevoked()
                             || !username.equals(sessionOpt.get().getUsername())
                             || !Objects.equals(u.getId(), sessionOpt.get().getUserId())
                             || sessionOpt.get().getExpiresAt() == null
@@ -370,7 +340,8 @@ public class AuthenticationService {
             if ((hub == null || shipper == null) && claims.getStringClaim("assignedHubCode") != null) {
                 var binding = hubIamAccountRepository.findByUsernameIgnoreCase(username);
                 if (hub == null) hub = binding.map(a -> a.getAssignedHubCode()).orElse(null);
-                if (shipper == null) shipper = binding.map(a -> a.getAssignedShipperCode()).orElse(null);
+                if (shipper == null)
+                    shipper = binding.map(a -> a.getAssignedShipperCode()).orElse(null);
             }
             return IntrospectResponse.builder()
                     .valid(true)
@@ -384,9 +355,7 @@ public class AuthenticationService {
                     .sessionId(sid)
                     .build();
         } catch (AppException | JOSEException | ParseException e) {
-            return IntrospectResponse.builder()
-                    .valid(false)
-                    .build();
+            return IntrospectResponse.builder().valid(false).build();
         }
     }
 
@@ -438,9 +407,10 @@ public class AuthenticationService {
             String sid = claims.getStringClaim("sid");
             Date expiryTime = claims.getExpirationTime();
             Instant now = Instant.now();
-            Instant expiryInstant = (expiryTime != null && expiryTime.toInstant().isAfter(now))
-                    ? expiryTime.toInstant()
-                    : now.plus(VALID_DURATION, ChronoUnit.SECONDS);
+            Instant expiryInstant =
+                    (expiryTime != null && expiryTime.toInstant().isAfter(now))
+                            ? expiryTime.toInstant()
+                            : now.plus(VALID_DURATION, ChronoUnit.SECONDS);
 
             if (jit != null && !jit.isBlank()) {
                 // 1. Write-through PostgreSQL blacklist
@@ -463,7 +433,12 @@ public class AuthenticationService {
                 revokeSessionByStringId(sid, reason);
             }
 
-            writeAudit(subject, null, hubCode, reason, 200,
+            writeAudit(
+                    subject,
+                    null,
+                    hubCode,
+                    reason,
+                    200,
                     "Đưa JWT cũ vào Redis/DB Blacklist JTI=" + jit + " (" + reason + ")");
             log.info("Token blacklisted (PostgreSQL + Redis): JTI={}, SID={}, reason={}", jit, sid, reason);
         } catch (Exception exception) {
@@ -499,7 +474,12 @@ public class AuthenticationService {
             tokenBlacklistRedisService.markUserRevokedBefore(cleanUser, now);
         }
 
-        writeAudit(cleanUser, null, null, "SESSIONS_REVOKED_ALL", 200,
+        writeAudit(
+                cleanUser,
+                null,
+                null,
+                "SESSIONS_REVOKED_ALL",
+                200,
                 "Thu hồi toàn bộ phiên đăng nhập (" + (reason != null ? reason : "LOGOUT_ALL") + ")");
     }
 
@@ -508,7 +488,8 @@ public class AuthenticationService {
             return List.of();
         }
         Instant now = Instant.now();
-        return userSessionRepository.findByUsernameIgnoreCaseAndRevokedFalseOrderByLastRefreshedAtDesc(username.trim())
+        return userSessionRepository
+                .findByUsernameIgnoreCaseAndRevokedFalseOrderByLastRefreshedAtDesc(username.trim())
                 .stream()
                 .filter(s -> s.getExpiresAt().isAfter(now))
                 .map(s -> UserSessionResponse.builder()
@@ -519,7 +500,8 @@ public class AuthenticationService {
                         .issuedAt(s.getIssuedAt())
                         .lastRefreshedAt(s.getLastRefreshedAt())
                         .expiresAt(s.getExpiresAt())
-                        .current(currentSessionId != null && currentSessionId.equals(s.getId().toString()))
+                        .current(currentSessionId != null
+                                && currentSessionId.equals(s.getId().toString()))
                         .build())
                 .toList();
     }
@@ -529,8 +511,10 @@ public class AuthenticationService {
         if (userSessionRepository == null || sessionId == null) {
             return;
         }
-        UserSession session = userSessionRepository.findById(sessionId)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy phiên làm việc."));
+        UserSession session = userSessionRepository
+                .findById(sessionId)
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy phiên làm việc."));
         if (!session.getUsername().equalsIgnoreCase(username)) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền thu hồi phiên của tài khoản khác.");
         }
@@ -551,9 +535,12 @@ public class AuthenticationService {
     }
 
     @Transactional
-    public AuthenticationResponse registerCustomer(RegisterCustomerRequest request, String deviceInfo, String ipAddress) {
-        String cleanUsername = request.getUsername() != null ? request.getUsername().trim().toLowerCase(Locale.ROOT) : "";
-        String cleanEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase(Locale.ROOT) : "";
+    public AuthenticationResponse registerCustomer(
+            RegisterCustomerRequest request, String deviceInfo, String ipAddress) {
+        String cleanUsername =
+                request.getUsername() != null ? request.getUsername().trim().toLowerCase(Locale.ROOT) : "";
+        String cleanEmail =
+                request.getEmail() != null ? request.getEmail().trim().toLowerCase(Locale.ROOT) : "";
         if (cleanUsername.isBlank() || cleanEmail.isBlank()) {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Tên đăng nhập và email không được để trống");
         }
@@ -564,14 +551,17 @@ public class AuthenticationService {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mật khẩu tối thiểu 3 ký tự");
         }
 
-        Role customerRole = roleRepository.findById("CUSTOMER")
-                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND, "Không tìm thấy vai trò mặc định CUSTOMER"));
+        Role customerRole = roleRepository
+                .findById("CUSTOMER")
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.ROLE_NOT_FOUND, "Không tìm thấy vai trò mặc định CUSTOMER"));
 
         User user = User.builder()
                 .username(cleanUsername)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .email(cleanEmail)
-                .firstName(request.getFirstName() != null ? request.getFirstName().trim() : cleanUsername)
+                .firstName(
+                        request.getFirstName() != null ? request.getFirstName().trim() : cleanUsername)
                 .lastName(request.getLastName() != null ? request.getLastName().trim() : "")
                 .status("ACTIVE")
                 .roles(Set.of(customerRole))
@@ -579,33 +569,35 @@ public class AuthenticationService {
                 .build();
 
         User savedUser = userRepository.save(user);
-        AuthenticationResponse response = issueTokenPairForUser(savedUser, "CUSTOMER", null, null, deviceInfo, ipAddress);
+        AuthenticationResponse response =
+                issueTokenPairForUser(savedUser, "CUSTOMER", null, null, deviceInfo, ipAddress);
 
-        writeAudit(savedUser.getUsername(), "CUSTOMER", null, "REGISTER_CUSTOMER", 200,
+        writeAudit(
+                savedUser.getUsername(),
+                "CUSTOMER",
+                null,
+                "REGISTER_CUSTOMER",
+                200,
                 "Đăng ký tài khoản Khách hàng B2B mới (" + cleanEmail + ")");
 
         return response;
     }
 
     @Transactional
-    public void changePassword(String authUsername, String authorizationHeader, ChangePasswordRequest request)
-            throws ParseException, JOSEException {
-        String resolvedUsername = authUsername != null ? authUsername.trim() : "";
-        if (resolvedUsername.isBlank() && authorizationHeader != null && authorizationHeader.startsWith("Bearer ")) {
-            SignedJWT jwt = verifyToken(authorizationHeader.substring(7).trim(), false);
-            resolvedUsername = jwt.getJWTClaimsSet().getSubject();
-        }
-        if (resolvedUsername == null || resolvedUsername.isBlank()) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED, "Cần đăng nhập hợp lệ để đổi mật khẩu");
-        }
-
-        final String targetUsername = resolvedUsername;
-        User user = userRepository.findByUsername(targetUsername)
+    public void changePassword(String username, ChangePasswordRequest request) {
+        final String targetUsername = username;
+        User user = userRepository
+                .findByUsername(targetUsername)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
-            writeAudit(targetUsername, resolvePrimaryRole(user, null), user.getAssignedHubCode(),
-                    "PASSWORD_CHANGE_FAILED", 400, "Nhập sai mật khẩu hiện tại khi đổi mật khẩu");
+            writeAudit(
+                    targetUsername,
+                    resolvePrimaryRole(user, null),
+                    user.getAssignedHubCode(),
+                    "PASSWORD_CHANGE_FAILED",
+                    400,
+                    "Nhập sai mật khẩu hiện tại khi đổi mật khẩu");
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mật khẩu hiện tại không chính xác");
         }
 
@@ -633,8 +625,13 @@ public class AuthenticationService {
         // Thu hồi toàn bộ token & phiên cũ sau khi đổi mật khẩu
         revokeAllSessionsForUser(targetUsername, "PASSWORD_CHANGED");
 
-        writeAudit(targetUsername, resolvePrimaryRole(user, null), user.getAssignedHubCode(),
-                "PASSWORD_CHANGED", 200, "Đổi mật khẩu thành công & thu hồi toàn bộ phiên cũ");
+        writeAudit(
+                targetUsername,
+                resolvePrimaryRole(user, null),
+                user.getAssignedHubCode(),
+                "PASSWORD_CHANGED",
+                200,
+                "Đổi mật khẩu thành công & thu hồi toàn bộ phiên cũ");
     }
 
     private AuthenticationResponse issueTokenPairForUser(
@@ -646,7 +643,8 @@ public class AuthenticationService {
             String ipAddress) {
         Instant now = Instant.now();
         Date expiryDate = new Date(now.plus(VALID_DURATION, ChronoUnit.SECONDS).toEpochMilli());
-        Date refreshExpiryDate = new Date(now.plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS).toEpochMilli());
+        Date refreshExpiryDate =
+                new Date(now.plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS).toEpochMilli());
 
         String sessionId = null;
         String rawRefreshToken = null;
@@ -690,20 +688,36 @@ public class AuthenticationService {
 
     private void ensureUserEligibleToLogin(User user, String primaryRole, String resolvedHubCode) {
         if (Boolean.TRUE.equals(user.getIsDeleted())) {
-            writeAudit(user.getUsername(), primaryRole, resolvedHubCode, "LOGIN_BLOCKED_DELETED", 403,
+            writeAudit(
+                    user.getUsername(),
+                    primaryRole,
+                    resolvedHubCode,
+                    "LOGIN_BLOCKED_DELETED",
+                    403,
                     "Tài khoản đã bị xóa mềm (is_deleted = true)");
-            throw new AppException(ErrorCode.USER_LOCKED,
+            throw new AppException(
+                    ErrorCode.USER_LOCKED,
                     "Tài khoản đã bị xóa mềm khỏi danh sách hoạt động. Liên hệ Admin để khôi phục.");
         }
 
         if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
-            writeAudit(user.getUsername(), primaryRole, resolvedHubCode, "LOGIN_BLOCKED", 403,
+            writeAudit(
+                    user.getUsername(),
+                    primaryRole,
+                    resolvedHubCode,
+                    "LOGIN_BLOCKED",
+                    403,
                     "Tài khoản đang ở trạng thái LOCKED");
             throw new AppException(ErrorCode.USER_LOCKED);
         }
 
         if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(Instant.now())) {
-            writeAudit(user.getUsername(), primaryRole, resolvedHubCode, "ACCOUNT_LOCKED", 403,
+            writeAudit(
+                    user.getUsername(),
+                    primaryRole,
+                    resolvedHubCode,
+                    "ACCOUNT_LOCKED",
+                    403,
                     "Tài khoản đang bị tạm khóa do nhập sai mật khẩu quá 5 lần");
             throw new AppException(ErrorCode.USER_LOCKED, "Tài khoản tạm khóa 15 phút do nhập sai mật khẩu quá 5 lần.");
         }
@@ -763,7 +777,10 @@ public class AuthenticationService {
         AccessTokenPolicy.validate(signedJWT.getHeader().getAlgorithm(), claims, Instant.now());
 
         Date expiryTime = (isRefresh)
-                ? new Date(claims.getIssueTime().toInstant().plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS).toEpochMilli())
+                ? new Date(claims.getIssueTime()
+                        .toInstant()
+                        .plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS)
+                        .toEpochMilli())
                 : claims.getExpirationTime();
 
         boolean verified = signedJWT.verify(verifier);
@@ -777,9 +794,8 @@ public class AuthenticationService {
         Instant issuedAt = claims.getIssueTime() != null ? claims.getIssueTime().toInstant() : null;
 
         // 1. Check Redis Hot Blacklist trước (O(1))
-        Boolean redisBlacklisted = tokenBlacklistRedisService != null
-                ? tokenBlacklistRedisService.isJtiBlacklisted(jti)
-                : null;
+        Boolean redisBlacklisted =
+                tokenBlacklistRedisService != null ? tokenBlacklistRedisService.isJtiBlacklisted(jti) : null;
         if (Boolean.TRUE.equals(redisBlacklisted)) {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
@@ -789,8 +805,10 @@ public class AuthenticationService {
             if (sid != null && Boolean.TRUE.equals(tokenBlacklistRedisService.isSessionRevoked(sid))) {
                 throw new AppException(ErrorCode.UNAUTHENTICATED);
             }
-            if (subject != null && issuedAt != null
-                    && Boolean.TRUE.equals(tokenBlacklistRedisService.isIssuedBeforeUserRevocation(subject, issuedAt))) {
+            if (subject != null
+                    && issuedAt != null
+                    && Boolean.TRUE.equals(
+                            tokenBlacklistRedisService.isIssuedBeforeUserRevocation(subject, issuedAt))) {
                 throw new AppException(ErrorCode.UNAUTHENTICATED);
             }
         }
@@ -801,7 +819,8 @@ public class AuthenticationService {
         }
         if (Boolean.FALSE.equals(redisBlacklisted) && invalidatedTokenRepository.existsById(jti)) {
             if (tokenBlacklistRedisService != null && claims.getExpirationTime() != null) {
-                tokenBlacklistRedisService.blacklistJti(jti, claims.getExpirationTime().toInstant(), "DB_WARMED");
+                tokenBlacklistRedisService.blacklistJti(
+                        jti, claims.getExpirationTime().toInstant(), "DB_WARMED");
             }
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
@@ -826,7 +845,11 @@ public class AuthenticationService {
                 .jwtID(UUID.randomUUID().toString())
                 .claim("userId", user.getId() != null ? user.getId().toString() : "")
                 .claim("primaryRole", primaryRole)
-                .claim("businessRole", Optional.ofNullable(BusinessRole.forProfile(primaryRole)).map(Enum::name).orElse(null))
+                .claim(
+                        "businessRole",
+                        Optional.ofNullable(BusinessRole.forProfile(primaryRole))
+                                .map(Enum::name)
+                                .orElse(null))
                 .claim("scope", buildScope(effectiveRoles(user, assignedHubCode, assignedShipperCode)));
 
         if (sessionId != null && !sessionId.isBlank()) {
@@ -878,16 +901,31 @@ public class AuthenticationService {
     }
 
     private String resolvePrimaryRole(User user, String hubFunctionalRole) {
-        if (hubFunctionalRole != null && user.getRoles() != null
+        if (hubFunctionalRole != null
+                && user.getRoles() != null
                 && user.getRoles().stream().anyMatch(role -> hubFunctionalRole.equals(role.getName()))) {
             return hubFunctionalRole;
         }
         if (user.getRoles() == null || user.getRoles().isEmpty()) {
             return "CUSTOMER";
         }
-        List<String> priority = List.of("ADMIN", "OPERATOR", "HUB_MANAGER", "HUB_AUDITOR", "HUB_SHIPPER", "DISPATCHER", "SAFETY_MANAGER", "DRIVER", "ESG_AUDITOR", "SHIPPER", "CUSTOMER");
-        Set<String> roleNames = user.getRoles().stream().map(Role::getName).collect(java.util.stream.Collectors.toSet());
-        return priority.stream().filter(roleNames::contains).findFirst().orElseGet(() -> roleNames.iterator().next());
+        List<String> priority = List.of(
+                "ADMIN",
+                "OPERATOR",
+                "HUB_MANAGER",
+                "HUB_AUDITOR",
+                "HUB_SHIPPER",
+                "DISPATCHER",
+                "SAFETY_MANAGER",
+                "DRIVER",
+                "ESG_AUDITOR",
+                "SHIPPER",
+                "CUSTOMER");
+        Set<String> roleNames =
+                user.getRoles().stream().map(Role::getName).collect(java.util.stream.Collectors.toSet());
+        return priority.stream().filter(roleNames::contains).findFirst().orElseGet(() -> roleNames
+                .iterator()
+                .next());
     }
 
     private Set<Role> effectiveRoles(User user, String hub, String shipper) {
@@ -927,7 +965,8 @@ public class AuthenticationService {
         return stringJoiner.toString();
     }
 
-    private void writeAudit(String username, String role, String hubCode, String eventType, int httpStatus, String detail) {
+    private void writeAudit(
+            String username, String role, String hubCode, String eventType, int httpStatus, String detail) {
         try {
             hubAuthAuditLogRepository.save(HubAuthAuditLog.builder()
                     .username(username)

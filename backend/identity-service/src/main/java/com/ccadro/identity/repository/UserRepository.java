@@ -39,6 +39,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
   @org.springframework.data.jpa.repository.Query("select u from User u where u.id = :id")
   Optional<User> findForLoginById(@org.springframework.data.repository.query.Param("id") UUID id);
 
+  boolean existsByIdAndUsername(UUID id, String username);
+
   boolean existsByUsername(String username);
 
   boolean existsByEmail(String email);

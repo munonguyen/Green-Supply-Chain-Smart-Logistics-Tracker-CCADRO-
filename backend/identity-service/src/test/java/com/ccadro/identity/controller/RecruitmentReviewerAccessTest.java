@@ -1,27 +1,52 @@
 package com.ccadro.identity.controller;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import com.ccadro.identity.dto.request.JobApplicationStageRequest;
-import com.ccadro.identity.exception.AppException;
-import com.ccadro.identity.service.JobApplicationService;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 
-class RecruitmentReviewerAccessTest {
-    @Test void reviewerCanProcessApplicationsButCustomersAndDriversCannot() {
-        var service = mock(JobApplicationService.class); var controller = new JobApplicationController(service);
-        UUID id = UUID.randomUUID(); var stage = new JobApplicationStageRequest();
-        controller.getApplications(null,null,null,null,"ROLE_REVIEWER");
-        controller.advanceStage(id, stage, "reviewer", "ROLE_REVIEWER");
-        controller.approveAndOnboard(id, null, "reviewer", "ROLE_REVIEWER");
-        controller.rejectApplication(id,"Không phù hợp", "reviewer", "ROLE_REVIEWER");
-        verify(service).approveAndOnboard(id,null,"reviewer");
-        verify(service).advanceStage(id,stage,"reviewer");
-        for (String role : new String[]{"ROLE_CUSTOMER","ROLE_DRIVER","ROLE_REVIEWER_FAKE",""}) {
-            assertThrows(AppException.class, () -> controller.getApplications(null,null,null,null,role));
-            assertThrows(AppException.class, () -> controller.approveAndOnboard(id,null,"customer",role));
+import com.ccadro.identity.support.IdentityWebSecurityTestSupport;
+
+class RecruitmentReviewerAccessTest extends IdentityWebSecurityTestSupport {
+    @Test
+    void reviewerCanProcessAndApproveApplications() throws Exception {
+        actor("reviewer", "ROLE_REVIEWER");
+        UUID id = UUID.randomUUID();
+        mvc.perform(get("/api/v1/applications").header("Authorization", "Bearer valid"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/applications/" + id + "/approve").header("Authorization", "Bearer valid"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/applications/" + id + "/reject")
+                        .param("reason", "Không phù hợp")
+                        .header("Authorization", "Bearer valid"))
+                .andExpect(status().isOk());
+        verify(recruitment).approveAndOnboard(id, null, "reviewer");
+        verify(recruitment).rejectApplication(id, "Không phù hợp", "reviewer");
+    }
+
+    @Test
+    void customersDriversAndFakeReviewersCannotReviewOrApprove() throws Exception {
+        UUID id = UUID.randomUUID();
+        for (String role : new String[] {"ROLE_CUSTOMER", "ROLE_DRIVER", "ROLE_REVIEWER_FAKE", ""}) {
+            actor("other", role);
+            mvc.perform(get("/api/v1/applications").header("Authorization", "Bearer valid"))
+                    .andExpect(status().isForbidden());
+            mvc.perform(post("/api/v1/applications/" + id + "/approve").header("Authorization", "Bearer valid"))
+                    .andExpect(status().isForbidden());
         }
-        verify(service, times(1)).getApplications(null,null,null,null);
+        verifyNoInteractions(recruitment);
+    }
+
+    @Test
+    void legacySafetyReviewerCannotApproveWithoutTheApproverRole() throws Exception {
+        actor("safety", "ROLE_SAFETY_MANAGER");
+        mvc.perform(get("/api/v1/applications").header("Authorization", "Bearer valid"))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/v1/applications/" + UUID.randomUUID() + "/approve")
+                        .header("Authorization", "Bearer valid"))
+                .andExpect(status().isForbidden());
     }
 }

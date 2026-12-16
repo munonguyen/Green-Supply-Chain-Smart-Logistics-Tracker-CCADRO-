@@ -1,5 +1,18 @@
 package com.ccadro.identity.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.*;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
 import com.ccadro.identity.dto.request.BranchRequest;
 import com.ccadro.identity.dto.request.StaffProfileRequest;
 import com.ccadro.identity.dto.request.StaffVerificationRequest;
@@ -15,18 +28,6 @@ import com.ccadro.identity.repository.BranchRepository;
 import com.ccadro.identity.repository.StaffProfileRepository;
 import com.ccadro.identity.validate.StaffComplianceValidator;
 import com.ccadro.identity.validate.StaffOrganizationValidator;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mapstruct.factory.Mappers;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.*;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class BranchAndStaffServiceTest {
@@ -45,9 +46,15 @@ class BranchAndStaffServiceTest {
         BranchMapper branchMapper = Mappers.getMapper(BranchMapper.class);
         StaffProfileMapper staffMapper = Mappers.getMapper(StaffProfileMapper.class);
         StaffComplianceValidator complianceValidator = new StaffComplianceValidator();
-        StaffOrganizationValidator organizationValidator = new StaffOrganizationValidator(branchRepository, staffProfileRepository);
+        StaffOrganizationValidator organizationValidator =
+                new StaffOrganizationValidator(branchRepository, staffProfileRepository);
         branchService = new BranchService(branchMapper, branchRepository, staffProfileRepository);
-        staffProfileService = new StaffProfileService(staffMapper, staffProfileRepository, complianceValidator, organizationValidator, org.mockito.Mockito.mock(StaffDriverLink.class));
+        staffProfileService = new StaffProfileService(
+                staffMapper,
+                staffProfileRepository,
+                complianceValidator,
+                organizationValidator,
+                org.mockito.Mockito.mock(StaffDriverLink.class));
     }
 
     @Test
@@ -94,12 +101,14 @@ class BranchAndStaffServiceTest {
         assertEquals("ACTIVE", created.getStatus());
 
         when(branchRepository.existsByBranchCodeIgnoreCase("BR-CT-HUB")).thenReturn(false);
-        BranchResponse updated = branchService.updateBranch(brId, BranchRequest.builder()
-                .branchCode("BR-CT-HUB")
-                .branchName("Chi Nhánh Cần Thơ • ĐBSCL Hub")
-                .city("TP. Cần Thơ")
-                .monthlyRevenueTargetVnd(950_000_000L)
-                .build());
+        BranchResponse updated = branchService.updateBranch(
+                brId,
+                BranchRequest.builder()
+                        .branchCode("BR-CT-HUB")
+                        .branchName("Chi Nhánh Cần Thơ • ĐBSCL Hub")
+                        .city("TP. Cần Thơ")
+                        .monthlyRevenueTargetVnd(950_000_000L)
+                        .build());
         assertEquals("BR-CT-HUB", updated.getBranchCode());
         assertEquals("BR-CT-HUB", linkedStaff.getBranchCode());
         assertEquals(1L, updated.getActiveStaffCount());
@@ -138,14 +147,16 @@ class BranchAndStaffServiceTest {
         });
         when(staffProfileRepository.findAll()).thenAnswer(inv -> new ArrayList<>(staffDb.values()));
 
-        assertThrows(AppException.class, () -> staffProfileService.createStaff(StaffProfileRequest.builder()
-                .employeeCode("NV-BAD-01")
-                .fullName("Invalid Role User")
-                .email("invalid@ccadro.vn")
-                .roleCode("INVALID_ROLE")
-                .department("Ops")
-                .jobTitle("Staff")
-                .build()));
+        assertThrows(
+                AppException.class,
+                () -> staffProfileService.createStaff(StaffProfileRequest.builder()
+                        .employeeCode("NV-BAD-01")
+                        .fullName("Invalid Role User")
+                        .email("invalid@ccadro.vn")
+                        .roleCode("INVALID_ROLE")
+                        .department("Ops")
+                        .jobTitle("Staff")
+                        .build()));
 
         StaffProfileResponse created = staffProfileService.createStaff(StaffProfileRequest.builder()
                 .employeeCode("nv-drv-88")
@@ -169,10 +180,12 @@ class BranchAndStaffServiceTest {
         assertEquals("DRIVER", summaries.get(0).getRoleCode());
         assertEquals(22_000_000L, summaries.get(0).getTotalPayrollVnd());
 
-        when(staffProfileRepository.findById(created.getId())).thenAnswer(inv -> Optional.ofNullable(staffDb.get(created.getId())));
+        when(staffProfileRepository.findById(created.getId()))
+                .thenAnswer(inv -> Optional.ofNullable(staffDb.get(created.getId())));
         StaffProfileResponse deleted = staffProfileService.softDeleteStaff(created.getId(), "admin");
         assertTrue(Boolean.TRUE.equals(deleted.getIsDeleted()));
-        assertTrue(staffProfileService.getStaff(null, "DRIVER", null, null, false).isEmpty());
+        assertTrue(
+                staffProfileService.getStaff(null, "DRIVER", null, null, false).isEmpty());
 
         StaffProfileResponse restored = staffProfileService.restoreStaff(created.getId());
         assertFalse(Boolean.TRUE.equals(restored.getIsDeleted()));
@@ -226,15 +239,19 @@ class BranchAndStaffServiceTest {
         assertEquals("DRIVER_FLEET", driver.getStaffCategory());
         assertEquals("PENDING_REVIEW", driver.getVerificationStatus());
 
-        assertThrows(AppException.class, () -> staffProfileService.verifyStaff(driver.getId(),
-                StaffVerificationRequest.builder()
-                        .verificationStatus("APPROVED")
-                        .verificationNotes("Thử duyệt thiếu giấy khám sức khỏe")
-                        .build(),
-                "safety"));
+        assertThrows(
+                AppException.class,
+                () -> staffProfileService.verifyStaff(
+                        driver.getId(),
+                        StaffVerificationRequest.builder()
+                                .verificationStatus("APPROVED")
+                                .verificationNotes("Thử duyệt thiếu giấy khám sức khỏe")
+                                .build(),
+                        "safety"));
 
         // Bổ sung khám sức khỏe đạt chuẩn -> duyệt APPROVED thành công
-        StaffProfileResponse approvedDriver = staffProfileService.verifyStaff(driver.getId(),
+        StaffProfileResponse approvedDriver = staffProfileService.verifyStaff(
+                driver.getId(),
                 StaffVerificationRequest.builder()
                         .verificationStatus("APPROVED")
                         .healthCheckPassed(true)
@@ -263,13 +280,17 @@ class BranchAndStaffServiceTest {
 
         assertEquals("CONTROL_AUDIT", controller.getStaffCategory());
 
-        assertThrows(AppException.class, () -> staffProfileService.verifyStaff(controller.getId(),
-                StaffVerificationRequest.builder()
-                        .verificationStatus("APPROVED")
-                        .build(),
-                "admin"));
+        assertThrows(
+                AppException.class,
+                () -> staffProfileService.verifyStaff(
+                        controller.getId(),
+                        StaffVerificationRequest.builder()
+                                .verificationStatus("APPROVED")
+                                .build(),
+                        "admin"));
 
-        StaffProfileResponse approvedController = staffProfileService.verifyStaff(controller.getId(),
+        StaffProfileResponse approvedController = staffProfileService.verifyStaff(
+                controller.getId(),
                 StaffVerificationRequest.builder()
                         .verificationStatus("APPROVED")
                         .canSignOffCompliance(true)
@@ -280,7 +301,15 @@ class BranchAndStaffServiceTest {
         assertTrue(Boolean.TRUE.equals(approvedController.getCanSignOffCompliance()));
 
         // 3. Kiểm tra filter theo staffCategory & verificationStatus
-        assertEquals(1, staffProfileService.getStaff(null, null, "DRIVER_FLEET", "APPROVED", null, null, false).size());
-        assertEquals(1, staffProfileService.getStaff(null, null, "CONTROL_AUDIT", "APPROVED", null, null, false).size());
+        assertEquals(
+                1,
+                staffProfileService
+                        .getStaff(null, null, "DRIVER_FLEET", "APPROVED", null, null, false)
+                        .size());
+        assertEquals(
+                1,
+                staffProfileService
+                        .getStaff(null, null, "CONTROL_AUDIT", "APPROVED", null, null, false)
+                        .size());
     }
 }

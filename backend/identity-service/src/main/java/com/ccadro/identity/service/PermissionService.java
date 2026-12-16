@@ -1,17 +1,19 @@
 package com.ccadro.identity.service;
 
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
 import com.ccadro.identity.dto.request.PermissionRequest;
 import com.ccadro.identity.dto.response.PermissionResponse;
 import com.ccadro.identity.entity.Permission;
 import com.ccadro.identity.mapper.PermissionMapper;
 import com.ccadro.identity.repository.PermissionRepository;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -37,4 +39,3 @@ public class PermissionService {
         permissionRepository.deleteById(permission);
     }
 }
-

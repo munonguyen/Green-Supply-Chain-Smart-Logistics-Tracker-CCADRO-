@@ -21,6 +21,7 @@ public class UserCreationRequest {
 
     @NotBlank(message = "Password không được để trống")
     @Size(min = 3, message = "Password phải từ 3 ký tự trở lên")
+    @ToString.Exclude
     String password;
 
     @NotBlank(message = "Email không được để trống")

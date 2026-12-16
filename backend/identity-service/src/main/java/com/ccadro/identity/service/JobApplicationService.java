@@ -1,5 +1,16 @@
 package com.ccadro.identity.service;
 
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Year;
+import java.util.*;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.identity.dto.request.JobApplicationDecisionRequest;
 import com.ccadro.identity.dto.request.JobApplicationStageRequest;
 import com.ccadro.identity.dto.request.JobApplicationSubmitRequest;
@@ -13,23 +24,15 @@ import com.ccadro.identity.mapper.MapperTextUtils;
 import com.ccadro.identity.repository.*;
 import com.ccadro.identity.validate.JobApplicationValidator;
 import com.ccadro.identity.validate.StaffOrganizationValidator;
+
 import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.security.SecureRandom;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.Year;
-import java.util.*;
 
 @Service
+@RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class JobApplicationService {
@@ -52,31 +55,6 @@ public class JobApplicationService {
     @Value("${services.asset.url:http://localhost:8081}")
     String assetServiceUrl = "http://localhost:8081";
 
-    public JobApplicationService(
-            JobApplicationMapper jobApplicationMapper,
-            JobApplicationRepository jobApplicationRepository,
-            JobApplicationValidator jobApplicationValidator,
-            StaffOrganizationValidator staffOrganizationValidator,
-            BranchService branchService,
-            StaffProfileService staffProfileService,
-            UserRepository userRepository,
-            RoleRepository roleRepository,
-            HubIamAccountRepository hubIamAccountRepository,
-            HubAuthAuditLogRepository hubAuthAuditLogRepository,
-            PasswordEncoder passwordEncoder) {
-        this.jobApplicationMapper = jobApplicationMapper;
-        this.jobApplicationRepository = jobApplicationRepository;
-        this.jobApplicationValidator = jobApplicationValidator;
-        this.staffOrganizationValidator = staffOrganizationValidator;
-        this.branchService = branchService;
-        this.staffProfileService = staffProfileService;
-        this.userRepository = userRepository;
-        this.roleRepository = roleRepository;
-        this.hubIamAccountRepository = hubIamAccountRepository;
-        this.hubAuthAuditLogRepository = hubAuthAuditLogRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
-
     public List<CareerOpeningResponse> getPublicOpenings() {
         List<BranchResponse> activeBranches = branchService.getBranches(null, null, false).stream()
                 .filter(b -> "ACTIVE".equalsIgnoreCase(b.getStatus()))
@@ -86,28 +64,32 @@ public class JobApplicationService {
                         .roleCode("DRIVER")
                         .roleTitle("Tài Xế Vận Tải Hành Lang Xanh (Container / Xe Điện EV)")
                         .category("DRIVER_FLEET")
-                        .requirementsSummary("Yêu cầu GPLX hạng FC/C/B2 còn hạn, khám sức khỏe đạt chuẩn và vượt qua bài sát hạch an toàn.")
+                        .requirementsSummary(
+                                "Yêu cầu GPLX hạng FC/C/B2 còn hạn, khám sức khỏe đạt chuẩn và vượt qua bài sát hạch an toàn.")
                         .activeBranches(activeBranches)
                         .build(),
                 CareerOpeningResponse.builder()
                         .roleCode("HUB_SHIPPER")
                         .roleTitle("Nhân Viên Giao Hàng Chặng Cuối Tại Hub (Last-Mile Shipper)")
                         .category("DRIVER_FLEET")
-                        .requirementsSummary("Yêu cầu GPLX A1/B2 còn hạn, thông thạo địa bàn KCN và quy trình chụp Photo POD.")
+                        .requirementsSummary(
+                                "Yêu cầu GPLX A1/B2 còn hạn, thông thạo địa bàn KCN và quy trình chụp Photo POD.")
                         .activeBranches(activeBranches)
                         .build(),
                 CareerOpeningResponse.builder()
                         .roleCode("SAFETY_MANAGER")
                         .roleTitle("Chuyên Viên / Quản Lý Kiểm Soát An Toàn Đội Xe (HSE)")
                         .category("CONTROL_AUDIT")
-                        .requirementsSummary("Yêu cầu chứng chỉ thanh tra an toàn/HSE, thẩm định Pre-trip UC01 & điểm phạt BRULE-18.")
+                        .requirementsSummary(
+                                "Yêu cầu chứng chỉ thanh tra an toàn/HSE, thẩm định Pre-trip UC01 & điểm phạt BRULE-18.")
                         .activeBranches(activeBranches)
                         .build(),
                 CareerOpeningResponse.builder()
                         .roleCode("ESG_AUDITOR")
                         .roleTitle("Kiểm Toán Viên Phát Thải Carbon Độc Lập (ISO 14083 / GLEC v3)")
                         .category("CONTROL_AUDIT")
-                        .requirementsSummary("Yêu cầu chứng chỉ kiểm toán GHG / ISO 14083 còn hiệu lực và cam kết độc lập.")
+                        .requirementsSummary(
+                                "Yêu cầu chứng chỉ kiểm toán GHG / ISO 14083 còn hiệu lực và cam kết độc lập.")
                         .activeBranches(activeBranches)
                         .build(),
                 CareerOpeningResponse.builder()
@@ -121,17 +103,18 @@ public class JobApplicationService {
                         .roleCode("DISPATCHER")
                         .roleTitle("Điều Phối Viên Trung Tâm NOC 24/7")
                         .category("OPS_DISPATCH")
-                        .requirementsSummary("Kinh nghiệm điều vận đội xe, tối ưu lộ trình Pareto và giám sát cảnh báo GPS.")
+                        .requirementsSummary(
+                                "Kinh nghiệm điều vận đội xe, tối ưu lộ trình Pareto và giám sát cảnh báo GPS.")
                         .activeBranches(activeBranches)
                         .build(),
                 CareerOpeningResponse.builder()
                         .roleCode("HUB_MANAGER")
                         .roleTitle("Trưởng Trụ Sở Giao Nhận Nội Khu (Hub Manager)")
                         .category("OPS_DISPATCH")
-                        .requirementsSummary("Kinh nghiệm quản lý kho trung chuyển, phân dải mã nhiệm vụ và điều phối đội ngũ Shipper.")
+                        .requirementsSummary(
+                                "Kinh nghiệm quản lý kho trung chuyển, phân dải mã nhiệm vụ và điều phối đội ngũ Shipper.")
                         .activeBranches(activeBranches)
-                        .build()
-        );
+                        .build());
     }
 
     @Transactional
@@ -146,7 +129,8 @@ public class JobApplicationService {
         entity.setApplicationCode(code);
         entity.setLookupPin(pin);
 
-        Branch resolvedBranch = resolvePreferredBranch(request.getPreferredBranchId(), request.getPreferredBranchCode());
+        Branch resolvedBranch =
+                resolvePreferredBranch(request.getPreferredBranchId(), request.getPreferredBranchCode());
         if (resolvedBranch != null) {
             entity.setPreferredBranchId(resolvedBranch.getId());
             entity.setPreferredBranchCode(resolvedBranch.getBranchCode());
@@ -163,7 +147,8 @@ public class JobApplicationService {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("application", dto);
         payload.put("lookupPin", pin);
-        payload.put("message", "Đã tiếp nhận đơn ứng tuyển " + code + ". Vui lòng lưu Mã hồ sơ và PIN để tra cứu tiến độ.");
+        payload.put(
+                "message", "Đã tiếp nhận đơn ứng tuyển " + code + ". Vui lòng lưu Mã hồ sơ và PIN để tra cứu tiến độ.");
         return payload;
     }
 
@@ -172,9 +157,10 @@ public class JobApplicationService {
         if (cleanCode == null) {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mã hồ sơ ứng tuyển không được để trống");
         }
-        JobApplication app = jobApplicationRepository.findByApplicationCodeIgnoreCase(cleanCode)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
-                        "Không tìm thấy hồ sơ ứng tuyển: " + cleanCode));
+        JobApplication app = jobApplicationRepository
+                .findByApplicationCodeIgnoreCase(cleanCode)
+                .orElseThrow(() -> new AppException(
+                        ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy hồ sơ ứng tuyển: " + cleanCode));
 
         String credential = MapperTextUtils.trimOrNull(emailOrPin);
         boolean matchesPin = credential != null && credential.equals(app.getLookupPin());
@@ -195,17 +181,19 @@ public class JobApplicationService {
                 .filter(a -> branchId == null || branchId.equals(a.getPreferredBranchId()))
                 .toList();
 
-        List<JobApplication> ranked = ElasticSearchSupport.filterAndRank(filtered, q, a -> List.of(
-                new ElasticSearchSupport.WeightedField(a.getApplicationCode(), 5.0),
-                new ElasticSearchSupport.WeightedField(a.getFullName(), 4.5),
-                new ElasticSearchSupport.WeightedField(a.getAppliedRoleCode(), 4.0),
-                new ElasticSearchSupport.WeightedField(a.getEmail(), 3.5),
-                new ElasticSearchSupport.WeightedField(a.getPhone(), 3.0),
-                new ElasticSearchSupport.WeightedField(a.getPreferredBranchCode(), 3.0),
-                new ElasticSearchSupport.WeightedField(a.getLicenseNumber(), 3.0),
-                new ElasticSearchSupport.WeightedField(a.getCertificationCode(), 3.0),
-                new ElasticSearchSupport.WeightedField(a.getApplicationStatus(), 2.5)
-        ));
+        List<JobApplication> ranked = ElasticSearchSupport.filterAndRank(
+                filtered,
+                q,
+                a -> List.of(
+                        new ElasticSearchSupport.WeightedField(a.getApplicationCode(), 5.0),
+                        new ElasticSearchSupport.WeightedField(a.getFullName(), 4.5),
+                        new ElasticSearchSupport.WeightedField(a.getAppliedRoleCode(), 4.0),
+                        new ElasticSearchSupport.WeightedField(a.getEmail(), 3.5),
+                        new ElasticSearchSupport.WeightedField(a.getPhone(), 3.0),
+                        new ElasticSearchSupport.WeightedField(a.getPreferredBranchCode(), 3.0),
+                        new ElasticSearchSupport.WeightedField(a.getLicenseNumber(), 3.0),
+                        new ElasticSearchSupport.WeightedField(a.getCertificationCode(), 3.0),
+                        new ElasticSearchSupport.WeightedField(a.getApplicationStatus(), 2.5)));
 
         Map<UUID, String> branchNameMap = staffOrganizationValidator.buildBranchNameMap();
         return ranked.stream()
@@ -222,7 +210,8 @@ public class JobApplicationService {
         JobApplication app = findOrThrow(id);
         String nextStatus = jobApplicationValidator.validateStageStatus(app, request.getApplicationStatus());
         if ("APPROVED_ONBOARDED".equals(nextStatus)) {
-            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
+            throw new AppException(
+                    ErrorCode.INVALID_REQUEST_ARGUMENT,
                     "Vui lòng sử dụng thao tác Phê duyệt Tiếp nhận (/approve) để cấp phát StaffProfile & Tài khoản IAM.");
         }
 
@@ -257,28 +246,31 @@ public class JobApplicationService {
 
     @Transactional
     public JobApplicationApproveResponse approveAndOnboard(
-            UUID id,
-            JobApplicationDecisionRequest decision,
-            String approverUsername) {
+            UUID id, JobApplicationDecisionRequest decision, String approverUsername) {
         JobApplication app = findOrThrow(id);
         jobApplicationValidator.validateReadyForOnboarding(app, decision);
 
         String roleCode = app.getAppliedRoleCode();
         String generatedEmployeeCode = generateEmployeeCodeForRole(roleCode);
         String username = resolveUniqueUsername(
-                decision != null ? decision.getUsername() : null,
-                app.getFullName(),
-                app.getEmail()
-        );
-        String rawTempPass = decision != null && decision.getTemporaryPassword() != null && !decision.getTemporaryPassword().isBlank()
+                decision != null ? decision.getUsername() : null, app.getFullName(), app.getEmail());
+        String rawTempPass = decision != null
+                        && decision.getTemporaryPassword() != null
+                        && !decision.getTemporaryPassword().isBlank()
                 ? decision.getTemporaryPassword().trim()
                 : ("Ccadro@" + (app.getLookupPin() != null ? app.getLookupPin() : "2026"));
 
-        UUID branchId = decision != null && decision.getBranchId() != null ? decision.getBranchId() : app.getPreferredBranchId();
-        String branchCode = decision != null && decision.getBranchCode() != null && !decision.getBranchCode().isBlank()
+        UUID branchId = decision != null && decision.getBranchId() != null
+                ? decision.getBranchId()
+                : app.getPreferredBranchId();
+        String branchCode = decision != null
+                        && decision.getBranchCode() != null
+                        && !decision.getBranchCode().isBlank()
                 ? decision.getBranchCode()
                 : app.getPreferredBranchCode();
-        String assignedHub = decision != null && decision.getAssignedHubCode() != null && !decision.getAssignedHubCode().isBlank()
+        String assignedHub = decision != null
+                        && decision.getAssignedHubCode() != null
+                        && !decision.getAssignedHubCode().isBlank()
                 ? MapperTextUtils.normalizeUpper(decision.getAssignedHubCode())
                 : MapperTextUtils.normalizeUpper(app.getPreferredHubCode());
 
@@ -290,14 +282,16 @@ public class JobApplicationService {
                 : Boolean.TRUE.equals(app.getHealthCheckDeclared());
         boolean safetyCertified = decision != null && decision.getSafetyTrainingCertified() != null
                 ? decision.getSafetyTrainingCertified()
-                : (Boolean.TRUE.equals(app.getSafetyTrainingDeclared()) && Boolean.TRUE.equals(app.getDriveTestPassed()));
+                : (Boolean.TRUE.equals(app.getSafetyTrainingDeclared())
+                        && Boolean.TRUE.equals(app.getDriveTestPassed()));
         boolean signOff = decision != null && decision.getCanSignOffCompliance() != null
                 ? decision.getCanSignOffCompliance()
                 : Boolean.TRUE;
         boolean approveComplianceNow = decision == null || !Boolean.FALSE.equals(decision.getApproveComplianceNow());
 
         // 1. Tạo User IAM (với cờ mustChangePassword = true)
-        Role targetRole = roleRepository.findById(roleCode)
+        Role targetRole = roleRepository
+                .findById(roleCode)
                 .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND, "Không tìm thấy role: " + roleCode));
         String[] nameParts = splitFullName(app.getFullName());
         String encodedPass = passwordEncoder.encode(rawTempPass);
@@ -314,7 +308,8 @@ public class JobApplicationService {
                 .department(resolveDepartment(roleCode, decision))
                 .jobTitle(resolveJobTitle(roleCode, decision))
                 .assignedHubCode(assignedHub)
-                .assignedShipperCode(decision != null ? MapperTextUtils.normalizeUpper(decision.getAssignedShipperCode()) : null)
+                .assignedShipperCode(
+                        decision != null ? MapperTextUtils.normalizeUpper(decision.getAssignedShipperCode()) : null)
                 .status("ACTIVE")
                 .kycStatus("VERIFIED")
                 .mustChangePassword(true)
@@ -326,7 +321,8 @@ public class JobApplicationService {
         User savedUser = userRepository.save(newUser);
 
         if (("HUB_SHIPPER".equals(roleCode) || "HUB_AUDITOR".equals(roleCode) || "HUB_MANAGER".equals(roleCode))
-                && assignedHub != null && !hubIamAccountRepository.existsByUsernameIgnoreCase(username)) {
+                && assignedHub != null
+                && !hubIamAccountRepository.existsByUsernameIgnoreCase(username)) {
             hubIamAccountRepository.save(HubIamAccount.builder()
                     .username(username)
                     .passwordHash(encodedPass)
@@ -335,7 +331,8 @@ public class JobApplicationService {
                     .phone(app.getPhone())
                     .functionalRole(roleCode)
                     .assignedHubCode(assignedHub)
-                    .assignedShipperCode(decision != null ? MapperTextUtils.normalizeUpper(decision.getAssignedShipperCode()) : null)
+                    .assignedShipperCode(
+                            decision != null ? MapperTextUtils.normalizeUpper(decision.getAssignedShipperCode()) : null)
                     .status("ACTIVE")
                     .createdBy(approverUsername != null ? approverUsername : "ADMIN")
                     .createdAt(now)
@@ -357,26 +354,33 @@ public class JobApplicationService {
                 .jobTitle(resolveJobTitle(roleCode, decision))
                 .branchId(branchId)
                 .branchCode(branchCode)
-                .contractType(decision != null && decision.getContractType() != null ? decision.getContractType() : "FULL_TIME")
-                .shiftName(decision != null && decision.getShiftName() != null ? decision.getShiftName() : "CA_HANH_CHINH")
-                .baseSalaryVnd(decision != null && decision.getApprovedSalaryVnd() != null
-                        ? decision.getApprovedSalaryVnd()
-                        : app.getExpectedSalaryVnd())
+                .contractType(
+                        decision != null && decision.getContractType() != null
+                                ? decision.getContractType()
+                                : "FULL_TIME")
+                .shiftName(
+                        decision != null && decision.getShiftName() != null ? decision.getShiftName() : "CA_HANH_CHINH")
+                .baseSalaryVnd(
+                        decision != null && decision.getApprovedSalaryVnd() != null
+                                ? decision.getApprovedSalaryVnd()
+                                : app.getExpectedSalaryVnd())
                 .hireDate(LocalDate.now())
                 .status("ACTIVE")
                 .verificationStatus(approveComplianceNow ? "APPROVED" : "PENDING_REVIEW")
-                .verificationNotes(decision != null && decision.getApprovalNotes() != null
-                        ? decision.getApprovalNotes()
-                        : "Tiếp nhận từ đơn ứng tuyển " + app.getApplicationCode())
+                .verificationNotes(
+                        decision != null && decision.getApprovalNotes() != null
+                                ? decision.getApprovalNotes()
+                                : "Tiếp nhận từ đơn ứng tuyển " + app.getApplicationCode())
                 .backgroundCheckPassed(bgPassed)
                 .licenseNumber(app.getLicenseNumber())
                 .licenseClass(app.getLicenseClass())
                 .licenseIssueDate(app.getLicenseIssueDate())
                 .licenseExpiryDate(app.getLicenseExpiryDate())
                 .healthCheckPassed(healthPassed)
-                .healthCheckDate(decision != null && decision.getHealthCheckDate() != null
-                        ? decision.getHealthCheckDate()
-                        : (healthPassed ? LocalDate.now() : null))
+                .healthCheckDate(
+                        decision != null && decision.getHealthCheckDate() != null
+                                ? decision.getHealthCheckDate()
+                                : (healthPassed ? LocalDate.now() : null))
                 .safetyTrainingCertified(safetyCertified)
                 .assignedVehiclePlate(decision != null ? decision.getAssignedVehiclePlate() : null)
                 .assignedHubCode(assignedHub)
@@ -391,8 +395,11 @@ public class JobApplicationService {
         StaffProfileResponse createdStaff = staffProfileService.createStaff(staffReq);
 
         if ("DRIVER".equals(roleCode) && approveComplianceNow) {
-            createdStaff = staffProfileService.verifyStaff(createdStaff.getId(),
-                    com.ccadro.identity.dto.request.StaffVerificationRequest.builder().verificationStatus("APPROVED").build(),
+            createdStaff = staffProfileService.verifyStaff(
+                    createdStaff.getId(),
+                    com.ccadro.identity.dto.request.StaffVerificationRequest.builder()
+                            .verificationStatus("APPROVED")
+                            .build(),
                     approverUsername);
         }
 
@@ -411,7 +418,9 @@ public class JobApplicationService {
         app.setCreatedStaffId(createdStaff.getId());
         app.setCreatedUserId(savedUser.getId());
         app.setCreatedUsername(username);
-        if (decision != null && decision.getApprovalNotes() != null && !decision.getApprovalNotes().isBlank()) {
+        if (decision != null
+                && decision.getApprovalNotes() != null
+                && !decision.getApprovalNotes().isBlank()) {
             app.setScreeningNotes(decision.getApprovalNotes().trim());
         }
         app.setUpdatedAt(now);
@@ -423,8 +432,8 @@ public class JobApplicationService {
                 .functionalRole(roleCode)
                 .hubCode(assignedHub)
                 .httpStatus(200)
-                .detail(actor + " xác nhận đơn " + app.getApplicationCode()
-                        + " -> cấp tài khoản @" + username + " (" + generatedEmployeeCode + ", role=" + roleCode + ")")
+                .detail(actor + " xác nhận đơn " + app.getApplicationCode() + " -> cấp tài khoản @" + username + " ("
+                        + generatedEmployeeCode + ", role=" + roleCode + ")")
                 .createdAt(now)
                 .build());
 
@@ -444,19 +453,20 @@ public class JobApplicationService {
         jobApplicationValidator.validateStageStatus(app, "REJECTED");
         String actor = actorUsername != null && !actorUsername.isBlank() ? actorUsername : "REVIEWER";
         app.setApplicationStatus("REJECTED");
-        app.setRejectionReason(reason != null && !reason.isBlank()
-                ? reason.trim()
-                : "Hồ sơ chưa đáp ứng tiêu chuẩn tuyển dụng của vị trí.");
+        app.setRejectionReason(
+                reason != null && !reason.isBlank()
+                        ? reason.trim()
+                        : "Hồ sơ chưa đáp ứng tiêu chuẩn tuyển dụng của vị trí.");
         app.setReviewedBy(actor);
         app.setUpdatedAt(Instant.now());
         return mapToResponse(jobApplicationRepository.save(app));
     }
 
-
     private JobApplication findOrThrow(UUID id) {
-        return jobApplicationRepository.findForReview(id)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
-                        "Không tìm thấy hồ sơ ứng tuyển: " + id));
+        return jobApplicationRepository
+                .findForReview(id)
+                .orElseThrow(() ->
+                        new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy hồ sơ ứng tuyển: " + id));
     }
 
     private JobApplicationResponse mapToResponse(JobApplication app) {
@@ -472,7 +482,11 @@ public class JobApplicationService {
                 .filter(b -> (branchId != null && branchId.equals(b.getId()))
                         || (branchCode != null && branchCode.equalsIgnoreCase(b.getBranchCode())))
                 .findFirst()
-                .map(b -> Branch.builder().id(b.getId()).branchCode(b.getBranchCode()).branchName(b.getBranchName()).build())
+                .map(b -> Branch.builder()
+                        .id(b.getId())
+                        .branchCode(b.getBranchCode())
+                        .branchName(b.getBranchName())
+                        .build())
                 .orElse(null);
     }
 
@@ -484,19 +498,21 @@ public class JobApplicationService {
                 return candidate;
             }
         }
-        return "APP-" + year + "-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT);
+        return "APP-" + year + "-"
+                + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT);
     }
 
     private String generateEmployeeCodeForRole(String roleCode) {
-        String prefix = switch (roleCode) {
-            case "DRIVER" -> "NV-DRV-";
-            case "HUB_SHIPPER" -> "NV-SHP-";
-            case "SAFETY_MANAGER" -> "NV-SAF-";
-            case "ESG_AUDITOR" -> "NV-ESG-";
-            case "HUB_AUDITOR" -> "NV-AUD-";
-            case "HUB_MANAGER" -> "NV-HUB-";
-            default -> "NV-DSP-";
-        };
+        String prefix =
+                switch (roleCode) {
+                    case "DRIVER" -> "NV-DRV-";
+                    case "HUB_SHIPPER" -> "NV-SHP-";
+                    case "SAFETY_MANAGER" -> "NV-SAF-";
+                    case "ESG_AUDITOR" -> "NV-ESG-";
+                    case "HUB_AUDITOR" -> "NV-AUD-";
+                    case "HUB_MANAGER" -> "NV-HUB-";
+                    default -> "NV-DSP-";
+                };
         return prefix + (100 + RANDOM.nextInt(900));
     }
 
@@ -518,7 +534,9 @@ public class JobApplicationService {
     }
 
     private String resolveDepartment(String roleCode, JobApplicationDecisionRequest decision) {
-        if (decision != null && decision.getDepartment() != null && !decision.getDepartment().isBlank()) {
+        if (decision != null
+                && decision.getDepartment() != null
+                && !decision.getDepartment().isBlank()) {
             return decision.getDepartment().trim();
         }
         return switch (roleCode) {
@@ -533,7 +551,9 @@ public class JobApplicationService {
     }
 
     private String resolveJobTitle(String roleCode, JobApplicationDecisionRequest decision) {
-        if (decision != null && decision.getJobTitle() != null && !decision.getJobTitle().isBlank()) {
+        if (decision != null
+                && decision.getJobTitle() != null
+                && !decision.getJobTitle().isBlank()) {
             return decision.getJobTitle().trim();
         }
         return switch (roleCode) {
@@ -550,7 +570,9 @@ public class JobApplicationService {
     private String[] splitFullName(String fullName) {
         String trimmed = fullName != null ? fullName.trim() : "User";
         int idx = trimmed.lastIndexOf(' ');
-        if (idx <= 0) return new String[]{"", trimmed};
-        return new String[]{trimmed.substring(0, idx).trim(), trimmed.substring(idx + 1).trim()};
+        if (idx <= 0) return new String[] {"", trimmed};
+        return new String[] {
+            trimmed.substring(0, idx).trim(), trimmed.substring(idx + 1).trim()
+        };
     }
 }

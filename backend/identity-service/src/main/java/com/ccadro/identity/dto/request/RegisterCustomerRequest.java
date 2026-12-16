@@ -18,6 +18,7 @@ public class RegisterCustomerRequest {
 
     @NotBlank(message = "Mật khẩu không được để trống")
     @Size(min = 3, message = "Mật khẩu phải có tối thiểu 3 ký tự")
+    @ToString.Exclude
     String password;
 
     @NotBlank(message = "Email không được để trống")
