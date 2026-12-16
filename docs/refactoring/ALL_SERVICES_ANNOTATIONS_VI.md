@@ -50,6 +50,8 @@ python scripts/verify-simple-carbon.py --business-guards
 
 Lệnh thứ hai cần MySQL/Redis test và biến môi trường theo runner/CI; tạo schema và JVM fixture riêng. Không chạy trên schema nghiệp vụ thật. Bộ mở rộng kiểm tra gọi trực tiếp 10 service bằng header giả, query Customer, transaction cập nhật hồ sơ/note và audit retry relay.
 
+Bước dựng graph dependency để quét bảo mật dùng `test-compile dependency:list -DskipTests`: fixture `security-core:tests` phải được gắn vào reactor trước khi Maven resolve cả dependency test. Chỉ chạy `compile dependency:list` sẽ thiếu classifier này; không cần cài library vào Maven repository chung. SBOM vẫn quét dependency compile/runtime/provided như trước; không bỏ qua bước quét hoặc hạ ngưỡng CVE.
+
 Spotless check chạy ở `verify`, không tự sửa file trong CI. Khi chủ động format module đang sửa:
 
 ```bash

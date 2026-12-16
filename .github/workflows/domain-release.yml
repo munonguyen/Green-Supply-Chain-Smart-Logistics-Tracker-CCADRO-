@@ -31,7 +31,7 @@ jobs:
         run: python3 scripts/deployment/install-trivy.py --directory /tmp/verdant-trivy
       - name: Fresh backend graph and source secret scan
         run: |
-          mvn -B -f backend/pom.xml compile dependency:list > /tmp/release-dependencies.log
+          mvn -B -f backend/pom.xml test-compile dependency:list -DskipTests > /tmp/release-dependencies.log
           python3 infra/gateway/security-scan.py /tmp/release-dependencies.log --trivy-bin /tmp/verdant-trivy/trivy --cache-dir /tmp/release-trivy-cache --output /tmp/domain-sca
       - name: Scan every final image and block High/Critical CVEs
         run: python3 scripts/deployment/scan-images.py --config /tmp/domain-ci.env --images infra/domain/images.lock.env --trivy-bin /tmp/verdant-trivy/trivy --cache-dir /tmp/release-trivy-cache --output /tmp/domain-images-sca.json
@@ -41,6 +41,7 @@ jobs:
           name: domain-release-acceptance
           path: |
             /tmp/domain-acceptance.json
+            /tmp/release-dependencies.log
             /tmp/domain-sca/security-summary.json
             /tmp/domain-images-sca.json
 
