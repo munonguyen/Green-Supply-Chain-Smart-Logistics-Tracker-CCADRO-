@@ -55,3 +55,11 @@ flowchart TD
   N --> P[ADMIN ghi nhận chứng từ hoàn toàn phần ngoài hệ thống]
   P --> Q[Khóa hóa đơn, mã hoàn duy nhất, lưu REFUNDED]
 ```
+
+## Kết quả kiểm tra trước nghiệm thu provider
+
+Bản native tại commit `9750775` đã chạy qua 232 kiểm tra nghiệp vụ, gồm cả phát hành trùng, chứng từ trùng, rollback, công nợ MSA, hủy lệnh và đóng vận đơn. Có 5 bài SQL/JPA thật để kiểm tra kiểu dữ liệu JDBC, lưu chứng từ, rollback, hoàn trùng và độ mới của trạng thái nhà cung cấp. Unit kiểm tra tiền về muộn sau hủy phải ghi nhận nguồn `VERIFIED_PAYOS_LATE` và giữ cảnh báo, không mở lại vận chuyển.
+
+Luồng hoàn hiện chỉ hỗ trợ **hoàn toàn phần được thực hiện ngoài hệ thống rồi ghi nhận chứng từ**. Chưa có API chuyển tiền hoàn tự động, hoàn một phần hoặc đối chiếu settlement/sao kê ngân hàng tự động. Giữ sandbox cho tới khi nghiệm thu tài khoản, hạn mức, callback công khai và kịch bản đến muộn trên provider thật. Đây là giới hạn vận hành của MVP, không dùng số lượt test làm chứng nhận tài chính.
+
+[CI cuối cho mã nghiệp vụ 9750775](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49685872169) đã đạt 458 test backend, 333 test frontend, 232 kiểm tra nghiệp vụ và startup 13 Java process. [CI image](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49685872223) đạt 53 kiểm tra triển khai và quét đủ 20 image với 0 High/Critical. Chi tiết cảnh báo Medium và việc còn phải nghiệm thu được giữ trong [trạng thái public](PUBLIC_RELEASE_STATUS_VI.md).

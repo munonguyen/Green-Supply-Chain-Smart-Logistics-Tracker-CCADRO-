@@ -1,0 +1,56 @@
+{
+  "scannerImage": null,
+  "inventoryComponents": 314,
+  "inventorySha256": "2f180d8193e986542f683dab70d3d07829089115904a56a769d244cc3c3bd7de",
+  "scope": "Resolved full backend compile/runtime/provided dependencies; inventory scan, not exploit validation or full image scan",
+  "secretsDetected": 0,
+  "vulnerabilitiesBySeverity": {
+    "MEDIUM": 5
+  },
+  "findings": [
+    {
+      "VulnerabilityID": "CVE-2026-118259",
+      "PkgName": "io.opentelemetry:opentelemetry-api",
+      "InstalledVersion": "1.55.0",
+      "FixedVersion": "1.67.0",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2026-45292",
+      "PkgName": "io.opentelemetry:opentelemetry-api",
+      "InstalledVersion": "1.55.0",
+      "FixedVersion": "1.62.0",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2026-45292",
+      "PkgName": "io.opentelemetry:opentelemetry-extension-trace-propagators",
+      "InstalledVersion": "1.55.0",
+      "FixedVersion": "1.62.0",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2026-64607",
+      "PkgName": "org.apache.httpcomponents.client5:httpclient5",
+      "InstalledVersion": "5.5.2",
+      "FixedVersion": "5.6.3",
+      "Severity": "MEDIUM"
+    },
+    {
+      "VulnerabilityID": "CVE-2020-13956",
+      "PkgName": "org.apache.httpcomponents:httpclient",
+      "InstalledVersion": "4.5.3",
+      "FixedVersion": "4.5.13, 5.0.3",
+      "Severity": "MEDIUM"
+    }
+  ],
+  "scannerExecutableSha256": "ced1c210b96d6c27142c6d08b2abcd5a818cc3248c9d98deb23e8f93ed39ac37",
+  "scannerVersion": "Version: 0.77.0",
+  "vulnerabilityDatabase": {
+    "Version": 2,
+    "NextUpdate": "2026-12-16T19:06:38.998831562Z",
+    "UpdatedAt": "2026-12-15T19:06:38.998832223Z",
+    "DownloadedAt": "2026-12-16T00:48:23.144263096Z"
+  },
+  "offlineDatabase": false
+}

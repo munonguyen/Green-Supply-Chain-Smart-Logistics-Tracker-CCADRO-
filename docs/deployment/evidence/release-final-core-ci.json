@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "sourceHead": "97507752e95416ac922bccfce7fa632268f193de",
+  "workflowRun": "https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/actions/runs/49685872169",
+  "backend": {
+    "tests": 458,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "xmlReports": 135,
+    "modulesWithTests": 17
+  },
+  "business": {
+    "passed": true,
+    "checks": 232,
+    "scope": "Synthetic 12-JVM/IAM/MySQL/Redis workflow; OSRM replay; no field CO2 accuracy claim"
+  },
+  "frontend": {
+    "passed": true,
+    "tests": 333,
+    "testFiles": 75,
+    "lint": true,
+    "build": true,
+    "builtNginxSmoke": true
+  },
+  "developmentSetup": {
+    "passed": true,
+    "javaProcesses": 13
+  },
+  "scope": "Synthetic CI backend/JPA/MySQL/IAM/transport/payment checks, frontend and development startup. No live provider, production domain, field CO2 accuracy or capacity certification."
+}

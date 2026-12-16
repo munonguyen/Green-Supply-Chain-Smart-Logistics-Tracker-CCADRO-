@@ -1,0 +1,66 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "1440 fits viewport",
+      "passed": true
+    },
+    {
+      "check": "1440 no JS errors",
+      "passed": true
+    },
+    {
+      "check": "1440 loads real server invoice",
+      "passed": true
+    },
+    {
+      "check": "1440 refund disabled for unpaid invoice",
+      "passed": true
+    },
+    {
+      "check": "1440 amount is not prefilled as evidence",
+      "passed": true
+    },
+    {
+      "check": "390 fits viewport",
+      "passed": true
+    },
+    {
+      "check": "390 no JS errors",
+      "passed": true
+    },
+    {
+      "check": "390 loads real server invoice",
+      "passed": true
+    },
+    {
+      "check": "390 refund disabled for unpaid invoice",
+      "passed": true
+    },
+    {
+      "check": "390 amount is not prefilled as evidence",
+      "passed": true
+    },
+    {
+      "check": "320 fits viewport",
+      "passed": true
+    },
+    {
+      "check": "320 no JS errors",
+      "passed": true
+    },
+    {
+      "check": "320 loads real server invoice",
+      "passed": true
+    },
+    {
+      "check": "320 refund disabled for unpaid invoice",
+      "passed": true
+    },
+    {
+      "check": "320 amount is not prefilled as evidence",
+      "passed": true
+    }
+  ],
+  "scope": "Chromium actual Vite UI and live Gateway/SQL reads, synthetic UI-only invoice removed after checks. No financial mutation submitted, no production PayOS or Safari claim."
+}
