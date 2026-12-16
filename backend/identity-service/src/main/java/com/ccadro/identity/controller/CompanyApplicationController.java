@@ -13,14 +13,17 @@ import com.ccadro.identity.security.IdentityAccess;
 import com.ccadro.identity.security.IdentityPrincipal;
 import com.ccadro.identity.service.CompanyApplicationService;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/companies/onboarding")
 @RequiredArgsConstructor
 @PreAuthorize(IdentityAccess.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CompanyApplicationController {
-    private final CompanyApplicationService service;
+    CompanyApplicationService service;
 
     @GetMapping("/me")
     @PreAuthorize(IdentityAccess.COMPANY_SELF_READ)

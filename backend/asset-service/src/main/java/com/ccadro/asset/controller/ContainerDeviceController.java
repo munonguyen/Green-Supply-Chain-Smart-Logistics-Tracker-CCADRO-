@@ -13,13 +13,16 @@ import com.ccadro.asset.service.ContainerDeviceService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ContainerDeviceController {
-    private final ContainerDeviceService devices;
+    ContainerDeviceService devices;
 
     @GetMapping("/api/v1/assets/containers/{code}/device-connection")
     @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)

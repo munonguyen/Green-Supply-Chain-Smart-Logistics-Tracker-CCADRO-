@@ -10,14 +10,17 @@ import com.ccadro.pagination.*;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/payments/observability")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class FinancialObservabilityController {
-    private final FinancialObservabilityQueryService application;
+    FinancialObservabilityQueryService application;
 
     @GetMapping("/overview")
     @PreAuthorize(ServicePermissions.ADMIN)

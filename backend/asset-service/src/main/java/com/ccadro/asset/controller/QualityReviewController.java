@@ -16,14 +16,17 @@ import com.ccadro.pagination.*;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/assets/quality-reviews")
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class QualityReviewController {
-    private final QualityReviewService service;
+    QualityReviewService service;
 
     @GetMapping("/page")
     @PreAuthorize(ServicePermissions.REVIEWER)

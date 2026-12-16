@@ -13,14 +13,17 @@ import com.ccadro.asset.service.ContainerSafetyInspectionService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/assets/containers/{containerCode}/safety-inspections")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ContainerSafetyInspectionController {
-    private final ContainerSafetyInspectionService service;
+    ContainerSafetyInspectionService service;
 
     @GetMapping
     @PreAuthorize(ServicePermissions.FLEET_CUSTOMER_READ)

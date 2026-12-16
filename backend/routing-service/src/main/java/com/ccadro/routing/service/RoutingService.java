@@ -82,4 +82,8 @@ public class RoutingService {
     public RouteVersion createDynamicRerouteVersion(RerouteVersionRequest request) {
         return routeDecisionService.createDynamicRerouteVersion(request);
     }
+
+    public List<RouteCandidateResponse> getSavedCandidateResponses(UUID shipmentId) {
+        return routePlanningService.getSavedCandidateResponses(shipmentId);
+    }
 }

@@ -100,6 +100,16 @@ class ServiceMethodSecurityTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void requestParameterAnnotationsRejectOversizedValuesBeforeInvocation() throws Exception {
+        actor("DRIVER");
+        mvc.perform(get("/api/v1/lookup").param("cursor", "abc").header("Authorization", "Bearer fixture"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/lookup").param("cursor", "abcd").header("Authorization", "Bearer fixture"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(1004));
+    }
+
     @Configuration
     @EnableWebMvc
     @Import({ServiceSecurityAutoConfiguration.class, Endpoints.class})
@@ -119,6 +129,13 @@ class ServiceMethodSecurityTest {
     @RestController
     @PreAuthorize("hasRole('ADMIN')")
     static class Endpoints {
+        @GetMapping("/api/v1/lookup")
+        @PreAuthorize("hasRole('DRIVER')")
+        public Map<String, Boolean> lookup(
+                @RequestParam(required = false) @jakarta.validation.constraints.Size(max = 3) String cursor) {
+            return Map.of("ok", true);
+        }
+
         @GetMapping("/api/v1/admin-only")
         public Map<String, Boolean> admin() {
             return Map.of("ok", true);

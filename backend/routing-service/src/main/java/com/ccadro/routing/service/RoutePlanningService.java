@@ -482,4 +482,8 @@ public class RoutePlanningService {
     private boolean isValidLongitude(Double value) {
         return value != null && Double.isFinite(value) && value >= -180 && value <= 180;
     }
+
+    public List<RouteCandidateResponse> getSavedCandidateResponses(UUID shipmentId) {
+        return routingMapper.toResponseList(getSavedCandidates(shipmentId));
+    }
 }

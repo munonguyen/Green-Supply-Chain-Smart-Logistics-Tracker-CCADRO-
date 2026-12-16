@@ -21,7 +21,9 @@ import com.ccadro.payment.service.ContractService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -33,10 +35,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
         name = "B2B Contracts & SLA Settlement",
         description = "Quản lý hợp đồng khung MSA, hợp đồng chuyến điện tử, thẩm định hợp đồng & đối soát SLA/ePOD")
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ContractController {
-    private final ContractApplicationService application;
+    ContractApplicationService application;
 
-    private final ContractService contractService;
+    ContractService contractService;
 
     @GetMapping
     @Operation(summary = "Danh sách hợp đồng B2B (Elastic search ?q=, Xóa mềm & lọc)")

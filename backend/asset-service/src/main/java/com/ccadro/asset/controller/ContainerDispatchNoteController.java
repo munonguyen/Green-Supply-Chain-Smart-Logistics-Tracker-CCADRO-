@@ -16,14 +16,17 @@ import com.ccadro.asset.service.ContainerDispatchNoteApplicationService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/assets/containers/{code}/dispatch-notes")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ContainerDispatchNoteController {
-    private final ContainerDispatchNoteApplicationService application;
+    ContainerDispatchNoteApplicationService application;
 
     @GetMapping
     @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)

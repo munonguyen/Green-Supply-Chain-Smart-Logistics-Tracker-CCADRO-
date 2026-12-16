@@ -57,4 +57,10 @@ public interface HubWorkspaceMapper {
     @Mapping(target = "assignedHubCode", source = "hubCode")
     @Mapping(target = "assignedShipperCode", source = "shipperCode")
     HubAuthContext authContext(String username, String scope, String hubCode, String shipperCode);
+
+    @Mapping(target = "username", source = "username")
+    @Mapping(target = "scope", expression = "java(caller.scope())")
+    @Mapping(target = "assignedHubCode", source = "hubCode")
+    @Mapping(target = "assignedShipperCode", source = "shipperCode")
+    HubAuthContext authContext(com.ccadro.security.ServiceActor caller);
 }

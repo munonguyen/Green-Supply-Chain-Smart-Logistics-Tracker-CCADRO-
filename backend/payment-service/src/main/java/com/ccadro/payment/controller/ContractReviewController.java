@@ -14,14 +14,17 @@ import com.ccadro.payment.service.ContractReviewService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/contracts/{number}/verification")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ContractReviewController {
-    private final ContractReviewService service;
+    ContractReviewService service;
 
     @GetMapping
     @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)

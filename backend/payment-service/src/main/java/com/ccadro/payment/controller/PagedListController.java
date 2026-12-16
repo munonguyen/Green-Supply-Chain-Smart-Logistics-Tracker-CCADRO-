@@ -14,15 +14,18 @@ import com.ccadro.payment.service.PaymentListQueryService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PagedListController {
-    private final PaymentListQueryService application;
+    PaymentListQueryService application;
 
     @GetMapping("/payments/page")
     @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)

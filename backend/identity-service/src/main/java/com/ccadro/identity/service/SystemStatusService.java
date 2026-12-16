@@ -6,6 +6,8 @@ import java.util.Map;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import com.ccadro.identity.dto.response.SystemHealthResponse;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -17,7 +19,7 @@ public class SystemStatusService {
 
     JdbcTemplate jdbcTemplate;
 
-    public Map<String, Object> checkHealth() {
+    public SystemHealthResponse checkHealth() {
         String databaseVersion;
         String status;
         try {
@@ -29,20 +31,13 @@ public class SystemStatusService {
             status = "DOWN";
         }
 
-        return Map.of(
-                "status",
+        return new SystemHealthResponse(
                 status,
-                "service",
                 "identity-service",
-                "version",
                 "0.1.0-SNAPSHOT",
-                "timestamp",
                 Instant.now().toString(),
-                "databaseVersion",
                 databaseVersion,
-                "spatialEngine",
                 "MySQL Spatial",
-                "dependencies",
                 Map.of("mysqlSpatial", status));
     }
 }

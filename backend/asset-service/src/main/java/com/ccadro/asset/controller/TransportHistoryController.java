@@ -9,15 +9,18 @@ import com.ccadro.asset.dto.ApiResponse;
 import com.ccadro.asset.service.TransportHistoryService;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/assets")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class TransportHistoryController {
 
-    private final TransportHistoryService history;
+    TransportHistoryService history;
 
     @GetMapping("/containers/{code}/transport-history")
     @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)

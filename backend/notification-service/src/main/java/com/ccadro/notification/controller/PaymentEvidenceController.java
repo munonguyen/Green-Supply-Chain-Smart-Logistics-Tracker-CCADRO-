@@ -11,12 +11,16 @@ import com.ccadro.notification.dto.request.PaymentEvidenceRequest;
 import com.ccadro.notification.service.PaymentEvidenceInbox;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+
 @RestController
 @RequestMapping("/internal/payment-evidence")
 @PreAuthorize(ServicePermissions.ADMIN)
 @lombok.RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PaymentEvidenceController {
-    private final PaymentEvidenceInbox inbox;
+    PaymentEvidenceInbox inbox;
 
     @PutMapping("/{id}")
     @PreAuthorize(ServicePermissions.INTERNAL)

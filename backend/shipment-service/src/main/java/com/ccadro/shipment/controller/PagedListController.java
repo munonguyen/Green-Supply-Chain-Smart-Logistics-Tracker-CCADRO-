@@ -12,15 +12,18 @@ import com.ccadro.security.ServicePermissions;
 import com.ccadro.shipment.dto.response.ShipmentPageResponse;
 import com.ccadro.shipment.service.ShipmentListQueryService;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PagedListController {
-    private final ShipmentListQueryService application;
+    ShipmentListQueryService application;
 
     @GetMapping("/shipments/page")
     @PreAuthorize(ServicePermissions.TRANSPORT_READ)

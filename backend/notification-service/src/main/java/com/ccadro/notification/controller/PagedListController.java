@@ -10,15 +10,18 @@ import com.ccadro.notification.service.NotificationListQueryService;
 import com.ccadro.pagination.*;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PagedListController {
-    private final NotificationListQueryService application;
+    NotificationListQueryService application;
 
     @GetMapping("/notifications/page")
     @PreAuthorize(ServicePermissions.FLEET_READ)

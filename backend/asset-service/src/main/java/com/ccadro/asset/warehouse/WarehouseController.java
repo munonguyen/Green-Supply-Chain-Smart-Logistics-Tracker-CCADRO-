@@ -13,14 +13,17 @@ import com.ccadro.pagination.PageInput;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/assets")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class WarehouseController {
-    private final WarehouseService service;
+    WarehouseService service;
 
     private WarehouseService.Actor actor(ServiceActor caller) {
         return new WarehouseService.Actor(caller.username(), caller.scope(), caller.customerId(), caller.hubCode());

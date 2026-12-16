@@ -17,7 +17,7 @@ import com.ccadro.incident.dto.response.DriverDemeritSummaryResponse;
 import com.ccadro.incident.dto.response.FieldIncidentResponse;
 import com.ccadro.incident.entity.DemeritRecord;
 import com.ccadro.incident.entity.ExceptionResolution;
-import com.ccadro.incident.service.FieldIncidentService;
+import com.ccadro.incident.service.IncidentApplicationService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
@@ -38,9 +38,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
                 + " BRULE-18)")
 @PreAuthorize(ServicePermissions.ADMIN)
 public class FieldIncidentController {
-
-    FieldIncidentService fieldIncidentService;
-    com.ccadro.incident.service.IncidentActorAccess access;
+    IncidentApplicationService application;
 
     @GetMapping
     @Operation(summary = "List all field incidents with Elastic search (?q=) and soft-delete filter")
@@ -49,8 +47,7 @@ public class FieldIncidentController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false, defaultValue = "false") boolean includeDeleted,
             @AuthenticationPrincipal ServiceActor caller) {
-        UUID own = access.driverFilter(caller.username(), caller.scope());
-        return ApiResponse.success(fieldIncidentService.getAllIncidents(q, own == null && includeDeleted, own));
+        return ApiResponse.success(application.getAll(q, includeDeleted, caller));
     }
 
     @DeleteMapping("/{id}")
@@ -58,9 +55,7 @@ public class FieldIncidentController {
     @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)
     public ApiResponse<FieldIncidentResponse> softDelete(
             @PathVariable UUID id, @AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.username(), caller.scope());
-        return ApiResponse.success(
-                "Đã xóa mềm báo cáo sự cố", fieldIncidentService.softDeleteIncident(id, caller.username()));
+        return ApiResponse.success("Đã xóa mềm báo cáo sự cố", application.softDelete(id, caller));
     }
 
     @PostMapping("/{id}/restore")
@@ -68,8 +63,7 @@ public class FieldIncidentController {
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public ApiResponse<FieldIncidentResponse> restore(
             @PathVariable UUID id, @AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.username(), caller.scope());
-        return ApiResponse.success("Đã khôi phục báo cáo sự cố", fieldIncidentService.restoreIncident(id));
+        return ApiResponse.success("Đã khôi phục báo cáo sự cố", application.restore(id, caller));
     }
 
     @GetMapping("/{id}")
@@ -77,9 +71,7 @@ public class FieldIncidentController {
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public ApiResponse<FieldIncidentResponse> getById(
             @PathVariable UUID id, @AuthenticationPrincipal ServiceActor caller) {
-        var result = fieldIncidentService.getIncidentById(id);
-        access.requireOwner(result.getDriverId(), result.getTripId(), caller.username(), caller.scope());
-        return ApiResponse.success(result);
+        return ApiResponse.success(application.getById(id, caller));
     }
 
     @GetMapping("/trips/{tripId}")
@@ -87,8 +79,7 @@ public class FieldIncidentController {
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public ApiResponse<List<FieldIncidentResponse>> getByTripId(
             @PathVariable UUID tripId, @AuthenticationPrincipal ServiceActor caller) {
-        access.requireTrip(tripId, caller.username(), caller.scope());
-        return ApiResponse.success(fieldIncidentService.getIncidentsByTripId(tripId));
+        return ApiResponse.success(application.getByTripId(tripId, caller));
     }
 
     @PostMapping
@@ -96,9 +87,7 @@ public class FieldIncidentController {
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public ApiResponse<FieldIncidentResponse> create(
             @Valid @RequestBody FieldIncidentCreateRequest request, @AuthenticationPrincipal ServiceActor caller) {
-        access.requireOwner(request.getDriverId(), request.getTripId(), caller.username(), caller.scope());
-        return ApiResponse.success(
-                "Báo cáo sự cố hiện trường thành công", fieldIncidentService.createIncident(request));
+        return ApiResponse.success("Báo cáo sự cố hiện trường thành công", application.create(request, caller));
     }
 
     @PostMapping("/{incidentId}/resolve")
@@ -108,11 +97,9 @@ public class FieldIncidentController {
             @PathVariable UUID incidentId,
             @Valid @RequestBody ExceptionResolutionRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.username(), caller.scope());
-        request.setReviewedBy(caller.username());
         return ApiResponse.success(
                 "Thẩm định và xử lý sự cố hiện trường thành công",
-                fieldIncidentService.resolveIncident(incidentId, request));
+                application.resolveIncident(incidentId, request, caller));
     }
 
     @GetMapping("/{incidentId}/resolutions")
@@ -120,9 +107,7 @@ public class FieldIncidentController {
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public ApiResponse<List<ExceptionResolution>> getResolutions(
             @PathVariable UUID incidentId, @AuthenticationPrincipal ServiceActor caller) {
-        var report = fieldIncidentService.getIncidentById(incidentId);
-        access.requireOwner(report.getDriverId(), report.getTripId(), caller.username(), caller.scope());
-        return ApiResponse.success(fieldIncidentService.getResolutionsByIncidentId(incidentId));
+        return ApiResponse.success(application.getResolutions(incidentId, caller));
     }
 
     @GetMapping("/drivers/{driverId}/demerits")
@@ -130,8 +115,7 @@ public class FieldIncidentController {
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public ApiResponse<List<DemeritRecord>> getDemerits(
             @PathVariable UUID driverId, @AuthenticationPrincipal ServiceActor caller) {
-        access.requireOwner(driverId, null, caller.username(), caller.scope());
-        return ApiResponse.success(fieldIncidentService.getDemeritsByDriverId(driverId));
+        return ApiResponse.success(application.getDemerits(driverId, caller));
     }
 
     @GetMapping("/drivers/{driverId}/demerit-summary")
@@ -139,8 +123,7 @@ public class FieldIncidentController {
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public ApiResponse<DriverDemeritSummaryResponse> getDriverDemeritSummary(
             @PathVariable UUID driverId, @AuthenticationPrincipal ServiceActor caller) {
-        access.requireOwner(driverId, null, caller.username(), caller.scope());
-        return ApiResponse.success(fieldIncidentService.getDriverDemeritSummary(driverId));
+        return ApiResponse.success(application.getDriverDemeritSummary(driverId, caller));
     }
 
     @PutMapping("/demerits/{demeritId}/review")
@@ -150,10 +133,8 @@ public class FieldIncidentController {
             @PathVariable UUID demeritId,
             @Valid @RequestBody DemeritReviewRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.username(), caller.scope());
-        request.setReviewedBy(caller.username());
         return ApiResponse.success(
                 "Cập nhật quyết định hội đồng kỷ luật thành công",
-                fieldIncidentService.reviewDemeritRecord(demeritId, request));
+                application.reviewDemerit(demeritId, request, caller));
     }
 }

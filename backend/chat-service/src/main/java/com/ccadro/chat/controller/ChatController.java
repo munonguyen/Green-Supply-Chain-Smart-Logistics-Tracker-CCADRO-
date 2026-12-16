@@ -3,6 +3,7 @@ package com.ccadro.chat.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -11,11 +12,12 @@ import com.ccadro.chat.dto.ApiResponse;
 import com.ccadro.chat.dto.ChatActor;
 import com.ccadro.chat.dto.request.*;
 import com.ccadro.chat.dto.response.*;
-import com.ccadro.chat.exception.AppException;
 import com.ccadro.chat.service.*;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -29,12 +31,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
         name = "Enterprise Chat & Socket.IO Ticket",
         description = "Hệ thống nhắn tin đa kênh Customer - Driver - Dispatcher - Hub trên MySQL & Socket.IO")
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ChatController {
-    private final ChatDirectoryService directory;
-    private final ConversationService conversations;
-    private final MessageService messages;
-    private final PreferenceService preferences;
-    private final ChatTicketService tickets;
+    ChatDirectoryService directory;
+    ConversationService conversations;
+    MessageService messages;
+    PreferenceService preferences;
+    ChatTicketService tickets;
 
     @PostMapping("/socket-ticket")
     @Operation(summary = "Cấp ticket ngắn hạn kết nối WebSocket / Socket.IO")
@@ -85,9 +88,8 @@ public class ChatController {
     public ApiResponse<MessagePageResponse> messages(
             @PathVariable String id,
             @Parameter(hidden = true) @RequestAttribute("chatActor") ChatActor actor,
-            @RequestParam(required = false) String cursor,
+            @RequestParam(required = false) @Size(max = 300, message = "Cursor quá dài") String cursor,
             @RequestParam(defaultValue = "100") int limit) {
-        if (cursor != null && cursor.length() > 300) throw AppException.invalidRequest("Cursor quá dài");
         return ApiResponse.success(messages.list(id, actor, cursor, limit));
     }
 

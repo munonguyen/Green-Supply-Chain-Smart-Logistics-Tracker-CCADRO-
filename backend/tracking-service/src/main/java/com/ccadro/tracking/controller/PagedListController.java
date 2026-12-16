@@ -12,15 +12,18 @@ import com.ccadro.security.ServicePermissions;
 import com.ccadro.tracking.entity.Trip;
 import com.ccadro.tracking.service.TrackingListQueryService;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PagedListController {
-    private final TrackingListQueryService application;
+    TrackingListQueryService application;
 
     @GetMapping("/tracking/trips/page")
     @PreAuthorize(ServicePermissions.TRACKING_READ)

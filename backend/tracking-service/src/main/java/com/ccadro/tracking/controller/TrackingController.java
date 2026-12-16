@@ -22,8 +22,6 @@ import com.ccadro.tracking.dto.response.LiveFleetTelemetryResponse;
 import com.ccadro.tracking.dto.response.RerouteProposalResponse;
 import com.ccadro.tracking.dto.response.TelemetryResponse;
 import com.ccadro.tracking.entity.Trip;
-import com.ccadro.tracking.mapper.TrackingMapper;
-import com.ccadro.tracking.service.DriverTripAccess;
 import com.ccadro.tracking.service.TrackingApplicationService;
 import com.ccadro.tracking.service.TrackingService;
 
@@ -44,11 +42,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
                 + " Human-in-the-Loop reroute approval (BRULE-08, BRULE-09, BRULE-10)")
 @PreAuthorize(ServicePermissions.ADMIN)
 public class TrackingController {
-    private final TrackingApplicationService application;
+    TrackingApplicationService application;
 
     TrackingService trackingService;
-    TrackingMapper trackingMapper;
-    DriverTripAccess driverAccess;
 
     @PostMapping("/telemetry")
     @Operation(
@@ -76,9 +72,7 @@ public class TrackingController {
             @RequestParam(required = false, defaultValue = "false") boolean includeDeleted,
             @RequestParam(required = false) UUID driverId,
             @AuthenticationPrincipal ServiceActor caller) {
-        if (driverAccess.isDriver(caller.scope()))
-            return ApiResponse.success(trackingService.getAllTrips(q, false, driverAccess.resolve(caller.username())));
-        return ApiResponse.success(trackingService.getAllTrips(q, includeDeleted, driverId));
+        return ApiResponse.success(application.getAllTrips(q, includeDeleted, driverId, caller));
     }
 
     @DeleteMapping("/trips/{tripId}")
@@ -105,8 +99,7 @@ public class TrackingController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) UUID driverId,
             @AuthenticationPrincipal ServiceActor caller) {
-        if (driverAccess.isDriver(caller.scope())) driverId = driverAccess.resolve(caller.username());
-        return ApiResponse.success(trackingService.getLiveFleetTelemetry(customerId, q, driverId));
+        return ApiResponse.success(application.getLiveFleetTelemetry(customerId, q, driverId, caller));
     }
 
     @GetMapping("/trips/{tripId}/live")
@@ -114,8 +107,7 @@ public class TrackingController {
     @PreAuthorize(ServicePermissions.TRACKING_READ)
     public ApiResponse<LiveFleetTelemetryResponse> getLiveTripTelemetry(
             @PathVariable UUID tripId, @AuthenticationPrincipal ServiceActor caller) {
-        if (driverAccess.isDriver(caller.scope())) driverAccess.requireOwner(tripId, caller.username());
-        return ApiResponse.success(trackingService.getLiveTripTelemetry(tripId));
+        return ApiResponse.success(application.getLiveTripTelemetry(tripId, caller));
     }
 
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -129,17 +121,14 @@ public class TrackingController {
     @Operation(summary = "Get trip tracking state (UC07, UC08)")
     @PreAuthorize(ServicePermissions.TRACKING_READ)
     public ApiResponse<Trip> getTrip(@PathVariable UUID tripId, @AuthenticationPrincipal ServiceActor caller) {
-        if (driverAccess.isDriver(caller.scope())) driverAccess.requireOwner(tripId, caller.username());
-        return ApiResponse.success(trackingService.getTripById(tripId));
+        return ApiResponse.success(application.getTrip(tripId, caller));
     }
 
     @PutMapping("/trips/{tripId}/start")
     @Operation(summary = "Start trip execution (UC07)")
     @PreAuthorize(ServicePermissions.DRIVER)
     public ApiResponse<Trip> startTrip(@PathVariable UUID tripId, @AuthenticationPrincipal ServiceActor caller) {
-        return ApiResponse.success(
-                "Chuyến xe đã bắt đầu lăn bánh (EN_ROUTE)",
-                driverAccess.start(tripId, caller.username(), caller.scope()));
+        return ApiResponse.success("Chuyến xe đã bắt đầu lăn bánh (EN_ROUTE)", application.startTrip(tripId, caller));
     }
 
     @PutMapping("/trips/{tripId}/complete")
@@ -158,10 +147,7 @@ public class TrackingController {
     @PreAuthorize(ServicePermissions.TRACKING_READ)
     public ApiResponse<List<TelemetryResponse>> getTelemetryHistory(
             @PathVariable UUID tripId, @AuthenticationPrincipal ServiceActor caller) {
-        if (driverAccess.isDriver(caller.scope())) driverAccess.requireOwner(tripId, caller.username());
-        return ApiResponse.success(trackingService.getTelemetryHistory(tripId).stream()
-                .map(trackingMapper::toTelemetryResponse)
-                .toList());
+        return ApiResponse.success(application.getTelemetryHistory(tripId, caller));
     }
 
     @GetMapping("/trips/{tripId}/alerts")
@@ -169,8 +155,7 @@ public class TrackingController {
     @PreAuthorize(ServicePermissions.TRACKING_READ)
     public ApiResponse<List<DeviationAlertResponse>> getAlerts(
             @PathVariable UUID tripId, @AuthenticationPrincipal ServiceActor caller) {
-        if (driverAccess.isDriver(caller.scope())) driverAccess.requireOwner(tripId, caller.username());
-        return ApiResponse.success(trackingMapper.toDeviationAlertResponseList(trackingService.getAlerts(tripId)));
+        return ApiResponse.success(application.getAlerts(tripId, caller));
     }
 
     @GetMapping("/trips/{tripId}/proposals")
@@ -178,8 +163,7 @@ public class TrackingController {
     @PreAuthorize(ServicePermissions.TRACKING_READ)
     public ApiResponse<List<RerouteProposalResponse>> getProposals(
             @PathVariable UUID tripId, @AuthenticationPrincipal ServiceActor caller) {
-        if (driverAccess.isDriver(caller.scope())) driverAccess.requireOwner(tripId, caller.username());
-        return ApiResponse.success(trackingService.getProposalResponses(tripId));
+        return ApiResponse.success(application.getProposals(tripId, caller));
     }
 
     @PutMapping("/reroute-proposals/{proposalId}/decision")
@@ -197,11 +181,7 @@ public class TrackingController {
     @PostMapping("/trips/{tripId}/proposals/calculate")
     @PreAuthorize(ServicePermissions.OPERATIONS)
     public ApiResponse<RerouteProposalResponse> calculateRoadReroute(@PathVariable UUID tripId) {
-        var proposal = trackingService.calculateRoadReroute(tripId);
-        return ApiResponse.success(
-                proposal.isPresent()
-                        ? "Đã tính đề xuất từ đường thực"
-                        : "Chưa có phương án đạt ngưỡng lợi ích hoặc chuyến chưa chạy",
-                proposal.orElse(null));
+        var result = application.calculateRoadReroute(tripId);
+        return ApiResponse.success(result.message(), result.proposal());
     }
 }

@@ -13,14 +13,17 @@ import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 import com.ccadro.shipment.saga.DispatchRecoveryService;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/shipments/dispatch")
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class DispatchRecoveryController {
-    private final DispatchRecoveryService recovery;
+    DispatchRecoveryService recovery;
 
     public record Request(@NotBlank @Size(min = 10, max = 500) String evidenceReference) {}
 

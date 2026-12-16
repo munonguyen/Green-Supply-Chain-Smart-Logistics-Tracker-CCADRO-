@@ -11,12 +11,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.ccadro.hubshipper.dto.ApiResponse;
-import com.ccadro.hubshipper.dto.HubAuthContext;
 import com.ccadro.hubshipper.dto.request.*;
 import com.ccadro.hubshipper.dto.response.HubShipperWorkspaceResponse;
 import com.ccadro.hubshipper.entity.*;
-import com.ccadro.hubshipper.mapper.HubWorkspaceMapper;
-import com.ccadro.hubshipper.service.HubShipperWorkspaceService;
+import com.ccadro.hubshipper.service.HubShipperApplicationService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
@@ -38,18 +36,16 @@ import io.swagger.v3.oas.annotations.tags.Tag;
                 + " Cash/QR, On-Hold, Return-to-Hub & 3-Gate Shift Checkout")
 @PreAuthorize(ServicePermissions.ADMIN)
 public class HubShipperController {
+    HubShipperApplicationService application;
+
     com.ccadro.hubshipper.service.HubPagedWorkspaceService pagedWorkspace;
-    HubWorkspaceMapper workspaceMapper;
-    HubShipperWorkspaceService workspaceService;
 
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     @Operation(summary = "Subscribe to real-time Hub & Shipper workspace SSE stream")
     @PreAuthorize(ServicePermissions.HUB_READ)
     public SseEmitter streamWorkspaceEvents(
             @RequestParam(required = false) String hubCode, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
-        return workspaceService.subscribeWorkspaceStream(hubCode, authContext);
+        return application.streamWorkspaceEvents(hubCode, caller);
     }
 
     @GetMapping("/workspace")
@@ -65,30 +61,22 @@ public class HubShipperController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false, defaultValue = "false") boolean includeDeleted,
             @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
-                workspaceService.getIsolatedWorkspace(username, hubCode, shipperCode, q, includeDeleted, authContext));
+                application.getIsolatedWorkspace(username, hubCode, shipperCode, q, includeDeleted, caller));
     }
 
     @GetMapping("/workspace/page")
     @PreAuthorize(ServicePermissions.HUB_READ)
     public ApiResponse<com.ccadro.hubshipper.service.HubPagedWorkspaceService.Result> pagedWorkspace(
             @RequestParam java.util.Map<String, String> params, @AuthenticationPrincipal ServiceActor caller) {
-        return ApiResponse.success(pagedWorkspace.read(
-                params,
-                workspaceMapper.authContext(
-                        caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode())));
+        return ApiResponse.success(application.pagedWorkspace(params, caller));
     }
 
     @GetMapping("/items/{itemCode}")
     @PreAuthorize(ServicePermissions.HUB_READ)
     public ApiResponse<ContainerCargoManifestItem> item(
             @PathVariable String itemCode, @AuthenticationPrincipal ServiceActor caller) {
-        return ApiResponse.success(pagedWorkspace.item(
-                itemCode,
-                workspaceMapper.authContext(
-                        caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode())));
+        return ApiResponse.success(application.item(itemCode, caller));
     }
 
     @PostMapping("/shippers/{shipperCode}/check-in-shift")
@@ -96,11 +84,8 @@ public class HubShipperController {
     @PreAuthorize(ServicePermissions.HUB_WORK)
     public ApiResponse<HubLocalShipper> checkInHubShift(
             @PathVariable String shipperCode, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
-                "Đã điểm danh nhận ca tại Bưu cục thành công",
-                workspaceService.checkInHubShift(shipperCode, authContext));
+                "Đã điểm danh nhận ca tại Bưu cục thành công", application.checkInHubShift(shipperCode, caller));
     }
 
     @PostMapping("/shippers/{shipperCode}/end-shift")
@@ -110,11 +95,9 @@ public class HubShipperController {
     @PreAuthorize(ServicePermissions.HUB_WORK)
     public ApiResponse<HubLocalShipper> endShiftCheckout(
             @PathVariable String shipperCode, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã hoàn tất đối soát 3 điều kiện và Kết ca làm việc tại Bưu cục",
-                workspaceService.endShiftCheckout(shipperCode, authContext));
+                application.endShiftCheckout(shipperCode, caller));
     }
 
     @PostMapping("/cod-remittances")
@@ -124,11 +107,9 @@ public class HubShipperController {
     @PreAuthorize(ServicePermissions.HUB_WORK)
     public ApiResponse<HubShipperCodRemittance> remitCodCash(
             @RequestBody @Valid RemitCodCashRequest request, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã gửi yêu cầu nộp COD; công nợ còn giữ đến khi Điều hành xác nhận",
-                workspaceService.remitCodCash(request, authContext));
+                application.remitCodCash(request, caller));
     }
 
     @PostMapping("/cod-remittances/{receiptCode}/confirm")
@@ -138,12 +119,7 @@ public class HubShipperController {
             @Valid @RequestBody ConfirmCodRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
         return ApiResponse.success(
-                "Đã xác nhận COD theo chứng từ khai báo",
-                workspaceService.confirmCodRemittance(
-                        receiptCode,
-                        request,
-                        workspaceMapper.authContext(
-                                caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode())));
+                "Đã xác nhận COD theo chứng từ khai báo", application.confirmCash(receiptCode, request, caller));
     }
 
     @PostMapping("/items/{itemCode}/confirm-qr-cod")
@@ -154,11 +130,7 @@ public class HubShipperController {
             @AuthenticationPrincipal ServiceActor caller) {
         return ApiResponse.success(
                 "Đã đối soát QR thủ công, chưa phải callback ngân hàng",
-                workspaceService.confirmQrCod(
-                        itemCode,
-                        request,
-                        workspaceMapper.authContext(
-                                caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode())));
+                application.confirmQr(itemCode, request, caller));
     }
 
     @PostMapping("/assign-range")
@@ -168,11 +140,9 @@ public class HubShipperController {
     @PreAuthorize(ServicePermissions.HUB_WORK)
     public ApiResponse<HubTaskRangeAssignment> assignTaskByCodeRange(
             @RequestBody @Valid AssignTaskRangeRequest request, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã giao nhiệm vụ theo dải mã số thành công cho Shipper",
-                workspaceService.assignTaskByCodeRange(request, authContext));
+                application.assignTaskByCodeRange(request, caller));
     }
 
     @PostMapping("/batch-pickup")
@@ -182,11 +152,9 @@ public class HubShipperController {
     @PreAuthorize(ServicePermissions.HUB_WORK)
     public ApiResponse<List<ContainerCargoManifestItem>> batchPickupItems(
             @RequestBody @Valid BatchPickupScanRequest request, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã quét nhận tải xuất trạm và đồng bộ trực tiếp vào cơ sở dữ liệu",
-                workspaceService.batchPickupItems(request, authContext));
+                application.batchPickupItems(request, caller));
     }
 
     @PostMapping("/items/{itemCode}/field-action")
@@ -198,11 +166,9 @@ public class HubShipperController {
             @PathVariable String itemCode,
             @RequestBody @Valid ItemFieldActionRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã lưu thao tác hiện trường trực tiếp vào cơ sở dữ liệu",
-                workspaceService.executeItemFieldAction(itemCode, request, authContext));
+                application.executeItemFieldAction(itemCode, request, caller));
     }
 
     @PostMapping("/items/{itemCode}/photo-pod")
@@ -214,11 +180,9 @@ public class HubShipperController {
             @PathVariable String itemCode,
             @RequestBody @Valid SubmitPhotoPodRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã cập nhật giao hàng thành công, hạch toán COD và lưu Ảnh POD",
-                workspaceService.submitItemTrackingAndPhotoPod(itemCode, request, authContext));
+                application.submitItemTrackingAndPhotoPod(itemCode, request, caller));
     }
 
     @PostMapping("/shippers/{shipperCode}/telemetry")
@@ -228,11 +192,9 @@ public class HubShipperController {
             @PathVariable String shipperCode,
             @RequestBody ShipperTelemetryUpdateRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã cập nhật tọa độ GPS & trạng thái ca trực thời gian thực",
-                workspaceService.updateShipperTelemetryAndShift(shipperCode, request, authContext));
+                application.updateShipperTelemetryAndShift(shipperCode, request, caller));
     }
 
     @PostMapping("/settlements")
@@ -240,11 +202,9 @@ public class HubShipperController {
     @PreAuthorize(ServicePermissions.HUB_WORK)
     public ApiResponse<HubShipperShiftSettlement> settleShiftPod(
             @RequestBody @Valid SettleShiftPodRequest request, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã chốt đối soát chứng từ POD & thu nhập cuối ca vào MySQL",
-                workspaceService.settleShiftPod(request, authContext));
+                application.settleShiftPod(request, caller));
     }
 
     @DeleteMapping("/items/{itemCode}")
@@ -252,11 +212,8 @@ public class HubShipperController {
     @PreAuthorize(ServicePermissions.HUB_WORK)
     public ApiResponse<ContainerCargoManifestItem> softDeleteManifestItem(
             @PathVariable String itemCode, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
-                "Đã xóa mềm kiện hàng khỏi danh sách giao nhận",
-                workspaceService.softDeleteManifestItem(itemCode, authContext));
+                "Đã xóa mềm kiện hàng khỏi danh sách giao nhận", application.softDeleteManifestItem(itemCode, caller));
     }
 
     @PostMapping("/items/{itemCode}/restore")
@@ -264,11 +221,8 @@ public class HubShipperController {
     @PreAuthorize(ServicePermissions.HUB_WORK)
     public ApiResponse<ContainerCargoManifestItem> restoreManifestItem(
             @PathVariable String itemCode, @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
-                "Đã khôi phục kiện hàng về danh sách hoạt động",
-                workspaceService.restoreManifestItem(itemCode, authContext));
+                "Đã khôi phục kiện hàng về danh sách hoạt động", application.restoreManifestItem(itemCode, caller));
     }
 
     @PutMapping("/shippers/{shipperCode}/profile")
@@ -278,11 +232,9 @@ public class HubShipperController {
             @PathVariable String shipperCode,
             @RequestBody @Valid UpdateShipperProfileRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã cập nhật hồ sơ xác thực & phương tiện Shipper",
-                workspaceService.updateShipperProfile(shipperCode, request, authContext));
+                application.updateShipperProfile(shipperCode, request, caller));
     }
 
     @PostMapping("/shippers/{shipperCode}/verify")
@@ -292,10 +244,8 @@ public class HubShipperController {
             @PathVariable String shipperCode,
             @RequestBody @Valid VerifyShipperKycRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        HubAuthContext authContext =
-                workspaceMapper.authContext(caller.username(), caller.scope(), caller.hubCode(), caller.shipperCode());
         return ApiResponse.success(
                 "Đã cập nhật trạng thái xác thực hồ sơ Shipper",
-                workspaceService.verifyShipperKyc(shipperCode, request, authContext));
+                application.verifyShipperKyc(shipperCode, request, caller));
     }
 }

@@ -13,15 +13,18 @@ import com.ccadro.notification.service.BusinessEmailService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1/notifications/email-jobs")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class BusinessEmailController {
-    private final BusinessEmailService service;
+    BusinessEmailService service;
 
     @GetMapping
     @PreAuthorize(ServicePermissions.FLEET_READ)

@@ -10,14 +10,17 @@ import com.ccadro.pagination.PageEnvelope;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/payments")
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PaymentJourneyController {
-    private final PaymentJourneyApplicationService application;
+    PaymentJourneyApplicationService application;
 
     @GetMapping("/{code}/journey")
     @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)

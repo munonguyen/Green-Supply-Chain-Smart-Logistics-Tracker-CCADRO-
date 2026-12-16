@@ -16,15 +16,18 @@ import com.ccadro.asset.dto.ApiResponse;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/assets")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class VehicleFuelController {
-    private final VehicleFuelService service;
-    private final FuelStationAutomationService automation;
+    VehicleFuelService service;
+    FuelStationAutomationService automation;
 
     @GetMapping("/vehicle-fuels")
     @PreAuthorize(ServicePermissions.FLEET_AUDIT)

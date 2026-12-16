@@ -13,15 +13,18 @@ import com.ccadro.notification.service.RelayRecoveryApplicationService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 /** Publication replay only. This API never resets provider delivery/finance state. */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/notifications/relay")
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class RelayRecoveryController {
-    private final RelayRecoveryApplicationService application;
+    RelayRecoveryApplicationService application;
 
     @GetMapping("/failed")
     @PreAuthorize(ServicePermissions.ADMIN)

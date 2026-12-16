@@ -17,7 +17,6 @@ import com.ccadro.routing.dto.response.RouteCandidateResponse;
 import com.ccadro.routing.dto.response.RouteDecisionResponse;
 import com.ccadro.routing.entity.RouteCandidateData;
 import com.ccadro.routing.entity.RouteVersion;
-import com.ccadro.routing.mapper.RoutingMapper;
 import com.ccadro.routing.service.RoutingService;
 import com.ccadro.security.ServicePermissions;
 
@@ -40,7 +39,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class RoutingController {
 
     RoutingService routingService;
-    RoutingMapper routingMapper;
 
     @PostMapping("/plan")
     @Operation(summary = "Plan multi-criteria green routes with Min-Max normalization (UC05, BRULE-04, BRULE-05)")
@@ -55,22 +53,23 @@ public class RoutingController {
     @PreAuthorize("hasAuthority('INTERNAL_SERVICE') or " + ServicePermissions.OPERATIONS)
     public ApiResponse<List<RouteCandidateData>> calculateRoutes(
             @PathVariable UUID shipmentId,
-            @RequestParam(required = false) BigDecimal weightEmission,
-            @RequestParam(required = false) BigDecimal weightDuration,
-            @RequestParam(required = false) BigDecimal weightDistance) {
-        double emission = weightEmission != null ? weightEmission.doubleValue() : 0.50;
-        double duration = weightDuration != null ? weightDuration.doubleValue() : 0.30;
-        double distance = weightDistance != null ? weightDistance.doubleValue() : 0.20;
+            @RequestParam(defaultValue = "0.50") BigDecimal weightEmission,
+            @RequestParam(defaultValue = "0.30") BigDecimal weightDuration,
+            @RequestParam(defaultValue = "0.20") BigDecimal weightDistance) {
         return ApiResponse.success(
                 "Tính toán các phương án lộ trình thành công",
-                routingService.calculateRoutesForShipment(shipmentId, emission, duration, distance));
+                routingService.calculateRoutesForShipment(
+                        shipmentId,
+                        weightEmission.doubleValue(),
+                        weightDuration.doubleValue(),
+                        weightDistance.doubleValue()));
     }
 
     @GetMapping("/candidates/{shipmentId}")
     @Operation(summary = "Get saved candidate routes for shipment (UC05)")
     @PreAuthorize(ServicePermissions.TRANSPORT_READ)
     public ApiResponse<List<RouteCandidateResponse>> getCandidates(@PathVariable UUID shipmentId) {
-        return ApiResponse.success(routingMapper.toResponseList(routingService.getSavedCandidates(shipmentId)));
+        return ApiResponse.success(routingService.getSavedCandidateResponses(shipmentId));
     }
 
     @PostMapping("/reroute/calculate/{shipmentId}")

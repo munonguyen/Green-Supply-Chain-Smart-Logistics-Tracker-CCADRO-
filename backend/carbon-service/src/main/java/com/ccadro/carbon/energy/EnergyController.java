@@ -13,12 +13,16 @@ import com.ccadro.pagination.*;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
+
 @RestController
 @RequestMapping("/api/v1/carbon/energy")
 @PreAuthorize(ServicePermissions.ADMIN)
 @lombok.RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class EnergyController {
-    private final EnergyService service;
+    EnergyService service;
 
     @GetMapping
     @PreAuthorize(ServicePermissions.FLEET_AUDIT)

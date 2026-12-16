@@ -15,7 +15,9 @@ import com.ccadro.asset.service.ContainerProfileApplicationService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
 @RestController
@@ -23,8 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @Slf4j
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ContainerProfileController {
-    private final ContainerProfileApplicationService application;
+    ContainerProfileApplicationService application;
 
     @PutMapping("/{code}/profile")
     @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)

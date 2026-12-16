@@ -36,7 +36,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
                 + " (BRULE-01, BRULE-03, BRULE-16)")
 @PreAuthorize(ServicePermissions.ADMIN)
 public class ShipmentController {
-    private final ShipmentApplicationService application;
+    ShipmentApplicationService application;
 
     ShipmentService shipmentService;
 

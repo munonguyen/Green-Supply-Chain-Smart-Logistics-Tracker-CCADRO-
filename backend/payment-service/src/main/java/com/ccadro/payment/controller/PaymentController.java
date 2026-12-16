@@ -23,7 +23,9 @@ import com.ccadro.payment.service.PaymentService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -35,13 +37,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
         name = "Payment & Green Billing",
         description = "Quản lý thanh toán B2B, VietQR, VNPay, thẻ doanh nghiệp & công nợ Xanh Net-30")
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PaymentController {
-    private final PaymentApplicationService application;
+    PaymentApplicationService application;
 
-    private final PaymentService paymentService;
+    PaymentService paymentService;
 
-    private final com.ccadro.payment.service.PayosService payosService;
-    private final com.ccadro.payment.service.PaymentEvidenceService evidenceService;
+    com.ccadro.payment.service.PayosService payosService;
+    com.ccadro.payment.service.PaymentEvidenceService evidenceService;
 
     @GetMapping("/{transactionCode}/evidence")
     @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
@@ -130,9 +133,8 @@ public class PaymentController {
             @PathVariable String transactionCode,
             @RequestBody ConfirmPaymentRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        request.setActor(caller.username());
         return ApiResponse.success(
-                "Đã ghi nhận đối soát thanh toán", paymentService.confirmPayment(transactionCode, request));
+                "Đã ghi nhận đối soát thanh toán", application.confirmPayment(transactionCode, request, caller));
     }
 
     @PostMapping("/{transactionCode}/refund")
@@ -142,10 +144,9 @@ public class PaymentController {
             @PathVariable String transactionCode,
             @RequestBody RefundPaymentRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        request.setActor(caller.username());
         return ApiResponse.success(
                 "Đã ghi nhận chứng từ hoàn tiền ngoài hệ thống",
-                paymentService.refundPayment(transactionCode, request));
+                application.refundPayment(transactionCode, request, caller));
     }
 
     @PostMapping("/{transactionCode}/cancel")
@@ -154,8 +155,7 @@ public class PaymentController {
             @PathVariable String transactionCode,
             @RequestBody RefundPaymentRequest request,
             @AuthenticationPrincipal ServiceActor caller) {
-        request.setActor(caller.username());
-        return ApiResponse.success(paymentService.cancelPayment(transactionCode, request));
+        return ApiResponse.success(application.cancelPayment(transactionCode, request, caller));
     }
 
     @GetMapping("/gateway/status")
@@ -173,12 +173,8 @@ public class PaymentController {
             @PathVariable String transactionCode,
             @RequestParam(defaultValue = "PAYOS") String provider,
             @AuthenticationPrincipal ServiceActor caller) {
-        if (!"PAYOS".equalsIgnoreCase(provider))
-            throw new org.springframework.web.server.ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Sử dụng PAYOS cho luồng thanh toán này");
         return ApiResponse.success(
-                "Đã khởi tạo phiên thanh toán",
-                payosService.checkout(transactionCode, caller.username(), caller.scope()));
+                "Đã khởi tạo phiên thanh toán", application.createCheckoutSession(transactionCode, provider, caller));
     }
 
     @PostMapping("/{transactionCode}/reconcile")

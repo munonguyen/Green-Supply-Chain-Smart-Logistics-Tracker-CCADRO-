@@ -93,6 +93,7 @@ public abstract class IdentityWebSecurityTestSupport {
         DashboardSummaryController.class,
         PagedListController.class,
         HubIamController.class,
+        com.ccadro.identity.service.HubIamApplicationService.class,
         AuthController.class,
         BrowserSessionService.class,
         ChatDirectoryService.class

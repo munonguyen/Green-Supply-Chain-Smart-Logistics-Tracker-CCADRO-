@@ -21,7 +21,6 @@ import com.ccadro.carbon.entity.CarbonBenchmarkResult;
 import com.ccadro.carbon.entity.CarbonReportExport;
 import com.ccadro.carbon.entity.EmissionFactor;
 import com.ccadro.carbon.entity.FuelPriceCatalog;
-import com.ccadro.carbon.mapper.CarbonMapper;
 import com.ccadro.carbon.service.CarbonApplicationService;
 import com.ccadro.carbon.service.CarbonService;
 import com.ccadro.security.ServiceActor;
@@ -44,12 +43,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
                 + " benchmarking & audit export (BRULE-06, 11, 12, 13, 14, 15)")
 @PreAuthorize(ServicePermissions.ADMIN)
 public class CarbonController {
-    private final CarbonApplicationService application;
+    CarbonApplicationService application;
 
     CarbonService carbonService;
-    CarbonMapper carbonMapper;
-    com.ccadro.carbon.service.TripCarbonAccess access;
-    com.ccadro.carbon.service.CarbonReportService reporting;
 
     @GetMapping("/factors")
     @Operation(summary = "List emission factors with GLEC v3 lineage (UC12, BRULE-12)")
@@ -91,10 +87,7 @@ public class CarbonController {
     @Operation(summary = "List corridor carbon benchmarks (UC13)")
     @PreAuthorize(ServicePermissions.CARBON_READ)
     public ApiResponse<List<CarbonBenchmarkResponse>> getBenchmarks(@AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.scope());
-        return ApiResponse.success(carbonService.getAllBenchmarks().stream()
-                .map(carbonMapper::toBenchmarkResponse)
-                .toList());
+        return ApiResponse.success(application.getBenchmarks(caller));
     }
 
     @PostMapping("/benchmarks/evaluate/{tripId}")
@@ -102,9 +95,9 @@ public class CarbonController {
     @PreAuthorize(ServicePermissions.TRANSPORT_READ)
     public ApiResponse<CarbonBenchmarkResult> evaluateTripBenchmark(
             @PathVariable UUID tripId, @AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.scope());
         return ApiResponse.success(
-                "Đối chuẩn hiệu quả giảm phát thải hành lang thành công", carbonService.evaluateTripBenchmark(tripId));
+                "Đối chuẩn hiệu quả giảm phát thải hành lang thành công",
+                application.evaluateTripBenchmark(tripId, caller));
     }
 
     @GetMapping("/benchmarks/trips/{tripId}")
@@ -123,33 +116,30 @@ public class CarbonController {
             @RequestParam(required = false, defaultValue = "CSV") String exportFormat,
             @RequestParam(required = false) String month,
             @AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.scope());
         return ApiResponse.success(
                 "Kết xuất báo cáo kiểm toán phát thải ESG thành công",
-                carbonService.exportAuditReport(reportName, exportFormat, caller.username(), month));
+                application.exportReport(reportName, exportFormat, month, caller));
     }
 
     @GetMapping("/my-summary")
     @PreAuthorize(ServicePermissions.CARBON_READ)
     public ApiResponse<java.util.Map<String, Object>> ownSummary(
             @RequestParam(required = false) String month, @AuthenticationPrincipal ServiceActor caller) {
-        return ApiResponse.success(reporting.summary(month, access.customerTrips(caller.username(), caller.scope())));
+        return ApiResponse.success(application.ownSummary(month, caller));
     }
 
     @GetMapping("/summary")
     @PreAuthorize(ServicePermissions.CARBON_READ)
     public ApiResponse<java.util.Map<String, Object>> summary(
             @RequestParam(required = false) String month, @AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.scope());
-        return ApiResponse.success(reporting.summary(month));
+        return ApiResponse.success(application.summary(month, caller));
     }
 
     @GetMapping("/reports")
     @Operation(summary = "List exported ESG carbon audit reports (UC14)")
     @PreAuthorize(ServicePermissions.CARBON_READ)
     public ApiResponse<List<CarbonReportExport>> getReports(@AuthenticationPrincipal ServiceActor caller) {
-        access.staff(caller.scope());
-        return ApiResponse.success(carbonService.getAllReportExports());
+        return ApiResponse.success(application.getReports(caller));
     }
 
     @GetMapping("/fuels")

@@ -37,7 +37,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
                 + " safety inspection")
 @PreAuthorize(ServicePermissions.ADMIN)
 public class AssetController {
-    private final AssetApplicationService application;
+    AssetApplicationService application;
 
     AssetService assetService;
     com.ccadro.asset.service.DriverDutyAccess driverDuty;

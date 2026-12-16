@@ -11,15 +11,18 @@ import com.ccadro.notification.service.WorkflowMonitorService;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RestController
 @RequestMapping("/api/v1/notifications/workflow-monitor")
 @RequiredArgsConstructor
 @PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class WorkflowMonitorController {
-    private final WorkflowMonitorService service;
+    WorkflowMonitorService service;
 
     @GetMapping
     @PreAuthorize(ServicePermissions.FLEET_READ)
