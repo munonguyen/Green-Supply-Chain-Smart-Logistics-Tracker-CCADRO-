@@ -460,13 +460,22 @@
   },
   {
     "method": "inspection",
-    "path": "/api/v1/assets",
+    "path": "/api/v1/assets/inspections",
     "verb": "POST",
     "gatewayRoles": [
       "ADMIN",
-      "OPERATOR",
-      "DISPATCHER",
-      "SAFETY_MANAGER"
+      "DRIVER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
+  },
+  {
+    "method": "inspection",
+    "path": "/api/v1/assets/inspections/pre-trip",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER"
     ],
     "className": "com.ccadro.asset.controller.AssetController",
     "publicIngress": false

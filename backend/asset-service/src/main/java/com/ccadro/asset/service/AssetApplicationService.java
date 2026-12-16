@@ -62,7 +62,7 @@ SELECT EXISTS(SELECT 1 FROM container c JOIN trip t ON t.shipment_id=c.assigned_
         return assetService.submitContainerEpod(containerCode, request);
     }
 
-    @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)
+    @PreAuthorize(ServicePermissions.DRIVER)
     public PreTripInspectionResponse inspection(
             PreTripInspectionRequest preTripInspectionRequest, ServiceActor caller) {
         if (hasDriverScope(caller.scope())) {

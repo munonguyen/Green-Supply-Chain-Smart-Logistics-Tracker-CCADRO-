@@ -29,6 +29,30 @@ public abstract class ControllerPolicyContract {
         try (InputStream stream = getClass().getResourceAsStream(baselineResource())) {
             assertNotNull(stream);
             var rows = mapper.readTree(stream);
+            Set<String> expectedRoutes = new HashSet<>();
+            Set<Class<?>> controllers = new HashSet<>();
+            for (var row : rows) {
+                expectedRoutes.add(row.path("className").asText() + "#"
+                        + row.path("method").asText() + " " + row.path("verb").asText() + " "
+                        + row.path("path").asText());
+                controllers.add(Class.forName(row.path("className").asText()));
+            }
+            Set<String> actualRoutes = new HashSet<>();
+            for (Class<?> controller : controllers) {
+                var root = AnnotatedElementUtils.findMergedAnnotation(controller, RequestMapping.class);
+                for (Method method : controller.getDeclaredMethods()) {
+                    var mapping = AnnotatedElementUtils.findMergedAnnotation(method, RequestMapping.class);
+                    if (mapping == null) continue;
+                    for (String prefix : paths(root))
+                        for (String path : paths(mapping))
+                            for (var verb : mapping.method()) {
+                                actualRoutes.add(controller.getName() + "#" + method.getName() + " " + verb.name() + " "
+                                        + prefix + path);
+                            }
+                }
+            }
+            assertEquals(
+                    expectedRoutes, actualRoutes, "Baseline must cover every actual Spring route, including aliases");
             var targets = new HashMap<Class<?>, Object>();
             var handler = new DefaultMethodSecurityExpressionHandler();
             String[] roles = {
@@ -125,5 +149,11 @@ public abstract class ControllerPolicyContract {
 
     private static Object mockController(Class<?> type) {
         return mock(type);
+    }
+
+    private static String[] paths(RequestMapping mapping) {
+        if (mapping == null) return new String[] {""};
+        if (mapping.path().length > 0) return mapping.path();
+        return mapping.value().length > 0 ? mapping.value() : new String[] {""};
     }
 }

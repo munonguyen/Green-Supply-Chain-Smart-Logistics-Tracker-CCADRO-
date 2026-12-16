@@ -338,7 +338,7 @@ public class AssetController {
     // --- UC03 & BRULE-01: Pre-Trip Safety Inspection ---
     @PostMapping({"/inspections", "/inspections/pre-trip"})
     @Operation(summary = "Submit 6-point pre-trip safety inspection (UC03, BRULE-01)")
-    @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)
+    @PreAuthorize(ServicePermissions.DRIVER)
     public ApiResponse<PreTripInspectionResponse> inspection(
             @RequestBody @Valid PreTripInspectionRequest preTripInspectionRequest,
             @AuthenticationPrincipal ServiceActor caller) {
