@@ -7,6 +7,7 @@ MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring
 **Luồng chính đã được kiểm thử:** tạo vận đơn → chọn tuyến → phân công xe/tài xế → checklist/xuất phát → giao hàng → kết thúc cả chu kỳ → khai nhiên liệu diesel → ước tính CO₂ TTW → báo cáo tháng. Đây chưa phải hệ thống hoàn chỉnh toàn bộ BRD hoặc vận hành production.
 
 - [Bộ hình flow toàn bộ nghiệp vụ: PNG, SVG và HTML phóng to](docs/flows/README.md)
+- [Clean toàn bộ service: filter, annotation và controller/service](docs/refactoring/ALL_SERVICES_ANNOTATIONS_VI.md)
 - [Clean Identity theo cấu trúc và annotation của BookShop](docs/refactoring/IDENTITY_ANNOTATIONS_VI.md)
 - [Đánh giá hệ thống ở mốc trước, giữ để đối chiếu lịch sử](docs/readiness/SYSTEM_REVIEW_VI.md)
 - [Lộ trình tham chiếu tháng 6–12/2026](docs/readiness/ROADMAP_JUNE_DECEMBER_2026_VI.md)
@@ -17,10 +18,10 @@ MVP học tập/thực tập dùng **microservices**, React/Vite, Java 17/Spring
 
 ## Chọn đúng nhánh
 
-Nhánh đang bàn giao là `refactor/identity-annotation-security`, kế thừa `fix/public-release-session-and-deployment` ([PR #16](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/pull/16)). Nhánh này có năm role, cookie-only refresh, các sửa payment/public và refactor Identity. Các PR vẫn cần review; đây chưa phải bản đã merge/release trên `main`. Dùng đúng nhánh để tránh chạy lại bản cũ thiếu các sửa mới:
+Nhánh đang bàn giao là `refactor/all-services-annotation-security`, kế thừa `refactor/identity-annotation-security` ([PR #17](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/pull/17)). Nhánh này có năm role, cookie-only refresh, các sửa payment/public và refactor phân quyền/controller/service trên toàn bộ service nghiệp vụ. Các PR vẫn cần review; đây chưa phải bản đã merge/release trên `main`. Dùng đúng nhánh để tránh chạy lại bản cũ thiếu các sửa mới:
 
 ```bash
-git clone --branch refactor/identity-annotation-security https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
+git clone --branch refactor/all-services-annotation-security https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-.git
 cd Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-
 ```
 
