@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.ccadro.identity.dto.request.IntrospectRequest;
@@ -24,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 public class IdentityAuthenticationFilter extends OncePerRequestFilter {
     private final AuthenticationService authentication;
     private final SecurityErrorHandler errors;
+    private final RequestAttributeSecurityContextRepository contexts;
     public static final Set<String> PUBLIC_AUTH = Set.of(
             "/api/v1/auth/token",
             "/api/v1/auth/refresh",
@@ -75,6 +77,7 @@ public class IdentityAuthenticationFilter extends OncePerRequestFilter {
                 .toList();
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, authorities));
+        contexts.saveContext(context, request, response);
         SecurityContextHolder.setContext(context);
         try {
             chain.doFilter(request, response);

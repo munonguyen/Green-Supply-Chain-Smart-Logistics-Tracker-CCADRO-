@@ -22,6 +22,20 @@ def run(stack, config, tokens, check):
         check('annotation workflow ' + method + ' ' + path.split('?')[0], status in expected, {'http': status})
         return raw.get('result')
 
+    # Servlet async responses must retain verified authentication on both direct and Gateway dispatch.
+    for port in (18000, 18888):
+        status, body, _ = stack.request(port, '/api/v1/admin/system/health', token=tokens['admin'])
+        report = body.get('result') or {}
+        check('reactive runtime health preserves admin response through ' + str(port),
+              status == 200 and report.get('expectedServiceCount') == 12 and len(report.get('services', [])) == 12,
+              {'http': status})
+        for account, role in (('alice', 'customer'), ('driver', 'driver')):
+            status, _, _ = stack.request(port, '/api/v1/admin/system/health', token=tokens[account])
+            check('reactive runtime health denies ' + role + ' through ' + str(port), status == 403, {'http': status})
+        status, _, _ = stack.request(port, '/api/v1/admin/system/health', headers={
+            'X-Auth-Username': config['users']['admin'], 'X-Auth-Scope': 'ROLE_ADMIN'})
+        check('reactive runtime health rejects forged principal through ' + str(port), status == 401, {'http': status})
+
     def sql(statement, values=()):
         with stack.db(config) as connection, connection.cursor() as cursor:
             cursor.execute(statement, values or None)

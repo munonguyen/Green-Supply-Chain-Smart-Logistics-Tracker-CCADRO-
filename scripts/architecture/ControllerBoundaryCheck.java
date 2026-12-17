@@ -55,8 +55,16 @@ public class ControllerBoundaryCheck {
         @Override public Void visitWhileLoop(WhileLoopTree tree, Void unused) { reject("business loop"); return super.visitWhileLoop(tree, unused); }
         @Override public Void visitDoWhileLoop(DoWhileLoopTree tree, Void unused) { reject("business loop"); return super.visitDoWhileLoop(tree, unused); }
         @Override public Void visitTry(TryTree tree, Void unused) { reject("exception orchestration belongs in service/advice"); return super.visitTry(tree, unused); }
+        private boolean responseWrapping(MethodInvocationTree tree) {
+            return tree.getMethodSelect() instanceof MemberSelectTree method
+                    && method.getIdentifier().contentEquals("map")
+                    && tree.getArguments().size() == 1
+                    && tree.getArguments().get(0) instanceof MemberReferenceTree reference
+                    && reference.getName().contentEquals("success")
+                    && reference.getQualifierExpression().toString().equals("ApiResponse");
+        }
         @Override public Void visitMethodInvocation(MethodInvocationTree tree, Void unused) {
-            if (tree.getMethodSelect() instanceof MemberSelectTree select && BUSINESS_CALLS.contains(select.getIdentifier().toString())) {
+            if (tree.getMethodSelect() instanceof MemberSelectTree select && BUSINESS_CALLS.contains(select.getIdentifier().toString()) && !responseWrapping(tree)) {
                 reject("business validation/mapping: " + select.getIdentifier());
             }
             return super.visitMethodInvocation(tree, unused);
@@ -87,6 +95,8 @@ public class ControllerBoundaryCheck {
     static void selfTest() throws IOException {
         String valid = "@RestController class ExampleController { SomeService service; Object get(String id) { return ApiResponse.success(service.get(id)); } }";
         if (!inspect(List.of(source(valid))).violations.isEmpty()) throw new AssertionError("Delegating controller must pass");
+        String reactive = "@RestController class ExampleController { SomeService service; Object get() { return service.get().map(ApiResponse::success); } }";
+        if (!inspect(List.of(source(reactive))).violations.isEmpty()) throw new AssertionError("Reactive response wrapping must pass");
         String literal = "@RestController class ExampleController { String get() { /* if (true) {} */ return \"if (role) mapper.map()\"; } }";
         if (!inspect(List.of(source(literal))).violations.isEmpty()) throw new AssertionError("Comments/strings are not code");
         for (String body : List.of(
@@ -94,6 +104,7 @@ public class ControllerBoundaryCheck {
                 "Object get() { return role ? a : b; }",
                 "Object get() { request.setActor(user); return service.save(request); }",
                 "Object get() { return rows.stream().map(mapper::convert); }",
+                "Object get() { return service.get().map(mapper::convert); }",
                 "SomeRepository repository; Object get() { return repository.findAll(); }")) {
             String invalid = "@RestController class ExampleController { " + body + " }";
             if (inspect(List.of(source(invalid))).violations.isEmpty()) throw new AssertionError("Boundary regression was accepted");

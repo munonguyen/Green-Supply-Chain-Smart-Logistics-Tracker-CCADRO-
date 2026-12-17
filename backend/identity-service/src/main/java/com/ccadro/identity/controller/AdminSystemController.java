@@ -13,6 +13,8 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
+import reactor.core.publisher.Mono;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin/system")
@@ -22,7 +24,7 @@ public class AdminSystemController {
     SystemHealthService service;
 
     @GetMapping("/health")
-    public ApiResponse<Map<String, Object>> health() {
-        return ApiResponse.success(service.health());
+    public Mono<ApiResponse<Map<String, Object>>> health() {
+        return service.health().map(ApiResponse::success);
     }
 }
