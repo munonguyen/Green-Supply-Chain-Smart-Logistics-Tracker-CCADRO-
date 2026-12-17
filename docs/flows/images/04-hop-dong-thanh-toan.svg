@@ -15,7 +15,7 @@
 <!-- submit -->
 <g id="node1" class="node">
 <title>submit</title>
-<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/identity-service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java" target="_blank">
+<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/identity-service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M464,-1493C464,-1493 198,-1493 198,-1493 192,-1493 186,-1487 186,-1481 186,-1481 186,-1426 186,-1426 186,-1420 192,-1414 198,-1414 198,-1414 464,-1414 464,-1414 470,-1414 476,-1420 476,-1426 476,-1426 476,-1481 476,-1481 476,-1487 470,-1493 464,-1493"/>
 <text text-anchor="start" x="200" y="-1470.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">CUSTOMER • Hồ sơ doanh nghiệp</text>
 <text text-anchor="start" x="238.5" y="-1448.7" font-family="DejaVu Sans" font-size="11.00">Identity: đăng ký, tài liệu đại diện</text>
@@ -26,7 +26,7 @@
 <!-- review -->
 <g id="node2" class="node">
 <title>review</title>
-<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/identity-service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java" target="_blank">
+<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/identity-service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/CompanyApplicationService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M435,-1367C435,-1367 227,-1367 227,-1367 221,-1367 215,-1361 215,-1355 215,-1355 215,-1300 215,-1300 215,-1294 221,-1288 227,-1288 227,-1288 435,-1288 435,-1288 441,-1288 447,-1294 447,-1300 447,-1300 447,-1355 447,-1355 447,-1361 441,-1367 435,-1367"/>
 <text text-anchor="start" x="229" y="-1344.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">ADMIN • Xác minh độc lập</text>
 <text text-anchor="start" x="233.5" y="-1322.7" font-family="DejaVu Sans" font-size="11.00">APPROVED → liên kết doanh nghiệp</text>
@@ -50,7 +50,7 @@
 <!-- msa -->
 <g id="node3" class="node">
 <title>msa</title>
-<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" target="_blank">
+<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M476,-1251C476,-1251 186,-1251 186,-1251 180,-1251 174,-1245 174,-1239 174,-1239 174,-1184 174,-1184 174,-1178 180,-1172 186,-1172 186,-1172 476,-1172 476,-1172 482,-1172 488,-1178 488,-1184 488,-1184 488,-1239 488,-1239 488,-1245 482,-1251 476,-1251"/>
 <text text-anchor="start" x="206.5" y="-1228.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Hợp đồng hợp tác MASTER_MSA</text>
 <text text-anchor="start" x="188" y="-1206.7" font-family="DejaVu Sans" font-size="11.00">Phát hành, email bản gốc, người đại diện gửi bản ký</text>
@@ -67,7 +67,7 @@
 <!-- spot -->
 <g id="node4" class="node">
 <title>spot</title>
-<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" target="_blank">
+<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M485,-1135C485,-1135 177,-1135 177,-1135 171,-1135 165,-1129 165,-1123 165,-1123 165,-1068 165,-1068 165,-1062 171,-1056 177,-1056 177,-1056 485,-1056 485,-1056 491,-1056 497,-1062 497,-1068 497,-1068 497,-1123 497,-1123 497,-1129 491,-1135 485,-1135"/>
 <text text-anchor="start" x="218" y="-1112.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Hợp đồng chuyến SPOT_TRIP</text>
 <text text-anchor="start" x="209" y="-1090.7" font-family="DejaVu Sans" font-size="11.00">MSA còn hiệu lực; lưu phiên bản và SHA&#45;256</text>
@@ -84,7 +84,7 @@
 <!-- signed -->
 <g id="node5" class="node">
 <title>signed</title>
-<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" target="_blank">
+<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/ContractReviewService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M465,-1009C465,-1009 197,-1009 197,-1009 191,-1009 185,-1003 185,-997 185,-997 185,-922 185,-922 185,-916 191,-910 197,-910 197,-910 465,-910 465,-910 471,-910 477,-916 477,-922 477,-922 477,-997 477,-997 477,-1003 471,-1009 465,-1009"/>
 <text text-anchor="start" x="243.5" y="-986.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Kiểm tra bản ký gửi lại</text>
 <text text-anchor="start" x="199.5" y="-964.7" font-family="DejaVu Sans" font-size="11.00">PENDING_REVIEW → chấp nhận / yêu cầu gửi lại</text>
@@ -109,7 +109,7 @@
 <!-- invoice -->
 <g id="node6" class="node">
 <title>invoice</title>
-<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PaymentService.java" target="_blank">
+<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PaymentService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M464,-873C464,-873 198,-873 198,-873 192,-873 186,-867 186,-861 186,-861 186,-806 186,-806 186,-800 192,-794 198,-794 198,-794 464,-794 464,-794 470,-794 476,-800 476,-806 476,-806 476,-861 476,-861 476,-867 470,-873 464,-873"/>
 <text text-anchor="start" x="206" y="-850.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Tạo hóa đơn / ý định thanh toán</text>
 <text text-anchor="start" x="200" y="-828.7" font-family="DejaVu Sans" font-size="11.00">Net&#45;30 lưu MSA gốc; không xóa hóa đơn còn nợ</text>
@@ -126,7 +126,7 @@
 <!-- payos -->
 <g id="node7" class="node">
 <title>payos</title>
-<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/PayosService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PayosService.java" target="_blank">
+<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/PayosService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PayosService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M366.5,-747C366.5,-747 121.5,-747 121.5,-747 115.5,-747 109.5,-741 109.5,-735 109.5,-735 109.5,-680 109.5,-680 109.5,-674 115.5,-668 121.5,-668 121.5,-668 366.5,-668 366.5,-668 372.5,-668 378.5,-674 378.5,-680 378.5,-680 378.5,-735 378.5,-735 378.5,-741 372.5,-747 366.5,-747"/>
 <text text-anchor="start" x="180.5" y="-724.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Checkout PayOS</text>
 <text text-anchor="start" x="148.5" y="-702.7" font-family="DejaVu Sans" font-size="11.00">Mã order bền vững trước gọi mạng</text>
@@ -143,7 +143,7 @@
 <!-- manual -->
 <g id="node12" class="node">
 <title>manual</title>
-<g id="a_node12"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PaymentService.java" target="_blank">
+<g id="a_node12"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PaymentService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M571.5,-650C571.5,-650 272.5,-650 272.5,-650 266.5,-650 260.5,-644 260.5,-638 260.5,-638 260.5,-583 260.5,-583 260.5,-577 266.5,-571 272.5,-571 272.5,-571 571.5,-571 571.5,-571 577.5,-571 583.5,-577 583.5,-583 583.5,-583 583.5,-638 583.5,-638 583.5,-644 577.5,-650 571.5,-650"/>
 <text text-anchor="start" x="275" y="-627.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Đối soát thủ công / Net&#45;30 / hoàn tiền</text>
 <text text-anchor="start" x="296" y="-605.7" font-family="DejaVu Sans" font-size="11.00">Nhánh riêng theo quyền ADMIN và chính sách</text>
@@ -161,7 +161,7 @@
 <!-- callback -->
 <g id="node8" class="node">
 <title>callback</title>
-<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/PayosService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PayosService.java" target="_blank">
+<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/PayosService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PayosService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M373.5,-553C373.5,-553 104.5,-553 104.5,-553 98.5,-553 92.5,-547 92.5,-541 92.5,-541 92.5,-486 92.5,-486 92.5,-480 98.5,-474 104.5,-474 104.5,-474 373.5,-474 373.5,-474 379.5,-474 385.5,-480 385.5,-486 385.5,-486 385.5,-541 385.5,-541 385.5,-547 379.5,-553 373.5,-553"/>
 <text text-anchor="start" x="107" y="-530.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Webhook có chữ ký + đối soát API</text>
 <text text-anchor="start" x="115.5" y="-508.7" font-family="DejaVu Sans" font-size="11.00">HMAC đúng, đúng order và số tiền/trạng thái</text>
@@ -178,7 +178,7 @@
 <!-- paid -->
 <g id="node9" class="node">
 <title>paid</title>
-<g id="a_node9"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PaymentService.java" target="_blank">
+<g id="a_node9"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PaymentService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M370.5,-427C370.5,-427 125.5,-427 125.5,-427 119.5,-427 113.5,-421 113.5,-415 113.5,-415 113.5,-360 113.5,-360 113.5,-354 119.5,-348 125.5,-348 125.5,-348 370.5,-348 370.5,-348 376.5,-348 382.5,-354 382.5,-360 382.5,-360 382.5,-415 382.5,-415 382.5,-421 376.5,-427 370.5,-427"/>
 <text text-anchor="start" x="161.5" y="-404.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Ghi nhận PAID một lần</text>
 <text text-anchor="start" x="136" y="-382.7" font-family="DejaVu Sans" font-size="11.00">Lưu giao dịch, audit và yêu cầu chứng từ</text>
@@ -195,7 +195,7 @@
 <!-- outbox -->
 <g id="node10" class="node">
 <title>outbox</title>
-<g id="a_node10"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentOutboxService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PaymentOutboxService.java" target="_blank">
+<g id="a_node10"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/payment-service/src/main/java/com/ccadro/payment/service/PaymentOutboxService.java" xlink:title="backend/payment&#45;service/src/main/java/com/ccadro/payment/service/PaymentOutboxService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M441.5,-311C441.5,-311 232.5,-311 232.5,-311 226.5,-311 220.5,-305 220.5,-299 220.5,-299 220.5,-244 220.5,-244 220.5,-238 226.5,-232 232.5,-232 232.5,-232 441.5,-232 441.5,-232 447.5,-232 453.5,-238 453.5,-244 453.5,-244 453.5,-299 453.5,-299 453.5,-305 447.5,-311 441.5,-311"/>
 <text text-anchor="start" x="243.5" y="-288.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Outbox → Kafka → Inbox</text>
 <text text-anchor="start" x="235" y="-266.7" font-family="DejaVu Sans" font-size="11.00">Payment / Notification • retry và DLT</text>
@@ -212,7 +212,7 @@
 <!-- email -->
 <g id="node11" class="node">
 <title>email</title>
-<g id="a_node11"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/notification-service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java" xlink:title="backend/notification&#45;service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java" target="_blank">
+<g id="a_node11"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/notification-service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java" xlink:title="backend/notification&#45;service/src/main/java/com/ccadro/notification/service/TransactionalEmailService.java" target="_blank">
 <path fill="#edf4ff" stroke="#6587c6" stroke-width="1.2" d="M492.5,-195C492.5,-195 181.5,-195 181.5,-195 175.5,-195 169.5,-189 169.5,-183 169.5,-183 169.5,-128 169.5,-128 169.5,-122 175.5,-116 181.5,-116 181.5,-116 492.5,-116 492.5,-116 498.5,-116 504.5,-122 504.5,-128 504.5,-128 504.5,-183 504.5,-183 504.5,-189 498.5,-195 492.5,-195"/>
 <text text-anchor="start" x="204" y="-172.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Notification → Nhà cung cấp email</text>
 <text text-anchor="start" x="232" y="-150.7" font-family="DejaVu Sans" font-size="11.00">Hợp đồng / chứng từ / trạng thái hồ sơ</text>

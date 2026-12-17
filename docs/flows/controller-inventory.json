@@ -215,7 +215,7 @@
       },
       {
         "source": "backend/payment-service/src/main/java/com/ccadro/payment/controller/PaymentController.java",
-        "mappingAnnotations": 16
+        "mappingAnnotations": 18
       },
       {
         "source": "backend/payment-service/src/main/java/com/ccadro/payment/observability/FinancialObservabilityController.java",

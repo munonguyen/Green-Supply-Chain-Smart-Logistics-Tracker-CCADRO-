@@ -1,17 +1,17 @@
 {
-  "sourceSha256": "da7da6edf3850d37410d0a4e12a48fece0012a3488c9a83ba4053edd89dc4cd8",
+  "sourceSha256": "205a06e9f3337c067e25b5b9cb1b81a201fdab22ceac9b36f9a569ba000a4809",
   "files": {
-    "docs/flows/images/01-tong-quan.svg": "14b16d5b08ff761f3637271b99068e6394884439587ea920a70b45725b1fd42d",
+    "docs/flows/images/01-tong-quan.svg": "4eb83178da216e4e66bb022c5b2c93b3d3b4430619de64d6be1c7fb3d5815b1c",
     "docs/flows/images/01-tong-quan.png": "886690662cd91f7fd9bf42d3d01128292382cefb144fb196a07117347b039d4e",
-    "docs/flows/images/02-chuyen-xe-co2.svg": "b10a55b7b0e79b446d280e7094027d206e8500f050a20a4fb835fb6af1727e36",
+    "docs/flows/images/02-chuyen-xe-co2.svg": "49d70989425f4f8c16d3191f0d37ea46dcf1e3e70e6b8a9a99b9b246c668260c",
     "docs/flows/images/02-chuyen-xe-co2.png": "fde5bf050d5fa40fb3e195d1b06d5ab4a5c399b5e87b4ed170747d55cc8dae32",
-    "docs/flows/images/03-kho-hub-cod.svg": "46c3bfaae0def6250ea7bcb640adfd91f9ba3aa06f60c09f5cb004fb765b2c8d",
+    "docs/flows/images/03-kho-hub-cod.svg": "70ad14022e0c79de0205cd3420a1cc660a3aa0844fb895eb501c388c220f3514",
     "docs/flows/images/03-kho-hub-cod.png": "a115571d2ba48f7fe7a0859d65d036a3d08fd4f6b3f7ee7005b639e32dafa2ee",
-    "docs/flows/images/04-hop-dong-thanh-toan.svg": "c8646d837622ba72d5d2a3c6740512452982923707489d0d44b8a6a79f014e7b",
+    "docs/flows/images/04-hop-dong-thanh-toan.svg": "931083a550023f82b26a0ef6a2766f9ad498febbefc69e238ca7b5f44c5debbd",
     "docs/flows/images/04-hop-dong-thanh-toan.png": "e8ef7c8a679393b790a80eca111409378ed12b8f794a64923e90c47cadbf14c4",
-    "docs/flows/images/05-ho-tro-va-du-lieu.svg": "0617c56377d2cac80f13fab27a0a9ae0c74bcf1000455f3956bcc354b9880690",
+    "docs/flows/images/05-ho-tro-va-du-lieu.svg": "5f508ab1c5eaecfa6d887d22ea1b84dbf1026ee7439e8e0845fef0e8c713fd2e",
     "docs/flows/images/05-ho-tro-va-du-lieu.png": "71e80cfee4e95bd6298fe9441d2a0c71544957fee6561dbbe89ea071426f7ad1",
-    "docs/flows/images/06-kiem-duyet-chat-luong.svg": "71c503871efdf0f0616ea391fac8733e05db76484d9611eec9e16746ae3bc60f",
+    "docs/flows/images/06-kiem-duyet-chat-luong.svg": "d3c882f07da0ef80f96853bf60f152c60b9a7d831ca5470f8e84f022ab3c08fa",
     "docs/flows/images/06-kiem-duyet-chat-luong.png": "d9d0a4af72158b5540a345456bd0e98dce40fc3ac80c1f1cfed0a2f4be0c1379"
   }
 }
