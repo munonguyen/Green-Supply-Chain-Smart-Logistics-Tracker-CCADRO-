@@ -33,3 +33,5 @@ JAVA_HOME=/path/to/jdk17 python3 -m unittest discover -s scripts/tests -p test_c
 Bộ kiểm tra dùng parser AST của JDK 17 cho toàn bộ REST controller của 11 service, không dùng regex đếm từ `if` nên không báo nhầm comment/string. Nó chặn nhánh điều kiện, vòng lặp, try/catch, business guard, sửa actor và stream mapping trong controller; chặn dependency mapper/repository/JDBC. Các fixture của checker kiểm tra cả trường hợp hợp lệ và vi phạm. Bộ này chạy cùng tests của development setup trong CI.
 
 Các test hồi quy kiểm tra bằng Spring MVC/Security hoặc service thật với collaborator được mock: quyền chủ chuyến trước khi đọc dữ liệu, không cho chọn driver khác/đọc bản xóa mềm, actor ghi nhận lấy từ principal, trọng số mặc định/khai báo, JSON health và validation cursor. Full-suite/HTTP-MySQL và image acceptance được kiểm tra trong Checks của PR; không dùng số test cũ làm kết quả cho commit mới.
+
+Xem thêm [ranh giới repository, validation và utils](REPOSITORY_VALIDATION_UTILS_VI.md) cho phần dưới application service.
