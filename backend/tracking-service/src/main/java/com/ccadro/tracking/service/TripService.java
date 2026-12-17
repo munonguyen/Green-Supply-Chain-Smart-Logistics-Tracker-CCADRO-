@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,6 +24,7 @@ import com.ccadro.tracking.repository.TripRepository;
 import com.ccadro.tracking.repository.custom.TripRepositoryCustom;
 
 import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
 /**
@@ -33,6 +33,7 @@ import lombok.experimental.FieldDefaults;
  * đi (COMPLETED).
  */
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class TripService {
@@ -42,22 +43,6 @@ public class TripService {
 
     FleetTelemetryService fleetTelemetryService;
     FleetTelemetryStreamService fleetTelemetryStreamService;
-
-    public TripService(TripRepository tripRepository) {
-        this(tripRepository, null, null, null);
-    }
-
-    @Autowired
-    public TripService(
-            TripRepository tripRepository,
-            FleetTelemetryService fleetTelemetryService,
-            FleetTelemetryStreamService fleetTelemetryStreamService,
-            TripRepositoryCustom queries) {
-        this.tripRepository = tripRepository;
-        this.fleetTelemetryService = fleetTelemetryService;
-        this.fleetTelemetryStreamService = fleetTelemetryStreamService;
-        this.queries = queries;
-    }
 
     public List<Trip> getAllTrips() {
         return getAllTrips(null, false);

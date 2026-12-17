@@ -1,7 +1,5 @@
 package com.ccadro.asset.controller;
 
-import static com.ccadro.pagination.JpaPages.filters;
-
 import java.util.*;
 
 import org.springframework.security.access.prepost.PreAuthorize;

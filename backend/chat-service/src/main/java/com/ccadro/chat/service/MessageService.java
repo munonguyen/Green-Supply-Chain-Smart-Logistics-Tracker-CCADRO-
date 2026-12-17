@@ -6,7 +6,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -25,36 +24,17 @@ import com.ccadro.chat.utils.ChatIdentifiers;
 import com.ccadro.chat.utils.MessageCursor;
 import com.ccadro.chat.validation.ChatMessageValidator;
 
+import lombok.RequiredArgsConstructor;
+
 @Service
+@RequiredArgsConstructor
 public class MessageService {
-    private final ApplicationEventPublisher events;
     private static final Set<String> REACTIONS = Set.of("👍", "❤️", "😂", "😮", "😢", "🔥");
     private final ConversationService conversations;
     private final MessageRepository messages;
     private final ChatMapper mapper;
+    private final ApplicationEventPublisher events;
     private final ChatMessageValidator chatMessageValidator;
-
-    public MessageService(
-            ConversationService conversations,
-            MessageRepository messages,
-            ChatMapper mapper,
-            ApplicationEventPublisher events) {
-        this(conversations, messages, mapper, events, new ChatMessageValidator());
-    }
-
-    @Autowired
-    public MessageService(
-            ConversationService conversations,
-            MessageRepository messages,
-            ChatMapper mapper,
-            ApplicationEventPublisher events,
-            ChatMessageValidator chatMessageValidator) {
-        this.events = events;
-        this.conversations = conversations;
-        this.messages = messages;
-        this.mapper = mapper;
-        this.chatMessageValidator = chatMessageValidator;
-    }
 
     public MessagePageResponse list(String id, ChatActor actor, String cursor, int requestedLimit) {
         conversations.requireMember(id, actor);

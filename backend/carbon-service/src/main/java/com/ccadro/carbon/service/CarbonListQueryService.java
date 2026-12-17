@@ -1,7 +1,5 @@
 package com.ccadro.carbon.service;
 
-import java.util.Map;
-
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -31,12 +29,12 @@ public class CarbonListQueryService {
     @PreAuthorize(ServicePermissions.CARBON_READ)
     public PageResult<CarbonBenchmark> benchmarks(PageInput input, ServiceActor caller) {
         access.staff(caller.scope());
-        return queries.findBenchmarks(input, Map.of());
+        return queries.findBenchmarks(input);
     }
 
     @PreAuthorize(ServicePermissions.CARBON_READ)
     public PageResult<CarbonReportExport> reports(PageInput input, ServiceActor caller) {
         access.staff(caller.scope());
-        return queries.findReports(input, Map.of());
+        return queries.findReports(input);
     }
 }

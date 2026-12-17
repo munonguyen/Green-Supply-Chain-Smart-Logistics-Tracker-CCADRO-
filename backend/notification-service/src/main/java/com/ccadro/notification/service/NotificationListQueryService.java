@@ -1,7 +1,5 @@
 package com.ccadro.notification.service;
 
-import static com.ccadro.pagination.JpaPages.filters;
-
 import java.util.UUID;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,7 +30,6 @@ public class NotificationListQueryService {
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public PageResult<EmergencyNotificationResponse> notifications(
             PageInput input, String status, String targetRole, UUID tripId) {
-        return queries.findNotifications(input, filters("status", status, "targetRole", targetRole, "tripId", tripId))
-                .map(notifications::toResponse);
+        return queries.findNotifications(input, status, targetRole, tripId).map(notifications::toResponse);
     }
 }

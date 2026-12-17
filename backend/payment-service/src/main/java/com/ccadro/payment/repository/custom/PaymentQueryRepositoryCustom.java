@@ -18,5 +18,6 @@ public interface PaymentQueryRepositoryCustom {
 
     List<B2bContract> findLatestContractsByShipments(List<String> codes, String customer);
 
-    PageResult<B2bContract> findContracts(PageInput input, Map<String, Object> parameters);
+    PageResult<B2bContract> findContracts(
+            PageInput input, String customerId, String status, String contractType, String shipmentCode);
 }

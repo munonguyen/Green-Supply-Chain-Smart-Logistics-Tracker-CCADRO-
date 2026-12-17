@@ -1,6 +1,8 @@
 package com.ccadro.incident.repository.custom;
 
-import java.util.Map;
+import static com.ccadro.pagination.JpaPages.filters;
+
+import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
 
@@ -19,7 +21,12 @@ public class IncidentQueryRepositoryCustomImpl implements IncidentQueryRepositor
     private final EntityManager em;
 
     @Override
-    public PageResult<FieldIncident> findIncidents(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, FieldIncident.class, input, parameters);
+    public PageResult<FieldIncident> findIncidents(
+            PageInput input, String status, String severity, UUID tripId, UUID driverId) {
+        return JpaPages.query(
+                em,
+                FieldIncident.class,
+                input,
+                filters("status", status, "severity", severity, "tripId", tripId, "driverId", driverId));
     }
 }

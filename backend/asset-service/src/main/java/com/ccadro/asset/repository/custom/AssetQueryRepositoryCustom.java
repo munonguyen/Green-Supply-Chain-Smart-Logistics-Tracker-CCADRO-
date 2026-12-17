@@ -16,9 +16,9 @@ public interface AssetQueryRepositoryCustom {
 
     Map<String, Object> containerSummary(UUID driverId);
 
-    PageResult<Vehicle> findVehicles(PageInput input, Map<String, Object> parameters);
+    PageResult<Vehicle> findVehicles(PageInput input, String status);
 
-    PageResult<Driver> findDrivers(PageInput input, Map<String, Object> parameters);
+    PageResult<Driver> findDrivers(PageInput input, String status, String licenseClass);
 
     PageResult<Container> findContainers(PageInput input, String status, UUID driverId, Map<String, String> options);
 

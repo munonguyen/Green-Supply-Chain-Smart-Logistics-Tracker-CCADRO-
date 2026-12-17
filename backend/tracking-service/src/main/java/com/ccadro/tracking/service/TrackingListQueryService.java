@@ -1,22 +1,20 @@
 package com.ccadro.tracking.service;
 
-import static com.ccadro.pagination.JpaPages.filters;
-
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.pagination.PageInput;
 import com.ccadro.pagination.PageResult;
+import com.ccadro.pagination.validation.BatchSizeValidator;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 import com.ccadro.tracking.entity.Trip;
+import com.ccadro.tracking.repository.criteria.TripSearchCriteria;
 import com.ccadro.tracking.repository.custom.TrackingQueryRepositoryCustom;
 
 import lombok.AccessLevel;
@@ -40,21 +38,12 @@ public class TrackingListQueryService {
             List<UUID> shipmentIds,
             String status,
             ServiceActor caller) {
-        if (shipmentIds != null && shipmentIds.size() > 100)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tối đa 100 vận đơn mỗi lần tra cứu");
+        BatchSizeValidator.requireAtMost(shipmentIds, 100, "Tối đa 100 vận đơn mỗi lần tra cứu");
         if (access.isDriver(caller.scope())) {
             driverId = access.resolve(caller.username());
             input.setIncludeDeleted(false);
             input.setDeletedOnly(false);
         }
-        return queries.findTrips(
-                input,
-                filters(
-                        "driverId",
-                        driverId,
-                        "shipmentId",
-                        shipmentId != null ? shipmentId : shipmentIds,
-                        "status",
-                        status));
+        return queries.findTrips(input, new TripSearchCriteria(driverId, shipmentId, shipmentIds, status));
     }
 }

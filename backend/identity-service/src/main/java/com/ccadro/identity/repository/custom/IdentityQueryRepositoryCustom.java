@@ -11,6 +11,8 @@ import com.ccadro.identity.entity.HubIamAccount;
 import com.ccadro.identity.entity.JobApplication;
 import com.ccadro.identity.entity.StaffProfile;
 import com.ccadro.identity.entity.User;
+import com.ccadro.identity.repository.criteria.StaffListCriteria;
+import com.ccadro.identity.repository.criteria.UserListCriteria;
 import com.ccadro.pagination.PageInput;
 import com.ccadro.pagination.PageResult;
 
@@ -32,17 +34,17 @@ public interface IdentityQueryRepositoryCustom {
 
     Map<String, Object> staffSummary(String roleCodes);
 
-    PageResult<User> findUsers(PageInput input, Map<String, Object> parameters);
+    PageResult<User> findUsers(PageInput input, UserListCriteria criteria);
 
-    PageResult<Company> findCompanies(PageInput input, Map<String, Object> parameters);
+    PageResult<Company> findCompanies(PageInput input, String kycStatus);
 
-    PageResult<Branch> findBranches(PageInput input, Map<String, Object> parameters);
+    PageResult<Branch> findBranches(PageInput input, String region, String status);
 
-    PageResult<StaffProfile> findStaff(PageInput input, Map<String, Object> parameters);
+    PageResult<StaffProfile> findStaff(PageInput input, StaffListCriteria criteria);
 
-    PageResult<JobApplication> findRecruitment(PageInput input, Map<String, Object> parameters);
+    PageResult<JobApplication> findRecruitment(PageInput input, String status, String roleCode, UUID branchId);
 
-    PageResult<HubIamAccount> findHubAccounts(PageInput input, Map<String, Object> parameters);
+    PageResult<HubIamAccount> findHubAccounts(PageInput input, String hubCode);
 
-    PageResult<HubAuthAuditLog> findHubLogs(PageInput input, Map<String, Object> parameters);
+    PageResult<HubAuthAuditLog> findHubLogs(PageInput input, String hubCode);
 }

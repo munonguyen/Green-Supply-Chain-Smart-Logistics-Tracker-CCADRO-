@@ -1,7 +1,5 @@
 package com.ccadro.incident.service;
 
-import static com.ccadro.pagination.JpaPages.filters;
-
 import java.util.UUID;
 
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -40,8 +38,6 @@ public class IncidentListQueryService {
             input.setIncludeDeleted(false);
             input.setDeletedOnly(false);
         }
-        return queries.findIncidents(
-                        input, filters("status", status, "severity", severity, "tripId", tripId, "driverId", own))
-                .map(incidents::toResponse);
+        return queries.findIncidents(input, status, severity, tripId, own).map(incidents::toResponse);
     }
 }

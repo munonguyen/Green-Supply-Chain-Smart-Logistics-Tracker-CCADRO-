@@ -20,12 +20,12 @@ public class CarbonQueryRepositoryCustomImpl implements CarbonQueryRepositoryCus
     private final EntityManager em;
 
     @Override
-    public PageResult<CarbonBenchmark> findBenchmarks(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, CarbonBenchmark.class, input, parameters, "benchmarkName", false);
+    public PageResult<CarbonBenchmark> findBenchmarks(PageInput input) {
+        return JpaPages.query(em, CarbonBenchmark.class, input, Map.of(), "benchmarkName", false);
     }
 
     @Override
-    public PageResult<CarbonReportExport> findReports(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, CarbonReportExport.class, input, parameters, "exportedAt", false);
+    public PageResult<CarbonReportExport> findReports(PageInput input) {
+        return JpaPages.query(em, CarbonReportExport.class, input, Map.of(), "exportedAt", false);
     }
 }

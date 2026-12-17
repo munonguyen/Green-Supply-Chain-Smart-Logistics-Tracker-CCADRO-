@@ -56,7 +56,12 @@ class TripCodeGeneratorTest {
                 .tripCode("CALLER-CHOSEN")
                 .build();
 
-        Trip created = new TripService(repository).createOrGetTrip(request);
+        Trip created = new TripService(
+                        org.mockito.Mockito.mock(com.ccadro.tracking.repository.custom.TripRepositoryCustom.class),
+                        repository,
+                        org.mockito.Mockito.mock(FleetTelemetryService.class),
+                        org.mockito.Mockito.mock(FleetTelemetryStreamService.class))
+                .createOrGetTrip(request);
 
         assertTrue(created.getTripCode().startsWith("CTA-"));
         assertNotEquals("CALLER-CHOSEN", created.getTripCode());

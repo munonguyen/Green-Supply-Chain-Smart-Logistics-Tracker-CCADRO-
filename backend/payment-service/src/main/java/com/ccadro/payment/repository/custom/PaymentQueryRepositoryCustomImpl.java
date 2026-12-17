@@ -1,5 +1,7 @@
 package com.ccadro.payment.repository.custom;
 
+import static com.ccadro.pagination.JpaPages.filters;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -116,8 +118,21 @@ FROM b2b_contracts
     }
 
     @Override
-    public PageResult<B2bContract> findContracts(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, B2bContract.class, input, parameters);
+    public PageResult<B2bContract> findContracts(
+            PageInput input, String customerId, String status, String contractType, String shipmentCode) {
+        return JpaPages.query(
+                em,
+                B2bContract.class,
+                input,
+                filters(
+                        "customerId",
+                        customerId,
+                        "contractStatus",
+                        status,
+                        "contractType",
+                        contractType,
+                        "shipmentCode",
+                        shipmentCode));
     }
 
     @Override

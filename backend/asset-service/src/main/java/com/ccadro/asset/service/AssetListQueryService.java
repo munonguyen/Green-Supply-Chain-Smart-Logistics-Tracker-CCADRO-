@@ -1,7 +1,5 @@
 package com.ccadro.asset.service;
 
-import static com.ccadro.pagination.JpaPages.filters;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -47,13 +45,12 @@ public class AssetListQueryService {
 
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public PageResult<VehicleResponse> vehicles(PageInput input, String status) {
-        return queries.findVehicles(input, filters("status", status)).map(vehicles::toResponse);
+        return queries.findVehicles(input, status).map(vehicles::toResponse);
     }
 
     @PreAuthorize(ServicePermissions.FLEET_AUDIT)
     public PageResult<DriverResponse> drivers(PageInput input, String status, String licenseClass) {
-        return queries.findDrivers(input, filters("status", status, "licenseClass", licenseClass))
-                .map(drivers::toResponse);
+        return queries.findDrivers(input, status, licenseClass).map(drivers::toResponse);
     }
 
     @PreAuthorize(ServicePermissions.FLEET_CUSTOMER_READ)

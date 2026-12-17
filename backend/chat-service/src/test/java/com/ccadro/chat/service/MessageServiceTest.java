@@ -28,7 +28,8 @@ class MessageServiceTest {
                 conversations,
                 messages,
                 org.mapstruct.factory.Mappers.getMapper(ChatMapper.class),
-                mock(org.springframework.context.ApplicationEventPublisher.class));
+                mock(org.springframework.context.ApplicationEventPublisher.class),
+                new com.ccadro.chat.validation.ChatMessageValidator());
     }
 
     @Test

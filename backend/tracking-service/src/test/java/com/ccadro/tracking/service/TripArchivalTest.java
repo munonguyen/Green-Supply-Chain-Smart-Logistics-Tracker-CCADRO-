@@ -16,7 +16,11 @@ class TripArchivalTest {
     @Test
     void retryCannotReactivateAHiddenLegacyTrip() {
         var repository = mock(TripRepository.class);
-        var service = new TripService(repository);
+        var service = new TripService(
+                org.mockito.Mockito.mock(com.ccadro.tracking.repository.custom.TripRepositoryCustom.class),
+                repository,
+                org.mockito.Mockito.mock(FleetTelemetryService.class),
+                org.mockito.Mockito.mock(FleetTelemetryStreamService.class));
         UUID shipment = UUID.randomUUID();
         var trip = new Trip();
         trip.setIsDeleted(true);
@@ -35,7 +39,11 @@ class TripArchivalTest {
     @Test
     void activeTripCannotBeHiddenAndRetryCannotReassignIt() {
         var repository = mock(TripRepository.class);
-        var service = new TripService(repository);
+        var service = new TripService(
+                org.mockito.Mockito.mock(com.ccadro.tracking.repository.custom.TripRepositoryCustom.class),
+                repository,
+                org.mockito.Mockito.mock(FleetTelemetryService.class),
+                org.mockito.Mockito.mock(FleetTelemetryStreamService.class));
         UUID id = UUID.randomUUID(), shipment = UUID.randomUUID();
         var trip = new Trip();
         trip.setId(id);

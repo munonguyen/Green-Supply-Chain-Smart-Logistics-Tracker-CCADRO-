@@ -1,5 +1,7 @@
 package com.ccadro.identity.repository.custom;
 
+import static com.ccadro.pagination.JpaPages.filters;
+
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +23,8 @@ import com.ccadro.identity.entity.HubIamAccount;
 import com.ccadro.identity.entity.JobApplication;
 import com.ccadro.identity.entity.StaffProfile;
 import com.ccadro.identity.entity.User;
+import com.ccadro.identity.repository.criteria.StaffListCriteria;
+import com.ccadro.identity.repository.criteria.UserListCriteria;
 import com.ccadro.pagination.JdbcPages;
 import com.ccadro.pagination.JpaPages;
 import com.ccadro.pagination.PageInput;
@@ -196,38 +200,74 @@ public class IdentityQueryRepositoryCustomImpl implements IdentityQueryRepositor
     }
 
     @Override
-    public PageResult<User> findUsers(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, User.class, input, parameters);
+    public PageResult<User> findUsers(PageInput input, UserListCriteria criteria) {
+        return JpaPages.query(
+                em,
+                User.class,
+                input,
+                filters(
+                        "status",
+                        criteria.status(),
+                        "roles.name",
+                        criteria.allowedRoles() == null ? criteria.role() : criteria.allowedRoles(),
+                        "companyId",
+                        criteria.companyId(),
+                        "assignedHubCode",
+                        criteria.unassignedHubOnly() ? JpaPages.TextPresence.EMPTY : null));
     }
 
     @Override
-    public PageResult<Company> findCompanies(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, Company.class, input, parameters);
+    public PageResult<Company> findCompanies(PageInput input, String kycStatus) {
+        return JpaPages.query(em, Company.class, input, filters("kycStatus", kycStatus));
     }
 
     @Override
-    public PageResult<Branch> findBranches(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, Branch.class, input, parameters);
+    public PageResult<Branch> findBranches(PageInput input, String region, String status) {
+        return JpaPages.query(em, Branch.class, input, filters("region", region, "status", status));
     }
 
     @Override
-    public PageResult<StaffProfile> findStaff(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, StaffProfile.class, input, parameters);
+    public PageResult<StaffProfile> findStaff(PageInput input, StaffListCriteria criteria) {
+        return JpaPages.query(
+                em,
+                StaffProfile.class,
+                input,
+                filters(
+                        "roleCode",
+                        criteria.roleCode() != null
+                                ? criteria.roleCode()
+                                : (criteria.roleCodes() == null
+                                        ? null
+                                        : Arrays.asList(criteria.roleCodes().split(","))),
+                        "staffCategory",
+                        criteria.staffCategory(),
+                        "verificationStatus",
+                        criteria.verificationStatus(),
+                        "branchId",
+                        criteria.branchId(),
+                        "status",
+                        criteria.status()));
     }
 
     @Override
-    public PageResult<JobApplication> findRecruitment(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, JobApplication.class, input, parameters, "createdAt", false);
+    public PageResult<JobApplication> findRecruitment(PageInput input, String status, String roleCode, UUID branchId) {
+        return JpaPages.query(
+                em,
+                JobApplication.class,
+                input,
+                filters("applicationStatus", status, "appliedRoleCode", roleCode, "preferredBranchId", branchId),
+                "createdAt",
+                false);
     }
 
     @Override
-    public PageResult<HubIamAccount> findHubAccounts(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, HubIamAccount.class, input, parameters);
+    public PageResult<HubIamAccount> findHubAccounts(PageInput input, String hubCode) {
+        return JpaPages.query(em, HubIamAccount.class, input, filters("assignedHubCode", hubCode));
     }
 
     @Override
-    public PageResult<HubAuthAuditLog> findHubLogs(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, HubAuthAuditLog.class, input, parameters, "createdAt", false);
+    public PageResult<HubAuthAuditLog> findHubLogs(PageInput input, String hubCode) {
+        return JpaPages.query(em, HubAuthAuditLog.class, input, filters("hubCode", hubCode), "createdAt", false);
     }
 
     @Override

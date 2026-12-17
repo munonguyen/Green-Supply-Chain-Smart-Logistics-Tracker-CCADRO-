@@ -1,7 +1,5 @@
 package com.ccadro.payment.service;
 
-import static com.ccadro.pagination.JpaPages.filters;
-
 import java.util.List;
 import java.util.Map;
 
@@ -55,17 +53,7 @@ public class PaymentListQueryService {
             String shipmentCode,
             ServiceActor caller) {
         customerId = access.effectiveCustomer(customerId, caller.username(), caller.scope());
-        return queries.findContracts(
-                        input,
-                        filters(
-                                "customerId",
-                                customerId,
-                                "contractStatus",
-                                status,
-                                "contractType",
-                                contractType,
-                                "shipmentCode",
-                                shipmentCode))
+        return queries.findContracts(input, customerId, status, contractType, shipmentCode)
                 .map(contracts::toResponse);
     }
 

@@ -1,6 +1,8 @@
 package com.ccadro.notification.repository.custom;
 
-import java.util.Map;
+import static com.ccadro.pagination.JpaPages.filters;
+
+import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
 
@@ -19,7 +21,14 @@ public class NotificationQueryRepositoryCustomImpl implements NotificationQueryR
     private final EntityManager em;
 
     @Override
-    public PageResult<EmergencyNotification> findNotifications(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, EmergencyNotification.class, input, parameters, "createdAt", false);
+    public PageResult<EmergencyNotification> findNotifications(
+            PageInput input, String status, String targetRole, UUID tripId) {
+        return JpaPages.query(
+                em,
+                EmergencyNotification.class,
+                input,
+                filters("status", status, "targetRole", targetRole, "tripId", tripId),
+                "createdAt",
+                false);
     }
 }

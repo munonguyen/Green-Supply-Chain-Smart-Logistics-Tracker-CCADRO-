@@ -1,11 +1,9 @@
 package com.ccadro.identity.service;
 
-import static com.ccadro.pagination.JpaPages.filters;
-
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -30,10 +28,11 @@ import com.ccadro.identity.mapper.HubIamAccountMapper;
 import com.ccadro.identity.mapper.JobApplicationMapper;
 import com.ccadro.identity.mapper.StaffProfileMapper;
 import com.ccadro.identity.mapper.UserMapper;
+import com.ccadro.identity.repository.criteria.StaffListCriteria;
+import com.ccadro.identity.repository.criteria.UserListCriteria;
 import com.ccadro.identity.repository.custom.IdentityQueryRepositoryCustom;
 import com.ccadro.identity.security.HubScopePolicy;
 import com.ccadro.identity.security.IdentityPrincipal;
-import com.ccadro.pagination.JpaPages;
 import com.ccadro.pagination.PageInput;
 import com.ccadro.pagination.PageResult;
 
@@ -54,8 +53,8 @@ public class IdentityListQueryService {
 
     public PageResult<?> users(
             PageInput input, String status, String role, String accountType, UUID companyId, IdentityPrincipal caller) {
-        Object roleNames = role;
-        if ("CUSTOMER".equals(accountType)) roleNames = Set.of("CUSTOMER");
+        List<String> roleNames = null;
+        if ("CUSTOMER".equals(accountType)) roleNames = List.of("CUSTOMER");
         else if ("INTERNAL".equals(accountType))
             roleNames = Arrays.stream(BusinessRole.values())
                     .filter(r -> r != BusinessRole.CUSTOMER)
@@ -68,29 +67,20 @@ public class IdentityListQueryService {
             input.setDeletedOnly(false);
         }
         var page = queries.findUsers(
-                        input,
-                        filters(
-                                "status",
-                                status,
-                                "roles.name",
-                                roleNames,
-                                "companyId",
-                                companyId,
-                                "assignedHubCode",
-                                "INTERNAL".equals(accountType) ? JpaPages.TextPresence.EMPTY : null))
+                        input, new UserListCriteria(status, role, roleNames, companyId, "INTERNAL".equals(accountType)))
                 .map(users::toResponse);
         return (admin ? page : page.map(UserDirectoryEntry::from));
     }
 
     public PageResult<CompanyResponse> companies(PageInput input, String kycStatus) {
-        var page = queries.findCompanies(input, filters("kycStatus", kycStatus));
+        var page = queries.findCompanies(input, kycStatus);
         var counts = queries.countUsersByCompany(
                 page.content().stream().map(Company::getId).toList());
         return (page.map(c -> companies.toResponse(c, counts.getOrDefault(c.getId(), 0L))));
     }
 
     public PageResult<BranchResponse> branches(PageInput input, String region, String status) {
-        var page = queries.findBranches(input, filters("region", region, "status", status));
+        var page = queries.findBranches(input, region, status);
         var counts = queries.countStaffByBranch(
                 page.content().stream().map(Branch::getId).toList());
         return (page.map(b -> branches.toResponse(b, counts.getOrDefault(b.getId(), 0L))));
@@ -105,18 +95,7 @@ public class IdentityListQueryService {
             UUID branchId,
             String status) {
         var page = queries.findStaff(
-                input,
-                filters(
-                        "roleCode",
-                        roleCode != null ? roleCode : (roleCodes == null ? null : Arrays.asList(roleCodes.split(","))),
-                        "staffCategory",
-                        staffCategory,
-                        "verificationStatus",
-                        verificationStatus,
-                        "branchId",
-                        branchId,
-                        "status",
-                        status));
+                input, new StaffListCriteria(roleCode, roleCodes, staffCategory, verificationStatus, branchId, status));
         var ids = page.content().stream()
                 .map(StaffProfile::getBranchId)
                 .filter(Objects::nonNull)
@@ -148,9 +127,7 @@ public class IdentityListQueryService {
 
     public PageResult<JobApplicationResponse> recruitment(
             PageInput input, String status, String roleCode, UUID branchId) {
-        var page = queries.findRecruitment(
-                input,
-                filters("applicationStatus", status, "appliedRoleCode", roleCode, "preferredBranchId", branchId));
+        var page = queries.findRecruitment(input, status, roleCode, branchId);
         var ids = page.content().stream()
                 .map(JobApplication::getPreferredBranchId)
                 .filter(Objects::nonNull)
@@ -161,11 +138,11 @@ public class IdentityListQueryService {
     }
 
     public PageResult<HubIamAccountResponse> hubAccounts(PageInput input, String hubCode, IdentityPrincipal caller) {
-        return (queries.findHubAccounts(input, filters("assignedHubCode", HubScopePolicy.resolve(hubCode, caller)))
+        return (queries.findHubAccounts(input, HubScopePolicy.resolve(hubCode, caller))
                 .map(hubAccounts::toResponse));
     }
 
     public PageResult<HubAuthAuditLog> hubLogs(PageInput input, String hubCode, IdentityPrincipal caller) {
-        return (queries.findHubLogs(input, filters("hubCode", HubScopePolicy.resolve(hubCode, caller))));
+        return (queries.findHubLogs(input, HubScopePolicy.resolve(hubCode, caller)));
     }
 }

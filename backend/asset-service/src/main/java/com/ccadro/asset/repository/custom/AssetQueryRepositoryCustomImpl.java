@@ -95,13 +95,13 @@ public class AssetQueryRepositoryCustomImpl implements AssetQueryRepositoryCusto
     }
 
     @Override
-    public PageResult<Vehicle> findVehicles(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, Vehicle.class, input, parameters);
+    public PageResult<Vehicle> findVehicles(PageInput input, String status) {
+        return JpaPages.query(em, Vehicle.class, input, filters("status", status));
     }
 
     @Override
-    public PageResult<Driver> findDrivers(PageInput input, Map<String, Object> parameters) {
-        return JpaPages.query(em, Driver.class, input, parameters);
+    public PageResult<Driver> findDrivers(PageInput input, String status, String licenseClass) {
+        return JpaPages.query(em, Driver.class, input, filters("status", status, "licenseClass", licenseClass));
     }
 
     @Override
