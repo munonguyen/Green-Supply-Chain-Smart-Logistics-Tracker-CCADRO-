@@ -52,3 +52,5 @@ mvn -f backend/pom.xml verify
 Cần JDK 17, Maven và cấu hình kiểm thử MySQL/Redis/Kafka theo CI. Không coi test bị bỏ qua vì thiếu hạ tầng là đã nghiệm thu.
 
 `ControllerBoundaryCheck.java` bảo vệ controller mỏng. `PersistenceBoundaryCheck.java` phân tích cú pháp Java để phát hiện persistence API/SQL ở ngoài repository, phụ thuộc ngược, package cũ và utils có dependency nghiệp vụ. Hai bộ kiểm tra có ca tự kiểm để tránh khớp nhầm comment hoặc bỏ sót kiểu viết fully qualified. Chúng hỗ trợ review; kiểm thử tích hợp vẫn cần thiết để xác minh transaction và hành vi SQL.
+
+Xem [best practices và ranh giới sử dụng Mono](BEST_PRACTICES_MONO_VI.md) cho query criteria có kiểu và API health bất đồng bộ.

@@ -29,6 +29,7 @@ public class PersistenceBoundaryCheck {
         boolean configuration;
         boolean utility;
         boolean validation;
+        boolean reactive;
 
         void reject(String message) { violations.add(pkg + ": " + message); }
         boolean forbiddenType(String value) {
@@ -39,6 +40,8 @@ public class PersistenceBoundaryCheck {
             persistence = pkg.contains(".repository");
             utility = pkg.contains(".utils");
             validation = pkg.contains(".validation");
+            reactive = pkg.startsWith("com.ccadro.gateway") || unit.getImports().stream()
+                    .anyMatch(i -> i.getQualifiedIdentifier().toString().matches("reactor\\.core\\.publisher\\.(?:Mono|Flux|\\*)"));
             configuration = unit.getTypeDecls().stream().filter(ClassTree.class::isInstance).map(ClassTree.class::cast)
                     .flatMap(tree -> tree.getModifiers().getAnnotations().stream())
                     .anyMatch(a -> a.getAnnotationType().toString().matches("(?:.*\\.)?Configuration"));
@@ -47,7 +50,8 @@ public class PersistenceBoundaryCheck {
         }
         @Override public Void visitImport(ImportTree tree, Void unused) {
             String value = tree.getQualifiedIdentifier().toString();
-            if (!persistence && !configuration && forbiddenType(value)) reject("persistence API import outside repository: " + value);
+            if (!persistence && !configuration && (forbiddenType(value)
+                    || value.matches("com\\.ccadro\\.pagination\\.(?:JpaPages|JdbcPages|NativePages)(?:\\..*)?"))) reject("persistence API import outside repository: " + value);
             if (persistence && value.matches("com\\.ccadro\\.[^.]+\\.(?:service|controller|security)\\..*"))
                 reject("repository depends on an application/HTTP/security type: " + value);
             if ((utility || validation) && value.matches("com\\.ccadro\\.[^.]+\\.(?:service|controller)\\..*"))
@@ -69,6 +73,18 @@ public class PersistenceBoundaryCheck {
             if (!persistence && !configuration && tree.getMethodSelect().toString()
                     .matches("(?:.*\\.)?(?:JpaPages|JdbcPages|NativePages)\\.(?:query|count)"))
                 reject("query construction outside repository");
+            String selector = tree.getMethodSelect().toString();
+            if ((reactive || selector.startsWith("reactor.core.publisher.")) && selector.matches(".*\\.(?:block|blockFirst|blockLast|subscribe)"))
+                reject("reactive request paths must return their publisher without blocking or manual subscription");
+            if (selector.matches("(?:reactor\\.core\\.publisher\\.)?Mono\\.just")) {
+                new com.sun.source.util.TreeScanner<Void, Void>() {
+                    @Override public Void visitMethodInvocation(MethodInvocationTree call, Void ignored) {
+                        if (call.getMethodSelect().toString().matches("(?i).*(?:repository|queries|jdbc|entitymanager|em)\\.\\w+"))
+                            reject("eager persistence call inside Mono.just");
+                        return super.visitMethodInvocation(call, ignored);
+                    }
+                }.scan(tree.getArguments(), null);
+            }
             return super.visitMethodInvocation(tree, unused);
         }
         @Override public Void visitLiteral(LiteralTree tree, Void unused) {
@@ -109,6 +125,14 @@ public class PersistenceBoundaryCheck {
         if (utility.violations.size() != 2) throw new AssertionError(utility.violations);
         var reverse = snippet("package example.repository.custom; import com.ccadro.asset.service.AssetService; class Sample {} ");
         if (reverse.violations.isEmpty()) throw new AssertionError("missed reverse dependency");
+        var blocking = snippet("package example.service; import reactor.core.publisher.Mono; class Sample { Object load(){ return client.get().block(); } }");
+        if (blocking.violations.isEmpty()) throw new AssertionError("missed a blocking reactive call");
+        var qualifiedBlocking = snippet("package example.service; class Sample { Object load(){ return reactor.core.publisher.Mono.just(1).block(); } }");
+        if (qualifiedBlocking.violations.isEmpty()) throw new AssertionError("missed fully qualified blocking call");
+        var eager = snippet("package example.service; class Sample { Object load(){ return reactor.core.publisher.Mono.just(repository.findAll()); } }");
+        if (eager.violations.isEmpty()) throw new AssertionError("missed eager persistence inside Mono.just");
+        var typed = snippet("package example.service; import static com.ccadro.pagination.JpaPages.filters; class Sample {} ");
+        if (typed.violations.isEmpty()) throw new AssertionError("missed a persistence filter builder in service");
         var comments = snippet("package example.service; class Sample { /* SELECT id FROM trip */ String message = \"SQL belongs in a repository\"; }");
         if (!comments.violations.isEmpty()) throw new AssertionError(comments.violations);
     }
@@ -117,6 +141,7 @@ public class PersistenceBoundaryCheck {
         var paths = new ArrayList<Path>();
         try (var files = Files.walk(Path.of(args[0]))) {
             files.filter(path -> path.toString().contains("-service/src/main/java/")
+                            || path.toString().contains("api-gateway/src/main/java/")
                             || (path.toString().contains("/src/main/java/")
                                 && (path.toString().contains("/utils/") || path.toString().contains("/validation/"))))
                     .filter(path -> path.toString().endsWith(".java")).forEach(paths::add);
