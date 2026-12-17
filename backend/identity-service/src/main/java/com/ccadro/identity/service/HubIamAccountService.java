@@ -1,7 +1,11 @@
 package com.ccadro.identity.service;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,6 +26,7 @@ import com.ccadro.identity.repository.UserRepository;
 import com.ccadro.identity.security.HubScopePolicy;
 import com.ccadro.identity.security.IdentityAccess;
 import com.ccadro.identity.security.IdentityPrincipal;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -90,18 +95,18 @@ public class HubIamAccountService {
                 .filter(acc -> includeDeleted || !Boolean.TRUE.equals(acc.getIsDeleted()))
                 .toList();
 
-        return ElasticSearchSupport.filterAndRank(
+        return TextSearchUtils.filterAndRank(
                 activeFiltered,
                 q,
                 acc -> List.of(
-                        new ElasticSearchSupport.WeightedField(acc.getUsername(), 5.0),
-                        new ElasticSearchSupport.WeightedField(acc.getAccountCode(), 4.5),
-                        new ElasticSearchSupport.WeightedField(acc.getFullName(), 4.0),
-                        new ElasticSearchSupport.WeightedField(acc.getEmail(), 3.0),
-                        new ElasticSearchSupport.WeightedField(acc.getFunctionalRole(), 2.5),
-                        new ElasticSearchSupport.WeightedField(acc.getAssignedHubCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(acc.getAssignedShipperCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(acc.getScopeSummary(), 1.5)));
+                        new TextSearchUtils.WeightedField(acc.getUsername(), 5.0),
+                        new TextSearchUtils.WeightedField(acc.getAccountCode(), 4.5),
+                        new TextSearchUtils.WeightedField(acc.getFullName(), 4.0),
+                        new TextSearchUtils.WeightedField(acc.getEmail(), 3.0),
+                        new TextSearchUtils.WeightedField(acc.getFunctionalRole(), 2.5),
+                        new TextSearchUtils.WeightedField(acc.getAssignedHubCode(), 3.0),
+                        new TextSearchUtils.WeightedField(acc.getAssignedShipperCode(), 3.0),
+                        new TextSearchUtils.WeightedField(acc.getScopeSummary(), 1.5)));
     }
 
     @PreAuthorize(IdentityAccess.HUB_READ)

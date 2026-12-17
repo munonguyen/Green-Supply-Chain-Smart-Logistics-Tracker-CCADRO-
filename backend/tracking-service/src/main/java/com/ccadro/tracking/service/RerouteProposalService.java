@@ -5,15 +5,18 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 
+import com.ccadro.security.InternalRestClientFactory;
 import com.ccadro.tracking.client.EmergencyNotificationPublisher;
 import com.ccadro.tracking.client.RoadRerouteClient;
 import com.ccadro.tracking.configuration.CcadroProperties;
@@ -28,9 +31,10 @@ import com.ccadro.tracking.mapper.RerouteProposalMapper;
 import com.ccadro.tracking.repository.RerouteProposalRepository;
 import com.ccadro.tracking.repository.TelemetryEventRepository;
 import com.ccadro.tracking.repository.TripRepository;
-import com.ccadro.tracking.validate.ReroutePolicyValidator;
+import com.ccadro.tracking.validation.ReroutePolicyValidator;
 
 import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
@@ -42,13 +46,13 @@ import lombok.extern.slf4j.Slf4j;
  * - Dispatcher phê duyệt ACCEPTED -> đồng bộ nâng cấp RouteVersion mới tại routing-service & cập nhật activeRouteVersionId.
  */
 @Service
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Slf4j
 public class RerouteProposalService {
 
-    com.ccadro.security.InternalRestClientFactory internalClients;
+    InternalRestClientFactory internalClients;
     RerouteProposalRepository rerouteProposalRepository;
     TripRepository tripRepository;
     RerouteProposalMapper rerouteProposalMapper;
@@ -222,12 +226,12 @@ public class RerouteProposalService {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy chuyến cần đổi tuyến");
         }
         Trip trip = tripOpt.get();
-        if (!java.util.Set.of("EN_ROUTE", "DELAYED").contains(String.valueOf(trip.getStatus())))
+        if (!Set.of("EN_ROUTE", "DELAYED").contains(String.valueOf(trip.getStatus())))
             throw new AppException(
                     ErrorCode.INVALID_REQUEST_ARGUMENT, "Chuyến không còn trong trạng thái đang vận hành");
 
         try {
-            var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+            var factory = new SimpleClientHttpRequestFactory();
             factory.setConnectTimeout(3000);
             factory.setReadTimeout(10000);
             RestClient routingClient = internalClients

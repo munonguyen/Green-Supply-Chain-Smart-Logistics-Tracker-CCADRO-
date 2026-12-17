@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.messaging.JdbcRelayQueue;
 import com.ccadro.notification.dto.request.RelayRetryRequest;
+import com.ccadro.notification.repository.custom.RelayRecoveryRepositoryCustomImpl;
 
 class RelayRecoverySecurityTest {
     @AfterEach
@@ -26,7 +27,8 @@ class RelayRecoverySecurityTest {
     void operatorCannotListOrRetryAndAdminCannotResetPaymentProviderState() {
         var queue = mock(JdbcRelayQueue.class);
         var jdbc = mock(JdbcTemplate.class);
-        var controller = secured(new RelayRecoveryApplicationService(queue, jdbc));
+        var controller =
+                secured(new RelayRecoveryApplicationService(new RelayRecoveryRepositoryCustomImpl(jdbc), queue));
         var id = UUID.randomUUID();
         authenticate(actor("operator", "ROLE_OPERATOR"));
         assertThrows(AccessDeniedException.class, () -> controller.failed(actor("operator", "ROLE_OPERATOR")));

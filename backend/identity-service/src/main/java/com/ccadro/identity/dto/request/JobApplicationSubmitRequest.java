@@ -1,13 +1,14 @@
 package com.ccadro.identity.dto.request;
 
+import java.time.LocalDate;
+import java.util.UUID;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.time.LocalDate;
-import java.util.UUID;
 
 @Data
 @Builder
@@ -27,6 +28,7 @@ public class JobApplicationSubmitRequest {
 
     @NotBlank(message = "Số CCCD/CMND không được để trống")
     String nationalId;
+
     LocalDate dateOfBirth;
 
     @NotBlank(message = "Vị trí / Role ứng tuyển không được để trống")
@@ -58,4 +60,3 @@ public class JobApplicationSubmitRequest {
     String issuingAuthority;
     String inspectionScope;
 }
-

@@ -1,6 +1,8 @@
 package com.ccadro.asset.service;
 
-import java.util.*;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -12,6 +14,7 @@ import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.mapper.ContainerMapper;
 import com.ccadro.asset.repository.ContainerRepository;
+import com.ccadro.asset.repository.custom.ContainerProfileRepositoryCustom;
 import com.ccadro.asset.security.ContainerOperationsAccess;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
@@ -26,10 +29,10 @@ import lombok.extern.slf4j.Slf4j;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Slf4j
 public class ContainerProfileApplicationService {
+    private final ContainerProfileRepositoryCustom queries;
     private final ContainerRepository containers;
     private final ContainerMapper mapper;
     private final ContainerControlService control;
-    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)
     @Transactional
@@ -90,12 +93,7 @@ public class ContainerProfileApplicationService {
             if (request.getResponsibleCompanyId() == null) {
                 throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Cần chọn đơn vị phụ trách hợp lệ");
             }
-            var companies = jdbc.query(
-                    """
-                    SELECT company_code, company_name FROM companies WHERE id = ? AND NOT is_deleted
-                    """,
-                    (row, index) -> Map.of("code", row.getString(1), "name", row.getString(2)),
-                    request.getResponsibleCompanyId());
+            var companies = queries.findCompanies(request.getResponsibleCompanyId());
             if (companies.size() != 1)
                 throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Đơn vị không còn hoạt động");
             container.setResponsibleCompanyId(request.getResponsibleCompanyId());
@@ -107,11 +105,7 @@ public class ContainerProfileApplicationService {
         container.setTelematicsModel(desired.get("telematicsModel"));
         container.setESealNumber(desired.get("sealNumber"));
         var saved = containers.save(container);
-        jdbc.update(
-                """
-                INSERT INTO container_dispatch_note(container_code, category, content, created_by)
-                VALUES (?, 'OPERATIONS', ?, ?)
-                """,
+        queries.insertContainerDispatchNote(
                 code,
                 "Cập nhật hồ sơ: "
                         + String.join(

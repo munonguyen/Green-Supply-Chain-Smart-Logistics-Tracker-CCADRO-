@@ -8,8 +8,11 @@ import org.junit.jupiter.api.Test;
 import com.ccadro.identity.dto.request.JobApplicationDecisionRequest;
 import com.ccadro.identity.entity.JobApplication;
 import com.ccadro.identity.exception.AppException;
-import com.ccadro.identity.repository.*;
-import com.ccadro.identity.validate.*;
+import com.ccadro.identity.repository.JobApplicationRepository;
+import com.ccadro.identity.repository.StaffProfileRepository;
+import com.ccadro.identity.repository.UserRepository;
+import com.ccadro.identity.validation.JobApplicationValidator;
+import com.ccadro.identity.validation.StaffComplianceValidator;
 
 class RecruitmentWorkflowTest {
     final JobApplicationValidator validator = new JobApplicationValidator(

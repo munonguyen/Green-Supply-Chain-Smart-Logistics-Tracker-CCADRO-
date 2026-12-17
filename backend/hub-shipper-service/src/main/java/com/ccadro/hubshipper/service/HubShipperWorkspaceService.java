@@ -5,22 +5,58 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.ccadro.hubshipper.dto.HubAuthContext;
-import com.ccadro.hubshipper.dto.request.*;
+import com.ccadro.hubshipper.dto.request.AssignTaskRangeRequest;
+import com.ccadro.hubshipper.dto.request.BatchPickupScanRequest;
+import com.ccadro.hubshipper.dto.request.ConfirmCodRequest;
+import com.ccadro.hubshipper.dto.request.ItemFieldActionRequest;
+import com.ccadro.hubshipper.dto.request.RemitCodCashRequest;
+import com.ccadro.hubshipper.dto.request.SettleShiftPodRequest;
+import com.ccadro.hubshipper.dto.request.ShipperTelemetryUpdateRequest;
+import com.ccadro.hubshipper.dto.request.SubmitPhotoPodRequest;
+import com.ccadro.hubshipper.dto.request.UpdateShipperProfileRequest;
+import com.ccadro.hubshipper.dto.request.VerifyShipperKycRequest;
 import com.ccadro.hubshipper.dto.response.HubShipperWorkspaceResponse;
-import com.ccadro.hubshipper.entity.*;
+import com.ccadro.hubshipper.entity.ContainerCargoManifestItem;
+import com.ccadro.hubshipper.entity.HubLocalShipper;
+import com.ccadro.hubshipper.entity.HubShipperCodRemittance;
+import com.ccadro.hubshipper.entity.HubShipperPolicy;
+import com.ccadro.hubshipper.entity.HubShipperShiftSettlement;
+import com.ccadro.hubshipper.entity.HubTaskRangeAssignment;
+import com.ccadro.hubshipper.entity.LocalDistributionHub;
 import com.ccadro.hubshipper.mapper.HubWorkspaceMapper;
-import com.ccadro.hubshipper.repository.*;
-import com.ccadro.hubshipper.validate.HubIsolationValidator;
+import com.ccadro.hubshipper.repository.ContainerCargoManifestItemRepository;
+import com.ccadro.hubshipper.repository.HubLocalShipperRepository;
+import com.ccadro.hubshipper.repository.HubShipperCodRemittanceRepository;
+import com.ccadro.hubshipper.repository.HubShipperPolicyRepository;
+import com.ccadro.hubshipper.repository.HubShipperShiftSettlementRepository;
+import com.ccadro.hubshipper.repository.HubTaskRangeAssignmentRepository;
+import com.ccadro.hubshipper.repository.LocalDistributionHubRepository;
+import com.ccadro.hubshipper.validation.HubIsolationValidator;
+import com.ccadro.pagination.utils.TextSearchUtils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -216,19 +252,19 @@ public class HubShipperWorkspaceService {
                 .filter(m -> includeDeleted || !Boolean.TRUE.equals(m.getIsDeleted()))
                 .toList();
 
-        manifestItems = ElasticSearchSupport.filterAndRank(
+        manifestItems = TextSearchUtils.filterAndRank(
                 manifestItems,
                 q,
                 m -> List.of(
-                        new ElasticSearchSupport.WeightedField(m.getItemCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(m.getCargoName(), 4.5),
-                        new ElasticSearchSupport.WeightedField(m.getConsigneeName(), 4.0),
-                        new ElasticSearchSupport.WeightedField(m.getDeliveryAddress(), 3.0),
-                        new ElasticSearchSupport.WeightedField(m.getDeliveryZoneName(), 3.0),
-                        new ElasticSearchSupport.WeightedField(m.getAssignedShipperCode(), 3.5),
-                        new ElasticSearchSupport.WeightedField(m.getAssignedShipperName(), 3.5),
-                        new ElasticSearchSupport.WeightedField(m.getSenderName(), 3.0),
-                        new ElasticSearchSupport.WeightedField(m.getContainerCode(), 3.0)));
+                        new TextSearchUtils.WeightedField(m.getItemCode(), 5.0),
+                        new TextSearchUtils.WeightedField(m.getCargoName(), 4.5),
+                        new TextSearchUtils.WeightedField(m.getConsigneeName(), 4.0),
+                        new TextSearchUtils.WeightedField(m.getDeliveryAddress(), 3.0),
+                        new TextSearchUtils.WeightedField(m.getDeliveryZoneName(), 3.0),
+                        new TextSearchUtils.WeightedField(m.getAssignedShipperCode(), 3.5),
+                        new TextSearchUtils.WeightedField(m.getAssignedShipperName(), 3.5),
+                        new TextSearchUtils.WeightedField(m.getSenderName(), 3.0),
+                        new TextSearchUtils.WeightedField(m.getContainerCode(), 3.0)));
 
         if (authContext.isShipperScoped() && activeShipper != null) hubShippers = List.of(activeShipper);
         var response = workspaceMapper.workspace(
@@ -247,7 +283,7 @@ public class HubShipperWorkspaceService {
     }
 
     /** Điểm danh nhận ca làm việc đầu ngày tại Bưu cục (SPX Station Check-in). */
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubLocalShipper checkInHubShift(String shipperCode, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.shipper(shipperCode);
         HubLocalShipper shipper = shipperRepository
@@ -274,12 +310,12 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubTaskRangeAssignment assignTaskByCodeRange(AssignTaskRangeRequest request) {
         return assignTaskByCodeRange(request, null);
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubTaskRangeAssignment assignTaskByCodeRange(AssignTaskRangeRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.hub(request.getHubCode());
         String hubCode = request.getHubCode().trim();
@@ -397,7 +433,7 @@ public class HubShipperWorkspaceService {
     }
 
     /** Quét nhận tải xuất trạm hàng loạt tại Bưu cục (SPX Inbound/Outbound Load Scan). */
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public List<ContainerCargoManifestItem> batchPickupItems(
             BatchPickupScanRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.items(request.getItemCodes());
@@ -480,7 +516,7 @@ public class HubShipperWorkspaceService {
      * LOG_CALL, CHECKIN_ARRIVAL, REPORT_ON_HOLD / REPORT_NDR, REPORT_RETURN_TO_HUB, SCAN_HUB_RETURN,
      * RETRY_NDR
      */
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContainerCargoManifestItem executeItemFieldAction(
             String itemCode, ItemFieldActionRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.items(List.of(itemCode));
@@ -728,12 +764,12 @@ public class HubShipperWorkspaceService {
      * Hoàn tất giao hàng (Photo POD + Thu hộ COD Tiền mặt/QR Động SPX + OTP/Chữ ký + Nhiệt độ Chuỗi
      * lạnh).
      */
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContainerCargoManifestItem submitItemTrackingAndPhotoPod(String itemCode, SubmitPhotoPodRequest request) {
         return submitItemTrackingAndPhotoPod(itemCode, request, null);
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContainerCargoManifestItem submitItemTrackingAndPhotoPod(
             String itemCode, SubmitPhotoPodRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.items(List.of(itemCode));
@@ -878,7 +914,7 @@ public class HubShipperWorkspaceService {
      * Đưa số dư tiền mặt cầm tay (cod_holding_vnd) về 0 ₫ để mở khóa Kết ca & nhận tuyến ngày tiếp
      * theo.
      */
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubShipperCodRemittance remitCodCash(RemitCodCashRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.shipper(request.getShipperCode());
         HubLocalShipper shipper = shipperRepository
@@ -931,7 +967,7 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubShipperCodRemittance confirmCodRemittance(
             String receiptCode, ConfirmCodRequest request, HubAuthContext actor) {
         var lockedShipper = codRemittanceRepository
@@ -994,7 +1030,7 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContainerCargoManifestItem confirmQrCod(String itemCode, ConfirmCodRequest request, HubAuthContext actor) {
         if (workflowLock != null) workflowLock.items(List.of(itemCode));
         var item = manifestItemRepository
@@ -1033,7 +1069,7 @@ public class HubShipperWorkspaceService {
      * OUT_FOR_DELIVERY trên xe 2) Đã quét trả 100% đơn Giữ hàng (On-Hold) & Hàng Hoàn
      * (RETURN_PENDING) cho Thủ kho Bưu cục 3) Số dư tiền mặt COD cầm tay (cod_holding_vnd) = 0 ₫
      */
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubLocalShipper endShiftCheckout(String shipperCode, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.shipper(shipperCode);
         HubLocalShipper shipper = shipperRepository
@@ -1102,7 +1138,7 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubLocalShipper updateShipperTelemetryAndShift(
             String shipperCode, ShipperTelemetryUpdateRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.shipper(shipperCode);
@@ -1129,7 +1165,7 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubShipperShiftSettlement settleShiftPod(SettleShiftPodRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.shipper(request.getShipperCode());
         HubLocalShipper shipper = shipperRepository
@@ -1224,7 +1260,7 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContainerCargoManifestItem softDeleteManifestItem(String itemCode, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.items(List.of(itemCode));
         ContainerCargoManifestItem item = manifestItemRepository
@@ -1243,7 +1279,7 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ContainerCargoManifestItem restoreManifestItem(String itemCode, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.items(List.of(itemCode));
         hubIsolationValidator.requireAuthenticatedContext(authContext);
@@ -1260,7 +1296,7 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubLocalShipper updateShipperProfile(
             String shipperCode, UpdateShipperProfileRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.shipper(shipperCode);
@@ -1322,7 +1358,7 @@ public class HubShipperWorkspaceService {
         return saved;
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public HubLocalShipper verifyShipperKyc(
             String shipperCode, VerifyShipperKycRequest request, HubAuthContext authContext) {
         if (workflowLock != null) workflowLock.shipper(shipperCode);
@@ -1425,14 +1461,13 @@ public class HubShipperWorkspaceService {
 
     private void emitRealtime(String hubCode, String shipperCode, String eventType, String refCode) {
         if (realtimeBroadcaster == null) return;
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
-            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                    new org.springframework.transaction.support.TransactionSynchronization() {
-                        @Override
-                        public void afterCommit() {
-                            realtimeBroadcaster.broadcastMutation(hubCode, shipperCode, eventType, refCode);
-                        }
-                    });
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    realtimeBroadcaster.broadcastMutation(hubCode, shipperCode, eventType, refCode);
+                }
+            });
         } else realtimeBroadcaster.broadcastMutation(hubCode, shipperCode, eventType, refCode);
     }
 

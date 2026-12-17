@@ -4,12 +4,16 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import com.ccadro.messaging.JdbcRelayQueue;
+import com.ccadro.messaging.KafkaPayloadLimit;
+import com.ccadro.observability.PermanentMessageException;
+import com.ccadro.observability.TraceCarrier;
 import com.ccadro.payment.configuration.EvidenceProperties;
+import com.ccadro.payment.repository.custom.PaymentOutboxKafkaPublisherRepositoryCustom;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -22,23 +26,23 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 public class PaymentOutboxKafkaPublisher {
+    private final PaymentOutboxKafkaPublisherRepositoryCustom queries;
 
-    private final JdbcTemplate jdbc;
     private final EvidenceProperties properties;
-    private final com.ccadro.messaging.JdbcRelayQueue queue;
+    private final JdbcRelayQueue queue;
     private final ObjectMapper json;
     private final KafkaTemplate<String, String> kafkaTemplate;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.ccadro.observability.TraceCarrier traces;
+    @Autowired(required = false)
+    private TraceCarrier traces;
 
     public PaymentOutboxKafkaPublisher(
-            JdbcTemplate jdbc,
+            PaymentOutboxKafkaPublisherRepositoryCustom queries,
             EvidenceProperties properties,
             ObjectMapper json,
-            com.ccadro.messaging.JdbcRelayQueue queue,
+            JdbcRelayQueue queue,
             @Autowired(required = false) KafkaTemplate<String, String> kafkaTemplate) {
-        this.jdbc = jdbc;
+        this.queries = queries;
         this.properties = properties;
         this.json = json;
         this.queue = queue;
@@ -50,7 +54,7 @@ public class PaymentOutboxKafkaPublisher {
         if (!properties.isKafkaEnabled() || kafkaTemplate == null) {
             return;
         }
-        for (var claim : queue.claim(com.ccadro.messaging.JdbcRelayQueue.Queue.PAYMENT)) {
+        for (var claim : queue.claim(JdbcRelayQueue.Queue.PAYMENT)) {
             var row = claim.row();
             UUID outboxId = toUuid(row.get("id"));
             UUID evidenceId = toUuid(row.get("aggregate_id"));
@@ -61,41 +65,22 @@ public class PaymentOutboxKafkaPublisher {
                     ? null
                     : traces.resume(
                             json.readTree(payloadText).path("traceparent").asText(null), "outbox.payment.publish")) {
-                com.ccadro.messaging.KafkaPayloadLimit.verify(payloadText);
+                KafkaPayloadLimit.verify(payloadText);
                 String partitionKey = resolvePartitionKey(payloadText, evidenceId);
                 kafkaTemplate.send(topic, partitionKey, payloadText).get(5, TimeUnit.SECONDS);
 
                 queue.complete(claim, () -> {
                     if (evidenceId != null) {
-                        jdbc.update(
-                                """
-UPDATE payment_evidence
-SET delivery_status = CASE WHEN delivery_status IN ('DELIVERED','QUEUED','PROVIDER_ACCEPTED','REVIEW_REQUIRED') THEN delivery_status ELSE 'KAFKA_PUBLISHED' END,
-    kafka_topic = ?,
-    kafka_published_at = COALESCE(kafka_published_at, NOW()),
-    last_error = NULL
-WHERE id = ?
-""",
-                                topic,
-                                evidenceId);
+                        queries.updatePaymentEvidence(topic, evidenceId);
                     }
                 });
             } catch (Exception ex) {
-                int limit = ex instanceof com.ccadro.observability.PermanentMessageException
-                        ? 1
-                        : properties.getMaxAttempts();
-                String reason = ex instanceof com.ccadro.observability.PermanentMessageException
-                        ? ex.getMessage()
-                        : "Kafka publication unavailable";
+                int limit = ex instanceof PermanentMessageException ? 1 : properties.getMaxAttempts();
+                String reason =
+                        ex instanceof PermanentMessageException ? ex.getMessage() : "Kafka publication unavailable";
                 queue.fail(claim, limit, properties.getRetrySeconds(), reason, () -> {
-                    jdbc.update(
-                            "UPDATE payment_evidence SET attempts=?,delivery_status=CASE WHEN delivery_status"
-                                    + " IN ('DELIVERED','PROVIDER_ACCEPTED','QUEUED','REVIEW_REQUIRED') THEN"
-                                    + " delivery_status ELSE ? END,last_error=? WHERE id=?",
-                            claim.attempt(),
-                            claim.attempt() >= limit ? "FAILED" : "PENDING",
-                            reason,
-                            evidenceId);
+                    queries.updatePaymentEvidenceForPublishPendingEvents(
+                            claim.attempt(), claim.attempt() >= limit ? "FAILED" : "PENDING", reason, evidenceId);
                 });
                 log.warn(
                         "event=outbox.payment.failed event_id={} attempt={} error_type={}",

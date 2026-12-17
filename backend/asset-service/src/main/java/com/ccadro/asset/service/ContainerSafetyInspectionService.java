@@ -1,7 +1,16 @@
 package com.ccadro.asset.service;
 
+import static com.ccadro.asset.utils.AssetTextUtils.trimToNull;
+
+import java.time.Duration;
 import java.time.Instant;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -70,8 +79,7 @@ public class ContainerSafetyInspectionService {
                                     || !ContainerSafetyTemplateRegistry.VERSION.equals(item.getTemplateVersion())
                                     || item.getInspectedAt() == null
                                     || item.getInspectedAt()
-                                            .isBefore(Instant.now().minus(java.time.Duration.ofHours(24)))))
-                        status = "EXPIRED";
+                                            .isBefore(Instant.now().minus(Duration.ofHours(24))))) status = "EXPIRED";
                     return new Summary(
                             c.getContainerCode(),
                             c.getContainerType().name(),
@@ -184,7 +192,7 @@ public class ContainerSafetyInspectionService {
                 || latest.getContainerType() != container.getContainerType()
                 || !ContainerSafetyTemplateRegistry.VERSION.equals(latest.getTemplateVersion())
                 || latest.getInspectedAt() == null
-                || latest.getInspectedAt().isBefore(Instant.now().minus(java.time.Duration.ofHours(24)))) return null;
+                || latest.getInspectedAt().isBefore(Instant.now().minus(Duration.ofHours(24)))) return null;
         return latest;
     }
 
@@ -236,10 +244,6 @@ public class ContainerSafetyInspectionService {
         } catch (JsonProcessingException error) {
             throw new IllegalStateException("Invalid saved container checklist", error);
         }
-    }
-
-    private String trimToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private AppException invalid(String message) {

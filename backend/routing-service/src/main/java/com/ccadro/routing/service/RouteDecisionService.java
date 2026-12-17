@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ccadro.routing.dto.request.RerouteVersionRequest;
@@ -20,7 +21,7 @@ import com.ccadro.routing.mapper.RouteDecisionMapper;
 import com.ccadro.routing.repository.RouteCandidateRepository;
 import com.ccadro.routing.repository.RouteDecisionRepository;
 import com.ccadro.routing.repository.RouteVersionRepository;
-import com.ccadro.routing.validate.RouteDecisionValidator;
+import com.ccadro.routing.validation.RouteDecisionValidator;
 
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
@@ -93,7 +94,7 @@ public class RouteDecisionService {
      * Điều phối viên chốt phương án tuyến chính thức và khởi tạo RouteVersion mới ở trạng thái
      * ACTIVE.
      */
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public RouteDecisionResponse selectRoute(RouteDecisionRequest request) {
         RouteCandidate selectedCandidate = routeDecisionValidator.requireSelectedCandidate(
                 request.getSelectedCandidateId(), request.getShipmentId());
@@ -151,7 +152,7 @@ public class RouteDecisionService {
     /**
      * UC10 / BRULE-09: Kích hoạt RouteVersion mới khi Dispatcher phê duyệt đổi tuyến động (ACCEPTED).
      */
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public RouteVersion createDynamicRerouteVersion(RerouteVersionRequest request) {
         if (request.getSelectedCandidateId() == null || request.getProposalId() == null) {
             throw new AppException(

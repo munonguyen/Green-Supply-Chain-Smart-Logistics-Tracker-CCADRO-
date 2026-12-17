@@ -5,7 +5,12 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -15,6 +20,10 @@ import org.springframework.kafka.core.KafkaTemplate;
 import com.ccadro.notification.dto.request.SendEmailRequest;
 import com.ccadro.notification.dto.response.EmailDispatchResponse;
 import com.ccadro.notification.listener.PaymentEvidenceKafkaConsumer;
+import com.ccadro.notification.repository.custom.PaymentEvidenceEmailWorkerRepositoryCustomImpl;
+import com.ccadro.notification.repository.custom.PaymentEvidenceInboxRepositoryCustomImpl;
+import com.ccadro.notification.repository.projection.EmailInbox;
+import com.ccadro.observability.PermanentMessageException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class PaymentEvidenceKafkaConsumerTest {
@@ -68,9 +77,9 @@ class PaymentEvidenceKafkaConsumerTest {
                         .messageId("brevo-msg-99")
                         .build());
 
-        PaymentEvidenceInbox inbox = new PaymentEvidenceInbox(jdbc);
+        PaymentEvidenceInbox inbox = new PaymentEvidenceInbox(new PaymentEvidenceInboxRepositoryCustomImpl(jdbc));
         var claims = mock(EmailDeliveryClaims.class);
-        when(claims.claim(eq(EmailDeliveryClaims.Inbox.PAYMENT), any()))
+        when(claims.claim(eq(EmailInbox.PAYMENT), any()))
                 .thenAnswer(i -> jdbc.queryForList(
                         "FROM payment_email_inbox WHERE event_id=? AND status='PENDING'",
                         i.getArgument(1, UUID.class)));
@@ -80,7 +89,8 @@ class PaymentEvidenceKafkaConsumerTest {
                 })
                 .when(claims)
                 .complete(any());
-        PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(jdbc, email, kafkaTemplate, mapper, claims);
+        PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(
+                new PaymentEvidenceEmailWorkerRepositoryCustomImpl(jdbc), email, kafkaTemplate, mapper, claims);
         PaymentEvidenceKafkaConsumer consumer = new PaymentEvidenceKafkaConsumer(inbox, worker, mapper);
 
         String kafkaPayload = mapper.writeValueAsString(Map.ofEntries(
@@ -119,7 +129,7 @@ class PaymentEvidenceKafkaConsumerTest {
                 Map.of("event_id", evidenceId, "status", "PROVIDER_ACCEPTED", "provider_message_id", "brevo-msg-99"));
         when(claims.claimCallbacks()).thenReturn(List.of(callback));
         when(kafkaTemplate.send(anyString(), anyString(), anyString()))
-                .thenReturn(java.util.concurrent.CompletableFuture.completedFuture(null));
+                .thenReturn(CompletableFuture.completedFuture(null));
         worker.publishStatusCallbacks();
         verify(kafkaTemplate)
                 .send(eq("ccadro.payment.email.status.v1"), eq(evidenceId.toString()), contains("\"SENT\""));
@@ -138,9 +148,9 @@ class PaymentEvidenceKafkaConsumerTest {
         String html = "<html><body>Bad</body></html>";
         byte[] fakePdf = "%PDF-1.4\n%%EOF".getBytes(StandardCharsets.UTF_8);
 
-        PaymentEvidenceInbox inbox = new PaymentEvidenceInbox(jdbc);
+        PaymentEvidenceInbox inbox = new PaymentEvidenceInbox(new PaymentEvidenceInboxRepositoryCustomImpl(jdbc));
         var claims = mock(EmailDeliveryClaims.class);
-        when(claims.claim(eq(EmailDeliveryClaims.Inbox.PAYMENT), any()))
+        when(claims.claim(eq(EmailInbox.PAYMENT), any()))
                 .thenAnswer(i -> jdbc.queryForList(
                         "FROM payment_email_inbox WHERE event_id=? AND status='PENDING'",
                         i.getArgument(1, UUID.class)));
@@ -150,7 +160,8 @@ class PaymentEvidenceKafkaConsumerTest {
                 })
                 .when(claims)
                 .complete(any());
-        PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(jdbc, email, kafkaTemplate, mapper, claims);
+        PaymentEvidenceEmailWorker worker = new PaymentEvidenceEmailWorker(
+                new PaymentEvidenceEmailWorkerRepositoryCustomImpl(jdbc), email, kafkaTemplate, mapper, claims);
         PaymentEvidenceKafkaConsumer consumer = new PaymentEvidenceKafkaConsumer(inbox, worker, mapper);
 
         String tamperedPayload = mapper.writeValueAsString(Map.of(
@@ -164,9 +175,7 @@ class PaymentEvidenceKafkaConsumerTest {
                 "contractPdfBase64", Base64.getEncoder().encodeToString(fakePdf),
                 "contractPdfSha256", "0".repeat(64)));
 
-        assertThrows(
-                com.ccadro.observability.PermanentMessageException.class,
-                () -> consumer.onPaymentEvidenceMessage(tamperedPayload));
+        assertThrows(PermanentMessageException.class, () -> consumer.onPaymentEvidenceMessage(tamperedPayload));
 
         verifyNoInteractions(email);
         verifyNoInteractions(kafkaTemplate); // Only the container recoverer may commit after DLT acknowledgement.

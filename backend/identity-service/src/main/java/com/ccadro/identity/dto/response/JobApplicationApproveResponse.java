@@ -16,4 +16,3 @@ public class JobApplicationApproveResponse {
     Boolean mustChangePassword;
     String assetDriverSyncStatus;
 }
-

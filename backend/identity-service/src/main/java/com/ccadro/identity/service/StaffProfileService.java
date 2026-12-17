@@ -1,7 +1,12 @@
 package com.ccadro.identity.service;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,11 +18,12 @@ import com.ccadro.identity.dto.response.StaffProfileResponse;
 import com.ccadro.identity.entity.StaffProfile;
 import com.ccadro.identity.exception.AppException;
 import com.ccadro.identity.exception.ErrorCode;
-import com.ccadro.identity.mapper.MapperTextUtils;
 import com.ccadro.identity.mapper.StaffProfileMapper;
 import com.ccadro.identity.repository.StaffProfileRepository;
-import com.ccadro.identity.validate.StaffComplianceValidator;
-import com.ccadro.identity.validate.StaffOrganizationValidator;
+import com.ccadro.identity.utils.MapperTextUtils;
+import com.ccadro.identity.validation.StaffComplianceValidator;
+import com.ccadro.identity.validation.StaffOrganizationValidator;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -65,24 +71,24 @@ public class StaffProfileService {
                 .filter(s -> normalizedStatus == null || normalizedStatus.equalsIgnoreCase(s.getStatus()))
                 .toList();
 
-        List<StaffProfile> ranked = ElasticSearchSupport.filterAndRank(
+        List<StaffProfile> ranked = TextSearchUtils.filterAndRank(
                 filtered,
                 q,
                 s -> List.of(
-                        new ElasticSearchSupport.WeightedField(s.getEmployeeCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(s.getFullName(), 4.5),
-                        new ElasticSearchSupport.WeightedField(s.getRoleCode(), 4.0),
-                        new ElasticSearchSupport.WeightedField(s.getUsername(), 3.5),
-                        new ElasticSearchSupport.WeightedField(s.getEmail(), 3.0),
-                        new ElasticSearchSupport.WeightedField(s.getPhone(), 2.5),
-                        new ElasticSearchSupport.WeightedField(s.getDepartment(), 2.5),
-                        new ElasticSearchSupport.WeightedField(s.getJobTitle(), 2.5),
-                        new ElasticSearchSupport.WeightedField(s.getBranchCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(s.getLicenseNumber(), 3.5),
-                        new ElasticSearchSupport.WeightedField(s.getAssignedVehiclePlate(), 3.5),
-                        new ElasticSearchSupport.WeightedField(s.getCertificationCode(), 3.5),
-                        new ElasticSearchSupport.WeightedField(s.getInspectionScope(), 2.5),
-                        new ElasticSearchSupport.WeightedField(s.getVerificationStatus(), 2.0)));
+                        new TextSearchUtils.WeightedField(s.getEmployeeCode(), 5.0),
+                        new TextSearchUtils.WeightedField(s.getFullName(), 4.5),
+                        new TextSearchUtils.WeightedField(s.getRoleCode(), 4.0),
+                        new TextSearchUtils.WeightedField(s.getUsername(), 3.5),
+                        new TextSearchUtils.WeightedField(s.getEmail(), 3.0),
+                        new TextSearchUtils.WeightedField(s.getPhone(), 2.5),
+                        new TextSearchUtils.WeightedField(s.getDepartment(), 2.5),
+                        new TextSearchUtils.WeightedField(s.getJobTitle(), 2.5),
+                        new TextSearchUtils.WeightedField(s.getBranchCode(), 3.0),
+                        new TextSearchUtils.WeightedField(s.getLicenseNumber(), 3.5),
+                        new TextSearchUtils.WeightedField(s.getAssignedVehiclePlate(), 3.5),
+                        new TextSearchUtils.WeightedField(s.getCertificationCode(), 3.5),
+                        new TextSearchUtils.WeightedField(s.getInspectionScope(), 2.5),
+                        new TextSearchUtils.WeightedField(s.getVerificationStatus(), 2.0)));
 
         Map<UUID, String> branchNameMap = staffOrganizationValidator.buildBranchNameMap();
         return ranked.stream()

@@ -4,15 +4,22 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import com.ccadro.asset.entity.*;
-import com.ccadro.asset.entity.enums.*;
+import com.ccadro.asset.entity.Vehicle;
+import com.ccadro.asset.entity.VehicleMaintenance;
+import com.ccadro.asset.entity.enums.MaintenanceStatus;
+import com.ccadro.asset.entity.enums.VehicleStatus;
 import com.ccadro.asset.mapper.VehicleMaintenanceMapper;
-import com.ccadro.asset.repository.*;
+import com.ccadro.asset.repository.VehicleMaintenanceRepository;
+import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.asset.repository.custom.MaintenanceRepositoryCustomImpl;
 
 class MaintenanceReleaseTest {
     @Test
@@ -20,7 +27,8 @@ class MaintenanceReleaseTest {
         var vehicles = mock(VehicleRepository.class);
         var records = mock(VehicleMaintenanceRepository.class);
         var jdbc = mock(JdbcTemplate.class);
-        var service = new MaintenanceService(vehicles, records, mock(VehicleMaintenanceMapper.class), jdbc);
+        var service = new MaintenanceService(
+                new MaintenanceRepositoryCustomImpl(jdbc), vehicles, records, mock(VehicleMaintenanceMapper.class));
         UUID id = UUID.randomUUID(), vehicleId = UUID.randomUUID();
         var vehicle = new Vehicle();
         vehicle.setId(vehicleId);

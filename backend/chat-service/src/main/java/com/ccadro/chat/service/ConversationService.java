@@ -2,6 +2,7 @@ package com.ccadro.chat.service;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -22,7 +23,7 @@ import com.ccadro.chat.exception.ErrorCode;
 import com.ccadro.chat.mapper.ChatMapper;
 import com.ccadro.chat.repository.ConversationRepository;
 import com.ccadro.chat.repository.MessageRepository;
-import com.ccadro.chat.util.ChatIdentifiers;
+import com.ccadro.chat.utils.ChatIdentifiers;
 
 @Service
 public class ConversationService {
@@ -83,7 +84,7 @@ public class ConversationService {
         conversation.setCreatedAt(Instant.now());
         try {
             var saved = conversations.insert(conversation);
-            events.publishEvent(new ChatChangedEvent(new java.util.HashSet<>(saved.getMembers()), saved.getId()));
+            events.publishEvent(new ChatChangedEvent(new HashSet<>(saved.getMembers()), saved.getId()));
             return mapper.conversation(saved);
         } catch (DuplicateKeyException ex) {
             if (!"DM".equals(request.type())) throw ex;
@@ -103,7 +104,7 @@ public class ConversationService {
         directory.validateMembers(actor, additions);
         conversation.setMembers(new ArrayList<>(merged));
         var saved = conversations.save(conversation);
-        events.publishEvent(new ChatChangedEvent(new java.util.HashSet<>(saved.getMembers()), id));
+        events.publishEvent(new ChatChangedEvent(new HashSet<>(saved.getMembers()), id));
         return mapper.conversation(saved);
     }
 }

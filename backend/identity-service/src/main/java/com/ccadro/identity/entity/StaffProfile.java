@@ -1,12 +1,13 @@
 package com.ccadro.identity.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -18,7 +19,7 @@ import java.util.UUID;
 @Table(name = "staff_profiles")
 public class StaffProfile {
     @com.fasterxml.jackson.annotation.JsonIgnore
-    @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
+    @jakarta.persistence.Column(name = "search_document", insertable = false, updatable = false)
     private String searchDocument;
 
     @Id

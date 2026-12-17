@@ -2,15 +2,28 @@ package com.ccadro.shipment.saga;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.security.InternalRestClientFactory;
+import com.ccadro.shipment.dto.ApiResponse;
 import com.ccadro.shipment.dto.request.DispatchOrderRequest;
 import com.ccadro.shipment.dto.response.DispatchOrderResponse;
 import com.ccadro.shipment.entity.DispatchOrder;
@@ -24,6 +37,7 @@ import com.ccadro.shipment.repository.DispatchOrderRepository;
 import com.ccadro.shipment.repository.OutboxEventRepository;
 import com.ccadro.shipment.repository.SagaStateLogRepository;
 import com.ccadro.shipment.repository.ShipmentRepository;
+import com.ccadro.shipment.repository.custom.TripDispatchSagaOrchestratorRepositoryCustom;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.AccessLevel;
@@ -41,8 +55,9 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class TripDispatchSagaOrchestrator {
+    private final TripDispatchSagaOrchestratorRepositoryCustom queries;
 
-    final com.ccadro.security.InternalRestClientFactory internalClients;
+    final InternalRestClientFactory internalClients;
     final ShipmentRepository shipmentRepository;
     final DispatchOrderRepository dispatchOrderRepository;
     final SagaStateLogRepository sagaStateLogRepository;
@@ -50,10 +65,7 @@ public class TripDispatchSagaOrchestrator {
     final DispatchReservation dispatchReservation;
     final DispatchOrderMapper dispatchOrderMapper;
     final ObjectMapper objectMapper;
-    final org.springframework.transaction.PlatformTransactionManager transactionManager;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    org.springframework.jdbc.core.JdbcTemplate jdbc;
+    final PlatformTransactionManager transactionManager;
 
     @Value("${services.routing.url:http://localhost:8083}")
     String routingServiceUrl = "http://localhost:8083";
@@ -67,11 +79,11 @@ public class TripDispatchSagaOrchestrator {
     /**
      * Never hold database locks while another service creates rows with shared-schema foreign keys.
      */
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public DispatchOrderResponse executeDispatchSaga(DispatchOrderRequest request) {
-        var tx = new org.springframework.transaction.support.TransactionTemplate(transactionManager);
-        tx.setIsolationLevel(org.springframework.transaction.TransactionDefinition.ISOLATION_READ_COMMITTED);
-        tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        var tx = new TransactionTemplate(transactionManager);
+        tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         DispatchWork work = tx.execute(status -> reserveDispatch(request));
         try {
             UUID route = verifyActiveRoute(request.getShipmentId(), request.getVehicleId());
@@ -110,8 +122,8 @@ public class TripDispatchSagaOrchestrator {
             tx.executeWithoutResult(status -> {
                 shipmentRepository.findForDispatch(request.getShipmentId()).orElseThrow();
                 var saga = sagaStateLogRepository.findById(work.saga().getId()).orElseThrow();
-                if (!java.util.Objects.equals(work.claim(), saga.getClaimToken())
-                        || !"STARTED".equals(saga.getSagaStatus())) return;
+                if (!Objects.equals(work.claim(), saga.getClaimToken()) || !"STARTED".equals(saga.getSagaStatus()))
+                    return;
                 saga.setClaimExpiresAt(null);
                 saga.setSagaStatus("RECOVERY_REQUIRED");
                 saga.setFailureReason(
@@ -133,12 +145,11 @@ public class TripDispatchSagaOrchestrator {
     }
 
     static void requireClaim(SagaStateLog saga, UUID token) {
-        if (!java.util.Objects.equals(token, saga.getClaimToken())
+        if (!Objects.equals(token, saga.getClaimToken())
                 || !"STARTED".equals(saga.getSagaStatus())
                 || saga.getClaimExpiresAt() == null
                 || !saga.getClaimExpiresAt().isAfter(Instant.now()))
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT, "Lượt điều phối đã hết hiệu lực hoặc được phục hồi");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Lượt điều phối đã hết hiệu lực hoặc được phục hồi");
     }
 
     private DispatchWork reserveDispatch(DispatchOrderRequest request) {
@@ -167,7 +178,7 @@ public class TripDispatchSagaOrchestrator {
         }
         if ("DISPATCHED".equalsIgnoreCase(shipment.getStatus())
                 || dispatchOrderRepository.existsByShipmentIdAndStatusNotIn(
-                        shipment.getId(), java.util.List.of("FAILED", "CANCELLED")))
+                        shipment.getId(), List.of("FAILED", "CANCELLED")))
             throw new AppException(ErrorCode.SHIPMENT_ALREADY_DISPATCHED);
         if (dispatchOrderRepository.existsByDispatchCode(request.getDispatchCode()))
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Dispatch code already exists");
@@ -203,10 +214,7 @@ public class TripDispatchSagaOrchestrator {
                 .orElseThrow();
         var ownedSaga = sagaStateLogRepository.findById(work.saga().getId()).orElseThrow();
         requireClaim(ownedSaga, work.claim());
-        var rows = jdbc.queryForList(
-                "SELECT shipment_id,vehicle_id,driver_id,active_route_version_id,status FROM trip WHERE"
-                        + " id=? AND NOT is_deleted",
-                trip);
+        var rows = queries.findTrip(trip);
         if (rows.size() != 1
                 || !request.getShipmentId()
                         .toString()
@@ -217,11 +225,9 @@ public class TripDispatchSagaOrchestrator {
                 || !request.getDriverId()
                         .toString()
                         .equals(rows.get(0).get("driver_id").toString())
-                || !route.toString()
-                        .equals(java.util.Objects.toString(rows.get(0).get("active_route_version_id"), ""))
+                || !route.toString().equals(Objects.toString(rows.get(0).get("active_route_version_id"), ""))
                 || !"SCHEDULED".equals(rows.get(0).get("status")))
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT, "Trip không khớp lệnh điều phối gốc");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Trip không khớp lệnh điều phối gốc");
         if ("ASSIGNED".equals(order.getStatus()) && trip.equals(order.getTripId()))
             return dispatchOrderMapper.toResponse(order);
         if (!"PROCESSING".equals(order.getStatus()) || Boolean.TRUE.equals(shipment.getIsDeleted()))
@@ -259,17 +265,15 @@ public class TripDispatchSagaOrchestrator {
     }
 
     private RestClient boundedClient(String url) {
-        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(2000);
         factory.setReadTimeout(5000);
         return internalClients
                 .builder(url)
                 .requestFactory(factory)
                 .messageConverters(converters -> {
-                    converters.removeIf(
-                            c -> c instanceof org.springframework.http.converter.json.JacksonJsonHttpMessageConverter);
-                    converters.add(new org.springframework.http.converter.json.MappingJackson2HttpMessageConverter(
-                            objectMapper));
+                    converters.removeIf(c -> c instanceof JacksonJsonHttpMessageConverter);
+                    converters.add(new MappingJackson2HttpMessageConverter(objectMapper));
                 })
                 .build();
     }
@@ -277,7 +281,7 @@ public class TripDispatchSagaOrchestrator {
     private UUID verifyActiveRoute(UUID shipmentId, UUID vehicleId) {
         try {
             RestClient routingClient = boundedClient(routingServiceUrl);
-            com.ccadro.shipment.dto.ApiResponse<Map<String, Object>> resp = routingClient
+            ApiResponse<Map<String, Object>> resp = routingClient
                     .get()
                     .uri("/api/v1/routing/versions/{shipmentId}/active", shipmentId)
                     .retrieve()
@@ -333,7 +337,7 @@ public class TripDispatchSagaOrchestrator {
             }
 
             RestClient trackingClient = boundedClient(trackingServiceUrl);
-            com.ccadro.shipment.dto.ApiResponse<Map<String, Object>> response = trackingClient
+            ApiResponse<Map<String, Object>> response = trackingClient
                     .post()
                     .uri("/api/v1/tracking/trips")
                     .body(body)

@@ -5,18 +5,48 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.asset.dto.ApiResponse;
-import com.ccadro.asset.dto.request.*;
-import com.ccadro.asset.dto.response.*;
+import com.ccadro.asset.dto.request.ContainerAssignTripRequest;
+import com.ccadro.asset.dto.request.ContainerCreateRequest;
+import com.ccadro.asset.dto.request.ContainerCscUpdateRequest;
+import com.ccadro.asset.dto.request.ContainerEpodRequest;
+import com.ccadro.asset.dto.request.ContainerManifestItemCreateRequest;
+import com.ccadro.asset.dto.request.ContainerTelemetryUpdateRequest;
+import com.ccadro.asset.dto.request.DriverCreateRequest;
+import com.ccadro.asset.dto.request.DriverDispatchMessageRequest;
+import com.ccadro.asset.dto.request.DriverReviewRequest;
+import com.ccadro.asset.dto.request.DriverUpdateRequest;
+import com.ccadro.asset.dto.request.ManifestItemAssignRequest;
+import com.ccadro.asset.dto.request.ManifestItemStatusUpdateRequest;
+import com.ccadro.asset.dto.request.PreTripInspectionRequest;
+import com.ccadro.asset.dto.request.ThirdPartyHandoverUpdateRequest;
+import com.ccadro.asset.dto.request.VehicleCreateRequest;
+import com.ccadro.asset.dto.request.VehicleMaintenanceRequest;
+import com.ccadro.asset.dto.response.ContainerCargoManifestItemResponse;
+import com.ccadro.asset.dto.response.ContainerResponse;
+import com.ccadro.asset.dto.response.DriverDispatchAssessment;
+import com.ccadro.asset.dto.response.DriverDispatchMessageResponse;
+import com.ccadro.asset.dto.response.DriverResponse;
+import com.ccadro.asset.dto.response.DriverReviewResponse;
+import com.ccadro.asset.dto.response.HubLocalShipperResponse;
+import com.ccadro.asset.dto.response.LocalDistributionHubResponse;
+import com.ccadro.asset.dto.response.PreTripInspectionResponse;
+import com.ccadro.asset.dto.response.ThirdPartyHandoverResponse;
+import com.ccadro.asset.dto.response.VehicleMaintenanceResponse;
+import com.ccadro.asset.dto.response.VehicleResponse;
 import com.ccadro.asset.entity.enums.ContainerStatus;
 import com.ccadro.asset.entity.enums.DriverStatus;
 import com.ccadro.asset.entity.enums.VehicleStatus;
 import com.ccadro.asset.service.AssetApplicationService;
 import com.ccadro.asset.service.AssetService;
+import com.ccadro.asset.service.DriverDispatchEligibility;
+import com.ccadro.asset.service.DriverDutyAccess;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
@@ -40,7 +70,7 @@ public class AssetController {
     AssetApplicationService application;
 
     AssetService assetService;
-    com.ccadro.asset.service.DriverDutyAccess driverDuty;
+    DriverDutyAccess driverDuty;
 
     // --- UC01: Vehicles ---
     @GetMapping("/vehicles")
@@ -90,18 +120,17 @@ public class AssetController {
     }
 
     // --- UC01: Drivers & Grab Driver Profile Operations ---
-    private com.ccadro.asset.service.DriverDispatchEligibility driverEligibility;
+    private DriverDispatchEligibility driverEligibility;
 
     @GetMapping("/drivers/dispatch-eligibility")
     @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)
-    public ApiResponse<List<com.ccadro.asset.service.DriverDispatchEligibility.Assessment>> getDispatchDrivers() {
+    public ApiResponse<List<DriverDispatchAssessment>> getDispatchDrivers() {
         return ApiResponse.success(driverEligibility.list());
     }
 
     @GetMapping("/drivers/dispatch-eligibility/{id}")
     @PreAuthorize("hasAuthority('INTERNAL_SERVICE') or " + ServicePermissions.FLEET_OPERATIONS)
-    public ApiResponse<com.ccadro.asset.service.DriverDispatchEligibility.Assessment> getDriverEligibility(
-            @PathVariable UUID id) {
+    public ApiResponse<DriverDispatchAssessment> getDriverEligibility(@PathVariable UUID id) {
         return ApiResponse.success(driverEligibility.get(id));
     }
 
@@ -422,18 +451,16 @@ public class AssetController {
     @Operation(deprecated = true, summary = "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper")
     @PreAuthorize(ServicePermissions.HUB_DELIVERY)
     public ApiResponse<ContainerCargoManifestItemResponse> softDeleteManifestItem(@PathVariable String itemCode) {
-        throw new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.GONE,
-                "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper/items để quản lý kiện hàng.");
+        throw new ResponseStatusException(
+                HttpStatus.GONE, "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper/items để quản lý kiện hàng.");
     }
 
     @PostMapping("/shipper-hubs/manifest-items/{itemCode}/restore")
     @Operation(deprecated = true, summary = "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper")
     @PreAuthorize(ServicePermissions.HUB_DELIVERY)
     public ApiResponse<ContainerCargoManifestItemResponse> restoreManifestItem(@PathVariable String itemCode) {
-        throw new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.GONE,
-                "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper/items để quản lý kiện hàng.");
+        throw new ResponseStatusException(
+                HttpStatus.GONE, "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper/items để quản lý kiện hàng.");
     }
 
     @PostMapping("/shipper-hubs/containers/{containerCode}/ingest-manifest")
@@ -451,9 +478,8 @@ public class AssetController {
     @PreAuthorize(ServicePermissions.HUB_DELIVERY)
     public ApiResponse<List<ContainerCargoManifestItemResponse>> autoDispatchByProximity(
             @RequestParam(required = false) String hubCode, @RequestParam(required = false) String containerCode) {
-        throw new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.GONE,
-                "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
+        throw new ResponseStatusException(
+                HttpStatus.GONE, "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
     }
 
     @PutMapping("/shipper-hubs/manifest-items/{itemCode}/assign")
@@ -461,9 +487,8 @@ public class AssetController {
     @PreAuthorize(ServicePermissions.HUB_DELIVERY)
     public ApiResponse<ContainerCargoManifestItemResponse> assignManifestItemToShipper(
             @PathVariable String itemCode, @RequestBody @Valid ManifestItemAssignRequest request) {
-        throw new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.GONE,
-                "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
+        throw new ResponseStatusException(
+                HttpStatus.GONE, "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
     }
 
     @PutMapping("/shipper-hubs/manifest-items/{itemCode}/status")
@@ -471,8 +496,7 @@ public class AssetController {
     @PreAuthorize(ServicePermissions.HUB_DELIVERY)
     public ApiResponse<ContainerCargoManifestItemResponse> updateManifestItemStatus(
             @PathVariable String itemCode, @RequestBody @Valid ManifestItemStatusUpdateRequest request) {
-        throw new org.springframework.web.server.ResponseStatusException(
-                org.springframework.http.HttpStatus.GONE,
-                "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
+        throw new ResponseStatusException(
+                HttpStatus.GONE, "API ghi cũ đã ngừng; dùng /api/v1/hub-shipper để phân công và cập nhật kiện hàng.");
     }
 }

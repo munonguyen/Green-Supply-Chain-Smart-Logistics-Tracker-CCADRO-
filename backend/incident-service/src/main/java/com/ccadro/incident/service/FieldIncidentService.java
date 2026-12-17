@@ -1,5 +1,6 @@
 package com.ccadro.incident.service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,6 +20,7 @@ import com.ccadro.incident.exception.AppException;
 import com.ccadro.incident.exception.ErrorCode;
 import com.ccadro.incident.mapper.FieldIncidentMapper;
 import com.ccadro.incident.repository.FieldIncidentRepository;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -58,15 +60,15 @@ public class FieldIncidentService {
                 .stream()
                         .filter(inc -> includeDeleted || !Boolean.TRUE.equals(inc.getIsDeleted()))
                         .toList();
-        List<FieldIncident> ranked = ElasticSearchSupport.filterAndRank(
+        List<FieldIncident> ranked = TextSearchUtils.filterAndRank(
                 active,
                 q,
                 inc -> List.of(
-                        new ElasticSearchSupport.WeightedField(inc.getIncidentCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(inc.getIncidentType(), 3.5),
-                        new ElasticSearchSupport.WeightedField(inc.getSeverity(), 2.5),
-                        new ElasticSearchSupport.WeightedField(inc.getDescription(), 3.0),
-                        new ElasticSearchSupport.WeightedField(inc.getStatus(), 2.0)));
+                        new TextSearchUtils.WeightedField(inc.getIncidentCode(), 5.0),
+                        new TextSearchUtils.WeightedField(inc.getIncidentType(), 3.5),
+                        new TextSearchUtils.WeightedField(inc.getSeverity(), 2.5),
+                        new TextSearchUtils.WeightedField(inc.getDescription(), 3.0),
+                        new TextSearchUtils.WeightedField(inc.getStatus(), 2.0)));
         return fieldIncidentMapper.toResponseList(ranked);
     }
 
@@ -152,7 +154,7 @@ public class FieldIncidentService {
     public FieldIncidentResponse softDeleteIncident(UUID id, String deletedBy) {
         FieldIncident incident = findIncidentOrThrow(id);
         incident.setIsDeleted(true);
-        incident.setDeletedAt(java.time.Instant.now());
+        incident.setDeletedAt(Instant.now());
         incident.setDeletedBy(deletedBy != null && !deletedBy.isBlank() ? deletedBy : "SAFETY_MANAGER");
         return fieldIncidentMapper.toResponse(fieldIncidentRepository.save(incident));
     }

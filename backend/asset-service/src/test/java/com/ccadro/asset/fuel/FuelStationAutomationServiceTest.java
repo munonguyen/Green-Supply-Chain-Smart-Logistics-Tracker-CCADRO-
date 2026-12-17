@@ -7,7 +7,11 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
 
@@ -20,6 +24,11 @@ import com.ccadro.asset.entity.enums.ContainerType;
 import com.ccadro.asset.entity.enums.VehicleStatus;
 import com.ccadro.asset.repository.ContainerRepository;
 import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.asset.repository.fuel.ContainerFuelUnitRepository;
+import com.ccadro.asset.repository.fuel.FuelPumpTransactionRepository;
+import com.ccadro.asset.repository.fuel.FuelStationNozzleRepository;
+import com.ccadro.asset.repository.fuel.FuelStationRepository;
+import com.ccadro.asset.repository.fuel.VehicleFuelProfileRepository;
 
 class FuelStationAutomationServiceTest {
 
@@ -118,7 +127,7 @@ class FuelStationAutomationServiceTest {
         final VehicleFuelProfileRepository profiles = mock(VehicleFuelProfileRepository.class);
         final EntityManager em = mock(EntityManager.class);
         final VietnamFuelCatalog catalog = new VietnamFuelCatalog();
-        final VehicleFuelService fuelService = new VehicleFuelService(vehicles, profiles, catalog, em);
+        final VehicleFuelService fuelService = new VehicleFuelService(vehicles, profiles, catalog);
         final FuelStationAutomationService service = new FuelStationAutomationService(
                 stations, nozzles, units, txs, vehicles, containers, profiles, fuelService, catalog);
 

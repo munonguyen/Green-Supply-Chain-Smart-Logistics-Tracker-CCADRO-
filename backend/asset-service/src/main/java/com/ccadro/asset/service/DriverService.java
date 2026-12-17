@@ -3,6 +3,7 @@ package com.ccadro.asset.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +33,8 @@ import com.ccadro.asset.repository.ContainerRepository;
 import com.ccadro.asset.repository.DriverDispatchMessageRepository;
 import com.ccadro.asset.repository.DriverRepository;
 import com.ccadro.asset.repository.DriverReviewRepository;
+import com.ccadro.asset.validation.AssetBusinessValidator;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -53,6 +56,7 @@ public class DriverService {
     DriverMapper driverMapper;
     DriverCertificationCodec certificationCodec;
     CcadroProperties ccadroProperties;
+    AssetBusinessValidator businessValidator;
 
     public List<DriverResponse> getAllDriversResponse(DriverStatus status, String licenseClass) {
         return getAllDriversResponse(status, licenseClass, null, false);
@@ -73,18 +77,18 @@ public class DriverService {
         List<Driver> active = drivers.stream()
                 .filter(d -> includeDeleted || !Boolean.TRUE.equals(d.getIsDeleted()))
                 .toList();
-        List<Driver> ranked = ElasticSearchSupport.filterAndRank(
+        List<Driver> ranked = TextSearchUtils.filterAndRank(
                 active,
                 q,
                 d -> List.of(
-                        new ElasticSearchSupport.WeightedField(d.getDriverCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(d.getFullName(), 4.5),
-                        new ElasticSearchSupport.WeightedField(d.getPhone(), 3.5),
-                        new ElasticSearchSupport.WeightedField(d.getEmail(), 3.0),
-                        new ElasticSearchSupport.WeightedField(d.getLicenseNumber(), 3.0),
-                        new ElasticSearchSupport.WeightedField(d.getLicenseClass(), 2.5),
-                        new ElasticSearchSupport.WeightedField(d.getHometown(), 2.0),
-                        new ElasticSearchSupport.WeightedField(
+                        new TextSearchUtils.WeightedField(d.getDriverCode(), 5.0),
+                        new TextSearchUtils.WeightedField(d.getFullName(), 4.5),
+                        new TextSearchUtils.WeightedField(d.getPhone(), 3.5),
+                        new TextSearchUtils.WeightedField(d.getEmail(), 3.0),
+                        new TextSearchUtils.WeightedField(d.getLicenseNumber(), 3.0),
+                        new TextSearchUtils.WeightedField(d.getLicenseClass(), 2.5),
+                        new TextSearchUtils.WeightedField(d.getHometown(), 2.0),
+                        new TextSearchUtils.WeightedField(
                                 d.getStatus() != null ? d.getStatus().name() : "", 1.5)));
         return ranked.stream().map(this::enrichDriverResponse).toList();
     }
@@ -119,8 +123,8 @@ public class DriverService {
     public DriverResponse getCurrentDriverProfile(String username, String scope) {
         String normalized = username != null ? username.trim() : "";
         boolean hasExplicitScope = scope != null && !scope.isBlank();
-        boolean hasDriverRoleInScope = hasExplicitScope
-                && java.util.Arrays.asList(scope.trim().split("\\s+")).contains("ROLE_DRIVER");
+        boolean hasDriverRoleInScope =
+                hasExplicitScope && Arrays.asList(scope.trim().split("\\s+")).contains("ROLE_DRIVER");
 
         if (hasExplicitScope && !hasDriverRoleInScope) {
             throw new AppException(
@@ -318,9 +322,7 @@ public class DriverService {
     }
 
     public void validateDriverExists(UUID driverId) {
-        if (!driverRepository.existsById(driverId)) {
-            throw new AppException(ErrorCode.DRIVER_NOT_FOUND);
-        }
+        businessValidator.requireDriverExists(driverId);
     }
 
     public List<Driver> getAllDrivers() {

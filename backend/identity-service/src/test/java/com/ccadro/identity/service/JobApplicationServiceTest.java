@@ -5,13 +5,19 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -23,15 +29,27 @@ import com.ccadro.identity.dto.response.BranchResponse;
 import com.ccadro.identity.dto.response.JobApplicationApproveResponse;
 import com.ccadro.identity.dto.response.JobApplicationPublicStatusResponse;
 import com.ccadro.identity.dto.response.JobApplicationResponse;
-import com.ccadro.identity.entity.*;
+import com.ccadro.identity.entity.Branch;
+import com.ccadro.identity.entity.HubAuthAuditLog;
+import com.ccadro.identity.entity.HubIamAccount;
+import com.ccadro.identity.entity.JobApplication;
+import com.ccadro.identity.entity.Role;
+import com.ccadro.identity.entity.StaffProfile;
+import com.ccadro.identity.entity.User;
 import com.ccadro.identity.exception.AppException;
 import com.ccadro.identity.mapper.BranchMapper;
 import com.ccadro.identity.mapper.JobApplicationMapper;
 import com.ccadro.identity.mapper.StaffProfileMapper;
-import com.ccadro.identity.repository.*;
-import com.ccadro.identity.validate.JobApplicationValidator;
-import com.ccadro.identity.validate.StaffComplianceValidator;
-import com.ccadro.identity.validate.StaffOrganizationValidator;
+import com.ccadro.identity.repository.BranchRepository;
+import com.ccadro.identity.repository.HubAuthAuditLogRepository;
+import com.ccadro.identity.repository.HubIamAccountRepository;
+import com.ccadro.identity.repository.JobApplicationRepository;
+import com.ccadro.identity.repository.RoleRepository;
+import com.ccadro.identity.repository.StaffProfileRepository;
+import com.ccadro.identity.repository.UserRepository;
+import com.ccadro.identity.validation.JobApplicationValidator;
+import com.ccadro.identity.validation.StaffComplianceValidator;
+import com.ccadro.identity.validation.StaffOrganizationValidator;
 
 @ExtendWith(MockitoExtension.class)
 class JobApplicationServiceTest {
@@ -152,7 +170,7 @@ class JobApplicationServiceTest {
                 staffProfileRepository,
                 complianceValidator,
                 orgValidator,
-                org.mockito.Mockito.mock(StaffDriverLink.class));
+                Mockito.mock(StaffDriverLink.class));
         JobApplicationValidator appValidator = new JobApplicationValidator(
                 jobApplicationRepository, userRepository, staffProfileRepository, complianceValidator);
         PasswordEncoder encoder = new BCryptPasswordEncoder();
@@ -192,8 +210,8 @@ class JobApplicationServiceTest {
                         .appliedRoleCode("driver")
                         .preferredBranchId(hqId)
                         .licenseNumber("790155667788")
-                        .dateOfBirth(java.time.LocalDate.of(1980, 1, 1))
-                        .licenseIssueDate(java.time.LocalDate.of(2020, 1, 1))
+                        .dateOfBirth(LocalDate.of(1980, 1, 1))
+                        .licenseIssueDate(LocalDate.of(2020, 1, 1))
                         .licenseClass("FC")
                         .licenseExpiryDate(LocalDate.now().plusYears(3))
                         .healthCheckDeclared(true)
@@ -224,8 +242,8 @@ class JobApplicationServiceTest {
                         .nationalId("079093009999")
                         .appliedRoleCode("DRIVER")
                         .licenseNumber("790155667799")
-                        .dateOfBirth(java.time.LocalDate.of(1980, 1, 1))
-                        .licenseIssueDate(java.time.LocalDate.of(2020, 1, 1))
+                        .dateOfBirth(LocalDate.of(1980, 1, 1))
+                        .licenseIssueDate(LocalDate.of(2020, 1, 1))
                         .licenseClass("FC")
                         .build()));
     }

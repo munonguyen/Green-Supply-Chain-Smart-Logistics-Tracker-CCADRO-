@@ -6,10 +6,13 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,7 +22,17 @@ import com.ccadro.routing.configuration.CcadroProperties;
 import com.ccadro.routing.dto.ApiResponse;
 import com.ccadro.routing.dto.ShipmentDto;
 import com.ccadro.routing.dto.request.RerouteVersionRequest;
-import com.ccadro.routing.entity.*;
+import com.ccadro.routing.dto.request.RouteDecisionRequest;
+import com.ccadro.routing.dto.response.RouteDecisionResponse;
+import com.ccadro.routing.entity.RouteCandidate;
+import com.ccadro.routing.entity.RouteCandidateData;
+import com.ccadro.routing.entity.RouteDecision;
+import com.ccadro.routing.entity.RouteVersion;
+import com.ccadro.routing.entity.RoutingProvider;
+import com.ccadro.routing.entity.TrafficCondition;
+import com.ccadro.routing.entity.TrafficProvider;
+import com.ccadro.routing.entity.WeatherCondition;
+import com.ccadro.routing.entity.WeatherProvider;
 import com.ccadro.routing.exception.AppException;
 import com.ccadro.routing.mapper.RouteDecisionMapper;
 import com.ccadro.routing.mapper.RoutingMapper;
@@ -27,6 +40,8 @@ import com.ccadro.routing.repository.RouteCandidateRepository;
 import com.ccadro.routing.repository.RouteDecisionRepository;
 import com.ccadro.routing.repository.RouteVersionRepository;
 import com.ccadro.routing.repository.httpclient.ShipmentClient;
+import com.ccadro.routing.validation.RouteDecisionValidator;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class RoutePlanningAndDecisionServiceTest {
@@ -148,14 +163,14 @@ class RoutePlanningAndDecisionServiceTest {
         RouteCandidate candidate = new RouteCandidate();
         candidate.setId(UUID.randomUUID());
         candidate.setShipmentId(UUID.randomUUID());
-        when(routeCandidateRepository.findById(candidate.getId())).thenReturn(java.util.Optional.of(candidate));
+        when(routeCandidateRepository.findById(candidate.getId())).thenReturn(Optional.of(candidate));
 
         RouteDecisionService decisionService = new RouteDecisionService(
                 routeCandidateRepository, routeDecisionRepository, routeVersionRepository, routeDecisionMapper);
 
         AppException failure = assertThrows(
                 AppException.class,
-                () -> decisionService.selectRoute(com.ccadro.routing.dto.request.RouteDecisionRequest.builder()
+                () -> decisionService.selectRoute(RouteDecisionRequest.builder()
                         .shipmentId(UUID.randomUUID())
                         .selectedCandidateId(candidate.getId())
                         .build()));
@@ -172,14 +187,14 @@ class RoutePlanningAndDecisionServiceTest {
         candidate.setId(UUID.randomUUID());
         candidate.setShipmentId(shipmentId);
         candidate.setProviderName("MOCK");
-        when(routeCandidateRepository.findById(candidate.getId())).thenReturn(java.util.Optional.of(candidate));
+        when(routeCandidateRepository.findById(candidate.getId())).thenReturn(Optional.of(candidate));
 
         RouteDecisionService decisionService = new RouteDecisionService(
                 routeCandidateRepository, routeDecisionRepository, routeVersionRepository, routeDecisionMapper);
 
         AppException failure = assertThrows(
                 AppException.class,
-                () -> decisionService.selectRoute(com.ccadro.routing.dto.request.RouteDecisionRequest.builder()
+                () -> decisionService.selectRoute(RouteDecisionRequest.builder()
                         .shipmentId(shipmentId)
                         .selectedCandidateId(candidate.getId())
                         .build()));
@@ -264,7 +279,7 @@ class RoutePlanningAndDecisionServiceTest {
                 .orElseThrow();
         assertEquals(0, shortRoute.getDurationSeconds().compareTo(BigDecimal.valueOf(2400)));
         assertEquals(0, shortRoute.getEstimatedCo2Kg().compareTo(BigDecimal.valueOf(24)));
-        var metadata = new com.fasterxml.jackson.databind.ObjectMapper().readTree(shortRoute.getRoutingMetadataJson());
+        var metadata = new ObjectMapper().readTree(shortRoute.getRoutingMetadataJson());
         assertEquals("NOT_AVAILABLE", metadata.path("trafficSource").asText());
         assertTrue(metadata.path("paretoOptimal").asBoolean());
         assertTrue(metadata.path("shortestCandidate").asBoolean());
@@ -273,7 +288,7 @@ class RoutePlanningAndDecisionServiceTest {
                 .filter(route -> route.getCandidateName().equals("Dominated"))
                 .findFirst()
                 .orElseThrow();
-        assertFalse(new com.fasterxml.jackson.databind.ObjectMapper()
+        assertFalse(new ObjectMapper()
                 .readTree(dominated.getRoutingMetadataJson())
                 .path("paretoOptimal")
                 .asBoolean());
@@ -339,8 +354,7 @@ class RoutePlanningAndDecisionServiceTest {
         var routes = service.calculateRoutesForShipment(shipmentId, 1, 0, 0);
         assertEquals("Eco flowing", routes.get(0).getCandidateName());
         assertEquals(new BigDecimal("30.00"), routes.get(0).getEstimatedCo2Kg());
-        var metadata = new com.fasterxml.jackson.databind.ObjectMapper()
-                .readTree(routes.get(0).getRoutingMetadataJson());
+        var metadata = new ObjectMapper().readTree(routes.get(0).getRoutingMetadataJson());
         assertEquals("PROVIDER_FUEL_ESTIMATE", metadata.path("carbonModel").asText());
         assertTrue(metadata.path("lowestEstimatedCarbonCandidate").asBoolean());
         assertFalse(metadata.path("shortestCandidate").asBoolean());
@@ -357,18 +371,14 @@ class RoutePlanningAndDecisionServiceTest {
         candidate.setProviderName("OSRM");
         candidate.setDistanceMeters(BigDecimal.valueOf(30000));
         candidate.setDurationSeconds(BigDecimal.valueOf(2400));
-        candidate.setRouteGeometry(new org.locationtech.jts.geom.GeometryFactory()
-                .createLineString(new org.locationtech.jts.geom.Coordinate[] {
-                    new org.locationtech.jts.geom.Coordinate(106.7, 10.8),
-                    new org.locationtech.jts.geom.Coordinate(106.8, 10.9)
-                }));
+        candidate.setRouteGeometry(new GeometryFactory()
+                .createLineString(new Coordinate[] {new Coordinate(106.7, 10.8), new Coordinate(106.8, 10.9)}));
         UUID candidateId = UUID.randomUUID();
-        when(routeCandidateRepository.findById(candidateId)).thenReturn(java.util.Optional.of(candidate));
+        when(routeCandidateRepository.findById(candidateId)).thenReturn(Optional.of(candidate));
         var shipment = new ShipmentDto();
         shipment.setStatus("IN_TRANSIT");
         when(shipmentClient.getShipmentById(shipmentId)).thenReturn(ApiResponse.success(shipment));
-        var validator =
-                new com.ccadro.routing.validate.RouteDecisionValidator(routeCandidateRepository, shipmentClient);
+        var validator = new RouteDecisionValidator(routeCandidateRepository, shipmentClient);
         assertThrows(AppException.class, () -> validator.requireSelectedCandidate(candidateId, shipmentId));
         shipment.setStatus("PLANNED");
         assertSame(candidate, validator.requireSelectedCandidate(candidateId, shipmentId));
@@ -417,12 +427,9 @@ class RoutePlanningAndDecisionServiceTest {
         source.setMetricsBreakdownJson(
                 "{\"trafficSource\":\"TOMTOM_AVAILABLE_LIVE_AND_HISTORICAL\",\"guidance\":{\"instructions\":[{\"message\":\"Rẽ"
                         + " phải\"}]}}");
-        source.setRouteGeometry(new org.locationtech.jts.geom.GeometryFactory()
-                .createLineString(new org.locationtech.jts.geom.Coordinate[] {
-                    new org.locationtech.jts.geom.Coordinate(106.7, 10.7),
-                    new org.locationtech.jts.geom.Coordinate(106.8, 10.8)
-                }));
-        when(routeCandidateRepository.findById(candidateId)).thenReturn(java.util.Optional.of(source));
+        source.setRouteGeometry(new GeometryFactory()
+                .createLineString(new Coordinate[] {new Coordinate(106.7, 10.7), new Coordinate(106.8, 10.8)}));
+        when(routeCandidateRepository.findById(candidateId)).thenReturn(Optional.of(source));
 
         RouteVersion v2 = decisionService.createDynamicRerouteVersion(RerouteVersionRequest.builder()
                 .shipmentId(shipmentId)
@@ -458,22 +465,18 @@ class RoutePlanningAndDecisionServiceTest {
         selected.setDurationSeconds(BigDecimal.valueOf(2100));
         selected.setMetricsBreakdownJson(
                 "{\"trafficSource\":\"TOMTOM_AVAILABLE_LIVE_AND_HISTORICAL\",\"shortestCandidate\":true}");
-        selected.setRouteGeometry(new org.locationtech.jts.geom.GeometryFactory()
-                .createLineString(new org.locationtech.jts.geom.Coordinate[] {
-                    new org.locationtech.jts.geom.Coordinate(106.7, 10.8),
-                    new org.locationtech.jts.geom.Coordinate(106.8, 10.9)
-                }));
+        selected.setRouteGeometry(new GeometryFactory()
+                .createLineString(new Coordinate[] {new Coordinate(106.7, 10.8), new Coordinate(106.8, 10.9)}));
 
-        when(routeCandidateRepository.findById(candidateId)).thenReturn(java.util.Optional.of(selected));
+        when(routeCandidateRepository.findById(candidateId)).thenReturn(Optional.of(selected));
         when(routeCandidateRepository.findByShipmentId(shipmentId)).thenReturn(List.of(selected));
         when(routeDecisionMapper.toEntity(any())).thenReturn(new RouteDecision());
         when(routeDecisionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(routeVersionRepository.findByShipmentIdOrderByVersionNumberDesc(shipmentId))
                 .thenReturn(List.of());
-        when(routeDecisionMapper.toResponse(any()))
-                .thenReturn(new com.ccadro.routing.dto.response.RouteDecisionResponse());
+        when(routeDecisionMapper.toResponse(any())).thenReturn(new RouteDecisionResponse());
 
-        decisionService.selectRoute(com.ccadro.routing.dto.request.RouteDecisionRequest.builder()
+        decisionService.selectRoute(RouteDecisionRequest.builder()
                 .shipmentId(shipmentId)
                 .selectedCandidateId(candidateId)
                 .build());
@@ -492,7 +495,7 @@ class RoutePlanningAndDecisionServiceTest {
         var version = new RouteVersion();
         version.setActive(true);
         when(routeVersionRepository.findByShipmentIdAndReason(shipmentId, "REROUTE_PROPOSAL_" + proposalId))
-                .thenReturn(java.util.Optional.of(version));
+                .thenReturn(Optional.of(version));
         assertSame(
                 version,
                 service.createDynamicRerouteVersion(RerouteVersionRequest.builder()

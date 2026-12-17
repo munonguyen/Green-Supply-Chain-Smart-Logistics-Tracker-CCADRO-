@@ -1,6 +1,8 @@
 package com.ccadro.asset.service;
 
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +23,7 @@ import com.ccadro.asset.mapper.PreTripInspectionMapper;
 import com.ccadro.asset.repository.DriverRepository;
 import com.ccadro.asset.repository.PreTripInspectionRepository;
 import com.ccadro.asset.repository.VehicleRepository;
-import com.ccadro.asset.validate.AssetBusinessValidator;
+import com.ccadro.asset.validation.AssetBusinessValidator;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -69,8 +71,8 @@ public class PreTripInspectionService {
         if (request.getDriverId() != null) {
             driverRepository.findById(request.getDriverId()).ifPresent(drv -> {
                 drv.setPreTripPassed(eval.allPassed());
-                String timeStr = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")
-                        .withZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                String timeStr = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy")
+                        .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
                         .format(Instant.now());
                 drv.setPreTripTime(
                         eval.allPassed()

@@ -13,4 +13,3 @@ public class ApplicationConfig {
         return new BCryptPasswordEncoder(10);
     }
 }
-

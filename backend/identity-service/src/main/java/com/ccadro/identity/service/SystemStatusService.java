@@ -3,10 +3,10 @@ package com.ccadro.identity.service;
 import java.time.Instant;
 import java.util.Map;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import com.ccadro.identity.dto.response.SystemHealthResponse;
+import com.ccadro.identity.repository.custom.SystemStatusRepositoryCustom;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -16,15 +16,13 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SystemStatusService {
-
-    JdbcTemplate jdbcTemplate;
+    private final SystemStatusRepositoryCustom queries;
 
     public SystemHealthResponse checkHealth() {
         String databaseVersion;
         String status;
         try {
-            databaseVersion = jdbcTemplate.queryForObject(
-                    "SELECT CONCAT(VERSION(),' SRID=',ST_SRID(ST_SRID(POINT(106.7,10.8),4326)))", String.class);
+            databaseVersion = queries.findCheckhealth();
             status = "UP";
         } catch (Exception e) {
             databaseVersion = "UNAVAILABLE";

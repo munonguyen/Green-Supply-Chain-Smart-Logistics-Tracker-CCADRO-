@@ -1,14 +1,22 @@
 package com.ccadro.payment.service;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.*;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -19,35 +27,38 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.payment.configuration.PaymentProperties;
 import com.ccadro.payment.entity.PaymentTransaction;
+import com.ccadro.payment.observability.FinancialOperation;
+import com.ccadro.payment.observability.FinancialWorkflow;
 import com.ccadro.payment.repository.PaymentTransactionRepository;
+import com.ccadro.payment.repository.custom.PayosRepositoryCustom;
 import com.fasterxml.jackson.databind.JsonNode;
 
 @Service
 public class PayosService {
+    private final PayosRepositoryCustom queries;
     private final PaymentProperties properties;
     private final PaymentTransactionRepository payments;
     private final ContractReviewService reviews;
     private final FinancialActorAccess access;
     private final PaymentEvidenceService evidence;
-    private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;
     private final TransactionTemplate independent;
     private final RestClient client;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.ccadro.payment.observability.FinancialWorkflow workflow;
+    @Autowired(required = false)
+    private FinancialWorkflow workflow;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public PayosService(
             PaymentProperties properties,
             PaymentTransactionRepository payments,
             ContractReviewService reviews,
             FinancialActorAccess access,
             PaymentEvidenceService evidence,
-            JdbcTemplate jdbc,
+            PayosRepositoryCustom queries,
             PlatformTransactionManager manager,
             RestClient.Builder builder) {
-        this(properties, payments, reviews, access, evidence, jdbc, manager, createClient(properties, builder));
+        this(properties, payments, reviews, access, evidence, queries, manager, createClient(properties, builder));
     }
 
     PayosService(
@@ -56,7 +67,7 @@ public class PayosService {
             ContractReviewService reviews,
             FinancialActorAccess access,
             PaymentEvidenceService evidence,
-            JdbcTemplate jdbc,
+            PayosRepositoryCustom queries,
             PlatformTransactionManager manager,
             RestClient client) {
         this.properties = properties;
@@ -64,7 +75,7 @@ public class PayosService {
         this.reviews = reviews;
         this.access = access;
         this.evidence = evidence;
-        this.jdbc = jdbc;
+        this.queries = queries;
         transaction = new TransactionTemplate(manager);
         independent = new TransactionTemplate(manager);
         independent.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
@@ -82,7 +93,7 @@ public class PayosService {
                 .build();
     }
 
-    @com.ccadro.payment.observability.FinancialOperation("PAYOS_CHECKOUT")
+    @FinancialOperation("PAYOS_CHECKOUT")
     public Map<String, Object> checkout(String code, String actor, String scope) {
         configured();
         // The invoice lock covers validation and durable order reservation together. Settlement
@@ -95,16 +106,8 @@ public class PayosService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ thanh toán hóa đơn đang chờ");
             reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
             requireContractPrice(tx);
-            jdbc.update(
-                    "INSERT INTO payos_orders (transaction_code, amount_vnd, shipment_code, customer_id) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE transaction_code=payos_orders.transaction_code",
-                    code,
-                    tx.getTotalAmountVnd(),
-                    tx.getShipmentCode(),
-                    tx.getCustomerId());
-            var existing = jdbc.queryForList(
-                    "SELECT * FROM payos_orders WHERE customer_id=? AND shipment_code=?",
-                    tx.getCustomerId(),
-                    tx.getShipmentCode());
+            queries.insertPayosOrders(code, tx.getTotalAmountVnd(), tx.getShipmentCode(), tx.getCustomerId());
+            var existing = queries.findPayosOrders(tx.getCustomerId(), tx.getShipmentCode());
             if (existing.isEmpty() || !code.equals(existing.get(0).get("transaction_code")))
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT, "Vận đơn đã có hóa đơn PayOS. Mở hóa đơn hiện có để tiếp tục.");
@@ -152,7 +155,7 @@ public class PayosService {
         String url = data.path("checkoutUrl").asText();
         if (url.isBlank() && !link.isBlank()) url = "https://pay.payos.vn/web/" + link;
         try {
-            var uri = java.net.URI.create(url);
+            var uri = URI.create(url);
             if (!"https".equals(uri.getScheme())
                     || !"pay.payos.vn".equals(uri.getHost())
                     || uri.getUserInfo() != null
@@ -161,17 +164,12 @@ public class PayosService {
             unknown(orderCode);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Đường dẫn PayOS không hợp lệ");
         }
-        jdbc.update(
-                "UPDATE payos_orders SET payment_link_id=?,provider_state=?,last_checked_at=now(),"
-                        + "next_check_at=DATE_ADD(now(),INTERVAL 5 MINUTE),reconciliation_status='PENDING',reconciliation_note=NULL WHERE order_code=? AND provider_state<>'PAID' AND reconciliation_status<>'MATCHED'",
-                link,
-                state,
-                orderCode);
+        queries.updatePayosOrders(link, state, orderCode);
         return Map.of(
                 "provider", "PAYOS", "mode", "LIVE", "transactionCode", code, "amountVnd", amount, "checkoutUrl", url);
     }
 
-    @com.ccadro.payment.observability.FinancialOperation("PAYOS_WEBHOOK")
+    @FinancialOperation("PAYOS_WEBHOOK")
     public void webhook(JsonNode payload) {
         configured();
         JsonNode data = payload.path("data");
@@ -185,7 +183,7 @@ public class PayosService {
                 || data.path("reference").asText().isBlank())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dữ liệu thanh toán không hợp lệ");
         long orderCode = data.path("orderCode").asLong();
-        var orders = jdbc.queryForList("SELECT * FROM payos_orders WHERE order_code=?", orderCode);
+        var orders = queries.findPayosOrdersForWebhook(orderCode);
         if (orders.isEmpty()) return; // Signed provider probes never create an invoice.
         var order = orders.get(0);
         long amount = ((Number) order.get("amount_vnd")).longValue();
@@ -215,7 +213,7 @@ public class PayosService {
             var tx = payments.findByTransactionCode(code)
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
             access.requireCustomer(tx.getCustomerId(), actor, scope);
-            var rows = jdbc.queryForList("SELECT * FROM payos_orders WHERE transaction_code=?", code);
+            var rows = queries.findPayosOrdersForReconcile(code);
             if (rows.isEmpty())
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Chưa có lệnh PayOS để đối soát");
             return rows.get(0);
@@ -256,20 +254,10 @@ public class PayosService {
         }
         long paid = remote.path("amountPaid").asLong();
         // Preserve the provider observation even if invoice/evidence processing then rolls back.
-        jdbc.update(
-                "UPDATE payos_orders SET provider_state=?,amount_paid_vnd=?,provider_reference=?,"
-                        + "last_checked_at=now(),next_check_at=DATE_ADD(now(),INTERVAL 5 MINUTE),reconciliation_status='PENDING' WHERE order_code=? AND (reconciliation_status<>'MATCHED' OR ?='PAID') AND (provider_state<>'PAID' OR ?='PAID')",
-                state,
-                paid,
-                reference,
-                orderCode,
-                state,
-                state);
+        queries.updatePayosOrdersForApplyRemote(state, paid, reference, orderCode);
         if (!"PAID".equals(state) || paid != amount) {
             if (paid == 0 && Set.of("CANCELLED", "EXPIRED").contains(state)) {
-                int closed = jdbc.update(
-                        "UPDATE payos_orders o SET reconciliation_status='MATCHED',reconciliation_note=NULL,next_check_at=DATE_ADD(now(),INTERVAL 1 DAY) WHERE order_code=? AND provider_state IN ('CANCELLED','EXPIRED') AND amount_paid_vnd=0 AND EXISTS(SELECT 1 FROM payment_transactions p WHERE p.transaction_code=o.transaction_code AND p.payment_status='CANCELLED')",
-                        orderCode);
+                int closed = queries.applySettledPayment(orderCode);
                 if (closed == 0)
                     review(orderCode, "Provider ended without funds; admin may cancel after fresh reconciliation");
             } else if (paid > 0) review(orderCode, "Provider paid amount requires manual reconciliation");
@@ -300,32 +288,21 @@ public class PayosService {
                     tx.setPaymentStatus("PAID");
                     tx.setGatewayProvider("PAYOS");
                     tx.setGatewayReference(reference);
-                    tx.setPaidAt(java.time.Instant.now());
+                    tx.setPaidAt(Instant.now());
                     tx.setConfirmationSource(late ? "VERIFIED_PAYOS_LATE" : "VERIFIED_PAYOS_RECONCILE");
-                    String email = jdbc.queryForObject(
-                            "SELECT company_email FROM companies WHERE company_code=? AND kyc_status='VERIFIED' AND is_deleted=false",
-                            String.class,
-                            tx.getCustomerId());
+                    String email = queries.findCompanies(tx.getCustomerId());
                     if (email == null || email.isBlank())
                         throw new ResponseStatusException(HttpStatus.CONFLICT, "Thiếu email doanh nghiệp đã xác minh");
                     tx.setReceiptEmail(email);
                     payments.saveAndFlush(tx);
-                    jdbc.update(
-                            "INSERT INTO payment_audit_logs(id,transaction_code,event_type,previous_status,new_status,actor,detail) VALUES (?,?,'PAYOS_CONFIRMED',?,'PAID','PAYOS',?)",
-                            UUID.randomUUID(),
-                            tx.getTransactionCode(),
-                            previous,
-                            reference);
+                    queries.insertPaymentAuditLogs(UUID.randomUUID(), tx.getTransactionCode(), previous, reference);
                     evidence.capture(tx);
                 }
                 if ("VERIFIED_PAYOS_LATE".equals(tx.getConfirmationSource()) && "PAID".equals(tx.getPaymentStatus()))
                     review(
                             orderCode,
                             "Late verified funds after invoice cancellation; manual refund or review required");
-                else
-                    jdbc.update(
-                            "UPDATE payos_orders SET reconciliation_status='MATCHED',reconciliation_note=NULL,next_check_at=DATE_ADD(now(),INTERVAL 1 DAY) WHERE order_code=?",
-                            orderCode);
+                else queries.cancelPendingPayment(orderCode);
             });
         } catch (RuntimeException failure) {
             review(orderCode, "Provider verified funds but invoice processing needs review");
@@ -335,18 +312,11 @@ public class PayosService {
     }
 
     private void unknown(long orderCode) {
-        jdbc.update(
-                "UPDATE payos_orders SET provider_state=CASE WHEN provider_state='PAID' THEN provider_state ELSE 'UNKNOWN' END,"
-                        + "reconciliation_status='REVIEW_REQUIRED',reconciliation_note='Provider result unknown; retry same order',last_checked_at=now(),next_check_at=DATE_ADD(now(),INTERVAL 5 MINUTE) WHERE order_code=? AND reconciliation_status<>'MATCHED'",
-                orderCode);
+        queries.updatePayosOrdersForUnknown(orderCode);
     }
 
     private void review(long orderCode, String note) {
-        jdbc.update(
-                "UPDATE payos_orders SET reconciliation_status='REVIEW_REQUIRED',reconciliation_note=?,"
-                        + "last_checked_at=now(),next_check_at=DATE_ADD(now(),INTERVAL 10 MINUTE) WHERE order_code=?",
-                note,
-                orderCode);
+        queries.updatePayosOrdersForReview(note, orderCode);
     }
 
     private static boolean positiveInteger(JsonNode value) {
@@ -375,23 +345,7 @@ public class PayosService {
     }
 
     private void requireContractPrice(PaymentTransaction tx) {
-        Integer count = jdbc.queryForObject(
-                """
-            SELECT count(*)
-            FROM b2b_contracts c
-            JOIN contract_review r ON r.contract_number=c.contract_number
-            JOIN shipment s ON s.shipment_code=c.shipment_code AND s.customer_id=c.customer_id
-            WHERE NOT s.is_deleted AND s.status<>'CANCELLED' AND c.shipment_code=?
-              AND c.customer_id=?
-              AND c.is_deleted=FALSE
-              AND r.status='APPROVED'
-              AND c.contract_status IN ('SIGNED_ACTIVE','SETTLED')
-              AND CASE WHEN c.contract_status='SETTLED' THEN c.final_settlement_vnd ELSE c.contract_value_vnd END=?
-            """,
-                Integer.class,
-                tx.getShipmentCode(),
-                tx.getCustomerId(),
-                tx.getBaseFreightVnd());
+        Integer count = queries.countB2bContracts(tx.getShipmentCode(), tx.getCustomerId(), tx.getBaseFreightVnd());
         if (count == null || count == 0)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cước phải khớp hợp đồng đã được duyệt");
     }
@@ -429,7 +383,7 @@ public class PayosService {
         String data = new TreeMap<>(values)
                 .entrySet().stream()
                         .map(e -> e.getKey() + "=" + (e.getValue() == null ? "" : e.getValue()))
-                        .collect(java.util.stream.Collectors.joining("&"));
+                        .collect(Collectors.joining("&"));
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));

@@ -1,12 +1,16 @@
 package com.ccadro.shipment.service;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.shipment.dto.request.DispatchOrderRequest;
 import com.ccadro.shipment.dto.request.ShipmentCreationRequest;
@@ -18,7 +22,7 @@ import com.ccadro.shipment.exception.ErrorCode;
 import com.ccadro.shipment.exception.ResourceNotFoundException;
 import com.ccadro.shipment.mapper.ShipmentMapper;
 import com.ccadro.shipment.repository.ShipmentRepository;
-import com.ccadro.shipment.util.DistanceUtils;
+import com.ccadro.shipment.utils.DistanceUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -134,18 +138,15 @@ public class ShipmentService {
         Shipment shipment = shipmentRepository
                 .findForDispatch(id)
                 .orElseThrow(() -> new AppException(ErrorCode.SHIPMENT_NOT_FOUND));
-        if (!java.util.Set.of("DRAFT", "PENDING", "PLANNED", "CANCELLED", "COMPLETED")
-                        .contains(shipment.getStatus())
+        if (!Set.of("DRAFT", "PENDING", "PLANNED", "CANCELLED", "COMPLETED").contains(shipment.getStatus())
                 || shipmentRepository.countOpenOperations(id) > 0)
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT,
-                    "Không xóa vận đơn đã phân công hoặc đang vận chuyển");
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Không xóa vận đơn đã phân công hoặc đang vận chuyển");
         if (!"COMPLETED".equals(shipment.getStatus())
                 && shipmentRepository.countUnresolvedPayments(shipment.getShipmentCode()) > 0)
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT,
-                    "Cần đối soát hoặc hủy/hoàn hóa đơn trước khi đóng vận đơn chưa hoàn thành");
-        java.time.Instant now = java.time.Instant.now();
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Cần đối soát hoặc hủy/hoàn hóa đơn trước khi đóng vận đơn chưa hoàn thành");
+        Instant now = Instant.now();
         shipment.setIsDeleted(true);
         shipment.setDeletedAt(now);
         shipment.setDeletedBy(deletedBy != null && !deletedBy.isBlank() ? deletedBy : "DISPATCHER");
@@ -159,7 +160,7 @@ public class ShipmentService {
         shipment.setIsDeleted(false);
         shipment.setDeletedAt(null);
         shipment.setDeletedBy(null);
-        shipment.setUpdatedAt(java.time.Instant.now());
+        shipment.setUpdatedAt(Instant.now());
         return shipmentMapper.toResponse(shipmentRepository.save(shipment));
     }
 }

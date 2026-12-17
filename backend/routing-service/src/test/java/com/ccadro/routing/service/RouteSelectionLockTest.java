@@ -4,17 +4,21 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.routing.repository.custom.RouteSelectionLockRepositoryCustomImpl;
+
 class RouteSelectionLockTest {
     @Test
     void initialSelectionRequiresUndispatchedShipmentAndUsesSharedRowLock() {
         var jdbc = mock(JdbcTemplate.class);
-        var lock = new RouteSelectionLock(jdbc);
+        var lock = new RouteSelectionLock(new RouteSelectionLockRepositoryCustomImpl(jdbc));
         UUID id = UUID.randomUUID();
         when(jdbc.queryForList(contains("FOR UPDATE"), eq(id))).thenReturn(List.of(Map.of("status", "DISPATCHED")));
         assertEquals(

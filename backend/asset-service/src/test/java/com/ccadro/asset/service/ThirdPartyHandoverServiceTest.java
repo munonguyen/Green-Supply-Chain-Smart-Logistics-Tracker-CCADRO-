@@ -11,18 +11,23 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.ccadro.asset.dto.response.ContainerCargoManifestItemResponse;
+import com.ccadro.asset.entity.Container;
 import com.ccadro.asset.entity.ContainerCargoManifestItem;
 import com.ccadro.asset.entity.HubLocalShipper;
 import com.ccadro.asset.entity.ThirdPartyHandover;
+import com.ccadro.asset.mapper.HandoverMapper;
 import com.ccadro.asset.repository.ContainerCargoManifestItemRepository;
 import com.ccadro.asset.repository.HubLocalShipperRepository;
 import com.ccadro.asset.repository.LocalDistributionHubRepository;
 import com.ccadro.asset.repository.ThirdPartyHandoverRepository;
+import com.ccadro.asset.validation.AssetBusinessValidator;
 
 @ExtendWith(MockitoExtension.class)
 class ThirdPartyHandoverServiceTest {
@@ -39,15 +44,14 @@ class ThirdPartyHandoverServiceTest {
     @Mock
     ContainerCargoManifestItemRepository manifestItemRepository;
 
-    @org.mockito.Spy
-    com.ccadro.asset.mapper.HandoverMapper mapper =
-            org.mapstruct.factory.Mappers.getMapper(com.ccadro.asset.mapper.HandoverMapper.class);
+    @Spy
+    HandoverMapper mapper = Mappers.getMapper(HandoverMapper.class);
 
     @Mock
     ContainerManifestPolicy manifestPolicy;
 
     @Mock
-    com.ccadro.asset.validate.AssetBusinessValidator businessValidator;
+    AssetBusinessValidator businessValidator;
 
     @InjectMocks
     ThirdPartyHandoverService service;
@@ -68,7 +72,7 @@ class ThirdPartyHandoverServiceTest {
                 .handoverStatus("AWAITING_ARRIVAL")
                 .build();
 
-        var parent = com.ccadro.asset.entity.Container.builder()
+        var parent = Container.builder()
                 .containerCode("TCKU-781920-4")
                 .assignedShipmentCode("SHIP-1")
                 .build();

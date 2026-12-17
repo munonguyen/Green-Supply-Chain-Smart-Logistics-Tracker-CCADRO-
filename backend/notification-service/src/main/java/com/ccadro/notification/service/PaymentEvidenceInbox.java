@@ -2,25 +2,31 @@ package com.ccadro.notification.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.*;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.notification.dto.request.PaymentEvidenceRequest;
+import com.ccadro.notification.repository.custom.PaymentEvidenceInboxRepositoryCustom;
+import com.ccadro.observability.TraceCarrier;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class PaymentEvidenceInbox {
-    private final JdbcTemplate jdbc;
+    private final PaymentEvidenceInboxRepositoryCustom queries;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.ccadro.observability.TraceCarrier traces;
+    @Autowired(required = false)
+    private TraceCarrier traces;
 
     @Transactional
     public Map<String, Object> accept(UUID id, PaymentEvidenceRequest r) {
@@ -31,14 +37,7 @@ public class PaymentEvidenceInbox {
         verifyOptionalPdf(r.contractPdfBase64(), r.contractPdfSha256(), "Contract PDF checksum mismatch");
         verifyOptionalPdf(r.receiptPdfBase64(), r.receiptPdfSha256(), "Receipt PDF checksum mismatch");
 
-        jdbc.update(
-                """
-INSERT INTO payment_email_inbox (event_id,
-               recipient_email, subject, snapshot_json, snapshot_sha256, html_content, html_sha256, contract_number,
-               transaction_code, contract_pdf_base64, contract_pdf_sha256, receipt_pdf_base64, receipt_pdf_sha256)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY
-UPDATE event_id=payment_email_inbox.event_id
-""",
+        queries.insertPaymentEmailInbox(
                 id,
                 r.recipientEmail(),
                 r.subject(),
@@ -52,12 +51,8 @@ UPDATE event_id=payment_email_inbox.event_id
                 r.contractPdfSha256(),
                 r.receiptPdfBase64(),
                 r.receiptPdfSha256());
-        if (traces != null)
-            jdbc.update(
-                    "UPDATE payment_email_inbox SET traceparent=coalesce(traceparent,?) WHERE event_id=?",
-                    traces.parent(),
-                    id);
-        var row = jdbc.queryForMap("SELECT * FROM payment_email_inbox WHERE event_id=?", id);
+        if (traces != null) queries.updatePaymentEmailInbox(traces.parent(), id);
+        var row = queries.findPaymentEmailInbox(id);
         if (!Objects.equals(row.get("snapshot_sha256"), r.snapshotSha256())
                 || !Objects.equals(row.get("html_sha256"), r.htmlSha256())
                 || !Objects.equals(row.get("recipient_email"), r.recipientEmail())
@@ -68,10 +63,7 @@ UPDATE event_id=payment_email_inbox.event_id
     }
 
     public Map<String, Object> status(UUID id) {
-        var rows = jdbc.queryForList(
-                "SELECT event_id,status,attempts,provider_message_id,accepted_at,last_error FROM"
-                        + " payment_email_inbox WHERE event_id=?",
-                id);
+        var rows = queries.findPaymentEmailInboxForStatus(id);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
@@ -80,11 +72,7 @@ UPDATE event_id=payment_email_inbox.event_id
 
     @Transactional
     public void retry(UUID id) {
-        int changed = jdbc.update(
-                "UPDATE payment_email_inbox SET"
-                        + " status='PENDING',attempts=0,next_attempt_at=NOW(),last_error=NULL,callback_claim_token=NULL,callback_claimed_at=NULL,callback_next_attempt_at=CURRENT_TIMESTAMP(6)"
-                        + " WHERE event_id=? AND status='FAILED'",
-                id);
+        int changed = queries.updatePaymentEmailInboxForRetry(id);
         if (changed == 0) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,

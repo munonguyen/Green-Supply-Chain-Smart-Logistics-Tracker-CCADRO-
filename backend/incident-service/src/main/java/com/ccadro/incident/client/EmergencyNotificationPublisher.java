@@ -24,7 +24,7 @@ public class EmergencyNotificationPublisher {
 
     KafkaTemplate<String, String> kafkaTemplate;
     ObjectMapper objectMapper;
-    org.springframework.jdbc.core.JdbcTemplate jdbc;
+    com.ccadro.incident.repository.custom.EmergencyRelayRepositoryCustom relayRepository;
     com.ccadro.messaging.JdbcRelayQueue queue;
 
     @NonFinal
@@ -61,13 +61,7 @@ public class EmergencyNotificationPublisher {
         payload.put("longitude", longitude);
         payload.put("metadataJson", metadataJson != null ? metadataJson : "{}");
 
-        com.ccadro.messaging.EmergencyRelay.enqueue(
-                jdbc,
-                objectMapper,
-                com.ccadro.messaging.JdbcRelayQueue.Queue.INCIDENT_ALERT,
-                "incident-service",
-                emergencyTopic,
-                payload);
+        relayRepository.enqueue(emergencyTopic, payload);
     }
 
     @NonFinal

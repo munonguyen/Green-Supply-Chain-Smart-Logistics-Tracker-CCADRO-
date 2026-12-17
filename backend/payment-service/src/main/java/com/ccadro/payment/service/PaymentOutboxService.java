@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.ccadro.observability.TraceCarrier;
 import com.ccadro.payment.configuration.EvidenceProperties;
 import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.entity.PaymentTransaction;
+import com.ccadro.payment.repository.custom.PaymentOutboxRepositoryCustom;
 import com.ccadro.payment.service.LegalContractDocumentRenderer.BuyerLegalProfile;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,16 +29,16 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 public class PaymentOutboxService {
+    private final PaymentOutboxRepositoryCustom queries;
 
     public static final String AGGREGATE_TYPE_PAYMENT_EVIDENCE = "PAYMENT_EVIDENCE";
     public static final String EVENT_TYPE_PAYMENT_EVIDENCE_READY = "PAYMENT_EVIDENCE_LEGAL_READY";
 
-    private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final EvidenceProperties properties;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.ccadro.observability.TraceCarrier traces;
+    @Autowired(required = false)
+    private TraceCarrier traces;
 
     public BuyerLegalProfile resolveBuyerProfile(PaymentTransaction tx, B2bContract contract) {
         BuyerLegalProfile fallback = BuyerLegalProfile.fallback(tx, contract);
@@ -105,12 +107,7 @@ public class PaymentOutboxService {
 
         try {
             String serialized = json.writeValueAsString(payload);
-            jdbc.update(
-                    """
-                    INSERT INTO outbox_event(
-                        id, aggregate_type, aggregate_id, event_type, kafka_topic, payload_json, status, retry_count
-                    ) VALUES (?, ?, ?, ?, ?, CAST(? AS JSON), 'PENDING', 0)
-                    """,
+            queries.insertOutboxEvent(
                     outboxId,
                     AGGREGATE_TYPE_PAYMENT_EVIDENCE,
                     evidenceId,
@@ -126,32 +123,13 @@ public class PaymentOutboxService {
     private Map<String, Object> findCompanyRow(PaymentTransaction tx) {
         try {
             if (tx.getCustomerId() != null && !tx.getCustomerId().isBlank()) {
-                List<Map<String, Object>> byCode = jdbc.queryForList(
-                        """
-            SELECT company_name, tax_code, business_license_number, representative_name, representative_title, headquarters_address,
-                   kyc_status, company_email
-            FROM companies
-            WHERE is_deleted = FALSE
-              AND LOWER(company_code) = LOWER(?)
-            LIMIT 1
-            """,
-                        tx.getCustomerId());
+                List<Map<String, Object>> byCode = queries.findCompanies(tx.getCustomerId());
                 if (!byCode.isEmpty()) {
                     return byCode.get(0);
                 }
             }
             if (tx.getCreatedByUsername() != null && !tx.getCreatedByUsername().isBlank()) {
-                List<Map<String, Object>> byUser = jdbc.queryForList(
-                        """
-            SELECT c.company_name, c.tax_code, c.business_license_number, c.representative_name, c.representative_title,
-                   c.headquarters_address, c.kyc_status, c.company_email
-            FROM users AS u
-            JOIN companies AS c ON u.company_id = c.id
-            WHERE LOWER(u.username) = LOWER(?)
-              AND c.is_deleted = FALSE
-            LIMIT 1
-            """,
-                        tx.getCreatedByUsername());
+                List<Map<String, Object>> byUser = queries.findUsers(tx.getCreatedByUsername());
                 if (!byUser.isEmpty()) {
                     return byUser.get(0);
                 }

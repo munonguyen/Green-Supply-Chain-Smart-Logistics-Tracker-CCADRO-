@@ -20,10 +20,13 @@ import com.ccadro.asset.entity.enums.DriverStatus;
 import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.mapper.DriverMapper;
+import com.ccadro.asset.repository.ContainerCargoManifestItemRepository;
 import com.ccadro.asset.repository.ContainerRepository;
 import com.ccadro.asset.repository.DriverDispatchMessageRepository;
 import com.ccadro.asset.repository.DriverRepository;
 import com.ccadro.asset.repository.DriverReviewRepository;
+import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.asset.validation.AssetBusinessValidator;
 
 @ExtendWith(MockitoExtension.class)
 class DriverProfileIsolationTest {
@@ -54,7 +57,11 @@ class DriverProfileIsolationTest {
                 containerRepository,
                 driverMapper,
                 mock(DriverCertificationCodec.class),
-                new CcadroProperties());
+                new CcadroProperties(),
+                new AssetBusinessValidator(
+                        mock(VehicleRepository.class),
+                        driverRepository,
+                        mock(ContainerCargoManifestItemRepository.class)));
     }
 
     @Test

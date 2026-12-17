@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.ccadro.asset.dto.request.ContainerProfileUpdateRequest;
 import com.ccadro.asset.entity.Container;
@@ -16,6 +17,7 @@ import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.mapper.ContainerMapper;
 import com.ccadro.asset.repository.ContainerRepository;
+import com.ccadro.asset.repository.custom.ContainerProfileRepositoryCustomImpl;
 import com.ccadro.asset.service.ContainerControlService;
 import com.ccadro.asset.service.ContainerProfileApplicationService;
 
@@ -24,7 +26,7 @@ class ContainerProfileControllerTest {
     final ContainerMapper mapper = mock(ContainerMapper.class);
     final ContainerControlService control = mock(ContainerControlService.class);
     final ContainerProfileApplicationService controller = new ContainerProfileApplicationService(
-            containers, mapper, control, mock(org.springframework.jdbc.core.JdbcTemplate.class));
+            new ContainerProfileRepositoryCustomImpl(mock(JdbcTemplate.class)), containers, mapper, control);
 
     private ContainerProfileUpdateRequest request() {
         var request = new ContainerProfileUpdateRequest();

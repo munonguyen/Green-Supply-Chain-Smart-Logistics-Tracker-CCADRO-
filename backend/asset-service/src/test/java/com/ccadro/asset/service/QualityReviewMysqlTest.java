@@ -2,8 +2,14 @@ package com.ccadro.asset.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import java.util.*;
-import java.util.concurrent.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 
 import org.junit.jupiter.api.*;
@@ -16,6 +22,8 @@ import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.asset.dto.request.QualityReviewHandlingRequest;
+import com.ccadro.asset.repository.custom.QualityReviewRepositoryCustomImpl;
+import com.ccadro.database.MySqlDataSource;
 import com.ccadro.pagination.PageInput;
 
 @EnabledIfEnvironmentVariable(named = "MYSQL_TEST_URL", matches = ".*(warehouse_fix_|gateway_release_e2e_).*")
@@ -30,7 +38,7 @@ class QualityReviewMysqlTest {
     static class Config {
         @Bean
         DataSource dataSource() {
-            return new com.ccadro.database.MySqlDataSource(new DriverManagerDataSource(
+            return new MySqlDataSource(new DriverManagerDataSource(
                     System.getenv("MYSQL_TEST_URL"),
                     System.getenv("MYSQL_TEST_USER"),
                     System.getenv("MYSQL_TEST_PASSWORD")));
@@ -48,7 +56,9 @@ class QualityReviewMysqlTest {
 
         @Bean
         QualityReviewService quality(JdbcTemplate jdbc) {
-            return new QualityReviewService(jdbc);
+            return new QualityReviewService(
+                    new QualityReviewRepositoryCustomImpl(jdbc),
+                    new com.ccadro.asset.validation.QualityReviewValidator());
         }
     }
 

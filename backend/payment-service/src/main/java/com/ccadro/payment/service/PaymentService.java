@@ -8,18 +8,25 @@ import java.time.Year;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.pagination.utils.TextSearchUtils;
 import com.ccadro.payment.configuration.PaymentProperties;
 import com.ccadro.payment.dto.request.ConfirmPaymentRequest;
 import com.ccadro.payment.dto.request.CreatePaymentRequest;
@@ -33,17 +40,20 @@ import com.ccadro.payment.entity.PaymentAuditLog;
 import com.ccadro.payment.entity.PaymentTransaction;
 import com.ccadro.payment.exception.AppException;
 import com.ccadro.payment.exception.ErrorCode;
+import com.ccadro.payment.mapper.PaymentMapper;
+import com.ccadro.payment.observability.FinancialOperation;
+import com.ccadro.payment.observability.FinancialWorkflow;
 import com.ccadro.payment.repository.B2bContractRepository;
 import com.ccadro.payment.repository.PaymentAuditLogRepository;
 import com.ccadro.payment.repository.PaymentTransactionRepository;
-import com.ccadro.payment.validate.FinancialGovernanceValidator;
+import com.ccadro.payment.validation.FinancialGovernanceValidator;
 
 import lombok.extern.slf4j.Slf4j;
 
 @Service
 @Slf4j
 public class PaymentService {
-    private final com.ccadro.payment.mapper.PaymentMapper paymentMapper;
+    private final PaymentMapper paymentMapper;
 
     private static final Map<String, String> GATEWAY_PROVIDER_MAP = Map.of(
             "VIETQR_NAPAS", "NAPAS_VIETQR_247",
@@ -55,8 +65,8 @@ public class PaymentService {
     private final PaymentTransactionRepository transactionRepository;
     private final PaymentAuditLogRepository auditLogRepository;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.ccadro.payment.observability.FinancialWorkflow workflow;
+    @Autowired(required = false)
+    private FinancialWorkflow workflow;
 
     private final B2bContractRepository contractRepository;
     private final PaymentProperties paymentProperties;
@@ -64,7 +74,7 @@ public class PaymentService {
     private final FinancialGovernanceValidator financialValidator;
 
     public PaymentService(
-            com.ccadro.payment.mapper.PaymentMapper paymentMapper,
+            PaymentMapper paymentMapper,
             PaymentTransactionRepository transactionRepository,
             PaymentAuditLogRepository auditLogRepository,
             B2bContractRepository contractRepository,
@@ -82,7 +92,7 @@ public class PaymentService {
 
     @Autowired
     public PaymentService(
-            com.ccadro.payment.mapper.PaymentMapper paymentMapper,
+            PaymentMapper paymentMapper,
             PaymentTransactionRepository transactionRepository,
             PaymentAuditLogRepository auditLogRepository,
             B2bContractRepository contractRepository,
@@ -129,19 +139,19 @@ public class PaymentService {
                 .filter(tx -> customerId == null || customerId.isBlank() || customerId.equals(tx.getCustomerId()))
                 .toList();
 
-        List<PaymentTransaction> ranked = ElasticSearchSupport.filterAndRank(
+        List<PaymentTransaction> ranked = TextSearchUtils.filterAndRank(
                 active,
                 q,
                 tx -> List.of(
-                        new ElasticSearchSupport.WeightedField(tx.getTransactionCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(tx.getInvoiceNumber(), 4.5),
-                        new ElasticSearchSupport.WeightedField(tx.getShipmentCode(), 4.5),
-                        new ElasticSearchSupport.WeightedField(tx.getCustomerName(), 4.0),
-                        new ElasticSearchSupport.WeightedField(tx.getCustomerId(), 3.5),
-                        new ElasticSearchSupport.WeightedField(tx.getPaymentMethod(), 2.5),
-                        new ElasticSearchSupport.WeightedField(tx.getOriginName(), 2.5),
-                        new ElasticSearchSupport.WeightedField(tx.getDestinationName(), 2.5),
-                        new ElasticSearchSupport.WeightedField(tx.getPaymentStatus(), 1.5)));
+                        new TextSearchUtils.WeightedField(tx.getTransactionCode(), 5.0),
+                        new TextSearchUtils.WeightedField(tx.getInvoiceNumber(), 4.5),
+                        new TextSearchUtils.WeightedField(tx.getShipmentCode(), 4.5),
+                        new TextSearchUtils.WeightedField(tx.getCustomerName(), 4.0),
+                        new TextSearchUtils.WeightedField(tx.getCustomerId(), 3.5),
+                        new TextSearchUtils.WeightedField(tx.getPaymentMethod(), 2.5),
+                        new TextSearchUtils.WeightedField(tx.getOriginName(), 2.5),
+                        new TextSearchUtils.WeightedField(tx.getDestinationName(), 2.5),
+                        new TextSearchUtils.WeightedField(tx.getPaymentStatus(), 1.5)));
         return ranked.stream().map(this::toResponse).toList();
     }
 
@@ -200,7 +210,7 @@ public class PaymentService {
     }
 
     @Transactional
-    @com.ccadro.payment.observability.FinancialOperation("INVOICE_CREATE")
+    @FinancialOperation("INVOICE_CREATE")
     public PaymentTransactionResponse createPayment(CreatePaymentRequest request) {
         String method = financialValidator.normalizeAndValidatePaymentMethod(request.getPaymentMethod());
         String powertrain = financialValidator.normalizePowertrain(request.getPowertrainType());
@@ -293,7 +303,7 @@ public class PaymentService {
     }
 
     @Transactional
-    @com.ccadro.payment.observability.FinancialOperation("MANUAL_CONFIRM")
+    @FinancialOperation("MANUAL_CONFIRM")
     public PaymentTransactionResponse confirmPayment(String transactionCode, ConfirmPaymentRequest request) {
         PaymentTransaction tx = findOrThrow(transactionCode);
         if (request == null
@@ -306,7 +316,7 @@ public class PaymentService {
                 || !"VND".equals(tx.getCurrency()))
             throw new AppException(
                     ErrorCode.PAYMENT_INVALID_STATE, "Cần số tiền khớp hóa đơn và tham chiếu ngân hàng đã đối soát");
-        request.setGatewayReference(request.getGatewayReference().trim().toUpperCase(java.util.Locale.ROOT));
+        request.setGatewayReference(request.getGatewayReference().trim().toUpperCase(Locale.ROOT));
         if ("PAID".equals(tx.getPaymentStatus())
                 && "MANUAL_RECONCILIATION".equals(tx.getConfirmationSource())
                 && request.getGatewayReference().trim().equals(tx.getGatewayReference())) {
@@ -321,7 +331,7 @@ public class PaymentService {
         try {
             transactionRepository.reserveManualReceipt(
                     request.getGatewayReference(), transactionCode, tx.getTotalAmountVnd());
-        } catch (org.springframework.dao.DataIntegrityViolationException reusedReference) {
+        } catch (DataIntegrityViolationException reusedReference) {
             throw new AppException(
                     ErrorCode.PAYMENT_INVALID_STATE, "Tham chiếu ngân hàng đã được sử dụng, cần đối soát");
         }
@@ -368,12 +378,11 @@ public class PaymentService {
     }
 
     @Transactional
-    @com.ccadro.payment.observability.FinancialOperation("LEGACY_WEBHOOK")
+    @FinancialOperation("LEGACY_WEBHOOK")
     public PaymentTransactionResponse processWebhookCallback(String provider, PaymentWebhookCallbackRequest request) {
         if (!paymentProperties.isAllowLegacyWebhook())
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.GONE,
-                    "Webhook mô phỏng đã tắt; sử dụng tích hợp PayOS có xác minh phía máy chủ");
+            throw new ResponseStatusException(
+                    HttpStatus.GONE, "Webhook mô phỏng đã tắt; sử dụng tích hợp PayOS có xác minh phía máy chủ");
         PaymentTransaction tx = findOrThrow(request.getTransactionCode());
         if (transactionRepository.hasPayosOrder(tx.getTransactionCode()))
             throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Lệnh PayOS không nhận callback mô phỏng");
@@ -433,7 +442,7 @@ public class PaymentService {
     }
 
     @Transactional
-    @com.ccadro.payment.observability.FinancialOperation("REFUND_RECONCILE")
+    @FinancialOperation("REFUND_RECONCILE")
     public PaymentTransactionResponse refundPayment(String transactionCode, RefundPaymentRequest request) {
         PaymentTransaction tx = findOrThrow(transactionCode);
 
@@ -447,7 +456,7 @@ public class PaymentService {
             throw new AppException(
                     ErrorCode.PAYMENT_INVALID_STATE,
                     "Cần lý do, mã chứng từ hoàn tiền và số tiền hoàn toàn phần khớp hóa đơn");
-        String refundReference = request.getRefundReference().trim().toUpperCase(java.util.Locale.ROOT);
+        String refundReference = request.getRefundReference().trim().toUpperCase(Locale.ROOT);
         if ("REFUNDED".equals(tx.getPaymentStatus()) && refundReference.equals(tx.getRefundReference())) {
             if (workflow != null) workflow.duplicate();
             return toResponse(tx);
@@ -468,10 +477,9 @@ public class PaymentService {
         try {
             saved = transactionRepository.save(tx);
             transactionRepository.flush();
-        } catch (org.springframework.dao.DataIntegrityViolationException reusedProof) {
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT,
-                    "Chứng từ hoàn tiền đã được sử dụng hoặc không hợp lệ; cần đối soát");
+        } catch (DataIntegrityViolationException reusedProof) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Chứng từ hoàn tiền đã được sử dụng hoặc không hợp lệ; cần đối soát");
         }
         recordAudit(
                 saved.getTransactionCode(),
@@ -486,7 +494,7 @@ public class PaymentService {
     }
 
     @Transactional
-    @com.ccadro.payment.observability.FinancialOperation("INVOICE_CANCEL")
+    @FinancialOperation("INVOICE_CANCEL")
     public PaymentTransactionResponse cancelPayment(String transactionCode, RefundPaymentRequest request) {
         PaymentTransaction tx = findOrThrow(transactionCode);
         if ("CANCELLED".equals(tx.getPaymentStatus())) {
@@ -494,7 +502,7 @@ public class PaymentService {
             return toResponse(tx);
         }
         if (Boolean.TRUE.equals(tx.getIsDeleted())
-                || !java.util.Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus())
+                || !Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus())
                 || (transactionRepository.hasPayosOrder(transactionCode)
                         && transactionRepository
                                 .lockClosedUnpaidProviderOrder(transactionCode)
@@ -523,9 +531,9 @@ public class PaymentService {
     }
 
     private void requireArchivableInvoice(PaymentTransaction tx) {
-        if (!java.util.Set.of("PAID", "REFUNDED", "CANCELLED").contains(tx.getPaymentStatus()))
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT,
+        if (!Set.of("PAID", "REFUNDED", "CANCELLED").contains(tx.getPaymentStatus()))
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
                     "Chỉ lưu trữ/khôi phục hóa đơn đã chốt; hóa đơn đang mở cần được đối soát trước");
     }
 
@@ -541,16 +549,14 @@ public class PaymentService {
 
     private void releaseMsaCredit(PaymentTransaction invoice) {
         if (invoice.getCreditContractId() == null)
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT,
-                    "Hóa đơn công nợ cũ thiếu MSA gốc; cần đối soát trước khi chuyển trạng thái");
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Hóa đơn công nợ cũ thiếu MSA gốc; cần đối soát trước khi chuyển trạng thái");
         var msa = contractRepository
                 .findForCredit(invoice.getCreditContractId())
                 .orElseThrow(() -> new AppException(ErrorCode.CONTRACT_INVALID_STATE));
         long used = msa.getUsedCreditVnd() == null ? 0L : msa.getUsedCreditVnd();
         if (!invoice.getCustomerId().equals(msa.getCustomerId()) || used < invoice.getTotalAmountVnd())
-            throw new org.springframework.web.server.ResponseStatusException(
-                    org.springframework.http.HttpStatus.CONFLICT, "Số dư công nợ không khớp MSA gốc; cần đối soát");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Số dư công nợ không khớp MSA gốc; cần đối soát");
         msa.setUsedCreditVnd(used - invoice.getTotalAmountVnd());
         contractRepository.save(msa);
     }
@@ -605,7 +611,7 @@ public class PaymentService {
     }
 
     public Map<String, Object> getGatewayStatus() {
-        var missingPayos = new java.util.ArrayList<String>();
+        var missingPayos = new ArrayList<String>();
         if (!isNotBlank(paymentProperties.getPayosClientId())) missingPayos.add("CCADRO_PAYOS_CLIENT_ID");
         if (!isNotBlank(paymentProperties.getPayosApiKey())) missingPayos.add("CCADRO_PAYOS_API_KEY");
         if (!isNotBlank(paymentProperties.getPayosChecksumKey())) missingPayos.add("CCADRO_PAYOS_CHECKSUM_KEY");

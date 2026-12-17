@@ -4,15 +4,20 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.incident.repository.custom.IncidentActorAccessRepositoryCustomImpl;
+
 class IncidentActorAccessTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
-    private final IncidentActorAccess access = new IncidentActorAccess(jdbc);
+    private final IncidentActorAccess access =
+            new IncidentActorAccess(new IncidentActorAccessRepositoryCustomImpl(jdbc));
 
     @Test
     void foreignDriverAndForeignTripAreDeniedBeforeWrite() {

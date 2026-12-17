@@ -1,16 +1,11 @@
 package com.ccadro.payment.service;
 
+import static com.ccadro.payment.utils.PaymentDocumentUtils.*;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.text.NumberFormat;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
-
-import org.springframework.web.util.HtmlUtils;
 
 import com.ccadro.payment.configuration.EvidenceProperties;
 import com.ccadro.payment.entity.B2bContract;
@@ -318,29 +313,5 @@ final class LegalContractDocumentRenderer {
 
     private static String safeText(String v, String fallback) {
         return notBlank(v) ? v : fallback;
-    }
-
-    private static String row(String label, Object value) {
-        return "<tr><th>" + safe(label) + "</th><td>" + safe(value) + "</td></tr>";
-    }
-
-    private static String safe(Object value) {
-        String str = value == null || value.toString().isBlank() ? "Chưa ghi nhận" : value.toString();
-        return HtmlUtils.htmlEscape(str);
-    }
-
-    private static String money(Long value) {
-        return value == null
-                ? "Chưa ghi nhận"
-                : NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN"))
-                                .format(value) + " VND";
-    }
-
-    private static String time(Instant value) {
-        return value == null
-                ? "Chưa ghi nhận"
-                : DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss")
-                        .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .format(value);
     }
 }

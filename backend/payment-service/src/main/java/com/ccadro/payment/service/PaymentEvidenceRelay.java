@@ -2,39 +2,38 @@ package com.ccadro.payment.service;
 
 import java.util.LinkedHashMap;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
 
 import com.ccadro.payment.configuration.EvidenceProperties;
+import com.ccadro.payment.repository.custom.PaymentEvidenceRelayRepositoryCustom;
 
 import lombok.RequiredArgsConstructor;
 
 @Component
 @RequiredArgsConstructor
 public class PaymentEvidenceRelay {
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private org.springframework.web.client.RestClient.Builder traceRestClient;
+    private final PaymentEvidenceRelayRepositoryCustom queries;
 
-    private org.springframework.web.client.RestClient.Builder observedClient() {
-        return traceRestClient == null ? org.springframework.web.client.RestClient.builder() : traceRestClient.clone();
+    @Autowired(required = false)
+    private RestClient.Builder traceRestClient;
+
+    private RestClient.Builder observedClient() {
+        return traceRestClient == null ? RestClient.builder() : traceRestClient.clone();
     }
 
-    private final JdbcTemplate jdbc;
     private final EvidenceProperties properties;
 
     @Scheduled(fixedDelayString = "${ccadro.evidence.poll-ms:15000}")
     @Transactional
     public void relay() {
         if (properties.getInternalToken().isBlank()) return;
-        String outboxFilter = properties.isKafkaEnabled()
-                ? "AND NOT EXISTS (SELECT 1 FROM outbox_event o WHERE o.aggregate_type = 'PAYMENT_EVIDENCE' AND o.aggregate_id = payment_evidence.id)"
-                : "";
-        var rows = jdbc.queryForList(
-                "SELECT * FROM payment_evidence WHERE delivery_status='PENDING' AND next_attempt_at <= NOW() "
-                        + outboxFilter + " ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED");
+
+        var rows = queries.lockPaymentEvidence(properties.isKafkaEnabled());
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(3000);
         factory.setReadTimeout(10000);
@@ -67,13 +66,10 @@ public class PaymentEvidenceRelay {
                         .body(body)
                         .retrieve()
                         .toBodilessEntity();
-                jdbc.update(
-                        "UPDATE payment_evidence SET delivery_status='QUEUED',last_error=NULL WHERE id=?",
-                        row.get("id"));
+                queries.updatePaymentEvidence(row.get("id"));
             } catch (Exception e) {
                 int attempts = ((Number) row.get("attempts")).intValue() + 1;
-                jdbc.update(
-                        "UPDATE payment_evidence SET attempts = ?, delivery_status = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND, last_error = ? WHERE id = ?",
+                queries.updatePaymentEvidenceForRelay(
                         attempts,
                         attempts >= properties.getMaxAttempts() ? "FAILED" : "PENDING",
                         properties.getRetrySeconds(),

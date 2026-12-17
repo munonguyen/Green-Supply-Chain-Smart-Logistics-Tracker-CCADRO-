@@ -33,5 +33,4 @@ public record HubIamAccountResponse(
         Instant deletedAt,
         String deletedBy,
         Instant createdAt,
-        Instant updatedAt) {
-}
+        Instant updatedAt) {}

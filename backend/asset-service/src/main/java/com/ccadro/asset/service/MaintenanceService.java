@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ccadro.asset.dto.request.VehicleMaintenanceRequest;
@@ -19,6 +20,7 @@ import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.mapper.VehicleMaintenanceMapper;
 import com.ccadro.asset.repository.VehicleMaintenanceRepository;
 import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.asset.repository.custom.MaintenanceRepositoryCustom;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -34,11 +36,11 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class MaintenanceService {
+    private final MaintenanceRepositoryCustom queries;
 
     VehicleRepository vehicleRepository;
     VehicleMaintenanceRepository vehicleMaintenanceRepository;
     VehicleMaintenanceMapper vehicleMaintenanceMapper;
-    org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public List<VehicleMaintenanceResponse> getVehicleMaintenances(UUID vehicleId) {
         if (!vehicleRepository.existsById(vehicleId)) {
@@ -48,7 +50,7 @@ public class MaintenanceService {
                 vehicleMaintenanceRepository.findByVehicleIdOrderByScheduledDateDesc(vehicleId));
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public VehicleMaintenanceResponse scheduleMaintenance(VehicleMaintenanceRequest request) {
         Vehicle vehicle = vehicleRepository
                 .findForAssignment(request.getVehicleId())
@@ -68,11 +70,10 @@ public class MaintenanceService {
         return vehicleMaintenanceMapper.toResponse(vehicleMaintenanceRepository.save(maintenance));
     }
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public VehicleMaintenanceResponse completeMaintenance(UUID maintenanceId) {
         // Acquire the shared vehicle lock before loading maintenance into the persistence context.
-        var ids =
-                jdbc.queryForList("SELECT vehicle_id FROM vehicle_maintenance WHERE id=?", String.class, maintenanceId);
+        var ids = queries.findVehicleMaintenance(maintenanceId);
         if (ids.isEmpty()) throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy phiếu bảo dưỡng");
         Vehicle vehicle = vehicleRepository
                 .findForAssignment(UUID.fromString(ids.get(0)))
@@ -84,16 +85,10 @@ public class MaintenanceService {
         maintenance.setStatus(MaintenanceStatus.COMPLETED);
         maintenance.setCompletedDate(LocalDate.now());
         vehicleMaintenanceRepository.saveAndFlush(maintenance);
-        Integer repairs = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM vehicle_maintenance WHERE vehicle_id=? AND status='IN_PROGRESS'",
-                Integer.class,
-                vehicle.getId());
+        Integer repairs = queries.countVehicleMaintenance(vehicle.getId());
         if (repairs != null && repairs > 0) vehicle.setStatus(VehicleStatus.MAINTENANCE);
         else {
-            var active = jdbc.queryForList(
-                    "SELECT status FROM trip WHERE vehicle_id=? AND status IN"
-                            + " ('SCHEDULED','EN_ROUTE','DELIVERED','DELAYED','IN_TRANSIT')",
-                    vehicle.getId());
+            var active = queries.findTrip(vehicle.getId());
             vehicle.setStatus(
                     active.isEmpty()
                             ? VehicleStatus.AVAILABLE

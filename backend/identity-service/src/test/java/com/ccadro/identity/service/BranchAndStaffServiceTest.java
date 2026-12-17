@@ -4,13 +4,20 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.ccadro.identity.dto.request.BranchRequest;
@@ -26,8 +33,8 @@ import com.ccadro.identity.mapper.BranchMapper;
 import com.ccadro.identity.mapper.StaffProfileMapper;
 import com.ccadro.identity.repository.BranchRepository;
 import com.ccadro.identity.repository.StaffProfileRepository;
-import com.ccadro.identity.validate.StaffComplianceValidator;
-import com.ccadro.identity.validate.StaffOrganizationValidator;
+import com.ccadro.identity.validation.StaffComplianceValidator;
+import com.ccadro.identity.validation.StaffOrganizationValidator;
 
 @ExtendWith(MockitoExtension.class)
 class BranchAndStaffServiceTest {
@@ -54,7 +61,7 @@ class BranchAndStaffServiceTest {
                 staffProfileRepository,
                 complianceValidator,
                 organizationValidator,
-                org.mockito.Mockito.mock(StaffDriverLink.class));
+                Mockito.mock(StaffDriverLink.class));
     }
 
     @Test
@@ -228,10 +235,10 @@ class BranchAndStaffServiceTest {
                 .branchId(hqId)
                 .backgroundCheckPassed(true)
                 .licenseNumber("790145111222")
-                .dateOfBirth(java.time.LocalDate.of(1980, 1, 1))
-                .licenseIssueDate(java.time.LocalDate.of(2020, 1, 1))
+                .dateOfBirth(LocalDate.of(1980, 1, 1))
+                .licenseIssueDate(LocalDate.of(2020, 1, 1))
                 .licenseClass("FC")
-                .licenseExpiryDate(java.time.LocalDate.now().plusYears(2))
+                .licenseExpiryDate(LocalDate.now().plusYears(2))
                 .healthCheckPassed(false)
                 .safetyTrainingCertified(true)
                 .build());
@@ -255,7 +262,7 @@ class BranchAndStaffServiceTest {
                 StaffVerificationRequest.builder()
                         .verificationStatus("APPROVED")
                         .healthCheckPassed(true)
-                        .healthCheckDate(java.time.LocalDate.now())
+                        .healthCheckDate(LocalDate.now())
                         .verificationNotes("Đạt GPLX FC, CCCD & khám sức khỏe Q4.")
                         .build(),
                 "safety");
@@ -273,7 +280,7 @@ class BranchAndStaffServiceTest {
                 .branchId(hqId)
                 .backgroundCheckPassed(true)
                 .certificationCode("HSE-2026-502")
-                .certificateExpiryDate(java.time.LocalDate.now().plusYears(3))
+                .certificateExpiryDate(LocalDate.now().plusYears(3))
                 .inspectionScope("PRE_TRIP_UC01, DEMERIT_BRULE18")
                 .canSignOffCompliance(false)
                 .build());

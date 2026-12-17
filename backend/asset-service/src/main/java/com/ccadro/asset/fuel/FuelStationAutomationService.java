@@ -5,7 +5,16 @@ import static com.ccadro.asset.fuel.FuelAutomationDtos.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -17,6 +26,11 @@ import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.repository.ContainerRepository;
 import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.asset.repository.fuel.ContainerFuelUnitRepository;
+import com.ccadro.asset.repository.fuel.FuelPumpTransactionRepository;
+import com.ccadro.asset.repository.fuel.FuelStationNozzleRepository;
+import com.ccadro.asset.repository.fuel.FuelStationRepository;
+import com.ccadro.asset.repository.fuel.VehicleFuelProfileRepository;
 
 import lombok.RequiredArgsConstructor;
 

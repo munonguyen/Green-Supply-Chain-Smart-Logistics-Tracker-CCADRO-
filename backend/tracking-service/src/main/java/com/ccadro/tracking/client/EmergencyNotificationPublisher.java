@@ -24,7 +24,7 @@ public class EmergencyNotificationPublisher {
 
     KafkaTemplate<String, String> kafkaTemplate;
     ObjectMapper objectMapper;
-    org.springframework.jdbc.core.JdbcTemplate jdbc;
+    com.ccadro.tracking.repository.custom.EmergencyRelayRepositoryCustom relayRepository;
     com.ccadro.messaging.JdbcRelayQueue queue;
 
     @NonFinal
@@ -65,13 +65,7 @@ public class EmergencyNotificationPublisher {
                         + severity
                         + "\"}");
 
-        com.ccadro.messaging.EmergencyRelay.enqueue(
-                jdbc,
-                objectMapper,
-                com.ccadro.messaging.JdbcRelayQueue.Queue.TRACKING_ALERT,
-                "tracking-service",
-                emergencyTopic,
-                payload);
+        relayRepository.enqueue(emergencyTopic, payload);
     }
 
     @NonFinal

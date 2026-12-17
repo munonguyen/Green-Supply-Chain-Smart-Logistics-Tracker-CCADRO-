@@ -5,11 +5,14 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +20,7 @@ import com.ccadro.asset.entity.Vehicle;
 import com.ccadro.asset.entity.enums.VehicleStatus;
 import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.asset.repository.fuel.VehicleFuelProfileRepository;
 
 class VehicleFuelServiceTest {
     @Test
@@ -28,8 +32,7 @@ class VehicleFuelServiceTest {
                 c.find("DIESEL_DO_005S")
                         .physicalCo2KgPerLiter()
                         .compareTo(c.find("DIESEL_DO_0001S").physicalCo2KgPerLiter()));
-        BigDecimal diesel =
-                new BigDecimal("10.21").divide(VietnamFuelCatalog.GALLON_LITERS, 8, java.math.RoundingMode.HALF_UP);
+        BigDecimal diesel = new BigDecimal("10.21").divide(VietnamFuelCatalog.GALLON_LITERS, 8, RoundingMode.HALF_UP);
         assertEquals(0, diesel.compareTo(c.find("DIESEL_DO_0001S").physicalCo2KgPerLiter()));
         assertEquals(BigDecimal.valueOf(28140), c.find("DIESEL_DO_0001S").priceRegion1());
         assertNull(c.find("BIODIESEL_B20"));
@@ -274,7 +277,7 @@ class VehicleFuelServiceTest {
         final VehicleFuelProfileRepository profiles = mock(VehicleFuelProfileRepository.class);
         final EntityManager em = mock(EntityManager.class);
         final VietnamFuelCatalog catalog = new VietnamFuelCatalog();
-        final VehicleFuelService service = new VehicleFuelService(vehicles, profiles, catalog, em);
+        final VehicleFuelService service = new VehicleFuelService(vehicles, profiles, catalog);
         final Vehicle vehicle;
         final VehicleFuelProfile profile = new VehicleFuelProfile();
 
@@ -297,7 +300,7 @@ class VehicleFuelServiceTest {
             profile.setUpdatedAt(Instant.now());
             profile.setUpdatedBy("dispatcher");
             when(vehicles.findById(id)).thenReturn(Optional.of(vehicle));
-            when(em.find(Vehicle.class, id, LockModeType.PESSIMISTIC_WRITE)).thenReturn(vehicle);
+            when(vehicles.findForAssignment(id)).thenReturn(Optional.of(vehicle));
             when(profiles.findById(id)).thenReturn(Optional.of(profile));
         }
 

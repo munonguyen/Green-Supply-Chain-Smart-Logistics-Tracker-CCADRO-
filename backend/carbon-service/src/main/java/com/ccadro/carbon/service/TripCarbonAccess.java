@@ -1,11 +1,17 @@
 package com.ccadro.carbon.service;
 
-import java.util.*;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+
+import com.ccadro.carbon.repository.custom.TripCarbonAccessRepositoryCustom;
 
 import lombok.RequiredArgsConstructor;
 
@@ -13,17 +19,10 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class TripCarbonAccess {
-    private final JdbcTemplate jdbc;
+    private final TripCarbonAccessRepositoryCustom queries;
 
     public Map<String, Object> context(UUID id, String actor, String scope, boolean write) {
-        var rows = jdbc.queryForList(
-                """
-SELECT t.*,s.customer_id,s.cargo_weight_tons,v.fuel_type,v.euro_standard,d.account_username
-FROM trip t JOIN shipment s ON s.id=t.shipment_id
-JOIN vehicle v ON v.id=t.vehicle_id JOIN driver d ON d.id=t.driver_id
-WHERE t.id=? AND NOT t.is_deleted AND NOT s.is_deleted
-""",
-                id);
+        var rows = queries.findTrip(id);
         if (rows.isEmpty()) throw error(HttpStatus.NOT_FOUND, "Không tìm thấy chuyến");
         var row = rows.get(0);
         if (has(scope, "ADMIN") || has(scope, "OPERATOR") || has(scope, "DISPATCHER")) return row;
@@ -32,11 +31,7 @@ WHERE t.id=? AND NOT t.is_deleted AND NOT s.is_deleted
                 && actor != null
                 && actor.equalsIgnoreCase(Objects.toString(row.get("account_username"), ""))) return row;
         if (!write && has(scope, "CUSTOMER") && actor != null) {
-            Integer own = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM users WHERE username=? AND customer_id=? AND NOT is_deleted",
-                    Integer.class,
-                    actor,
-                    row.get("customer_id"));
+            Integer own = queries.countUsers(actor, row.get("customer_id"));
             if (own != null && own == 1) return row;
         }
         throw error(HttpStatus.FORBIDDEN, "Chỉ truy cập dữ liệu thuộc đơn/chuyến được giao");
@@ -46,11 +41,8 @@ WHERE t.id=? AND NOT t.is_deleted AND NOT s.is_deleted
         if (!has(scope, "CUSTOMER") || actor == null)
             throw error(HttpStatus.FORBIDDEN, "Chỉ khách hàng được xem báo cáo riêng");
         var ids = new HashSet<UUID>();
-        for (var row : jdbc.queryForList(
-                "SELECT t.id FROM trip t JOIN shipment s ON s.id=t.shipment_id JOIN users u ON"
-                        + " u.customer_id=s.customer_id WHERE u.username=? AND NOT u.is_deleted AND NOT"
-                        + " t.is_deleted AND NOT s.is_deleted",
-                actor)) ids.add(UUID.fromString(row.get("id").toString()));
+        for (var row : queries.findTripForCustomerTrips(actor))
+            ids.add(UUID.fromString(row.get("id").toString()));
         return ids;
     }
 
@@ -60,8 +52,7 @@ WHERE t.id=? AND NOT t.is_deleted AND NOT s.is_deleted
     }
 
     public void lock(UUID id) {
-        if (jdbc.queryForList("SELECT id FROM trip WHERE id=? AND NOT is_deleted FOR UPDATE", id)
-                .isEmpty()) throw error(HttpStatus.NOT_FOUND, "Không tìm thấy chuyến");
+        if (queries.lockTrip(id).isEmpty()) throw error(HttpStatus.NOT_FOUND, "Không tìm thấy chuyến");
     }
 
     public static boolean has(String scope, String role) {

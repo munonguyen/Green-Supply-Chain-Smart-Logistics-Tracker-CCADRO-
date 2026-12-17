@@ -3,7 +3,10 @@ package com.ccadro.payment.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.repository.B2bContractRepository;
+import com.ccadro.payment.repository.custom.ContractReviewRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class ContractReviewServiceTest {
@@ -19,7 +23,8 @@ class ContractReviewServiceTest {
     private final B2bContractRepository contracts = mock(B2bContractRepository.class);
     private final FinancialActorAccess access = mock(FinancialActorAccess.class);
     private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
-    private final ContractReviewService service = new ContractReviewService(jdbc, contracts, access, json);
+    private final ContractReviewService service =
+            new ContractReviewService(new ContractReviewRepositoryCustomImpl(jdbc), contracts, access, json);
     private B2bContract contract;
     private Map<String, Object> row;
 

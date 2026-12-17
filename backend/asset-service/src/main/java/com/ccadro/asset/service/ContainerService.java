@@ -1,5 +1,7 @@
 package com.ccadro.asset.service;
 
+import static com.ccadro.asset.utils.AssetTextUtils.trimToNull;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -27,6 +29,7 @@ import com.ccadro.asset.mapper.ContainerMapper;
 import com.ccadro.asset.repository.ContainerRepository;
 import com.ccadro.asset.repository.DriverRepository;
 import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -68,19 +71,19 @@ public class ContainerService {
         List<Container> active = containers.stream()
                 .filter(c -> includeDeleted || !Boolean.TRUE.equals(c.getIsDeleted()))
                 .toList();
-        List<Container> ranked = ElasticSearchSupport.filterAndRank(
+        List<Container> ranked = TextSearchUtils.filterAndRank(
                 active,
                 q,
                 c -> List.of(
-                        new ElasticSearchSupport.WeightedField(c.getContainerCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(c.getAssignedShipmentCode(), 4.5),
-                        new ElasticSearchSupport.WeightedField(c.getVehicleLicensePlate(), 3.5),
-                        new ElasticSearchSupport.WeightedField(c.getDriverName(), 3.5),
-                        new ElasticSearchSupport.WeightedField(c.getOriginName(), 2.5),
-                        new ElasticSearchSupport.WeightedField(c.getDestinationName(), 2.5),
-                        new ElasticSearchSupport.WeightedField(c.getOwnerName(), 2.5),
-                        new ElasticSearchSupport.WeightedField(c.getESealNumber(), 3.0),
-                        new ElasticSearchSupport.WeightedField(
+                        new TextSearchUtils.WeightedField(c.getContainerCode(), 5.0),
+                        new TextSearchUtils.WeightedField(c.getAssignedShipmentCode(), 4.5),
+                        new TextSearchUtils.WeightedField(c.getVehicleLicensePlate(), 3.5),
+                        new TextSearchUtils.WeightedField(c.getDriverName(), 3.5),
+                        new TextSearchUtils.WeightedField(c.getOriginName(), 2.5),
+                        new TextSearchUtils.WeightedField(c.getDestinationName(), 2.5),
+                        new TextSearchUtils.WeightedField(c.getOwnerName(), 2.5),
+                        new TextSearchUtils.WeightedField(c.getESealNumber(), 3.0),
+                        new TextSearchUtils.WeightedField(
                                 c.getStatus() != null ? c.getStatus().name() : "", 1.5)));
         return containerMapper.toResponseList(ranked);
     }
@@ -141,26 +144,22 @@ public class ContainerService {
                         && controlService.isConfirmed(containerCode, "DEPARTURE"))) {
             throw new AppException(ErrorCode.CONTAINER_CONTROL_CONFLICT, "Không sửa hồ sơ CSC sau khi xuất bến");
         }
-        container.setCscApprovalCountry(clean(request.getCscApprovalCountry()));
-        container.setCscApprovalReference(clean(request.getCscApprovalReference()));
+        container.setCscApprovalCountry(trimToNull(request.getCscApprovalCountry()));
+        container.setCscApprovalReference(trimToNull(request.getCscApprovalReference()));
         container.setCscManufactureDate(request.getCscManufactureDate());
-        String scheme = clean(request.getCscInspectionScheme());
+        String scheme = trimToNull(request.getCscInspectionScheme());
         container.setCscInspectionScheme(scheme);
         if ("PERIODIC".equals(scheme)) {
             container.setCscNextExaminationDate(request.getCscNextExaminationDate());
             container.setCscAcepProgramNumber(null);
         } else if ("ACEP".equals(scheme)) {
             container.setCscNextExaminationDate(null);
-            container.setCscAcepProgramNumber(clean(request.getCscAcepProgramNumber()));
+            container.setCscAcepProgramNumber(trimToNull(request.getCscAcepProgramNumber()));
         } else {
             container.setCscNextExaminationDate(null);
             container.setCscAcepProgramNumber(null);
         }
         return containerMapper.toResponse(containerRepository.save(container));
-    }
-
-    private String clean(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
     }
 
     @Transactional

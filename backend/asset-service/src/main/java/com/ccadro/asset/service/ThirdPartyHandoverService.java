@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -22,13 +24,17 @@ import com.ccadro.asset.entity.LocalDistributionHub;
 import com.ccadro.asset.entity.ThirdPartyHandover;
 import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
+import com.ccadro.asset.mapper.HandoverMapper;
 import com.ccadro.asset.repository.ContainerCargoManifestItemRepository;
 import com.ccadro.asset.repository.HubLocalShipperRepository;
 import com.ccadro.asset.repository.LocalDistributionHubRepository;
 import com.ccadro.asset.repository.ThirdPartyHandoverRepository;
-import com.ccadro.asset.validate.AssetBusinessValidator;
+import com.ccadro.asset.validation.AssetBusinessValidator;
+import com.ccadro.asset.warehouse.WarehouseService;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
 
@@ -36,9 +42,9 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Transactional(readOnly = true)
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@lombok.RequiredArgsConstructor
+@RequiredArgsConstructor
 public class ThirdPartyHandoverService {
-    private final com.ccadro.asset.mapper.HandoverMapper handoverMapper;
+    private final HandoverMapper handoverMapper;
 
     private static final double EARTH_RADIUS_KM = 6371.0;
 
@@ -48,7 +54,7 @@ public class ThirdPartyHandoverService {
     ContainerCargoManifestItemRepository manifestItemRepository;
     AssetBusinessValidator assetBusinessValidator;
     ContainerManifestPolicy manifestPolicy;
-    com.ccadro.asset.warehouse.WarehouseService warehouse;
+    WarehouseService warehouse;
 
     public List<ThirdPartyHandoverResponse> getAllHandovers() {
         return handoverRepository.findAllByOrderByUpdatedAtDesc().stream()
@@ -86,28 +92,27 @@ public class ThirdPartyHandoverService {
         List<ContainerCargoManifestItem> active = items.stream()
                 .filter(m -> includeDeleted || !Boolean.TRUE.equals(m.getIsDeleted()))
                 .toList();
-        List<ContainerCargoManifestItem> ranked = ElasticSearchSupport.filterAndRank(
+        List<ContainerCargoManifestItem> ranked = TextSearchUtils.filterAndRank(
                 active,
                 q,
                 m -> List.of(
-                        new ElasticSearchSupport.WeightedField(m.getItemCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(m.getCargoName(), 4.5),
-                        new ElasticSearchSupport.WeightedField(m.getConsigneeName(), 4.0),
-                        new ElasticSearchSupport.WeightedField(m.getDeliveryAddress(), 3.0),
-                        new ElasticSearchSupport.WeightedField(m.getDeliveryZoneName(), 3.0),
-                        new ElasticSearchSupport.WeightedField(m.getAssignedShipperCode(), 3.5),
-                        new ElasticSearchSupport.WeightedField(m.getAssignedShipperName(), 3.5),
-                        new ElasticSearchSupport.WeightedField(m.getContainerCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(m.getShipmentCode(), 3.5)));
+                        new TextSearchUtils.WeightedField(m.getItemCode(), 5.0),
+                        new TextSearchUtils.WeightedField(m.getCargoName(), 4.5),
+                        new TextSearchUtils.WeightedField(m.getConsigneeName(), 4.0),
+                        new TextSearchUtils.WeightedField(m.getDeliveryAddress(), 3.0),
+                        new TextSearchUtils.WeightedField(m.getDeliveryZoneName(), 3.0),
+                        new TextSearchUtils.WeightedField(m.getAssignedShipperCode(), 3.5),
+                        new TextSearchUtils.WeightedField(m.getAssignedShipperName(), 3.5),
+                        new TextSearchUtils.WeightedField(m.getContainerCode(), 3.0),
+                        new TextSearchUtils.WeightedField(m.getShipmentCode(), 3.5)));
         var products = warehouse.productsFor(ranked.stream()
                 .map(ContainerCargoManifestItem::getId)
-                .filter(java.util.Objects::nonNull)
+                .filter(Objects::nonNull)
                 .toList());
         return ranked.stream()
                 .map(item -> {
                     var response = toManifestItemResponse(item);
-                    response.setProducts(
-                            products.getOrDefault(java.util.Objects.toString(item.getId(), ""), List.of()));
+                    response.setProducts(products.getOrDefault(Objects.toString(item.getId(), ""), List.of()));
                     return response;
                 })
                 .toList();
@@ -184,7 +189,7 @@ public class ThirdPartyHandoverService {
         handoverRepository.findByContainerCode(containerCode.trim()).ifPresent(handover -> {
             handover.setManifestIngested(true);
             handover.setManifestIngestedAt(now);
-            if (!java.util.Objects.equals(handover.getShipmentCode(), container.getAssignedShipmentCode()))
+            if (!Objects.equals(handover.getShipmentCode(), container.getAssignedShipmentCode()))
                 throw new AppException(ErrorCode.CONTAINER_CONTROL_CONFLICT, "Bàn giao không khớp vận đơn hiện hành");
             String payload = String.format(
                     Locale.US,
@@ -322,11 +327,11 @@ public class ThirdPartyHandoverService {
                 .findByItemCode(itemCode.trim())
                 .orElseThrow(() -> new AppException(ErrorCode.CONTAINER_NOT_FOUND));
 
-        String nextStatus = request.getDispatchStatus().trim().toUpperCase(java.util.Locale.ROOT);
-        boolean valid = ("ASSIGNED_TO_SHIPPER".equals(item.getDispatchStatus())
-                        && "OUT_FOR_DELIVERY".equals(nextStatus))
-                || ("OUT_FOR_DELIVERY".equals(item.getDispatchStatus())
-                        && java.util.Set.of("DELIVERED_POD", "DELIVERY_FAILED").contains(nextStatus));
+        String nextStatus = request.getDispatchStatus().trim().toUpperCase(Locale.ROOT);
+        boolean valid =
+                ("ASSIGNED_TO_SHIPPER".equals(item.getDispatchStatus()) && "OUT_FOR_DELIVERY".equals(nextStatus))
+                        || ("OUT_FOR_DELIVERY".equals(item.getDispatchStatus())
+                                && Set.of("DELIVERED_POD", "DELIVERY_FAILED").contains(nextStatus));
         if (Boolean.TRUE.equals(item.getIsDeleted()) || !valid)
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Chuyển trạng thái hàng không hợp lệ");
         if ("DELIVERED_POD".equals(nextStatus)) {

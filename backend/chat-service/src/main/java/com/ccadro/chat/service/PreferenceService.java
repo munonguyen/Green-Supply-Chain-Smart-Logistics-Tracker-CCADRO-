@@ -1,6 +1,7 @@
 package com.ccadro.chat.service;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -11,7 +12,7 @@ import com.ccadro.chat.dto.response.PreferenceResponse;
 import com.ccadro.chat.event.ChatChangedEvent;
 import com.ccadro.chat.mapper.ChatMapper;
 import com.ccadro.chat.repository.PreferenceRepository;
-import com.ccadro.chat.util.ChatIdentifiers;
+import com.ccadro.chat.utils.ChatIdentifiers;
 
 @Service
 public class PreferenceService {
@@ -45,6 +46,6 @@ public class PreferenceService {
                 id,
                 request.pinned(),
                 request.muted());
-        events.publishEvent(new ChatChangedEvent(java.util.Set.of(actor.username()), id));
+        events.publishEvent(new ChatChangedEvent(Set.of(actor.username()), id));
     }
 }

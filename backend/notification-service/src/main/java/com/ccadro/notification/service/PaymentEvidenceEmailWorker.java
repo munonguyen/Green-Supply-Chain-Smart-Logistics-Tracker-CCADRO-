@@ -1,16 +1,32 @@
 package com.ccadro.notification.service;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.lang.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.ccadro.notification.dto.request.SendEmailRequest;
+import com.ccadro.notification.dto.response.EmailDispatchResponse;
+import com.ccadro.notification.repository.custom.PaymentEvidenceEmailWorkerRepositoryCustom;
+import com.ccadro.notification.repository.projection.EmailInbox;
+import com.ccadro.observability.TraceCarrier;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
@@ -18,14 +34,15 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @Component
 public class PaymentEvidenceEmailWorker {
-    private final JdbcTemplate jdbc;
+    private final PaymentEvidenceEmailWorkerRepositoryCustom queries;
+
     private final TransactionalEmailService email;
     private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
     private final EmailDeliveryClaims claims;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.ccadro.observability.TraceCarrier traces;
+    @Autowired(required = false)
+    private TraceCarrier traces;
 
     @Value("${ccadro.payment-email.max-attempts:10}")
     private int maxAttempts = 10;
@@ -37,12 +54,12 @@ public class PaymentEvidenceEmailWorker {
     private String emailStatusTopic = "ccadro.payment.email.status.v1";
 
     public PaymentEvidenceEmailWorker(
-            JdbcTemplate jdbc,
+            PaymentEvidenceEmailWorkerRepositoryCustom queries,
             TransactionalEmailService email,
             @Nullable KafkaTemplate<String, String> kafkaTemplate,
             ObjectMapper objectMapper,
             EmailDeliveryClaims claims) {
-        this.jdbc = jdbc;
+        this.queries = queries;
         this.email = email;
         this.kafkaTemplate = kafkaTemplate;
         this.claims = claims;
@@ -51,14 +68,14 @@ public class PaymentEvidenceEmailWorker {
 
     @Scheduled(fixedDelayString = "${ccadro.payment-email.poll-ms:15000}")
     public void deliver() {
-        claims.recover(EmailDeliveryClaims.Inbox.PAYMENT);
+        claims.recover(EmailInbox.PAYMENT);
         if (!email.isLiveProviderConfigured()) return;
-        for (var row : claims.claim(EmailDeliveryClaims.Inbox.PAYMENT, null)) deliverRow(row);
+        for (var row : claims.claim(EmailInbox.PAYMENT, null)) deliverRow(row);
     }
 
     public void deliverSingle(UUID eventId) {
         if (!email.isLiveProviderConfigured()) return;
-        for (var row : claims.claim(EmailDeliveryClaims.Inbox.PAYMENT, eventId)) deliverRow(row);
+        for (var row : claims.claim(EmailInbox.PAYMENT, eventId)) deliverRow(row);
     }
 
     private void deliverRow(Map<String, Object> row) {
@@ -71,7 +88,7 @@ public class PaymentEvidenceEmailWorker {
     private void deliverTracedRow(Map<String, Object> row) {
         int attempts = ((Number) row.get("attempts")).intValue() + 1;
         Object eventId = row.get("event_id");
-        com.ccadro.notification.dto.response.EmailDispatchResponse result;
+        EmailDispatchResponse result;
         try {
             var req = new SendEmailRequest();
             req.setToEmail((String) row.get("recipient_email"));
@@ -85,14 +102,7 @@ public class PaymentEvidenceEmailWorker {
             result = email.sendEmail(req);
         } catch (Exception e) {
             String nextStatus = attempts >= maxAttempts ? "FAILED" : "PENDING";
-            jdbc.update(
-                    """
-UPDATE payment_email_inbox
-SET status = ?, attempts = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND, last_error = ?,
-                                                                                 status_callback_pending = ?
-WHERE event_id = ?
-  AND status = 'PROCESSING'
-""",
+            queries.updatePaymentEmailInbox(
                     nextStatus,
                     attempts,
                     retrySeconds,
@@ -105,12 +115,7 @@ WHERE event_id = ?
         // Do not convert a persistence failure after acceptance into another delivery attempt.
         boolean accepted = "LIVE".equals(result.getMode()) && "SENT".equals(result.getStatus());
         claims.complete(() -> {
-            jdbc.update(
-                    "UPDATE payment_email_inbox SET status='"
-                            + (accepted ? "PROVIDER_ACCEPTED" : "REVIEW_REQUIRED")
-                            + "',provider_message_id=?,accepted_at=CASE WHEN ? THEN now() ELSE NULL"
-                            + " END,last_error=?,status_callback_pending=true WHERE event_id=? AND"
-                            + " status='PROCESSING'",
+            queries.updatePaymentEmailInboxForDeliverTracedRow(
                     result.getMessageId(),
                     accepted,
                     accepted ? null : "Ambiguous provider acknowledgement; check provider before retry",
@@ -119,7 +124,7 @@ WHERE event_id = ?
         });
     }
 
-    private List<Map<String, String>> buildAttachments(Map<String, Object> row) throws java.io.IOException {
+    private List<Map<String, String>> buildAttachments(Map<String, Object> row) throws IOException {
         List<Map<String, String>> attachments = new ArrayList<>();
         String contractPdf = asString(row.get("contract_pdf_base64"));
         String receiptPdf = asString(row.get("receipt_pdf_base64"));
@@ -139,9 +144,9 @@ WHERE event_id = ?
     }
 
     // Brevo supports ZIP, but not .json as a standalone attachment.
-    private Map<String, String> archive(Map<String, Object> row) throws java.io.IOException {
-        var bytes = new java.io.ByteArrayOutputStream();
-        try (var zip = new java.util.zip.ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
+    private Map<String, String> archive(Map<String, Object> row) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(bytes, StandardCharsets.UTF_8)) {
             var entries = new LinkedHashMap<String, String>();
             entries.put("evidence.json", (String) row.get("snapshot_json"));
             entries.put("confirmation.html", (String) row.get("html_content"));
@@ -152,7 +157,7 @@ WHERE event_id = ?
                             + row.get("html_sha256")
                             + "  confirmation.html\n");
             for (var entry : entries.entrySet()) {
-                var file = new java.util.zip.ZipEntry(entry.getKey());
+                var file = new ZipEntry(entry.getKey());
                 file.setTime(0);
                 zip.putNextEntry(file);
                 zip.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
@@ -184,13 +189,13 @@ WHERE event_id = ?
                 event.put("providerMessageId", row.get("provider_message_id"));
                 event.put(
                         "sentAt",
-                        accepted && row.get("accepted_at") instanceof java.util.Date at
+                        accepted && row.get("accepted_at") instanceof Date at
                                 ? at.toInstant().toString()
                                 : null);
                 event.put("errorMessage", row.get("last_error"));
                 kafkaTemplate
                         .send(emailStatusTopic, row.get("event_id").toString(), objectMapper.writeValueAsString(event))
-                        .get(5, java.util.concurrent.TimeUnit.SECONDS);
+                        .get(5, TimeUnit.SECONDS);
                 claims.completeCallback(claim);
             } catch (Exception ex) {
                 claims.failCallback(claim);
@@ -200,12 +205,7 @@ WHERE event_id = ?
     }
 
     private void audit(Object id, String outcome, String messageId) {
-        jdbc.update(
-                "INSERT INTO payment_email_attempt(id,event_id,outcome,provider_message_id)" + " VALUES(?,?,?,?)",
-                UUID.randomUUID(),
-                id,
-                outcome,
-                messageId);
+        queries.insertPaymentEmailAttempt(UUID.randomUUID(), id, outcome, messageId);
     }
 
     private static String asString(Object v) {

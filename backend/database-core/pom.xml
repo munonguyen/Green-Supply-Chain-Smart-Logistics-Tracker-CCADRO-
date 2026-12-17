@@ -48,4 +48,20 @@
             <scope>test</scope>
         </dependency>
     </dependencies>
+
+    <build><plugins>
+        <plugin>
+            <groupId>com.diffplug.spotless</groupId>
+            <artifactId>spotless-maven-plugin</artifactId>
+            <version>2.43.0</version>
+            <configuration><java>
+                <includes><include>src/main/java/**/*.java</include><include>src/test/java/**/*.java</include></includes>
+                <palantirJavaFormat><version>2.39.0</version></palantirJavaFormat>
+                <removeUnusedImports />
+                <importOrder><order>java,jakarta,org,com,lombok,</order></importOrder>
+                <trimTrailingWhitespace /><endWithNewline />
+            </java></configuration>
+            <executions><execution><id>check-java-format</id><phase>verify</phase><goals><goal>check</goal></goals></execution></executions>
+        </plugin>
+    </plugins></build>
 </project>

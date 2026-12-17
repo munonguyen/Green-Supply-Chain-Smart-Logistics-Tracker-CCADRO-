@@ -2,6 +2,7 @@ package com.ccadro.identity.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -16,4 +17,3 @@ public class ResetPasswordRequest {
     @ToString.Exclude
     String newPassword;
 }
-

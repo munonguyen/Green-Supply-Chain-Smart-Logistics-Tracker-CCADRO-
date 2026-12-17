@@ -2,11 +2,20 @@ package com.ccadro.tracking.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ccadro.pagination.utils.TextSearchUtils;
 import com.ccadro.tracking.application.port.RouteWaypointDecoder;
 import com.ccadro.tracking.configuration.CcadroProperties;
 import com.ccadro.tracking.dto.response.LiveFleetTelemetryResponse;
@@ -118,18 +127,18 @@ public class FleetTelemetryService {
                     .toList();
         }
 
-        return ElasticSearchSupport.filterAndRank(
+        return TextSearchUtils.filterAndRank(
                 scoped,
                 q,
                 item -> List.of(
-                        new ElasticSearchSupport.WeightedField(item.getVehicleCode(), 4.5),
-                        new ElasticSearchSupport.WeightedField(item.getLicensePlate(), 4.0),
-                        new ElasticSearchSupport.WeightedField(item.getTripCode(), 3.5),
-                        new ElasticSearchSupport.WeightedField(item.getShipmentCode(), 3.5),
-                        new ElasticSearchSupport.WeightedField(item.getContainerCode(), 3.5),
-                        new ElasticSearchSupport.WeightedField(item.getDriverName(), 3.0),
-                        new ElasticSearchSupport.WeightedField(item.getOriginName(), 2.0),
-                        new ElasticSearchSupport.WeightedField(item.getDestinationName(), 2.0)));
+                        new TextSearchUtils.WeightedField(item.getVehicleCode(), 4.5),
+                        new TextSearchUtils.WeightedField(item.getLicensePlate(), 4.0),
+                        new TextSearchUtils.WeightedField(item.getTripCode(), 3.5),
+                        new TextSearchUtils.WeightedField(item.getShipmentCode(), 3.5),
+                        new TextSearchUtils.WeightedField(item.getContainerCode(), 3.5),
+                        new TextSearchUtils.WeightedField(item.getDriverName(), 3.0),
+                        new TextSearchUtils.WeightedField(item.getOriginName(), 2.0),
+                        new TextSearchUtils.WeightedField(item.getDestinationName(), 2.0)));
     }
 
     public Optional<LiveFleetTelemetryResponse> getLiveSnapshotForTrip(UUID tripId) {
@@ -724,7 +733,7 @@ public class FleetTelemetryService {
     private static Instant toInstant(Object o) {
         if (o instanceof Instant inst) return inst;
         if (o instanceof Timestamp ts) return ts.toInstant();
-        if (o instanceof java.util.Date d) return d.toInstant();
+        if (o instanceof Date d) return d.toInstant();
         return null;
     }
 }

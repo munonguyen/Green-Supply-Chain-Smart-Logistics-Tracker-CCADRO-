@@ -5,10 +5,16 @@ import static com.ccadro.asset.fuel.VehicleFuelDtos.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.*;
-
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +23,7 @@ import com.ccadro.asset.entity.Vehicle;
 import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.asset.repository.fuel.VehicleFuelProfileRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -27,7 +34,6 @@ public class VehicleFuelService {
     private final VehicleRepository vehicles;
     private final VehicleFuelProfileRepository profiles;
     private final VietnamFuelCatalog catalog;
-    private final EntityManager em;
     public static final String SCOPE = "ESTIMATED_TTW_CO2_ONLY";
     private static final Instant REVIEWED_AT = Instant.parse("2026-11-21T00:00:00Z");
     private static final List<String> ASSUMPTIONS = List.of(
@@ -345,7 +351,7 @@ public class VehicleFuelService {
 
     private Vehicle vehicle(UUID id, boolean lock) {
         Vehicle v = lock
-                ? em.find(Vehicle.class, id, LockModeType.PESSIMISTIC_WRITE)
+                ? vehicles.findForAssignment(id).orElse(null)
                 : vehicles.findById(id).orElse(null);
         if (v == null || Boolean.TRUE.equals(v.getIsDeleted())) throw new AppException(ErrorCode.VEHICLE_NOT_FOUND);
         return v;

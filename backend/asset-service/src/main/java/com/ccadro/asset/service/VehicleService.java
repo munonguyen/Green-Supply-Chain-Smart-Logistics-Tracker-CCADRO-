@@ -1,5 +1,6 @@
 package com.ccadro.asset.service;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.mapper.VehicleMapper;
 import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -42,15 +44,15 @@ public class VehicleService {
         List<Vehicle> filtered = vehicleRepository.findAll().stream()
                 .filter(v -> includeDeleted || !Boolean.TRUE.equals(v.getIsDeleted()))
                 .toList();
-        List<Vehicle> ranked = ElasticSearchSupport.filterAndRank(
+        List<Vehicle> ranked = TextSearchUtils.filterAndRank(
                 filtered,
                 q,
                 v -> List.of(
-                        new ElasticSearchSupport.WeightedField(v.getVehicleCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(v.getPlateNumber(), 5.0),
-                        new ElasticSearchSupport.WeightedField(v.getFuelType(), 2.5),
-                        new ElasticSearchSupport.WeightedField(v.getEuroStandard(), 2.0),
-                        new ElasticSearchSupport.WeightedField(
+                        new TextSearchUtils.WeightedField(v.getVehicleCode(), 5.0),
+                        new TextSearchUtils.WeightedField(v.getPlateNumber(), 5.0),
+                        new TextSearchUtils.WeightedField(v.getFuelType(), 2.5),
+                        new TextSearchUtils.WeightedField(v.getEuroStandard(), 2.0),
+                        new TextSearchUtils.WeightedField(
                                 v.getStatus() != null ? v.getStatus().name() : "", 1.5)));
         return vehicleMapper.toResponseList(ranked);
     }
@@ -59,7 +61,7 @@ public class VehicleService {
     public VehicleResponse softDeleteVehicle(UUID id, String deletedBy) {
         Vehicle vehicle = findVehicleOrThrow(id);
         vehicle.setIsDeleted(true);
-        vehicle.setDeletedAt(java.time.Instant.now());
+        vehicle.setDeletedAt(Instant.now());
         vehicle.setDeletedBy(deletedBy != null && !deletedBy.isBlank() ? deletedBy : "ADMIN");
         return vehicleMapper.toResponse(vehicleRepository.save(vehicle));
     }

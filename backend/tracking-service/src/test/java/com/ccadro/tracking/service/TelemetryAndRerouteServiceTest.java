@@ -18,19 +18,24 @@ import org.locationtech.jts.geom.PrecisionModel;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.ccadro.security.InternalRestClientFactory;
 import com.ccadro.tracking.client.EmergencyNotificationPublisher;
 import com.ccadro.tracking.configuration.CcadroProperties;
 import com.ccadro.tracking.controller.dto.IngestTelemetryRequest;
+import com.ccadro.tracking.dto.request.RerouteApprovalRequest;
 import com.ccadro.tracking.dto.response.RerouteProposalResponse;
 import com.ccadro.tracking.entity.DeviationAlert;
 import com.ccadro.tracking.entity.RerouteProposal;
 import com.ccadro.tracking.entity.TelemetryEvent;
+import com.ccadro.tracking.entity.Trip;
+import com.ccadro.tracking.exception.AppException;
 import com.ccadro.tracking.mapper.RerouteProposalMapper;
 import com.ccadro.tracking.mapper.TrackingMapper;
 import com.ccadro.tracking.repository.DeviationAlertRepository;
 import com.ccadro.tracking.repository.RerouteProposalRepository;
 import com.ccadro.tracking.repository.TelemetryEventRepository;
 import com.ccadro.tracking.repository.TripRepository;
+import com.ccadro.tracking.validation.ReroutePolicyValidator;
 
 @ExtendWith(MockitoExtension.class)
 class TelemetryAndRerouteServiceTest {
@@ -68,7 +73,7 @@ class TelemetryAndRerouteServiceTest {
         UUID tripId = UUID.randomUUID();
         IngestTelemetryRequest fastSpike = new IngestTelemetryRequest();
         fastSpike.setTripId(tripId);
-        var departed = new com.ccadro.tracking.entity.Trip();
+        var departed = new Trip();
         departed.setStatus("EN_ROUTE");
         departed.setVehicleId(UUID.randomUUID());
         fastSpike.setVehicleId(departed.getVehicleId());
@@ -116,13 +121,13 @@ class TelemetryAndRerouteServiceTest {
     @Test
     void estimatedRerouteCannotBeAcceptedWithoutRoadGeometry() {
         var service = new RerouteProposalService(
-                new com.ccadro.security.InternalRestClientFactory("fixture-secret"),
+                new InternalRestClientFactory("fixture-secret"),
                 rerouteProposalRepository,
                 tripRepository,
                 rerouteProposalMapper,
                 notificationPublisher,
                 new CcadroProperties(),
-                new com.ccadro.tracking.validate.ReroutePolicyValidator(),
+                new ReroutePolicyValidator(),
                 null,
                 null);
         var proposal = new RerouteProposal();
@@ -130,12 +135,10 @@ class TelemetryAndRerouteServiceTest {
         proposal.setStatus("PENDING_DISPATCHER");
         when(rerouteProposalRepository.findById(proposal.getId())).thenReturn(Optional.of(proposal));
         assertThrows(
-                com.ccadro.tracking.exception.AppException.class,
+                AppException.class,
                 () -> service.decideRerouteProposal(
                         proposal.getId(),
-                        com.ccadro.tracking.dto.request.RerouteApprovalRequest.builder()
-                                .decision("ACCEPTED")
-                                .build()));
+                        RerouteApprovalRequest.builder().decision("ACCEPTED").build()));
         assertEquals("PENDING_DISPATCHER", proposal.getStatus());
         verify(rerouteProposalRepository, never()).save(any());
         verifyNoInteractions(tripRepository);
@@ -145,13 +148,13 @@ class TelemetryAndRerouteServiceTest {
     void evaluateDeviationAndReroute_shouldTriggerRedAlertAndEnforceBenefitAndCooldownRules() {
         CcadroProperties props = new CcadroProperties();
         RerouteProposalService rerouteService = new RerouteProposalService(
-                new com.ccadro.security.InternalRestClientFactory("fixture-secret"),
+                new InternalRestClientFactory("fixture-secret"),
                 rerouteProposalRepository,
                 tripRepository,
                 rerouteProposalMapper,
                 notificationPublisher,
                 new CcadroProperties(),
-                new com.ccadro.tracking.validate.ReroutePolicyValidator(),
+                new ReroutePolicyValidator(),
                 null,
                 null);
         DeviationDetectionService deviationService = new DeviationDetectionService(

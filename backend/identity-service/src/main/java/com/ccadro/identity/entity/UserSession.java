@@ -1,11 +1,12 @@
 package com.ccadro.identity.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -62,4 +63,3 @@ public class UserSession {
     @Column(name = "revoke_reason", length = 120)
     String revokeReason;
 }
-

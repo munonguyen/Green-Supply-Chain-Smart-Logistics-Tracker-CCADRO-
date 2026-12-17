@@ -8,6 +8,9 @@ import org.junit.jupiter.api.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import com.ccadro.payment.repository.custom.FinancialWorkflowRepositoryCustomImpl;
+import com.ccadro.payment.repository.support.FinancialJournal;
+
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.micrometer.tracing.Tracer;
 
@@ -15,8 +18,11 @@ class FinancialWorkflowTest {
     private final JdbcTemplate business = mock(JdbcTemplate.class);
     private final FinancialJournal journal = mock(FinancialJournal.class);
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final FinancialWorkflow workflow =
-            new FinancialWorkflow(business, journal, meters, mock(Tracer.class), "payment-service");
+    private final FinancialWorkflow workflow = new FinancialWorkflow(
+            new FinancialWorkflowRepositoryCustomImpl(journal, business),
+            meters,
+            mock(Tracer.class),
+            "payment-service");
 
     @AfterEach
     void clean() {

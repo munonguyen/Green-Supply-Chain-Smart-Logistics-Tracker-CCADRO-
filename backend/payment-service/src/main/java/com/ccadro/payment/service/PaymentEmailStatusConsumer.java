@@ -2,13 +2,16 @@ package com.ccadro.payment.service;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ccadro.observability.PermanentMessageException;
+import com.ccadro.payment.repository.custom.PaymentEmailStatusConsumerRepositoryCustom;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -23,8 +26,8 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 @RequiredArgsConstructor
 public class PaymentEmailStatusConsumer {
+    private final PaymentEmailStatusConsumerRepositoryCustom queries;
 
-    private final JdbcTemplate jdbc;
     private final ObjectMapper json;
 
     @KafkaListener(
@@ -41,7 +44,7 @@ public class PaymentEmailStatusConsumer {
             }
             UUID evidenceId = UUID.fromString(evidenceIdRaw);
             String providerStatus = node.path("status").asText("UNKNOWN");
-            if (!java.util.Set.of("DELIVERED", "SENT", "REVIEW_REQUIRED", "FAILED", "QUEUED")
+            if (!Set.of("DELIVERED", "SENT", "REVIEW_REQUIRED", "FAILED", "QUEUED")
                     .contains(providerStatus)) throw new IllegalArgumentException("Unsupported delivery status");
             if (node.has("statusVersion")
                     && (!node.path("statusVersion").canConvertToLong()
@@ -77,34 +80,16 @@ public class PaymentEmailStatusConsumer {
                 deliveredAt = Timestamp.from(Instant.now());
             }
 
-            int changed = jdbc.update(
-                    """
-                    UPDATE payment_evidence
-                    SET delivery_status = ?,
-                        email_provider_status = ?,
-                        email_provider_message_id = ?,
-                        email_delivered_at = COALESCE(?, email_delivered_at),
-                        last_error = ?,email_status_version = ?
-                    WHERE id = ?
-                      AND ((?=0 AND email_status_version=0) OR email_status_version<?)
-                      AND NOT (delivery_status='DELIVERED' AND ?<>'DELIVERED')
-                      AND NOT (delivery_status='PROVIDER_ACCEPTED' AND ?='QUEUED')
-                    """,
+            int changed = queries.updatePaymentEvidence(
                     evidenceState,
                     providerStatus,
                     messageId,
                     deliveredAt,
                     "FAILED".equals(evidenceState) ? errorMessage : null,
                     version,
-                    evidenceId,
-                    version,
-                    version,
-                    evidenceState,
-                    evidenceState);
-            if (changed == 0
-                    && jdbc.queryForObject(
-                                    "SELECT count(*) FROM payment_evidence WHERE id=?", Integer.class, evidenceId)
-                            == 0) throw new IllegalStateException("Evidence not yet available for email status");
+                    evidenceId);
+            if (changed == 0 && queries.countPaymentEvidence(evidenceId) == 0)
+                throw new IllegalStateException("Evidence not yet available for email status");
             log.info(
                     "event=payment.email_status.processed applied={} status={} version={}",
                     changed > 0,
@@ -114,9 +99,8 @@ public class PaymentEmailStatusConsumer {
             log.warn(
                     "event=payment.email_status.failed error_type={}",
                     ex.getClass().getSimpleName());
-            if (ex instanceof IllegalArgumentException
-                    || ex instanceof com.fasterxml.jackson.core.JsonProcessingException)
-                throw new com.ccadro.observability.PermanentMessageException("Invalid email status event", ex);
+            if (ex instanceof IllegalArgumentException || ex instanceof JsonProcessingException)
+                throw new PermanentMessageException("Invalid email status event", ex);
             throw new IllegalStateException("Email status persistence failed; offset must remain uncommitted", ex);
         }
     }

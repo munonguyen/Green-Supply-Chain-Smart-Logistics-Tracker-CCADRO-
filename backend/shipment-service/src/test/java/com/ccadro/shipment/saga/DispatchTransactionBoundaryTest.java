@@ -6,20 +6,32 @@ import static org.mockito.Mockito.*;
 
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.atomic.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
+import com.ccadro.security.InternalRestClientFactory;
 import com.ccadro.shipment.dto.request.DispatchOrderRequest;
-import com.ccadro.shipment.entity.*;
+import com.ccadro.shipment.entity.DispatchOrder;
+import com.ccadro.shipment.entity.SagaStateLog;
+import com.ccadro.shipment.entity.Shipment;
 import com.ccadro.shipment.exception.AppException;
 import com.ccadro.shipment.mapper.DispatchOrderMapper;
-import com.ccadro.shipment.repository.*;
+import com.ccadro.shipment.repository.DispatchOrderRepository;
+import com.ccadro.shipment.repository.OutboxEventRepository;
+import com.ccadro.shipment.repository.SagaStateLogRepository;
+import com.ccadro.shipment.repository.ShipmentRepository;
+import com.ccadro.shipment.repository.custom.TripDispatchSagaOrchestratorRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 
@@ -87,19 +99,9 @@ class DispatchTransactionBoundaryTest {
         });
         server.start();
         try {
-            var flow = new TripDispatchSagaOrchestrator(
-                    new com.ccadro.security.InternalRestClientFactory("fixture-secret"),
-                    shipments,
-                    orders,
-                    sagas,
-                    outbox,
-                    reservation,
-                    mapper,
-                    new ObjectMapper(),
-                    manager);
-            var jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+            var jdbc = mock(JdbcTemplate.class);
             when(jdbc.queryForList(anyString(), any(Object[].class)))
-                    .thenReturn(java.util.List.of(java.util.Map.of(
+                    .thenReturn(List.of(Map.of(
                             "shipment_id",
                             sid.toString(),
                             "vehicle_id",
@@ -110,7 +112,17 @@ class DispatchTransactionBoundaryTest {
                             route.toString(),
                             "status",
                             "SCHEDULED")));
-            ReflectionTestUtils.setField(flow, "jdbc", jdbc);
+            var flow = new TripDispatchSagaOrchestrator(
+                    new TripDispatchSagaOrchestratorRepositoryCustomImpl(jdbc),
+                    new InternalRestClientFactory("fixture-secret"),
+                    shipments,
+                    orders,
+                    sagas,
+                    outbox,
+                    reservation,
+                    mapper,
+                    new ObjectMapper(),
+                    manager);
             String url = "http://127.0.0.1:" + server.getAddress().getPort();
             ReflectionTestUtils.setField(flow, "routingServiceUrl", url);
             ReflectionTestUtils.setField(flow, "trackingServiceUrl", url);

@@ -4,7 +4,12 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Year;
-import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,15 +20,31 @@ import com.ccadro.identity.dto.request.JobApplicationDecisionRequest;
 import com.ccadro.identity.dto.request.JobApplicationStageRequest;
 import com.ccadro.identity.dto.request.JobApplicationSubmitRequest;
 import com.ccadro.identity.dto.request.StaffProfileRequest;
-import com.ccadro.identity.dto.response.*;
-import com.ccadro.identity.entity.*;
+import com.ccadro.identity.dto.request.StaffVerificationRequest;
+import com.ccadro.identity.dto.response.BranchResponse;
+import com.ccadro.identity.dto.response.CareerOpeningResponse;
+import com.ccadro.identity.dto.response.JobApplicationApproveResponse;
+import com.ccadro.identity.dto.response.JobApplicationPublicStatusResponse;
+import com.ccadro.identity.dto.response.JobApplicationResponse;
+import com.ccadro.identity.dto.response.StaffProfileResponse;
+import com.ccadro.identity.entity.Branch;
+import com.ccadro.identity.entity.HubAuthAuditLog;
+import com.ccadro.identity.entity.HubIamAccount;
+import com.ccadro.identity.entity.JobApplication;
+import com.ccadro.identity.entity.Role;
+import com.ccadro.identity.entity.User;
 import com.ccadro.identity.exception.AppException;
 import com.ccadro.identity.exception.ErrorCode;
 import com.ccadro.identity.mapper.JobApplicationMapper;
-import com.ccadro.identity.mapper.MapperTextUtils;
-import com.ccadro.identity.repository.*;
-import com.ccadro.identity.validate.JobApplicationValidator;
-import com.ccadro.identity.validate.StaffOrganizationValidator;
+import com.ccadro.identity.repository.HubAuthAuditLogRepository;
+import com.ccadro.identity.repository.HubIamAccountRepository;
+import com.ccadro.identity.repository.JobApplicationRepository;
+import com.ccadro.identity.repository.RoleRepository;
+import com.ccadro.identity.repository.UserRepository;
+import com.ccadro.identity.utils.MapperTextUtils;
+import com.ccadro.identity.validation.JobApplicationValidator;
+import com.ccadro.identity.validation.StaffOrganizationValidator;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -181,19 +202,19 @@ public class JobApplicationService {
                 .filter(a -> branchId == null || branchId.equals(a.getPreferredBranchId()))
                 .toList();
 
-        List<JobApplication> ranked = ElasticSearchSupport.filterAndRank(
+        List<JobApplication> ranked = TextSearchUtils.filterAndRank(
                 filtered,
                 q,
                 a -> List.of(
-                        new ElasticSearchSupport.WeightedField(a.getApplicationCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(a.getFullName(), 4.5),
-                        new ElasticSearchSupport.WeightedField(a.getAppliedRoleCode(), 4.0),
-                        new ElasticSearchSupport.WeightedField(a.getEmail(), 3.5),
-                        new ElasticSearchSupport.WeightedField(a.getPhone(), 3.0),
-                        new ElasticSearchSupport.WeightedField(a.getPreferredBranchCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(a.getLicenseNumber(), 3.0),
-                        new ElasticSearchSupport.WeightedField(a.getCertificationCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(a.getApplicationStatus(), 2.5)));
+                        new TextSearchUtils.WeightedField(a.getApplicationCode(), 5.0),
+                        new TextSearchUtils.WeightedField(a.getFullName(), 4.5),
+                        new TextSearchUtils.WeightedField(a.getAppliedRoleCode(), 4.0),
+                        new TextSearchUtils.WeightedField(a.getEmail(), 3.5),
+                        new TextSearchUtils.WeightedField(a.getPhone(), 3.0),
+                        new TextSearchUtils.WeightedField(a.getPreferredBranchCode(), 3.0),
+                        new TextSearchUtils.WeightedField(a.getLicenseNumber(), 3.0),
+                        new TextSearchUtils.WeightedField(a.getCertificationCode(), 3.0),
+                        new TextSearchUtils.WeightedField(a.getApplicationStatus(), 2.5)));
 
         Map<UUID, String> branchNameMap = staffOrganizationValidator.buildBranchNameMap();
         return ranked.stream()
@@ -397,7 +418,7 @@ public class JobApplicationService {
         if ("DRIVER".equals(roleCode) && approveComplianceNow) {
             createdStaff = staffProfileService.verifyStaff(
                     createdStaff.getId(),
-                    com.ccadro.identity.dto.request.StaffVerificationRequest.builder()
+                    StaffVerificationRequest.builder()
                             .verificationStatus("APPROVED")
                             .build(),
                     approverUsername);

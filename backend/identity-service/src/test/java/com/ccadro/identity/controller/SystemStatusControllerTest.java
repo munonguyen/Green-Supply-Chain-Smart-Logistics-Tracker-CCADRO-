@@ -7,14 +7,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
 
+import com.ccadro.identity.repository.custom.SystemStatusRepositoryCustomImpl;
 import com.ccadro.identity.service.SystemStatusService;
 
 class SystemStatusControllerTest {
     final JdbcTemplate jdbc = mock(JdbcTemplate.class);
-    final org.springframework.test.web.servlet.MockMvc mvc = standaloneSetup(
-                    new SystemStatusController(new SystemStatusService(jdbc)))
+    final MockMvc mvc = standaloneSetup(
+                    new SystemStatusController(new SystemStatusService(new SystemStatusRepositoryCustomImpl(jdbc))))
             .build();
 
     @Test
@@ -31,8 +34,7 @@ class SystemStatusControllerTest {
     @Test
     void unavailableDatabaseKeepsThe503StatusAndRedactedDetails() throws Exception {
         when(jdbc.queryForObject(anyString(), eq(String.class)))
-                .thenThrow(
-                        new org.springframework.dao.DataAccessResourceFailureException("private connection details"));
+                .thenThrow(new DataAccessResourceFailureException("private connection details"));
         mvc.perform(get("/api/v1/health"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.status").value("DOWN"))

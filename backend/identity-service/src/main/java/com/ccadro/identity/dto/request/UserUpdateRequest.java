@@ -1,11 +1,12 @@
 package com.ccadro.identity.dto.request;
 
-import jakarta.validation.constraints.Email;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.util.Set;
 import java.util.UUID;
+
+import jakarta.validation.constraints.Email;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @NoArgsConstructor
@@ -15,6 +16,7 @@ import java.util.UUID;
 public class UserUpdateRequest {
     @Email(message = "Email không đúng định dạng")
     String email;
+
     String firstName;
     String lastName;
     String phoneNumber;
@@ -33,4 +35,3 @@ public class UserUpdateRequest {
     String assignedShipperCode;
     Set<String> roles;
 }
-

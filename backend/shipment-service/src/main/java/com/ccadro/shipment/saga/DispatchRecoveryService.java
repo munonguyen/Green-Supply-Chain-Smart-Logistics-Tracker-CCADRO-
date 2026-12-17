@@ -1,15 +1,21 @@
 package com.ccadro.shipment.saga;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.ccadro.shipment.repository.*;
+import com.ccadro.shipment.repository.DispatchOrderRepository;
+import com.ccadro.shipment.repository.SagaStateLogRepository;
+import com.ccadro.shipment.repository.ShipmentRepository;
+import com.ccadro.shipment.repository.custom.DispatchRecoveryRepositoryCustom;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,12 +23,12 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class DispatchRecoveryService {
+    private final DispatchRecoveryRepositoryCustom queries;
     private final ShipmentRepository shipments;
     private final DispatchOrderRepository orders;
     private final SagaStateLogRepository sagas;
-    private final JdbcTemplate jdbc;
 
-    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void recover(String code, String actor, String scope, String reason) {
         if (actor == null
                 || scope == null
@@ -30,7 +36,7 @@ public class DispatchRecoveryService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (reason == null || reason.strip().length() < 10 || reason.length() > 500)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ghi căn cứ đối soát 10–500 ký tự");
-        var ids = jdbc.queryForList("SELECT shipment_id FROM dispatch_order WHERE dispatch_code=?", String.class, code);
+        var ids = queries.findDispatchOrder(code);
         if (ids.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         shipments
                 .findForDispatch(UUID.fromString(ids.get(0)))
@@ -47,14 +53,11 @@ public class DispatchRecoveryService {
                 : saga.getUpdatedAt().plusSeconds(120);
         if ("STARTED".equals(saga.getSagaStatus()) && until.isAfter(now))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Lượt điều phối vẫn còn hiệu lực");
-        Integer hidden = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM trip WHERE shipment_id=? AND is_deleted", Integer.class, order.getShipmentId());
+        Integer hidden = queries.countTrip(order.getShipmentId());
         if (hidden != null && hidden > 0)
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Chuyến cũ đã bị ẩn; cần đối soát trước khi phục hồi lệnh");
-        var trips = jdbc.queryForList(
-                "SELECT id,vehicle_id,driver_id,active_route_version_id,status FROM trip WHERE" + " shipment_id=?",
-                order.getShipmentId());
+        var trips = queries.findTrip(order.getShipmentId());
         if (trips.size() > 1
                 || trips.stream()
                         .anyMatch(t -> !order.getVehicleId()
@@ -76,10 +79,7 @@ public class DispatchRecoveryService {
         saga.setUpdatedAt(now);
         saga.setFailureReason("ADMIN reconciled interrupted dispatch; resume the same code");
         sagas.save(saga);
-        jdbc.update(
-                "INSERT INTO"
-                        + " dispatch_recovery_audit(id,saga_id,dispatch_code,actor,reason,observed_trip_id)"
-                        + " VALUES(?,?,?,?,?,?)",
+        queries.insertDispatchRecoveryAudit(
                 UUID.randomUUID().toString(),
                 saga.getId().toString(),
                 code,

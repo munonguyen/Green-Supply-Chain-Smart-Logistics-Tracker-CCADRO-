@@ -7,17 +7,27 @@ import static org.mockito.Mockito.*;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.*;
+import org.mapstruct.factory.Mappers;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.carbon.configuration.CcadroProperties;
-import com.ccadro.carbon.dto.request.*;
-import com.ccadro.carbon.entity.*;
-import com.ccadro.carbon.mapper.*;
-import com.ccadro.carbon.repository.*;
+import com.ccadro.carbon.dto.request.EmissionCalculationRequest;
+import com.ccadro.carbon.dto.request.PodSubmissionRequest;
+import com.ccadro.carbon.entity.EmissionCalculation;
+import com.ccadro.carbon.entity.EmissionFactor;
+import com.ccadro.carbon.mapper.CarbonMapper;
+import com.ccadro.carbon.mapper.PodMapper;
+import com.ccadro.carbon.repository.EmissionCalculationRepository;
+import com.ccadro.carbon.repository.EmissionFactorRepository;
+import com.ccadro.carbon.repository.ProofOfDeliveryRepository;
+import com.ccadro.carbon.repository.custom.PodRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class PodAndEmissionServiceTest {
@@ -25,7 +35,7 @@ class PodAndEmissionServiceTest {
     final EmissionCalculationRepository results = mock(EmissionCalculationRepository.class);
     final TripCarbonAccess access = mock(TripCarbonAccess.class);
     final UUID tripId = UUID.randomUUID(), shipmentId = UUID.randomUUID();
-    final CarbonMapper mapper = org.mapstruct.factory.Mappers.getMapper(CarbonMapper.class);
+    final CarbonMapper mapper = Mappers.getMapper(CarbonMapper.class);
     final EmissionAccountingService service =
             new EmissionAccountingService(factors, results, mapper, new CcadroProperties(), access, new ObjectMapper());
     Map<String, Object> context;
@@ -134,7 +144,8 @@ class PodAndEmissionServiceTest {
         var pods = mock(ProofOfDeliveryRepository.class);
         var jdbc = mock(JdbcTemplate.class);
         when(pods.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
-        var podService = new PodService(pods, org.mapstruct.factory.Mappers.getMapper(PodMapper.class), access, jdbc);
+        var podService =
+                new PodService(new PodRepositoryCustomImpl(jdbc), pods, Mappers.getMapper(PodMapper.class), access);
         var response = podService.submit(
                 PodSubmissionRequest.builder()
                         .tripId(tripId)
@@ -153,7 +164,7 @@ class PodAndEmissionServiceTest {
     void podRejectsMismatchedShipment() {
         var pods = mock(ProofOfDeliveryRepository.class);
         var jdbc = mock(JdbcTemplate.class);
-        var p = new PodService(pods, org.mapstruct.factory.Mappers.getMapper(PodMapper.class), access, jdbc);
+        var p = new PodService(new PodRepositoryCustomImpl(jdbc), pods, Mappers.getMapper(PodMapper.class), access);
         assertEquals(
                 422,
                 assertThrows(

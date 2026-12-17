@@ -5,13 +5,23 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import java.util.*;
+import java.net.SocketTimeoutException;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.test.web.client.match.MockRestRequestMatchers;
+import org.springframework.test.web.client.response.MockRestResponseCreators;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.web.client.RestClient;
@@ -20,7 +30,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.ccadro.payment.configuration.PaymentProperties;
 import com.ccadro.payment.entity.PaymentTransaction;
 import com.ccadro.payment.repository.PaymentTransactionRepository;
+import com.ccadro.payment.repository.custom.PayosRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 class PayosServiceTest {
     private final PaymentTransactionRepository payments = mock(PaymentTransactionRepository.class);
@@ -32,8 +44,7 @@ class PayosServiceTest {
     private MockRestServiceServer server;
     private PayosService service;
     private PaymentTransaction tx;
-    private final java.util.concurrent.atomic.AtomicInteger openTransactions =
-            new java.util.concurrent.atomic.AtomicInteger();
+    private final AtomicInteger openTransactions = new AtomicInteger();
 
     @BeforeEach
     void setup() {
@@ -63,13 +74,19 @@ class PayosServiceTest {
         var builder = RestClient.builder()
                 .baseUrl("https://api-merchant.payos.vn")
                 .messageConverters(converters -> {
-                    converters.removeIf(
-                            c -> c instanceof org.springframework.http.converter.json.JacksonJsonHttpMessageConverter);
-                    converters.add(
-                            new org.springframework.http.converter.json.MappingJackson2HttpMessageConverter(json));
+                    converters.removeIf(c -> c instanceof JacksonJsonHttpMessageConverter);
+                    converters.add(new MappingJackson2HttpMessageConverter(json));
                 });
         server = MockRestServiceServer.bindTo(builder).build();
-        service = new PayosService(properties, payments, reviews, access, evidence, jdbc, manager, builder.build());
+        service = new PayosService(
+                properties,
+                payments,
+                reviews,
+                access,
+                evidence,
+                new PayosRepositoryCustomImpl(jdbc),
+                manager,
+                builder.build());
         tx = PaymentTransaction.builder()
                 .transactionCode("PAY-TEST")
                 .shipmentCode("SHP-TEST")
@@ -156,7 +173,7 @@ class PayosServiceTest {
     @Test
     void invalidSignatureNeverContactsProviderOrLedger() throws Exception {
         var payload = json.readTree(payload(1000));
-        ((com.fasterxml.jackson.databind.node.ObjectNode) payload).put("signature", "0".repeat(64));
+        ((ObjectNode) payload).put("signature", "0".repeat(64));
         assertThrows(ResponseStatusException.class, () -> service.webhook(payload));
         verifyNoInteractions(payments, evidence, jdbc);
     }
@@ -202,8 +219,7 @@ class PayosServiceTest {
                 .thenReturn(List.of(order));
         when(jdbc.queryForObject(anyString(), eq(String.class), eq("BUYER"))).thenReturn("billing@example.com");
         server.expect(requestTo("https://api-merchant.payos.vn/v2/payment-requests/100001"))
-                .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.method(
-                        org.springframework.http.HttpMethod.GET))
+                .andExpect(MockRestRequestMatchers.method(HttpMethod.GET))
                 .andExpect(request ->
                         assertEquals(0, openTransactions.get(), "Provider HTTP must run after SQL transaction commit"))
                 .andRespond(withSuccess(
@@ -233,9 +249,7 @@ class PayosServiceTest {
     void failedInvoiceProcessingPreservesAProviderPaidObservationForReview() throws Exception {
         orderAndProvider();
         when(payments.findByTransactionCode("PAY-TEST")).thenReturn(Optional.of(tx));
-        doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT))
-                .when(reviews)
-                .requireApproved("SHP-TEST", "BUYER");
+        doThrow(new ResponseStatusException(HttpStatus.CONFLICT)).when(reviews).requireApproved("SHP-TEST", "BUYER");
         assertThrows(ResponseStatusException.class, () -> service.webhook(json.readTree(payload(1000))));
         verify(jdbc)
                 .update(
@@ -261,12 +275,10 @@ class PayosServiceTest {
                         List.of(Map.of("order_code", 100001L, "transaction_code", "PAY-TEST", "amount_vnd", 1000L)));
         for (int i = 0; i < 2; i++)
             server.expect(requestTo("https://api-merchant.payos.vn/v2/payment-requests/100001"))
-                    .andExpect(org.springframework.test.web.client.match.MockRestRequestMatchers.method(
-                            org.springframework.http.HttpMethod.GET))
+                    .andExpect(MockRestRequestMatchers.method(HttpMethod.GET))
                     .andExpect(request -> assertEquals(
                             0, openTransactions.get(), "Provider HTTP must run after SQL transaction commit"))
-                    .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withException(
-                            new java.net.SocketTimeoutException("synthetic")));
+                    .andRespond(MockRestResponseCreators.withException(new SocketTimeoutException("synthetic")));
         assertThrows(ResponseStatusException.class, () -> service.checkout("PAY-TEST", "buyer", "ROLE_CUSTOMER"));
         assertThrows(ResponseStatusException.class, () -> service.checkout("PAY-TEST", "buyer", "ROLE_CUSTOMER"));
         verify(jdbc, times(2)).update(contains("provider_state=CASE"), eq(100001L));

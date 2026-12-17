@@ -6,7 +6,11 @@ import static org.mockito.Mockito.*;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.*;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.Test;
@@ -15,12 +19,17 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.SendResult;
 
+import com.ccadro.messaging.JdbcRelayQueue;
 import com.ccadro.payment.configuration.EvidenceProperties;
 import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.entity.ContractSlaEvent;
 import com.ccadro.payment.entity.PaymentTransaction;
 import com.ccadro.payment.repository.B2bContractRepository;
 import com.ccadro.payment.repository.ContractSlaEventRepository;
+import com.ccadro.payment.repository.custom.PaymentEmailStatusConsumerRepositoryCustomImpl;
+import com.ccadro.payment.repository.custom.PaymentEvidenceRepositoryCustomImpl;
+import com.ccadro.payment.repository.custom.PaymentOutboxKafkaPublisherRepositoryCustomImpl;
+import com.ccadro.payment.repository.custom.PaymentOutboxRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -101,8 +110,10 @@ class PaymentEvidenceOutboxKafkaTest {
                 .paidAt(Instant.parse("2026-11-16T08:00:00Z"))
                 .build();
 
-        PaymentOutboxService outbox = new PaymentOutboxService(jdbc, json, props);
-        PaymentEvidenceService service = new PaymentEvidenceService(jdbc, json, contracts, sla, props, outbox);
+        PaymentOutboxService outbox =
+                new PaymentOutboxService(new PaymentOutboxRepositoryCustomImpl(jdbc), json, props);
+        PaymentEvidenceService service = new PaymentEvidenceService(
+                new PaymentEvidenceRepositoryCustomImpl(jdbc), json, contracts, sla, props, outbox);
 
         service.capture(tx);
 
@@ -146,9 +157,9 @@ class PaymentEvidenceOutboxKafkaTest {
         UUID evidenceId = UUID.randomUUID();
         String payload =
                 "{\"evidenceId\":\"" + evidenceId + "\",\"transactionCode\":\"TX-1\",\"customerId\":\"CUST-1\"}";
-        var queue = mock(com.ccadro.messaging.JdbcRelayQueue.class);
-        var claim = new com.ccadro.messaging.JdbcRelayQueue.Claim(
-                com.ccadro.messaging.JdbcRelayQueue.Queue.PAYMENT,
+        var queue = mock(JdbcRelayQueue.class);
+        var claim = new JdbcRelayQueue.Claim(
+                JdbcRelayQueue.Queue.PAYMENT,
                 UUID.randomUUID(),
                 Map.of(
                         "id",
@@ -161,15 +172,15 @@ class PaymentEvidenceOutboxKafkaTest {
                         payload,
                         "retry_count",
                         0));
-        when(queue.claim(com.ccadro.messaging.JdbcRelayQueue.Queue.PAYMENT)).thenReturn(List.of(claim));
+        when(queue.claim(JdbcRelayQueue.Queue.PAYMENT)).thenReturn(List.of(claim));
         when(queue.complete(eq(claim), any())).thenAnswer(invocation -> {
             invocation.<Runnable>getArgument(1).run();
             return true;
         });
         when(kafkaTemplate.send("ccadro.payment.evidence.v1", evidenceId.toString(), payload))
                 .thenReturn(CompletableFuture.completedFuture(mock(SendResult.class)));
-        PaymentOutboxKafkaPublisher publisher =
-                new PaymentOutboxKafkaPublisher(jdbc, props, json, queue, kafkaTemplate);
+        PaymentOutboxKafkaPublisher publisher = new PaymentOutboxKafkaPublisher(
+                new PaymentOutboxKafkaPublisherRepositoryCustomImpl(jdbc), props, json, queue, kafkaTemplate);
         publisher.publishPendingEvents();
         verify(kafkaTemplate).send("ccadro.payment.evidence.v1", evidenceId.toString(), payload);
         verify(queue).complete(eq(claim), any());
@@ -189,7 +200,8 @@ class PaymentEvidenceOutboxKafkaTest {
                         eq("PROVIDER_ACCEPTED"),
                         eq("PROVIDER_ACCEPTED")))
                 .thenReturn(1);
-        PaymentEmailStatusConsumer statusConsumer = new PaymentEmailStatusConsumer(jdbc, json);
+        PaymentEmailStatusConsumer statusConsumer =
+                new PaymentEmailStatusConsumer(new PaymentEmailStatusConsumerRepositoryCustomImpl(jdbc), json);
         statusConsumer.onEmailStatus("{\"evidenceId\":\""
                 + evidenceId
                 + "\",\"status\":\"SENT\",\"providerMessageId\":\"msg-123\",\"sentAt\":\"2026-11-16T08:05:00Z\"}");

@@ -9,6 +9,8 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.*;
 
+import com.ccadro.notification.repository.custom.EmailDeliveryClaimsRepositoryCustomImpl;
+
 @EnabledIfEnvironmentVariable(named = "MYSQL_TEST_URL", matches = ".+")
 class CallbackClaimSqlTest {
     JdbcTemplate jdbc;
@@ -22,7 +24,8 @@ class CallbackClaimSqlTest {
                 System.getenv("MYSQL_TEST_USER"),
                 System.getenv("MYSQL_TEST_PASSWORD"));
         jdbc = new JdbcTemplate(ds);
-        claims = new EmailDeliveryClaims(jdbc, new DataSourceTransactionManager(ds));
+        claims = new EmailDeliveryClaims(
+                new EmailDeliveryClaimsRepositoryCustomImpl(jdbc), new DataSourceTransactionManager(ds));
         id = UUID.randomUUID();
         jdbc.update(
                 "INSERT INTO"

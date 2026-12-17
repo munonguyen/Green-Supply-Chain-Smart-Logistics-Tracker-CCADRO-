@@ -3,16 +3,23 @@ package com.ccadro.payment.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.payment.configuration.PaymentProperties;
 import com.ccadro.payment.dto.request.CreatePaymentRequest;
 import com.ccadro.payment.dto.request.RefundPaymentRequest;
 import com.ccadro.payment.entity.PaymentTransaction;
-import com.ccadro.payment.repository.*;
+import com.ccadro.payment.mapper.PaymentMapper;
+import com.ccadro.payment.repository.B2bContractRepository;
+import com.ccadro.payment.repository.PaymentAuditLogRepository;
+import com.ccadro.payment.repository.PaymentTransactionRepository;
+import com.ccadro.payment.repository.custom.PaymentInvoiceRepositoryCustomImpl;
 
 class PaymentSafetyTest {
     private final PaymentTransactionRepository transactions = mock(PaymentTransactionRepository.class);
@@ -20,12 +27,7 @@ class PaymentSafetyTest {
     private final B2bContractRepository contracts = mock(B2bContractRepository.class);
     private final PaymentEvidenceService evidence = mock(PaymentEvidenceService.class);
     private final PaymentService service = new PaymentService(
-            org.mapstruct.factory.Mappers.getMapper(com.ccadro.payment.mapper.PaymentMapper.class),
-            transactions,
-            audit,
-            contracts,
-            new PaymentProperties(),
-            evidence);
+            Mappers.getMapper(PaymentMapper.class), transactions, audit, contracts, new PaymentProperties(), evidence);
 
     RefundPaymentRequest refund() {
         var request = new RefundPaymentRequest();
@@ -96,9 +98,7 @@ class PaymentSafetyTest {
 
     @Test
     void genericWebhookIsOffByDefault() {
-        assertThrows(
-                org.springframework.web.server.ResponseStatusException.class,
-                () -> service.processWebhookCallback("VNPAY", null));
+        assertThrows(ResponseStatusException.class, () -> service.processWebhookCallback("VNPAY", null));
         verifyNoInteractions(transactions, evidence);
     }
 
@@ -113,13 +113,13 @@ class PaymentSafetyTest {
     void issuingWithoutApprovedSourceCannotTrustBrowserPriceOrDiscount() {
         var jdbc = mock(JdbcTemplate.class);
         var payments = mock(PaymentService.class);
-        var issuer = new PaymentInvoiceService(jdbc, payments);
+        var issuer = new PaymentInvoiceService(new PaymentInvoiceRepositoryCustomImpl(jdbc), payments);
         var request = new CreatePaymentRequest();
         request.setCustomerId("BUYER");
         request.setShipmentCode("SHIP");
         request.setBaseFreightVnd(1000L);
         request.setPowertrainType("EV");
-        assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> issuer.issue(request));
+        assertThrows(ResponseStatusException.class, () -> issuer.issue(request));
         verifyNoInteractions(payments);
     }
 }

@@ -17,6 +17,7 @@ import com.ccadro.asset.dto.request.ContainerNoteRequest;
 import com.ccadro.asset.entity.Container;
 import com.ccadro.asset.entity.enums.ContainerStatus;
 import com.ccadro.asset.repository.ContainerRepository;
+import com.ccadro.asset.repository.custom.ContainerDispatchNoteRepositoryCustomImpl;
 import com.ccadro.asset.service.ContainerDispatchNoteApplicationService;
 
 class ContainerDispatchNoteControllerTest {
@@ -34,7 +35,8 @@ class ContainerDispatchNoteControllerTest {
                 .status(ContainerStatus.IN_TRANSIT)
                 .build();
         when(containers.findForControlUpdate("TEST01")).thenReturn(Optional.of(container));
-        var controller = secured(new ContainerDispatchNoteApplicationService(jdbc, containers));
+        var controller = secured(new ContainerDispatchNoteApplicationService(
+                new ContainerDispatchNoteRepositoryCustomImpl(jdbc), containers));
         authenticate(actor("dispatcher", "ROLE_DISPATCHER"));
         var response = controller.create(
                 "TEST01",
@@ -53,7 +55,8 @@ class ContainerDispatchNoteControllerTest {
     void driverCannotReadOrCreateInternalDispatchNotes() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         ContainerRepository containers = mock(ContainerRepository.class);
-        var controller = secured(new ContainerDispatchNoteApplicationService(jdbc, containers));
+        var controller = secured(new ContainerDispatchNoteApplicationService(
+                new ContainerDispatchNoteRepositoryCustomImpl(jdbc), containers));
         authenticate(actor("driver", "ROLE_DRIVER"));
         assertThrows(AccessDeniedException.class, () -> controller.list("TEST01", actor("driver", "ROLE_DRIVER")));
         assertThrows(

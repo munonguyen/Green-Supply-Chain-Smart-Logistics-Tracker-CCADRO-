@@ -1,12 +1,15 @@
 package com.ccadro.payment.observability;
 
-import java.util.*;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
+
+import com.ccadro.payment.repository.custom.FinancialWorkflowRepositoryCustom;
 
 import io.micrometer.core.instrument.*;
 import io.micrometer.tracing.Tracer;
@@ -14,21 +17,19 @@ import io.micrometer.tracing.Tracer;
 /** Attempt journal has a separate bounded pool; committed edges share the money transaction. */
 @Component
 public class FinancialWorkflow {
-    private final JdbcTemplate business;
-    private final FinancialJournal journal;
+    private final FinancialWorkflowRepositoryCustom queries;
+
     private final MeterRegistry meters;
     private final Tracer tracer;
     private final String service;
     private final ThreadLocal<Attempt> active = new ThreadLocal<>();
 
     public FinancialWorkflow(
-            JdbcTemplate business,
-            FinancialJournal journal,
+            FinancialWorkflowRepositoryCustom queries,
             MeterRegistry meters,
             Tracer tracer,
             @Value("${spring.application.name}") String service) {
-        this.business = business;
-        this.journal = journal;
+        this.queries = queries;
         this.meters = meters;
         this.tracer = tracer;
         this.service = service;
@@ -42,16 +43,8 @@ public class FinancialWorkflow {
                 reference,
                 span == null ? null : span.context().traceId(),
                 span == null ? null : span.context().spanId());
-        journal.update(
-                "INSERT INTO"
-                        + " financial_operation_attempt(id,service_name,operation,reference,trace_id,span_id)"
-                        + " VALUES(?,?,?,?,?,?)",
-                attempt.id,
-                service,
-                operation,
-                reference,
-                attempt.traceId,
-                attempt.spanId);
+        queries.insertFinancialOperationAttempt(
+                attempt.id, service, operation, reference, attempt.traceId, attempt.spanId);
         meters.counter("verdant.financial.operations", "operation", operation, "outcome", "ATTEMPTED")
                 .increment();
         return attempt;
@@ -76,26 +69,9 @@ public class FinancialWorkflow {
         attempt.reference = reference;
         attempt.from = from;
         attempt.to = to;
-        journal.update(
-                "UPDATE financial_operation_attempt SET reference=?,from_state=?,to_state=? WHERE id=?",
-                reference,
-                from,
-                to,
-                attempt.id);
-        business.update(
-                """
-        INSERT INTO financial_transition (id,
-                       attempt_id, reference, OPERATION, from_state, to_state, trace_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY
-        UPDATE id=financial_transition.id
-        """,
-                UUID.randomUUID(),
-                attempt.id,
-                reference,
-                attempt.operation,
-                from,
-                to,
-                attempt.traceId);
+        queries.updateFinancialOperationAttempt(reference, from, to, attempt.id);
+        queries.insertFinancialTransition(
+                UUID.randomUUID(), attempt.id, reference, attempt.operation, from, to, attempt.traceId);
         meters.counter(
                         "verdant.financial.transition",
                         "operation",
@@ -113,7 +89,7 @@ public class FinancialWorkflow {
         var attempt = active.get();
         if (attempt != null) {
             attempt.reference = reference;
-            journal.update("UPDATE financial_operation_attempt SET reference=? WHERE id=?", reference, attempt.id);
+            queries.updateFinancialOperationAttemptForReference(reference, attempt.id);
         }
     }
 
@@ -129,13 +105,8 @@ public class FinancialWorkflow {
                         ? "DUPLICATE"
                         : attempt.from == null ? "COMPLETED" : committed ? "COMMITTED" : "ROLLED_BACK";
         double elapsed = (System.nanoTime() - attempt.started) / 1000000.0;
-        journal.update(
-                "UPDATE financial_operation_attempt SET"
-                        + " outcome=?,completed_at=now(),duration_ms=?,error_type=? WHERE id=?",
-                outcome,
-                elapsed,
-                error == null ? null : error.getClass().getSimpleName(),
-                attempt.id);
+        queries.updateFinancialOperationAttemptForFinish(
+                outcome, elapsed, error == null ? null : error.getClass().getSimpleName(), attempt.id);
         meters.counter("verdant.financial.operations", "operation", attempt.operation, "outcome", outcome)
                 .increment();
         if (attempt.from != null)
@@ -151,7 +122,7 @@ public class FinancialWorkflow {
                             outcome)
                     .increment();
         meters.timer("verdant.financial.operation.duration", "operation", attempt.operation, "outcome", outcome)
-                .record((long) (elapsed * 1000000), java.util.concurrent.TimeUnit.NANOSECONDS);
+                .record((long) (elapsed * 1000000), TimeUnit.NANOSECONDS);
         LoggerFactory.getLogger("financial.workflow")
                 .info(
                         "event=financial.operation operation={} attempt_id={} outcome={} duration_ms={}"

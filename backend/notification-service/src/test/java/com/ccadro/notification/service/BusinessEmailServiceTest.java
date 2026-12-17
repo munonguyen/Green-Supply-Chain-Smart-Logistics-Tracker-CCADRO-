@@ -3,10 +3,15 @@ package com.ccadro.notification.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -14,8 +19,11 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.messaging.JdbcRelayQueue;
 import com.ccadro.notification.configuration.EmailProperties;
+import com.ccadro.notification.dto.request.SendEmailRequest;
 import com.ccadro.notification.dto.response.EmailDispatchResponse;
+import com.ccadro.notification.repository.custom.BusinessEmailRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class BusinessEmailServiceTest {
@@ -33,13 +41,13 @@ class BusinessEmailServiceTest {
         properties.setSenderName("QA workflow");
         properties.setSenderEmail("qa@example.invalid");
         service = new BusinessEmailService(
-                jdbc,
+                new BusinessEmailRepositoryCustomImpl(jdbc),
                 json,
                 mock(KafkaTemplate.class),
                 email,
                 properties,
                 manager,
-                mock(com.ccadro.messaging.JdbcRelayQueue.class));
+                mock(JdbcRelayQueue.class));
         ReflectionTestUtils.setField(service, "enabled", true);
         ReflectionTestUtils.setField(service, "portal", "https://example.invalid/customer");
         ReflectionTestUtils.setField(service, "processingTimeout", 120);
@@ -83,7 +91,7 @@ class BusinessEmailServiceTest {
                         .build());
         service.deliver();
         verify(jdbc).update(contains("status='SENT'"), eq("msg-qa"), eq(id));
-        var request = org.mockito.ArgumentCaptor.forClass(com.ccadro.notification.dto.request.SendEmailRequest.class);
+        var request = ArgumentCaptor.forClass(SendEmailRequest.class);
         verify(email).sendEmail(request.capture());
         assertEquals(id.toString(), request.getValue().getIdempotencyKey());
         assertFalse(request.getValue().getHtmlContent().contains("<script>"));
@@ -112,10 +120,10 @@ class BusinessEmailServiceTest {
                         .status("SENT")
                         .messageId("msg-qa")
                         .build());
-        doThrow(new org.springframework.dao.DataAccessResourceFailureException("QA unavailable"))
+        doThrow(new DataAccessResourceFailureException("QA unavailable"))
                 .when(jdbc)
                 .update(contains("status='SENT'"), eq("msg-qa"), eq(id));
-        assertThrows(org.springframework.dao.DataAccessResourceFailureException.class, () -> service.deliver());
+        assertThrows(DataAccessResourceFailureException.class, () -> service.deliver());
         verify(jdbc, never()).update(contains("next_attempt_at=now()+"), any(), any(), any());
     }
 
@@ -156,18 +164,17 @@ class BusinessEmailServiceTest {
                 "{}");
         @SuppressWarnings("unchecked")
         var kafka = (KafkaTemplate<String, String>) mock(KafkaTemplate.class);
-        var queue = mock(com.ccadro.messaging.JdbcRelayQueue.class);
-        var claim = new com.ccadro.messaging.JdbcRelayQueue.Claim(
-                com.ccadro.messaging.JdbcRelayQueue.Queue.BUSINESS, UUID.randomUUID(), event);
-        when(queue.claim(com.ccadro.messaging.JdbcRelayQueue.Queue.BUSINESS)).thenReturn(List.of(claim));
+        var queue = mock(JdbcRelayQueue.class);
+        var claim = new JdbcRelayQueue.Claim(JdbcRelayQueue.Queue.BUSINESS, UUID.randomUUID(), event);
+        when(queue.claim(JdbcRelayQueue.Queue.BUSINESS)).thenReturn(List.of(claim));
         when(kafka.send(anyString(), anyString(), anyString()))
-                .thenReturn(java.util.concurrent.CompletableFuture.failedFuture(
-                        new IllegalStateException("Synthetic broker failure")));
-        service = new BusinessEmailService(jdbc, json, kafka, email, properties, manager, queue);
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "enabled", true);
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "topic", "audit.business");
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "maxAttempts", 10);
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "retrySeconds", 60);
+                .thenReturn(CompletableFuture.failedFuture(new IllegalStateException("Synthetic broker failure")));
+        service = new BusinessEmailService(
+                new BusinessEmailRepositoryCustomImpl(jdbc), json, kafka, email, properties, manager, queue);
+        ReflectionTestUtils.setField(service, "enabled", true);
+        ReflectionTestUtils.setField(service, "topic", "audit.business");
+        ReflectionTestUtils.setField(service, "maxAttempts", 10);
+        ReflectionTestUtils.setField(service, "retrySeconds", 60);
         service.publish();
         verify(queue).fail(claim, 10, 60, "Kafka publication unavailable");
         verify(queue, never()).complete(any(), any());

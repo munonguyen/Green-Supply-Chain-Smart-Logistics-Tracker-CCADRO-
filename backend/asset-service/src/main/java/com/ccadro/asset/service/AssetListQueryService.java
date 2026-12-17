@@ -2,22 +2,29 @@ package com.ccadro.asset.service;
 
 import static com.ccadro.pagination.JpaPages.filters;
 
-import java.util.*;
-
-import jakarta.persistence.EntityManager;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.ccadro.asset.dto.response.*;
-import com.ccadro.asset.entity.*;
-import com.ccadro.asset.mapper.*;
-import com.ccadro.pagination.*;
+import com.ccadro.asset.dto.response.ContainerResponse;
+import com.ccadro.asset.dto.response.DriverResponse;
+import com.ccadro.asset.dto.response.VehicleResponse;
+import com.ccadro.asset.entity.Container;
+import com.ccadro.asset.mapper.ContainerMapper;
+import com.ccadro.asset.mapper.DriverMapper;
+import com.ccadro.asset.mapper.VehicleMapper;
+import com.ccadro.asset.repository.custom.AssetQueryRepositoryCustom;
+import com.ccadro.pagination.PageInput;
+import com.ccadro.pagination.PageResult;
+import com.ccadro.pagination.validation.BatchSizeValidator;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
@@ -28,25 +35,24 @@ import lombok.experimental.FieldDefaults;
 @Service
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-@Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 public class AssetListQueryService {
-    private final EntityManager em;
+    private final AssetQueryRepositoryCustom queries;
+
     private final AssetService assets;
-    private final ContainerListFilter containerFilters;
-    private final JdbcTemplate jdbc;
+
     private final VehicleMapper vehicles;
     private final DriverMapper drivers;
     private final ContainerMapper containers;
 
     @PreAuthorize(ServicePermissions.FLEET_READ)
     public PageResult<VehicleResponse> vehicles(PageInput input, String status) {
-        return JpaPages.query(em, Vehicle.class, input, filters("status", status))
-                .map(vehicles::toResponse);
+        return queries.findVehicles(input, filters("status", status)).map(vehicles::toResponse);
     }
 
     @PreAuthorize(ServicePermissions.FLEET_AUDIT)
     public PageResult<DriverResponse> drivers(PageInput input, String status, String licenseClass) {
-        return JpaPages.query(em, Driver.class, input, filters("status", status, "licenseClass", licenseClass))
+        return queries.findDrivers(input, filters("status", status, "licenseClass", licenseClass))
                 .map(drivers::toResponse);
     }
 
@@ -59,15 +65,7 @@ public class AssetListQueryService {
             input.setIncludeDeleted(false);
             input.setDeletedOnly(false);
         }
-        return JpaPages.query(
-                        em,
-                        Container.class,
-                        input,
-                        filters("status", status, "assignedDriverId", driverId, "containerType", filters.get("type")),
-                        "createdAt",
-                        true,
-                        containerFilters.build(filters))
-                .map(containers::toResponse);
+        return queries.findContainers(input, status, driverId, filters).map(containers::toResponse);
     }
 
     @PreAuthorize(ServicePermissions.FLEET_CUSTOMER_READ)
@@ -76,54 +74,17 @@ public class AssetListQueryService {
                 ? assets.getCurrentDriverProfile(caller.username(), caller.scope())
                         .getId()
                 : null;
-        var values = driverId == null ? Map.<String, Object>of() : Map.<String, Object>of("driver", driverId);
-        String where = " WHERE NOT is_deleted" + (driverId == null ? "" : " AND assigned_driver_id=:driver");
-        var named = new NamedParameterJdbcTemplate(jdbc);
-        var data = new LinkedHashMap<String, Object>();
-        data.put(
-                "statuses",
-                named.queryForList(
-                        "SELECT status,count(*) AS count FROM container" + where + " GROUP BY status", values));
-        data.put(
-                "attention",
-                JpaPages.count(
-                        em,
-                        Container.class,
-                        new PageInput(),
-                        filters("assignedDriverId", driverId),
-                        containerFilters.build(Map.of("attentionOnly", "true"))));
-        return data;
+        return queries.containerSummary(driverId);
     }
 
     @PreAuthorize(ServicePermissions.CUSTOMER)
     public List<ContainerResponse> ownContainers(List<UUID> shipmentIds, ServiceActor caller) {
         if (caller.customerId() == null || caller.customerId().isBlank() || !caller.hasRole("CUSTOMER"))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        if (shipmentIds.size() > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tối đa 100 vận đơn");
+        BatchSizeValidator.requireAtMost(shipmentIds, 100, "Tối đa 100 vận đơn");
         if (shipmentIds.isEmpty()) return List.of();
         @SuppressWarnings("unchecked")
-        List<Container> rows = em.createNativeQuery(
-                        """
-            SELECT c.*
-            FROM container c
-            JOIN shipment s ON s.id=c.assigned_shipment_id
-            WHERE NOT c.is_deleted
-              AND s.customer_id=:customerId
-              AND s.id IN (:ids)
-            UNION ALL
-            SELECT c.*
-            FROM container c
-            JOIN shipment s ON s.shipment_code=c.assigned_shipment_code
-            WHERE c.assigned_shipment_id IS NULL
-              AND NOT c.is_deleted
-              AND s.customer_id=:customerId
-              AND s.id IN (:ids)
-            LIMIT 100
-            """,
-                        Container.class)
-                .setParameter("customerId", caller.customerId())
-                .setParameter("ids", shipmentIds)
-                .getResultList();
+        List<Container> rows = queries.findContainer(caller.customerId(), shipmentIds);
         return rows.stream().map(containers::toResponse).toList();
     }
 
@@ -132,43 +93,7 @@ public class AssetListQueryService {
             PageInput input, String status, String licenseClass, ServiceActor caller) {
         if (caller.customerId().isBlank() || !caller.hasRole("CUSTOMER"))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
-        String own = " FROM shipment s WHERE NOT s.is_deleted AND s.customer_id=:customerId AND"
-                + " (s.assigned_driver_id=d.id OR EXISTS(SELECT 1 FROM container c WHERE NOT"
-                + " c.is_deleted AND c.assigned_driver_id=d.id AND (c.assigned_shipment_id=s.id OR"
-                + " (c.assigned_shipment_id IS NULL AND c.assigned_shipment_code=s.shipment_code))))";
-        String sql =
-                """
-            SELECT *
-            FROM (
-            SELECT d.id,d.driver_code AS `driverCode`,d.full_name AS `fullName`,d.phone,d.license_class AS `licenseClass`,
-                   d.assigned_vehicle_plate AS `assignedVehiclePlate`,d.created_at,CASE WHEN EXISTS(
-            SELECT 1
-            """
-                        + own
-                        + " AND s.status IN('EN_ROUTE','IN_TRANSIT')) THEN 'ON_TRIP' WHEN d.status"
-                        + " IN('INACTIVE','SUSPENDED') THEN 'INACTIVE' ELSE 'AVAILABLE' END AS `liveStatus`"
-                        + " FROM driver d WHERE NOT d.is_deleted AND EXISTS(SELECT 1"
-                        + own
-                        + ")) directory WHERE (:status='' OR `liveStatus`=:status) AND (:license='' OR"
-                        + " `licenseClass`=:license) AND (:q='' OR"
-                        + " unaccent_immutable(LOWER(CONCAT_WS(' ',`fullName`,`driverCode`,phone,`assignedVehiclePlate`))) LIKE :term ESCAPE '!')";
-        String q = JpaPages.normalize(Objects.toString(input.getQ(), "").strip());
-        return JdbcPages.query(
-                jdbc,
-                sql,
-                "created_at DESC,id DESC",
-                Map.of(
-                        "customerId",
-                        caller.customerId(),
-                        "status",
-                        Objects.toString(status, ""),
-                        "license",
-                        Objects.toString(licenseClass, ""),
-                        "q",
-                        q,
-                        "term",
-                        "%" + JpaPages.escape(q) + "%"),
-                input);
+        return queries.ownDrivers(input, status, licenseClass, caller.customerId());
     }
 
     private boolean driver(String scope) {

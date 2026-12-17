@@ -2,14 +2,25 @@ package com.ccadro.payment.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.util.*;
+import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.payment.configuration.EvidenceProperties;
@@ -17,19 +28,23 @@ import com.ccadro.payment.entity.ContractSlaEvent;
 import com.ccadro.payment.entity.PaymentTransaction;
 import com.ccadro.payment.repository.B2bContractRepository;
 import com.ccadro.payment.repository.ContractSlaEventRepository;
+import com.ccadro.payment.repository.custom.PaymentEvidenceRepositoryCustom;
 import com.ccadro.payment.service.LegalContractDocumentRenderer.BuyerLegalProfile;
+import com.ccadro.payment.utils.PaymentEvidenceHtml;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 @Service
 public class PaymentEvidenceService {
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private org.springframework.web.client.RestClient.Builder traceRestClient;
+    private final PaymentEvidenceRepositoryCustom queries;
 
-    private org.springframework.web.client.RestClient.Builder observedClient() {
-        return traceRestClient == null ? org.springframework.web.client.RestClient.builder() : traceRestClient.clone();
+    @Autowired(required = false)
+    private RestClient.Builder traceRestClient;
+
+    private RestClient.Builder observedClient() {
+        return traceRestClient == null ? RestClient.builder() : traceRestClient.clone();
     }
 
-    private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final B2bContractRepository contracts;
     private final ContractSlaEventRepository sla;
@@ -37,23 +52,23 @@ public class PaymentEvidenceService {
     private final PaymentOutboxService outboxService;
 
     public PaymentEvidenceService(
-            JdbcTemplate jdbc,
+            PaymentEvidenceRepositoryCustom queries,
             ObjectMapper json,
             B2bContractRepository contracts,
             ContractSlaEventRepository sla,
             EvidenceProperties properties) {
-        this(jdbc, json, contracts, sla, properties, null);
+        this(queries, json, contracts, sla, properties, null);
     }
 
     @Autowired
     public PaymentEvidenceService(
-            JdbcTemplate jdbc,
+            PaymentEvidenceRepositoryCustom queries,
             ObjectMapper json,
             B2bContractRepository contracts,
             ContractSlaEventRepository sla,
             EvidenceProperties properties,
             @Nullable PaymentOutboxService outboxService) {
-        this.jdbc = jdbc;
+        this.queries = queries;
         this.json = json;
         this.contracts = contracts;
         this.sla = sla;
@@ -158,9 +173,7 @@ public class PaymentEvidenceService {
                     : "HD-SPOT-" + tx.getTransactionCode();
             var approvedCopies = linkedContract == null
                     ? List.<Map<String, Object>>of()
-                    : jdbc.queryForList(
-                            "SELECT signed_pdf FROM contract_review WHERE contract_number=? AND" + " status='APPROVED'",
-                            linkedContract.getContractNumber());
+                    : queries.findContractReview(linkedContract.getContractNumber());
             if (!approvedCopies.isEmpty()
                     && (!(approvedCopies.get(0).get("signed_pdf") instanceof byte[] signed) || signed.length == 0))
                 throw new ResponseStatusException(
@@ -180,16 +193,7 @@ public class PaymentEvidenceService {
 
             String state =
                     effectiveRecipient == null || effectiveRecipient.isBlank() ? "BLOCKED_NO_RECIPIENT" : "PENDING";
-            int inserted = jdbc.update(
-                    """
-INSERT INTO payment_evidence (id,
-               transaction_code, owner_username, recipient_email, snapshot_json, snapshot_sha256, html_content,
-               html_sha256, delivery_status, contract_number, contract_pdf_base64, contract_pdf_sha256, receipt_pdf_base64,
-               receipt_pdf_sha256, buyer_legal_name, buyer_tax_code, buyer_business_license, buyer_representative, buyer_address,
-               kafka_topic)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY
-UPDATE id=payment_evidence.id
-""",
+            int inserted = queries.insertPaymentEvidence(
                     id,
                     tx.getTransactionCode(),
                     tx.getCreatedByUsername(),
@@ -226,14 +230,14 @@ UPDATE id=payment_evidence.id
                         receiptPdfBase64,
                         receiptPdfSha256);
             }
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (JsonProcessingException e) {
             throw new IllegalStateException("Cannot archive payment evidence", e);
         }
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> get(String transactionCode, String username, String scope) {
-        var rows = jdbc.queryForList("SELECT * FROM payment_evidence WHERE transaction_code=?", transactionCode);
+        var rows = queries.findPaymentEvidence(transactionCode);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Chưa có hồ sơ thanh toán");
         var row = rows.get(0);
         var roles = scope == null ? Set.<String>of() : new HashSet<>(Arrays.asList(scope.split("\\s+")));
@@ -245,7 +249,7 @@ UPDATE id=payment_evidence.id
         if (("QUEUED".equals(row.get("delivery_status")) || "KAFKA_PUBLISHED".equals(row.get("delivery_status")))
                 && !properties.getInternalToken().isBlank()) {
             try {
-                var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+                var factory = new SimpleClientHttpRequestFactory();
                 factory.setConnectTimeout(2000);
                 factory.setReadTimeout(3000);
                 var state = observedClient()
@@ -273,21 +277,13 @@ UPDATE id=payment_evidence.id
         if (scope == null || !Arrays.asList(scope.split("\\s+")).contains("ROLE_ADMIN"))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if ("FAILED".equals(row.get("delivery_status"))) {
-            jdbc.update(
-                    "UPDATE payment_evidence SET delivery_status='PENDING',attempts=0,next_attempt_at=NOW()"
-                            + " WHERE id=?",
-                    row.get("id"));
+            queries.updatePaymentEvidence(row.get("id"));
             if (outboxService != null && properties.isKafkaEnabled()) {
-                jdbc.update(
-                        "UPDATE outbox_event SET"
-                                + " status='PENDING',retry_count=0,next_attempt_at=CURRENT_TIMESTAMP(6),claim_token=NULL,claimed_at=NULL"
-                                + " WHERE aggregate_type=? AND aggregate_id=?",
-                        PaymentOutboxService.AGGREGATE_TYPE_PAYMENT_EVIDENCE,
-                        row.get("id"));
+                queries.updateOutboxEvent(PaymentOutboxService.AGGREGATE_TYPE_PAYMENT_EVIDENCE, row.get("id"));
             }
         } else if ("QUEUED".equals(row.get("delivery_status"))
                 || "KAFKA_PUBLISHED".equals(row.get("delivery_status"))) {
-            var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+            var factory = new SimpleClientHttpRequestFactory();
             factory.setConnectTimeout(2000);
             factory.setReadTimeout(3000);
             observedClient()
@@ -324,7 +320,7 @@ UPDATE id=payment_evidence.id
     public static String sha256Bytes(byte[] bytes) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (java.security.NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
     }

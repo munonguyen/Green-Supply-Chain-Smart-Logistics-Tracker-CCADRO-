@@ -5,22 +5,31 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.ccadro.shipment.entity.*;
-import com.ccadro.shipment.repository.*;
+import com.ccadro.shipment.entity.DispatchOrder;
+import com.ccadro.shipment.entity.SagaStateLog;
+import com.ccadro.shipment.entity.Shipment;
+import com.ccadro.shipment.repository.DispatchOrderRepository;
+import com.ccadro.shipment.repository.SagaStateLogRepository;
+import com.ccadro.shipment.repository.ShipmentRepository;
+import com.ccadro.shipment.repository.custom.DispatchRecoveryRepositoryCustomImpl;
 
 class DispatchRecoveryTest {
     private final ShipmentRepository shipments = mock(ShipmentRepository.class);
     private final DispatchOrderRepository orders = mock(DispatchOrderRepository.class);
     private final SagaStateLogRepository sagas = mock(SagaStateLogRepository.class);
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
-    private final DispatchRecoveryService service = new DispatchRecoveryService(shipments, orders, sagas, jdbc);
+    private final DispatchRecoveryService service =
+            new DispatchRecoveryService(new DispatchRecoveryRepositoryCustomImpl(jdbc), shipments, orders, sagas);
     private final UUID shipment = UUID.randomUUID();
     private final DispatchOrder order = new DispatchOrder();
     private final SagaStateLog saga = new SagaStateLog();

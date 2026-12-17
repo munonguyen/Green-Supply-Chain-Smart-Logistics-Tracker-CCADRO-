@@ -5,7 +5,11 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,6 +20,7 @@ import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.entity.PaymentTransaction;
 import com.ccadro.payment.repository.B2bContractRepository;
 import com.ccadro.payment.repository.ContractSlaEventRepository;
+import com.ccadro.payment.repository.custom.PaymentEvidenceRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class PaymentEvidenceServiceTest {
@@ -25,7 +30,8 @@ class PaymentEvidenceServiceTest {
         var contracts = mock(B2bContractRepository.class);
         var sla = mock(ContractSlaEventRepository.class);
         var mapper = new ObjectMapper().findAndRegisterModules();
-        var service = new PaymentEvidenceService(jdbc, mapper, contracts, sla, new EvidenceProperties());
+        var service = new PaymentEvidenceService(
+                new PaymentEvidenceRepositoryCustomImpl(jdbc), mapper, contracts, sla, new EvidenceProperties());
         var tx = PaymentTransaction.builder()
                 .transactionCode("PAY-1")
                 .invoiceNumber("INV-1")
@@ -75,7 +81,7 @@ class PaymentEvidenceServiceTest {
         when(jdbc.queryForList(anyString(), eq("PAY-1")))
                 .thenReturn(List.of(Map.of("owner_username", "alice", "delivery_status", "PENDING")));
         var service = new PaymentEvidenceService(
-                jdbc,
+                new PaymentEvidenceRepositoryCustomImpl(jdbc),
                 new ObjectMapper(),
                 mock(B2bContractRepository.class),
                 mock(ContractSlaEventRepository.class),
@@ -89,7 +95,7 @@ class PaymentEvidenceServiceTest {
         var jdbc = mock(JdbcTemplate.class);
         var contracts = mock(B2bContractRepository.class);
         var service = new PaymentEvidenceService(
-                jdbc,
+                new PaymentEvidenceRepositoryCustomImpl(jdbc),
                 new ObjectMapper().findAndRegisterModules(),
                 contracts,
                 mock(ContractSlaEventRepository.class),

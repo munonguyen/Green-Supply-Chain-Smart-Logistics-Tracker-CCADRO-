@@ -1,10 +1,12 @@
 package com.ccadro.identity.mapper;
 
+import org.mapstruct.*;
+
 import com.ccadro.identity.dto.request.JobApplicationSubmitRequest;
 import com.ccadro.identity.dto.response.JobApplicationPublicStatusResponse;
 import com.ccadro.identity.dto.response.JobApplicationResponse;
 import com.ccadro.identity.entity.JobApplication;
-import org.mapstruct.*;
+import com.ccadro.identity.utils.MapperTextUtils;
 
 /** Strict MapStruct mapper for JobApplication public intake, tracking, and admin review. */
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR, imports = MapperTextUtils.class)
@@ -18,18 +20,31 @@ public interface JobApplicationMapper {
     @Mapping(target = "dateOfBirth", source = "req.dateOfBirth")
     @Mapping(target = "appliedRoleCode", expression = "java(MapperTextUtils.normalizeUpper(req.getAppliedRoleCode()))")
     @Mapping(target = "preferredBranchId", source = "req.preferredBranchId")
-    @Mapping(target = "preferredBranchCode", expression = "java(MapperTextUtils.normalizeUpper(req.getPreferredBranchCode()))")
-    @Mapping(target = "preferredHubCode", expression = "java(MapperTextUtils.normalizeUpper(req.getPreferredHubCode()))")
-    @Mapping(target = "experienceYears", expression = "java(req.getExperienceYears() != null ? Math.max(0, req.getExperienceYears()) : 0)")
-    @Mapping(target = "expectedSalaryVnd", expression = "java(req.getExpectedSalaryVnd() != null ? Math.max(0L, req.getExpectedSalaryVnd()) : 18_000_000L)")
+    @Mapping(
+            target = "preferredBranchCode",
+            expression = "java(MapperTextUtils.normalizeUpper(req.getPreferredBranchCode()))")
+    @Mapping(
+            target = "preferredHubCode",
+            expression = "java(MapperTextUtils.normalizeUpper(req.getPreferredHubCode()))")
+    @Mapping(
+            target = "experienceYears",
+            expression = "java(req.getExperienceYears() != null ? Math.max(0, req.getExperienceYears()) : 0)")
+    @Mapping(
+            target = "expectedSalaryVnd",
+            expression =
+                    "java(req.getExpectedSalaryVnd() != null ? Math.max(0L, req.getExpectedSalaryVnd()) : 18_000_000L)")
     @Mapping(target = "resumeSummary", expression = "java(MapperTextUtils.trimOrNull(req.getResumeSummary()))")
     @Mapping(target = "licenseNumber", expression = "java(MapperTextUtils.normalizeUpper(req.getLicenseNumber()))")
     @Mapping(target = "licenseClass", expression = "java(MapperTextUtils.normalizeUpper(req.getLicenseClass()))")
     @Mapping(target = "licenseIssueDate", source = "req.licenseIssueDate")
     @Mapping(target = "licenseExpiryDate", source = "req.licenseExpiryDate")
     @Mapping(target = "healthCheckDeclared", expression = "java(Boolean.TRUE.equals(req.getHealthCheckDeclared()))")
-    @Mapping(target = "safetyTrainingDeclared", expression = "java(Boolean.TRUE.equals(req.getSafetyTrainingDeclared()))")
-    @Mapping(target = "certificationCode", expression = "java(MapperTextUtils.normalizeUpper(req.getCertificationCode()))")
+    @Mapping(
+            target = "safetyTrainingDeclared",
+            expression = "java(Boolean.TRUE.equals(req.getSafetyTrainingDeclared()))")
+    @Mapping(
+            target = "certificationCode",
+            expression = "java(MapperTextUtils.normalizeUpper(req.getCertificationCode()))")
     @Mapping(target = "certificateExpiryDate", source = "req.certificateExpiryDate")
     @Mapping(target = "issuingAuthority", expression = "java(MapperTextUtils.trimOrNull(req.getIssuingAuthority()))")
     @Mapping(target = "inspectionScope", expression = "java(MapperTextUtils.trimOrNull(req.getInspectionScope()))")
@@ -95,4 +110,3 @@ public interface JobApplicationMapper {
     @Mapping(target = "updatedAt", source = "updatedAt")
     JobApplicationPublicStatusResponse toPublicStatusResponse(JobApplication app);
 }
-

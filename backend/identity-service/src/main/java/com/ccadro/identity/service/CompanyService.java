@@ -1,19 +1,28 @@
 package com.ccadro.identity.service;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.database.utils.SqlValues;
 import com.ccadro.identity.dto.request.CompanyRequest;
 import com.ccadro.identity.dto.response.CompanyResponse;
 import com.ccadro.identity.entity.Company;
 import com.ccadro.identity.entity.User;
 import com.ccadro.identity.exception.AppException;
 import com.ccadro.identity.exception.ErrorCode;
+import com.ccadro.identity.mapper.CompanyMapper;
 import com.ccadro.identity.repository.CompanyRepository;
 import com.ccadro.identity.repository.UserRepository;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +32,7 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CompanyService {
-    private final com.ccadro.identity.mapper.CompanyMapper companyMapper;
+    private final CompanyMapper companyMapper;
 
     CompanyRepository companyRepository;
     UserRepository userRepository;
@@ -33,24 +42,24 @@ public class CompanyService {
                 .filter(c -> includeDeleted || !Boolean.TRUE.equals(c.getIsDeleted()))
                 .toList();
 
-        List<Company> ranked = ElasticSearchSupport.filterAndRank(
+        List<Company> ranked = TextSearchUtils.filterAndRank(
                 filtered,
                 q,
                 c -> List.of(
-                        new ElasticSearchSupport.WeightedField(c.getCompanyCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(c.getCompanyName(), 4.5),
-                        new ElasticSearchSupport.WeightedField(c.getTaxCode(), 4.0),
-                        new ElasticSearchSupport.WeightedField(c.getIndustry(), 2.5),
-                        new ElasticSearchSupport.WeightedField(c.getRepresentativeName(), 3.0),
-                        new ElasticSearchSupport.WeightedField(c.getCompanyEmail(), 2.5),
-                        new ElasticSearchSupport.WeightedField(c.getCompanyPhone(), 2.0),
-                        new ElasticSearchSupport.WeightedField(c.getCompanyType(), 2.0),
-                        new ElasticSearchSupport.WeightedField(c.getCreditTier(), 1.5),
-                        new ElasticSearchSupport.WeightedField(c.getKycStatus(), 1.5)));
+                        new TextSearchUtils.WeightedField(c.getCompanyCode(), 5.0),
+                        new TextSearchUtils.WeightedField(c.getCompanyName(), 4.5),
+                        new TextSearchUtils.WeightedField(c.getTaxCode(), 4.0),
+                        new TextSearchUtils.WeightedField(c.getIndustry(), 2.5),
+                        new TextSearchUtils.WeightedField(c.getRepresentativeName(), 3.0),
+                        new TextSearchUtils.WeightedField(c.getCompanyEmail(), 2.5),
+                        new TextSearchUtils.WeightedField(c.getCompanyPhone(), 2.0),
+                        new TextSearchUtils.WeightedField(c.getCompanyType(), 2.0),
+                        new TextSearchUtils.WeightedField(c.getCreditTier(), 1.5),
+                        new TextSearchUtils.WeightedField(c.getKycStatus(), 1.5)));
 
         Map<UUID, Long> activeUserCountByCompany = new HashMap<>();
         for (Object[] row : userRepository.countActiveByCompany()) {
-            activeUserCountByCompany.put(com.ccadro.database.SqlValues.uuid(row[0]), ((Number) row[1]).longValue());
+            activeUserCountByCompany.put(SqlValues.uuid(row[0]), ((Number) row[1]).longValue());
         }
 
         return ranked.stream()
@@ -107,9 +116,8 @@ public class CompanyService {
             }
             if (!nextCode.equals(company.getCompanyCode())
                     && companyRepository.countCustomerReferenceKinds(id, company.getCompanyCode()) > 0)
-                throw new org.springframework.web.server.ResponseStatusException(
-                        org.springframework.http.HttpStatus.CONFLICT,
-                        "Mã doanh nghiệp đã được sử dụng; chỉ sửa tên/liên hệ");
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, "Mã doanh nghiệp đã được sử dụng; chỉ sửa tên/liên hệ");
             company.setCompanyCode(nextCode);
         }
         if (req.getCompanyName() != null && !req.getCompanyName().isBlank()) {

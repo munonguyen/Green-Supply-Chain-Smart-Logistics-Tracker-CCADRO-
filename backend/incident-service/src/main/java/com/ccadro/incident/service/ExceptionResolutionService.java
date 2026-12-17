@@ -15,7 +15,7 @@ import com.ccadro.incident.exception.ErrorCode;
 import com.ccadro.incident.mapper.FieldIncidentMapper;
 import com.ccadro.incident.repository.ExceptionResolutionRepository;
 import com.ccadro.incident.repository.FieldIncidentRepository;
-import com.ccadro.incident.validate.IncidentGovernanceValidator;
+import com.ccadro.incident.validation.IncidentGovernanceValidator;
 
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;

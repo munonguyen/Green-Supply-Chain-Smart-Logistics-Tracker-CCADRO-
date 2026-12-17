@@ -6,8 +6,16 @@ import static org.mockito.Mockito.mock;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.*;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import javax.sql.DataSource;
@@ -23,6 +31,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.asset.entity.Container;
 import com.ccadro.asset.entity.ContainerCargoManifestItem;
+import com.ccadro.asset.repository.custom.WarehouseRepositoryCustomImpl;
+import com.ccadro.database.MySqlDataSource;
 import com.ccadro.pagination.PageInput;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -48,7 +58,7 @@ class WarehouseIntegrityIntegrationTest {
     static class Config {
         @Bean
         DataSource dataSource() {
-            return new com.ccadro.database.MySqlDataSource(new DriverManagerDataSource(
+            return new MySqlDataSource(new DriverManagerDataSource(
                     System.getenv("WAREHOUSE_TEST_URL"),
                     System.getenv("WAREHOUSE_TEST_USER"),
                     System.getenv("WAREHOUSE_TEST_PASSWORD")));
@@ -71,7 +81,8 @@ class WarehouseIntegrityIntegrationTest {
 
         @Bean
         WarehouseService warehouse(JdbcTemplate jdbc, ObjectMapper json) {
-            return new WarehouseService(jdbc, json, mock(Tracer.class), "{\"qa\":\"" + KEY + "\"}");
+            return new WarehouseService(
+                    new WarehouseRepositoryCustomImpl(jdbc), json, mock(Tracer.class), "{\"qa\":\"" + KEY + "\"}");
         }
     }
 

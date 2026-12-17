@@ -1,12 +1,13 @@
 package com.ccadro.identity.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -18,7 +19,7 @@ import java.util.UUID;
 @Table(name = "users")
 public class User {
     @com.fasterxml.jackson.annotation.JsonIgnore
-    @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
+    @jakarta.persistence.Column(name = "search_document", insertable = false, updatable = false)
     private String searchDocument;
 
     @Id
@@ -106,8 +107,7 @@ public class User {
     @JoinTable(
             name = "user_roles",
             joinColumns = @JoinColumn(name = "user_id"),
-            inverseJoinColumns = @JoinColumn(name = "role_name")
-    )
+            inverseJoinColumns = @JoinColumn(name = "role_name"))
     Set<Role> roles;
 
     @Builder.Default
@@ -128,4 +128,3 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     Instant updatedAt = Instant.now();
 }
-

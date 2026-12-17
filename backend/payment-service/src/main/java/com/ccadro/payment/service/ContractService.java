@@ -4,12 +4,14 @@ import java.time.Instant;
 import java.time.Year;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ccadro.pagination.utils.TextSearchUtils;
 import com.ccadro.payment.configuration.PaymentProperties;
 import com.ccadro.payment.dto.request.CreateContractRequest;
 import com.ccadro.payment.dto.request.RecordSlaEventRequest;
@@ -27,7 +29,7 @@ import com.ccadro.payment.repository.B2bContractRepository;
 import com.ccadro.payment.repository.ContractSlaEventRepository;
 import com.ccadro.payment.repository.PaymentAuditLogRepository;
 import com.ccadro.payment.repository.PaymentTransactionRepository;
-import com.ccadro.payment.validate.FinancialGovernanceValidator;
+import com.ccadro.payment.validation.FinancialGovernanceValidator;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -126,18 +128,18 @@ public class ContractService {
                 .filter(c -> customerId == null || customerId.isBlank() || customerId.equals(c.getCustomerId()))
                 .toList();
 
-        List<B2bContract> ranked = ElasticSearchSupport.filterAndRank(
+        List<B2bContract> ranked = TextSearchUtils.filterAndRank(
                 active,
                 q,
                 c -> List.of(
-                        new ElasticSearchSupport.WeightedField(c.getContractNumber(), 5.0),
-                        new ElasticSearchSupport.WeightedField(c.getShipmentCode(), 4.5),
-                        new ElasticSearchSupport.WeightedField(c.getCustomerName(), 4.0),
-                        new ElasticSearchSupport.WeightedField(c.getCustomerId(), 3.5),
-                        new ElasticSearchSupport.WeightedField(c.getCorridorScope(), 3.0),
-                        new ElasticSearchSupport.WeightedField(c.getLicensePlate(), 2.5),
-                        new ElasticSearchSupport.WeightedField(c.getContractType(), 2.0),
-                        new ElasticSearchSupport.WeightedField(c.getContractStatus(), 1.5)));
+                        new TextSearchUtils.WeightedField(c.getContractNumber(), 5.0),
+                        new TextSearchUtils.WeightedField(c.getShipmentCode(), 4.5),
+                        new TextSearchUtils.WeightedField(c.getCustomerName(), 4.0),
+                        new TextSearchUtils.WeightedField(c.getCustomerId(), 3.5),
+                        new TextSearchUtils.WeightedField(c.getCorridorScope(), 3.0),
+                        new TextSearchUtils.WeightedField(c.getLicensePlate(), 2.5),
+                        new TextSearchUtils.WeightedField(c.getContractType(), 2.0),
+                        new TextSearchUtils.WeightedField(c.getContractStatus(), 1.5)));
         return ranked.stream().map(contractMapper::toResponse).toList();
     }
 
@@ -179,7 +181,7 @@ public class ContractService {
                         ? request.getContractType().trim().toUpperCase()
                         : "SPOT_TRIP";
 
-        if (!java.util.Set.of("MASTER_MSA", "SPOT_TRIP").contains(type)) {
+        if (!Set.of("MASTER_MSA", "SPOT_TRIP").contains(type)) {
             throw new AppException(ErrorCode.CONTRACT_INVALID_STATE, "Loại hợp đồng không hợp lệ");
         }
         if ("MASTER_MSA".equals(type)
@@ -370,7 +372,7 @@ public class ContractService {
                     .findLatestCodeByShipmentCodeAndCustomerId(saved.getShipmentCode(), saved.getCustomerId())
                     .flatMap(paymentTransactionRepository::findByTransactionCode)
                     .ifPresent(tx -> {
-                        if (java.util.Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus())) {
+                        if (Set.of("PENDING", "NET30_CREDIT").contains(tx.getPaymentStatus())) {
                             long netBase = settledValue;
                             long esgDiscount = Math.min(tx.getGreenEsgDiscountVnd(), netBase);
                             long taxable = Math.max(0L, netBase - esgDiscount);

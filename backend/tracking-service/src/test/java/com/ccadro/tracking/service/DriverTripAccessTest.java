@@ -14,14 +14,16 @@ import org.springframework.jdbc.core.RowMapper;
 import com.ccadro.tracking.entity.Trip;
 import com.ccadro.tracking.exception.AppException;
 import com.ccadro.tracking.exception.ErrorCode;
+import com.ccadro.tracking.repository.custom.DriverTripAccessRepositoryCustomImpl;
 
 class DriverTripAccessTest {
     @Test
     void dispatcherCannotStartDriverTrip() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         TrackingService tracking = mock(TrackingService.class);
-        AppException exception = assertThrows(AppException.class, () -> new DriverTripAccess(jdbc, tracking)
-                .start(UUID.randomUUID(), "dispatcher", "ROLE_DISPATCHER"));
+        AppException exception = assertThrows(
+                AppException.class, () -> new DriverTripAccess(new DriverTripAccessRepositoryCustomImpl(jdbc), tracking)
+                        .start(UUID.randomUUID(), "dispatcher", "ROLE_DISPATCHER"));
         assertEquals(ErrorCode.UNAUTHORIZED, exception.getErrorCode());
         verifyNoInteractions(jdbc, tracking);
     }
@@ -45,7 +47,8 @@ class DriverTripAccessTest {
         when(jdbc.queryForObject(anyString(), eq(Boolean.class), any(Object[].class)))
                 .thenAnswer(call -> !call.getArgument(0, String.class).contains("pre_trip_inspection"));
         AppException exception = assertThrows(
-                AppException.class, () -> new DriverTripAccess(jdbc, tracking).start(tripId, "driver", "ROLE_DRIVER"));
+                AppException.class, () -> new DriverTripAccess(new DriverTripAccessRepositoryCustomImpl(jdbc), tracking)
+                        .start(tripId, "driver", "ROLE_DRIVER"));
         assertEquals(ErrorCode.PRE_TRIP_INSPECTION_FAILED, exception.getErrorCode());
         verify(tracking, never()).startTrip(any());
         verify(jdbc, never()).update(anyString(), any(Object[].class));
@@ -75,7 +78,8 @@ class DriverTripAccessTest {
                     return !sql.contains("s.stage = 'DEPARTURE'");
                 });
         AppException error = assertThrows(
-                AppException.class, () -> new DriverTripAccess(jdbc, tracking).start(tripId, "driver", "ROLE_DRIVER"));
+                AppException.class, () -> new DriverTripAccess(new DriverTripAccessRepositoryCustomImpl(jdbc), tracking)
+                        .start(tripId, "driver", "ROLE_DRIVER"));
         assertEquals(ErrorCode.PRE_TRIP_INSPECTION_FAILED, error.getErrorCode());
         verify(tracking, never()).startTrip(any());
         verify(jdbc, never()).update(anyString(), any(Object[].class));
@@ -88,9 +92,9 @@ class DriverTripAccessTest {
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of(UUID.randomUUID()));
         when(jdbc.queryForObject(anyString(), eq(Boolean.class), any(Object[].class)))
                 .thenReturn(false);
-        AppException exception =
-                assertThrows(AppException.class, () -> new DriverTripAccess(jdbc, mock(TrackingService.class))
-                        .requireOwner(UUID.randomUUID(), "driver"));
+        AppException exception = assertThrows(AppException.class, () -> new DriverTripAccess(
+                        new DriverTripAccessRepositoryCustomImpl(jdbc), mock(TrackingService.class))
+                .requireOwner(UUID.randomUUID(), "driver"));
         assertEquals(ErrorCode.UNAUTHORIZED, exception.getErrorCode());
     }
 }

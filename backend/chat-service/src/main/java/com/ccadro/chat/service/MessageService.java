@@ -21,9 +21,9 @@ import com.ccadro.chat.exception.AppException;
 import com.ccadro.chat.exception.ErrorCode;
 import com.ccadro.chat.mapper.ChatMapper;
 import com.ccadro.chat.repository.MessageRepository;
-import com.ccadro.chat.util.ChatIdentifiers;
-import com.ccadro.chat.util.MessageCursor;
-import com.ccadro.chat.validate.ChatMessageValidator;
+import com.ccadro.chat.utils.ChatIdentifiers;
+import com.ccadro.chat.utils.MessageCursor;
+import com.ccadro.chat.validation.ChatMessageValidator;
 
 @Service
 public class MessageService {

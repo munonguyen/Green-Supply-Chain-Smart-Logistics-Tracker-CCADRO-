@@ -2,21 +2,46 @@ package com.ccadro.asset.warehouse;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
-import java.time.*;
-import java.util.*;
+import java.security.NoSuchAlgorithmException;
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import jakarta.validation.Validation;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.ccadro.pagination.*;
+import com.ccadro.asset.entity.Container;
+import com.ccadro.asset.entity.ContainerCargoManifestItem;
+import com.ccadro.asset.repository.custom.WarehouseRepositoryCustom;
+import com.ccadro.pagination.PageInput;
+import com.ccadro.pagination.PageResult;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.micrometer.tracing.Tracer;
@@ -24,28 +49,28 @@ import io.micrometer.tracing.Tracer;
 @Service
 @Transactional(readOnly = true)
 public class WarehouseService {
+    private final WarehouseRepositoryCustom queries;
+
     public record Actor(String username, String scope, String customerId, String hubCode) {
         public Actor(String username, String scope, String customerId) {
             this(username, scope, customerId, null);
         }
     }
 
-    private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final Tracer tracer;
     private final Map<String, String> signingKeys;
 
     public WarehouseService(
-            JdbcTemplate jdbc,
+            WarehouseRepositoryCustom queries,
             ObjectMapper json,
             Tracer tracer,
             @Value("${ccadro.warehouse.external-signing-keys-json:{}}") String keys) {
-        this.jdbc = jdbc;
+        this.queries = queries;
         this.json = json;
         this.tracer = tracer;
         try {
-            this.signingKeys =
-                    json.readValue(keys, new com.fasterxml.jackson.core.type.TypeReference<Map<String, String>>() {});
+            this.signingKeys = json.readValue(keys, new TypeReference<Map<String, String>>() {});
         } catch (Exception e) {
             throw new IllegalStateException("Invalid warehouse signing-key configuration");
         }
@@ -53,13 +78,7 @@ public class WarehouseService {
 
     public PageResult<Map<String, Object>> warehouses(Actor actor, PageInput page) {
         read(actor);
-        return JdbcPages.query(
-                        jdbc,
-                        "SELECT code,owner_customer_id,authority,external_key_alias,created_at FROM"
-                                + " warehouse_registry WHERE (:owner='' OR owner_customer_id=:owner)",
-                        "code",
-                        Map.of("owner", ownerFilter(actor)),
-                        page)
+        return queries.findWarehouseRegistry(Map.of("owner", ownerFilter(actor)), page)
                 .map(row -> {
                     row.put(
                             "externalVerificationConfigured",
@@ -70,24 +89,12 @@ public class WarehouseService {
 
     public PageResult<Map<String, Object>> balances(String code, Actor actor, PageInput page) {
         source(code, actor, false);
-        return JdbcPages.query(
-                jdbc,
-                "SELECT b.*,b.on_hand-b.allocated AS available FROM warehouse_balance b WHERE"
-                        + " warehouse_code=:code",
-                "sku_code,lot_code,unit_code,id",
-                Map.of("code", code),
-                page);
+        return queries.findWarehouseBalance(Map.of("code", code), page);
     }
 
     public PageResult<Map<String, Object>> releases(Actor actor, PageInput page) {
         read(actor);
-        return JdbcPages.query(
-                jdbc,
-                "SELECT r.*,w.authority FROM warehouse_release r JOIN warehouse_registry w ON"
-                        + " w.code=r.warehouse_code WHERE (:owner='' OR w.owner_customer_id=:owner)",
-                "created_at DESC,id DESC",
-                Map.of("owner", ownerFilter(actor)),
-                page);
+        return queries.findWarehouseRelease(Map.of("owner", ownerFilter(actor)), page);
     }
 
     public Map<String, Object> release(UUID id, Actor actor) {
@@ -95,12 +102,7 @@ public class WarehouseService {
         var warehouse = source(str(row, "warehouse_code"), actor, false);
         row.put("authority", warehouse.get("authority"));
         row.put("lines", lines(id));
-        row.put(
-                "itemChecks",
-                jdbc.queryForList(
-                        "SELECT c.*,i.item_code FROM warehouse_load_check c JOIN container_cargo_manifest_item"
-                                + " i ON i.id=c.manifest_item_id WHERE release_id=?",
-                        id));
+        row.put("itemChecks", queries.findWarehouseLoadCheck(id));
         return row;
     }
 
@@ -114,15 +116,8 @@ public class WarehouseService {
         require(
                 "EXTERNAL".equals(request.authority()) ? key != null : key == null,
                 "Kho ngoài cần key alias; kho nội bộ không được gắn nguồn tồn thứ hai");
-        jdbc.update(
-                "INSERT INTO"
-                        + " warehouse_registry(code,owner_customer_id,authority,external_key_alias,created_by)"
-                        + " VALUES(?,?,?,?,?)",
-                request.code(),
-                request.ownerCustomerId().trim(),
-                request.authority(),
-                key,
-                actor.username());
+        queries.insertWarehouseRegistry(
+                request.code(), request.ownerCustomerId().trim(), request.authority(), key, actor.username());
         return source(request.code(), actor, false);
     }
 
@@ -146,15 +141,7 @@ public class WarehouseService {
         UUID stockId;
         if (stock == null) {
             stockId = UUID.randomUUID();
-            jdbc.update(
-                    "INSERT INTO warehouse_balance(id,warehouse_code,sku_code,lot_code,unit_code,expires_on)"
-                            + " VALUES(?,?,?,?,?,?)",
-                    stockId,
-                    code,
-                    sku,
-                    lot,
-                    unit,
-                    request.expiresOn());
+            queries.insertWarehouseBalance(stockId, code, sku, lot, unit, request.expiresOn());
         } else {
             stockId = UUID.fromString(str(stock, "id"));
             require(
@@ -186,7 +173,7 @@ public class WarehouseService {
         } catch (Exception e) {
             throw invalid("Nội dung phiếu xuất nguồn ngoài không hợp lệ");
         }
-        var validator = jakarta.validation.Validation.buildDefaultValidatorFactory();
+        var validator = Validation.buildDefaultValidatorFactory();
         try {
             require(
                     validator.getValidator().validate(event).isEmpty(),
@@ -210,11 +197,7 @@ public class WarehouseService {
         String payloadHash = external == null ? hash(request) : signedHash;
         var container = lockContainer(request.containerCode());
         var warehouse = source(code, actor, true);
-        var existing = jdbc.queryForList(
-                "SELECT id,source_payload_hash FROM warehouse_release WHERE warehouse_code=? AND"
-                        + " reference_code=? FOR UPDATE",
-                code,
-                request.reference());
+        var existing = queries.lockWarehouseRelease(code, request.reference());
         if (!existing.isEmpty()) {
             require(
                     str(existing.get(0), "source_payload_hash").equals(payloadHash),
@@ -228,9 +211,7 @@ public class WarehouseService {
         require(
                 request.shipmentId().toString().equals(str(container, "assigned_shipment_id")),
                 "Vận đơn không khớp container");
-        var shipment = jdbc.queryForList(
-                "SELECT customer_id,shipment_code FROM shipment WHERE id=? AND NOT is_deleted FOR" + " UPDATE",
-                request.shipmentId());
+        var shipment = queries.findShipment(request.shipmentId());
         require(shipment.size() == 1, "Không tìm thấy vận đơn");
         require(
                 Objects.equals(str(warehouse, "owner_customer_id"), str(shipment.get(0), "customer_id")),
@@ -240,20 +221,17 @@ public class WarehouseService {
                 "Mã và ID vận đơn không khớp");
         require(request.expiresAt() == null || request.expiresAt().isAfter(Instant.now()), "Phiếu giữ hàng đã hết hạn");
         UUID releaseId = UUID.randomUUID();
-        jdbc.update(
-                "INSERT INTO"
-                        + " warehouse_release(id,warehouse_code,reference_code,shipment_id,container_code,state,source_revision,source_issued_at,source_payload_hash,signature_verified,expires_at,created_by,source_document,source_signature)"
-                        + " VALUES(?,?,?,?,?,'ALLOCATED',?,?,?,?,?,?,?,?)",
+        queries.insertWarehouseRelease(
                 releaseId,
                 code,
                 request.reference().trim(),
                 request.shipmentId(),
                 request.containerCode().trim(),
                 external == null ? null : external.sourceRevision(),
-                external == null ? null : java.sql.Timestamp.from(external.goodsIssuedAt()),
+                external == null ? null : Timestamp.from(external.goodsIssuedAt()),
                 payloadHash,
                 external != null,
-                request.expiresAt() == null ? null : java.sql.Timestamp.from(request.expiresAt()),
+                request.expiresAt() == null ? null : Timestamp.from(request.expiresAt()),
                 actor.username(),
                 signedDocument,
                 signature);
@@ -282,18 +260,8 @@ public class WarehouseService {
                 stockId = UUID.fromString(str(stock, "id"));
             }
             UUID lineId = UUID.randomUUID();
-            jdbc.update(
-                    "INSERT INTO"
-                            + " warehouse_release_line(id,release_id,manifest_item_id,stock_id,sku_code,lot_code,unit_code,quantity)"
-                            + " VALUES(?,?,?,?,?,?,?,?)",
-                    lineId,
-                    releaseId,
-                    item.get("id"),
-                    stockId,
-                    sku,
-                    lot,
-                    unit,
-                    line.quantity());
+            queries.insertWarehouseReleaseLine(
+                    lineId, releaseId, item.get("id"), stockId, sku, lot, unit, line.quantity());
             if (stockId != null) change(stockId, BigDecimal.ZERO, line.quantity(), event, lineId);
         }
         return release(releaseId, actor);
@@ -341,29 +309,13 @@ public class WarehouseService {
                     ((Number) item.get("parcel_count")).intValue() == check.parcelCount()
                             && decimal(item, "weight_kg").compareTo(check.weightKg()) == 0,
                     "Số kiện hoặc cân thực không khớp manifest; cập nhật khai báo và kiểm lại");
-            var other = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM warehouse_load_check c JOIN warehouse_release r ON"
-                            + " r.id=c.release_id WHERE c.manifest_item_id=? AND r.state"
-                            + " IN('LOADED','ISSUED','PARTIAL_RETURN')",
-                    Integer.class,
-                    itemId);
+            var other = queries.countWarehouseLoadCheck(itemId);
             require(other != null && other == 0, "Kiện đã được xác nhận bốc trên phiếu khác");
-            jdbc.update(
-                    "INSERT INTO warehouse_load_check(release_id,manifest_item_id,parcel_count,weight_kg)"
-                            + " VALUES(?,?,?,?)",
-                    id,
-                    itemId,
-                    check.parcelCount(),
-                    check.weightKg());
+            queries.insertWarehouseLoadCheck(id, itemId, check.parcelCount(), check.weightKg());
         }
         require(checked.equals(itemIds), "Cần số kiện/cân thực của toàn bộ kiện trên phiếu");
-        jdbc.update("UPDATE warehouse_release_line SET loaded_quantity=quantity WHERE release_id=?", id);
-        jdbc.update(
-                "UPDATE warehouse_release SET state='LOADED',loaded_by=?,load_reference=?,loaded_at=NOW(6)"
-                        + " WHERE id=?",
-                actor.username(),
-                request.evidenceReference(),
-                id);
+        queries.updateWarehouseReleaseLine(id);
+        queries.updateWarehouseRelease(actor.username(), request.evidenceReference(), id);
         appendEvent(code, "LOAD", request.reference(), hash, id, actor, request.evidenceReference());
         return release(id, actor);
     }
@@ -395,7 +347,7 @@ public class WarehouseService {
                     decimal(l, "quantity").negate(),
                     event,
                     UUID.fromString(str(l, "id")));
-        jdbc.update("UPDATE warehouse_release SET state='CANCELLED' WHERE id=?", id);
+        queries.updateWarehouseReleaseForCancel(id);
         return release(id, actor);
     }
 
@@ -432,38 +384,19 @@ public class WarehouseService {
                             >= 0,
                     "Lượng trả vượt lượng đã xuất còn lại");
             change(UUID.fromString(str(l, "stock_id")), check.quantity(), BigDecimal.ZERO, event, check.lineId());
-            jdbc.update(
-                    "UPDATE warehouse_release_line SET returned_quantity=returned_quantity+? WHERE id=?",
-                    check.quantity(),
-                    check.lineId());
+            queries.updateWarehouseReleaseLineForReturnStock(check.quantity(), check.lineId());
         }
-        Integer outstanding = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM warehouse_release_line WHERE release_id=? AND" + " returned_quantity<quantity",
-                Integer.class,
-                id);
-        jdbc.update(
-                "UPDATE warehouse_release SET state=? WHERE id=?",
-                outstanding != null && outstanding == 0 ? "RETURNED" : "PARTIAL_RETURN",
-                id);
+        Integer outstanding = queries.countWarehouseReleaseLine(id);
+        queries.updateWarehouseReleaseForReturnStock(
+                outstanding != null && outstanding == 0 ? "RETURNED" : "PARTIAL_RETURN", id);
         return release(id, actor);
     }
 
     /** Called under the same container lock/transaction as the control-stage confirmation. */
-    public String assertPrepared(
-            com.ccadro.asset.entity.Container container,
-            List<com.ccadro.asset.entity.ContainerCargoManifestItem> items) {
+    public String assertPrepared(Container container, List<ContainerCargoManifestItem> items) {
         require(!items.isEmpty(), "Manifest hiện hành rỗng");
-        BigDecimal shipmentWeight = jdbc.queryForObject(
-                "SELECT cargo_weight_tons*1000 FROM shipment WHERE id=? AND NOT is_deleted",
-                BigDecimal.class,
-                container.getAssignedShipmentId());
-        BigDecimal manifestWeight = jdbc.queryForObject(
-                "SELECT COALESCE(SUM(i.weight_kg),0) FROM container_cargo_manifest_item i JOIN"
-                        + " container c ON c.container_code=i.container_code AND"
-                        + " c.assigned_shipment_code=i.shipment_code WHERE c.assigned_shipment_id=? AND NOT"
-                        + " c.is_deleted AND NOT i.is_deleted",
-                BigDecimal.class,
-                container.getAssignedShipmentId());
+        BigDecimal shipmentWeight = queries.findShipmentForAssertPrepared(container.getAssignedShipmentId());
+        BigDecimal manifestWeight = queries.findContainerCargoManifestItem(container.getAssignedShipmentId());
         require(
                 shipmentWeight != null
                         && manifestWeight != null
@@ -471,16 +404,8 @@ public class WarehouseService {
                 "Tổng manifest các container không khớp khối lượng vận đơn (sai số khai báo tối đa 5 kg)");
         List<Map<String, Object>> proof = new ArrayList<>();
         for (var item : items) {
-            var checks = jdbc.queryForList(
-                    "SELECT c.*,r.id AS"
-                            + " release_id,r.state,r.expires_at,r.signature_verified,w.authority,r.source_payload_hash"
-                            + " FROM warehouse_load_check c JOIN warehouse_release r ON r.id=c.release_id"
-                            + " JOIN warehouse_registry w ON w.code=r.warehouse_code WHERE"
-                            + " c.manifest_item_id=? AND r.container_code=? AND r.shipment_id=? AND r.state"
-                            + " IN('LOADED','ISSUED') ORDER BY r.id",
-                    item.getId(),
-                    container.getContainerCode(),
-                    container.getAssignedShipmentId());
+            var checks = queries.findWarehouseLoadCheckForAssertPrepared(
+                    item.getId(), container.getContainerCode(), container.getAssignedShipmentId());
             require(
                     checks.size() == 1,
                     "Mỗi kiện cần đúng một phiếu nguồn kho đã được kiểm đếm độc lập: " + item.getItemCode());
@@ -506,12 +431,9 @@ public class WarehouseService {
     }
 
     @Transactional
-    public void issueForDeparture(com.ccadro.asset.entity.Container container, String actor) {
-        var rows = jdbc.queryForList(
-                "SELECT * FROM warehouse_release WHERE container_code=? AND shipment_id=? AND"
-                        + " state='LOADED' ORDER BY warehouse_code,id FOR UPDATE",
-                container.getContainerCode(),
-                container.getAssignedShipmentId());
+    public void issueForDeparture(Container container, String actor) {
+        var rows = queries.lockWarehouseReleaseForIssueForDeparture(
+                container.getContainerCode(), container.getAssignedShipmentId());
         require(!rows.isEmpty(), "Không có phiếu đã bốc hàng để xuất");
         for (var r : rows) {
             String code = str(r, "warehouse_code");
@@ -534,9 +456,7 @@ public class WarehouseService {
                             event,
                             UUID.fromString(str(l, "id")));
             else require(Boolean.TRUE.equals(r.get("signature_verified")), "Chưa xác thực phiếu xuất WMS");
-            jdbc.update(
-                    "UPDATE warehouse_release SET state='ISSUED',issued_at=NOW(6) WHERE id=? AND" + " state='LOADED'",
-                    id);
+            queries.updateWarehouseReleaseForIssueForDeparture(id);
         }
     }
 
@@ -553,21 +473,11 @@ public class WarehouseService {
                 Objects.equals(str(c, "assigned_shipment_code"), request.shipmentCode()),
                 "Không nhận manifest vận đơn cũ");
         require(Set.of("IN_TRANSIT", "DELIVERED").contains(str(c, "status")), "Container chưa xuất bến");
-        var items = jdbc.queryForList(
-                "SELECT * FROM container_cargo_manifest_item WHERE container_code=? AND shipment_code=?"
-                        + " AND NOT is_deleted ORDER BY item_code",
-                containerCode,
-                request.shipmentCode());
+        var items = queries.findContainerCargoManifestItemForConfirmReceipt(containerCode, request.shipmentCode());
         require(!items.isEmpty(), "Không có kiện hiện hành");
         for (var item : items) {
-            Integer count = jdbc.queryForObject(
-                    "SELECT COUNT(*) FROM warehouse_load_check c JOIN warehouse_release r ON"
-                            + " r.id=c.release_id WHERE c.manifest_item_id=? AND r.shipment_id=? AND"
-                            + " r.container_code=? AND r.state='ISSUED'",
-                    Integer.class,
-                    item.get("id"),
-                    c.get("assigned_shipment_id"),
-                    containerCode);
+            Integer count = queries.countWarehouseLoadCheckForConfirmReceipt(
+                    item.get("id"), c.get("assigned_shipment_id"), containerCode);
             require(count != null && count == 1, "Kiện chưa có phiếu xuất kho đã kiểm đếm");
         }
         require(
@@ -590,10 +500,7 @@ public class WarehouseService {
         String fingerprint = hash(items.stream()
                 .map(i -> List.of(i.get("id"), i.get("parcel_count"), i.get("weight_kg")))
                 .toList());
-        var existing = jdbc.queryForList(
-                "SELECT * FROM container_manifest_receipt WHERE container_code=? AND shipment_code=?",
-                containerCode,
-                request.shipmentCode());
+        var existing = queries.findContainerManifestReceipt(containerCode, request.shipmentCode());
         if (!existing.isEmpty()) {
             var old = existing.get(0);
             require(
@@ -608,10 +515,7 @@ public class WarehouseService {
                         .allMatch(i -> Set.of("IN_CONTAINER", "SYNCED_TO_HUB").contains(str(i, "dispatch_status"))),
                 "Kiện đã giao hoặc đang phân công; không xác nhận lại");
         UUID id = UUID.randomUUID();
-        jdbc.update(
-                "INSERT INTO"
-                        + " container_manifest_receipt(id,container_code,shipment_code,hub_code,parcel_count,weight_kg,seal_number,evidence_reference,received_by,manifest_hash)"
-                        + " VALUES(?,?,?,?,?,?,?,?,?,?)",
+        queries.insertContainerManifestReceipt(
                 id,
                 containerCode,
                 request.shipmentCode(),
@@ -622,32 +526,16 @@ public class WarehouseService {
                 request.evidenceReference(),
                 actor.username(),
                 fingerprint);
-        jdbc.update(
-                "UPDATE container_cargo_manifest_item SET dispatch_status='AT_HUB',updated_at=NOW(6) WHERE"
-                        + " container_code=? AND shipment_code=? AND NOT is_deleted",
-                containerCode,
-                request.shipmentCode());
-        jdbc.update(
-                "UPDATE warehouse_release SET handed_over_at=NOW(6) WHERE container_code=? AND"
-                        + " shipment_id=? AND state='ISSUED' AND handed_over_at IS NULL",
-                containerCode,
-                c.get("assigned_shipment_id"));
-        return jdbc.queryForMap("SELECT * FROM container_manifest_receipt WHERE id=?", id);
+        queries.updateContainerCargoManifestItem(containerCode, request.shipmentCode());
+        queries.updateWarehouseReleaseForConfirmReceipt(containerCode, c.get("assigned_shipment_id"));
+        return queries.findContainerManifestReceiptForConfirmReceipt(id);
     }
 
     public Map<String, List<Map<String, Object>>> productsFor(List<UUID> itemIds) {
         if (itemIds.isEmpty()) return Map.of();
         var result = new HashMap<String, List<Map<String, Object>>>();
-        var rows = new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc)
-                .queryForList(
-                        "SELECT l.manifest_item_id,l.sku_code AS skuCode,l.lot_code AS"
-                                + " lotNumber,l.unit_code AS unit,l.quantity,r.warehouse_code AS"
-                                + " warehouseCode,r.reference_code AS sourceReference,r.state AS"
-                                + " releaseState,w.authority FROM warehouse_release_line l JOIN"
-                                + " warehouse_release r ON r.id=l.release_id JOIN warehouse_registry w ON"
-                                + " w.code=r.warehouse_code WHERE l.manifest_item_id IN (:ids) AND r.state NOT"
-                                + " IN('CANCELLED','RETURNED') ORDER BY l.sku_code,l.lot_code,l.id",
-                        Map.of("ids", itemIds.stream().map(UUID::toString).toList()));
+        var rows = queries.findWarehouseReleaseLine(
+                Map.of("ids", itemIds.stream().map(UUID::toString).toList()));
         for (var row : rows)
             result.computeIfAbsent(str(row, "manifest_item_id"), k -> new ArrayList<>())
                     .add(row);
@@ -655,19 +543,13 @@ public class WarehouseService {
     }
 
     public void assertManifestEditable(UUID itemId) {
-        Integer count = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM warehouse_release_line l JOIN warehouse_release r ON"
-                        + " r.id=l.release_id WHERE l.manifest_item_id=? AND r.state"
-                        + " IN('ALLOCATED','LOADED','ISSUED','PARTIAL_RETURN')",
-                Integer.class,
-                itemId);
+        Integer count = queries.countWarehouseReleaseLineForAssertManifestEditable(itemId);
         require(count != null && count == 0, "Kiện có phiếu kho đang hiệu lực; cần hủy hoặc xử lý hoàn trả trước");
     }
 
     private Map<String, Object> source(String code, Actor actor, boolean lock) {
         read(actor);
-        var rows =
-                jdbc.queryForList("SELECT * FROM warehouse_registry WHERE code=?" + (lock ? " FOR UPDATE" : ""), code);
+        var rows = queries.lockWarehouseRegistry(code, lock);
         require(rows.size() == 1, "Không tìm thấy kho");
         var row = rows.get(0);
         String owner = ownerFilter(actor);
@@ -722,27 +604,23 @@ public class WarehouseService {
     }
 
     private Map<String, Object> releaseForUpdate(UUID id) {
-        var rows = jdbc.queryForList("SELECT * FROM warehouse_release WHERE id=? FOR UPDATE", id);
+        var rows = queries.lockWarehouseReleaseForReleaseForUpdate(id);
         require(rows.size() == 1, "Không tìm thấy phiếu kho");
         return rows.get(0);
     }
 
     private Map<String, Object> releaseRow(UUID id) {
-        var rows = jdbc.queryForList("SELECT * FROM warehouse_release WHERE id=?", id);
+        var rows = queries.findWarehouseReleaseForReleaseRow(id);
         require(rows.size() == 1, "Không tìm thấy phiếu kho");
         return rows.get(0);
     }
 
     private List<Map<String, Object>> lines(UUID id) {
-        return jdbc.queryForList(
-                "SELECT l.*,i.item_code FROM warehouse_release_line l JOIN container_cargo_manifest_item i"
-                        + " ON i.id=l.manifest_item_id WHERE release_id=? ORDER BY l.id",
-                id);
+        return queries.findWarehouseReleaseLineForLines(id);
     }
 
     private Map<String, Object> lockContainer(String code) {
-        var rows =
-                jdbc.queryForList("SELECT * FROM container WHERE container_code=? AND NOT is_deleted FOR UPDATE", code);
+        var rows = queries.lockContainer(code);
         require(rows.size() == 1, "Không tìm thấy container");
         return rows.get(0);
     }
@@ -752,46 +630,25 @@ public class WarehouseService {
         require(
                 Set.of("AVAILABLE", "ASSIGNED").contains(str(c, "status")),
                 "Container đã xuất bến; không thay đổi phiếu hàng");
-        Integer locked = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM container_control_stage s JOIN container_control_round r ON"
-                        + " r.id=s.round_id WHERE r.container_code=? AND s.stage='PREPARATION' AND"
-                        + " r.round_number=(SELECT MAX(x.round_number) FROM container_control_round x WHERE"
-                        + " x.container_code=?)",
-                Integer.class,
-                code,
-                code);
+        Integer locked = queries.countContainerControlStage(code);
         require(locked != null && locked == 0, "Đã chốt chuẩn bị; không sửa phiếu hàng");
         return c;
     }
 
     private Map<String, Object> manifestItem(String code, Map<String, Object> c) {
-        var rows = jdbc.queryForList(
-                "SELECT * FROM container_cargo_manifest_item WHERE item_code=? AND container_code=? AND"
-                        + " shipment_code=? AND NOT is_deleted",
-                code,
-                str(c, "container_code"),
-                str(c, "assigned_shipment_code"));
+        var rows = queries.findContainerCargoManifestItemForManifestItem(
+                code, str(c, "container_code"), str(c, "assigned_shipment_code"));
         require(rows.size() == 1, "Kiện không thuộc manifest hiện hành");
         return rows.get(0);
     }
 
     private Map<String, Object> findStock(String code, String sku, String lot, String unit) {
-        var rows = jdbc.queryForList(
-                "SELECT * FROM warehouse_balance WHERE warehouse_code=? AND sku_code=? AND lot_code=?"
-                        + " AND unit_code=? FOR UPDATE",
-                code,
-                sku,
-                lot,
-                unit);
+        var rows = queries.lockWarehouseBalance(code, sku, lot, unit);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
     private Map<String, Object> event(String code, String kind, String reference) {
-        var rows = jdbc.queryForList(
-                "SELECT * FROM warehouse_event WHERE warehouse_code=? AND kind=? AND reference_code=?" + " FOR UPDATE",
-                code,
-                kind,
-                reference);
+        var rows = queries.lockWarehouseEvent(code, kind, reference);
         return rows.isEmpty() ? null : rows.get(0);
     }
 
@@ -809,49 +666,19 @@ public class WarehouseService {
         String trace = tracer.currentSpan() == null
                 ? null
                 : tracer.currentSpan().context().traceId();
-        jdbc.update(
-                "INSERT INTO"
-                        + " warehouse_event(id,warehouse_code,kind,reference_code,request_hash,result_id,actor,trace_id,evidence_reference)"
-                        + " VALUES(?,?,?,?,?,?,?,?,?)",
-                id,
-                code,
-                kind,
-                reference,
-                hash,
-                result,
-                actor.username(),
-                trace,
-                evidence);
+        queries.insertWarehouseEvent(id, code, kind, reference, hash, result, actor.username(), trace, evidence);
         return id;
     }
 
     private void change(UUID stock, BigDecimal hand, BigDecimal allocated, UUID event, UUID line) {
-        int affected = jdbc.update(
-                "UPDATE warehouse_balance SET on_hand=on_hand+?,allocated=allocated+? WHERE id=? AND"
-                        + " on_hand+?>=0 AND allocated+?>=0 AND allocated+?<=on_hand+?",
-                hand,
-                allocated,
-                stock,
-                hand,
-                allocated,
-                allocated,
-                hand);
+        int affected = queries.updateWarehouseBalance(hand, allocated, stock);
         require(affected == 1, "Không đủ tồn hoặc giữ hàng không còn hợp lệ");
-        jdbc.update(
-                "INSERT INTO"
-                        + " warehouse_movement(id,event_id,stock_id,release_line_id,on_hand_delta,allocated_delta)"
-                        + " VALUES(?,?,?,?,?,?)",
-                UUID.randomUUID(),
-                event,
-                stock,
-                line,
-                hand,
-                allocated);
+        queries.insertWarehouseMovement(UUID.randomUUID(), event, stock, line, hand, allocated);
     }
 
     private void notExpired(Map<String, Object> row) {
         Object expiry = row.get("expires_at");
-        Instant value = expiry instanceof java.sql.Timestamp t
+        Instant value = expiry instanceof Timestamp t
                 ? t.toInstant()
                 : expiry instanceof LocalDateTime t ? t.toInstant(ZoneOffset.UTC) : null;
         require(value == null || value.isAfter(Instant.now()), "Phiếu kho hết hạn; cần giải phóng và lập lại");
@@ -870,7 +697,7 @@ public class WarehouseService {
                 throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Chữ ký phiếu WMS không hợp lệ");
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Chữ ký phiếu WMS không hợp lệ");
-        } catch (java.security.GeneralSecurityException e) {
+        } catch (GeneralSecurityException e) {
             throw new IllegalStateException("HMAC unavailable", e);
         }
     }
@@ -887,7 +714,7 @@ public class WarehouseService {
         try {
             return HexFormat.of()
                     .formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException e) {
+        } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
     }
@@ -902,7 +729,7 @@ public class WarehouseService {
     }
 
     private LocalDate localDate(Object value) {
-        return value instanceof java.sql.Date d ? d.toLocalDate() : value instanceof LocalDate d ? d : null;
+        return value instanceof Date d ? d.toLocalDate() : value instanceof LocalDate d ? d : null;
     }
 
     private static String str(Map<String, Object> row, String key) {

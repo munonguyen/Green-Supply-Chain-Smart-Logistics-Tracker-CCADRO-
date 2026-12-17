@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +11,7 @@ import com.ccadro.carbon.dto.request.PodSubmissionRequest;
 import com.ccadro.carbon.dto.response.PodResponse;
 import com.ccadro.carbon.mapper.PodMapper;
 import com.ccadro.carbon.repository.ProofOfDeliveryRepository;
+import com.ccadro.carbon.repository.custom.PodRepositoryCustom;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,10 +19,10 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class PodService {
+    private final PodRepositoryCustom queries;
     private final ProofOfDeliveryRepository pods;
     private final PodMapper mapper;
     private final TripCarbonAccess access;
-    private final JdbcTemplate jdbc;
 
     @Transactional
     public PodResponse submit(PodSubmissionRequest request, String actor, String scope) {
@@ -33,11 +33,7 @@ public class PodService {
             throw TripCarbonAccess.error(HttpStatus.UNPROCESSABLE_ENTITY, "Vận đơn không thuộc chuyến");
         if (!"EN_ROUTE".equals(trip.get("status")))
             throw TripCarbonAccess.error(HttpStatus.CONFLICT, "Chỉ xác nhận giao hàng khi chuyến đang chạy");
-        Integer pending = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM container WHERE assigned_shipment_id=? AND NOT is_deleted AND"
-                        + " status<>'DELIVERED'",
-                Integer.class,
-                request.getShipmentId());
+        Integer pending = queries.countContainer(request.getShipmentId());
         if (pending != null && pending > 0)
             throw TripCarbonAccess.error(HttpStatus.CONFLICT, "Hoàn tất bàn giao container trước ePOD chuyến");
         if (pods.findByTripId(request.getTripId()).isPresent())
@@ -47,12 +43,8 @@ public class PodService {
         pod.setDistanceSource(request.getActualDistanceKm() == null ? "NOT_RECORDED" : "DRIVER_DECLARED");
         pod.setIsQualityApproved(false);
         var saved = pods.saveAndFlush(pod);
-        jdbc.update(
-                "UPDATE trip SET"
-                        + " status='DELIVERED',arrival_status='DELIVERED',arrived_at=NOW(6),updated_at=NOW(6)"
-                        + " WHERE id=?",
-                request.getTripId());
-        jdbc.update("UPDATE shipment SET status='DELIVERED',updated_at=NOW(6) WHERE id=?", request.getShipmentId());
+        queries.updateTrip(request.getTripId());
+        queries.updateShipment(request.getShipmentId());
         return mapper.toResponse(saved);
     }
 }

@@ -6,23 +6,32 @@ import static org.mockito.Mockito.*;
 
 import java.math.BigDecimal;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.*;
 import org.locationtech.jts.geom.*;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import com.ccadro.tracking.client.*;
+import com.ccadro.security.InternalRestClientFactory;
+import com.ccadro.tracking.client.EmergencyNotificationPublisher;
+import com.ccadro.tracking.client.RoadRerouteClient;
 import com.ccadro.tracking.configuration.CcadroProperties;
 import com.ccadro.tracking.dto.request.RerouteApprovalRequest;
 import com.ccadro.tracking.dto.response.RerouteProposalResponse;
-import com.ccadro.tracking.entity.*;
+import com.ccadro.tracking.entity.RerouteProposal;
+import com.ccadro.tracking.entity.TelemetryEvent;
+import com.ccadro.tracking.entity.Trip;
 import com.ccadro.tracking.exception.AppException;
 import com.ccadro.tracking.mapper.RerouteProposalMapper;
-import com.ccadro.tracking.repository.*;
-import com.ccadro.tracking.validate.ReroutePolicyValidator;
+import com.ccadro.tracking.repository.RerouteProposalRepository;
+import com.ccadro.tracking.repository.TelemetryEventRepository;
+import com.ccadro.tracking.repository.TripRepository;
+import com.ccadro.tracking.validation.ReroutePolicyValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpServer;
 
@@ -33,7 +42,7 @@ class RoadRerouteServiceTest {
     private final RerouteProposalMapper mapper = mock(RerouteProposalMapper.class);
     private final RoadRerouteClient client = mock(RoadRerouteClient.class);
     private final RerouteProposalService service = new RerouteProposalService(
-            new com.ccadro.security.InternalRestClientFactory("fixture-secret"),
+            new InternalRestClientFactory("fixture-secret"),
             proposals,
             trips,
             mapper,
@@ -100,9 +109,7 @@ class RoadRerouteServiceTest {
         when(trips.findRemainingRouteDistanceMeters(trip.getId(), 10.8, 106.7)).thenReturn(Optional.of(30000.0));
         when(client.calculate(trip.getShipmentId(), 10.8, 106.7)).thenReturn(List.of(source));
         when(client.geometry(source)).thenAnswer(inv -> new RoadRerouteClient(
-                        "http://localhost",
-                        new ObjectMapper(),
-                        new com.ccadro.security.InternalRestClientFactory("fixture-secret"))
+                        "http://localhost", new ObjectMapper(), new InternalRestClientFactory("fixture-secret"))
                 .geometry(source));
         var result = service.evaluateDynamicRerouteForTrip(trip.getId(), "DISPATCHER_REQUEST");
         assertTrue(result.isPresent());
@@ -135,9 +142,9 @@ class RoadRerouteServiceTest {
         var received = new AtomicReference<String>();
         var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/v1/routing/versions/reroute", exchange -> {
-            received.set(new String(exchange.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
-            byte[] body = ("{\"code\":1000,\"result\":{\"id\":\"" + activated + "\"}}")
-                    .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            received.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] body =
+                    ("{\"code\":1000,\"result\":{\"id\":\"" + activated + "\"}}").getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, body.length);
             exchange.getResponseBody().write(body);

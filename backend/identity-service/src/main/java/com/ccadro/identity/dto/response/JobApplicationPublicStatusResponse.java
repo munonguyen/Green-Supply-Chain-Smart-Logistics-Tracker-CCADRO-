@@ -1,9 +1,9 @@
 package com.ccadro.identity.dto.response;
 
+import java.time.Instant;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.time.Instant;
 
 @Data
 @Builder
@@ -25,4 +25,3 @@ public class JobApplicationPublicStatusResponse {
     Instant createdAt;
     Instant updatedAt;
 }
-

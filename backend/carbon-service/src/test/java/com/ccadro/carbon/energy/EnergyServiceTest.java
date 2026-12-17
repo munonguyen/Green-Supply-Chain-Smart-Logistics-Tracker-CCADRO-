@@ -4,19 +4,23 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.carbon.repository.custom.EnergyRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.micrometer.tracing.Tracer;
 
 class EnergyServiceTest {
     final JdbcTemplate jdbc = mock(JdbcTemplate.class);
-    final EnergyService service = new EnergyService(jdbc, new ObjectMapper(), mock(Tracer.class), 30);
+    final EnergyService service =
+            new EnergyService(new EnergyRepositoryCustomImpl(jdbc), new ObjectMapper(), mock(Tracer.class), 30);
 
     @Test
     void customerCannotReadFleetFuelEvidence() {

@@ -10,12 +10,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.ccadro.asset.dto.response.DriverResponse;
 import com.ccadro.asset.entity.enums.ContainerStatus;
+import com.ccadro.asset.repository.custom.AssetRepositoryCustomImpl;
 
 class AssetApplicationServiceTest {
     @Test
     void driverCannotChooseAnotherDriverOrIncludeArchivedContainers() {
         var assets = mock(AssetService.class);
-        var application = new AssetApplicationService(assets, mock(JdbcTemplate.class));
+        var application = new AssetApplicationService(new AssetRepositoryCustomImpl(mock(JdbcTemplate.class)), assets);
         var owner = UUID.randomUUID();
         var profile = DriverResponse.builder().id(owner).build();
         when(assets.getCurrentDriverProfile("driver", "ROLE_DRIVER")).thenReturn(profile);

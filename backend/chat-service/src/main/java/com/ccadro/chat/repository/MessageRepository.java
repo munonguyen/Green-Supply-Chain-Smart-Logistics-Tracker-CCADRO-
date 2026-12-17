@@ -1,15 +1,23 @@
 package com.ccadro.chat.repository;
 
-import java.sql.*;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.ccadro.chat.entity.Message;
-import com.ccadro.chat.util.MessageCursor;
+import com.ccadro.chat.utils.MessageCursor;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -35,7 +43,7 @@ public class MessageRepository {
         m.setCreatedAt(r.getTimestamp("created_at").toInstant());
         try {
             m.setMetadata(json.readValue(r.getString("metadata"), new TypeReference<Map<String, Object>>() {}));
-        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+        } catch (JsonProcessingException ex) {
             throw new SQLException("Invalid message metadata", ex);
         }
         return m;
@@ -52,16 +60,15 @@ public class MessageRepository {
         Object[] ids = rows.stream().map(Message::getId).toArray();
         db.query(
                 "SELECT message_id,username FROM chat_message_read WHERE message_id IN (" + placeholders + ")",
-                (org.springframework.jdbc.core.RowCallbackHandler)
+                (RowCallbackHandler)
                         r -> byId.get(r.getString("message_id")).getReadBy().add(r.getString("username")),
                 ids);
         db.query(
                 "SELECT message_id,emoji,username FROM chat_reaction WHERE message_id IN (" + placeholders + ")",
-                (org.springframework.jdbc.core.RowCallbackHandler)
-                        reaction -> byId.get(reaction.getString("message_id"))
-                                .getReactions()
-                                .computeIfAbsent(reaction.getString("emoji"), ignored -> new HashSet<>())
-                                .add(reaction.getString("username")),
+                (RowCallbackHandler) reaction -> byId.get(reaction.getString("message_id"))
+                        .getReactions()
+                        .computeIfAbsent(reaction.getString("emoji"), ignored -> new HashSet<>())
+                        .add(reaction.getString("username")),
                 ids);
         return rows;
     }
@@ -109,7 +116,7 @@ public class MessageRepository {
         String metadata;
         try {
             metadata = json.writeValueAsString(m.getMetadata());
-        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+        } catch (JsonProcessingException ex) {
             throw new IllegalArgumentException("Invalid message metadata", ex);
         }
         db.update(

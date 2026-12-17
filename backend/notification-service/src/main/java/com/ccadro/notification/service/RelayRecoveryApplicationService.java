@@ -1,14 +1,16 @@
 package com.ccadro.notification.service;
 
-import java.util.*;
+import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.messaging.JdbcRelayQueue;
+import com.ccadro.notification.dto.request.RelayRetryRequest;
+import com.ccadro.notification.repository.custom.RelayRecoveryRepositoryCustom;
 import com.ccadro.security.ServiceActor;
 import com.ccadro.security.ServicePermissions;
 
@@ -20,21 +22,17 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class RelayRecoveryApplicationService {
+    private final RelayRecoveryRepositoryCustom queries;
     private final JdbcRelayQueue queue;
-    private final JdbcTemplate jdbc;
 
     @PreAuthorize(ServicePermissions.ADMIN)
     public Map<String, Object> failed(ServiceActor caller) {
-        var rows = jdbc.queryForList("SELECT id,aggregate_type,event_type,status,retry_count,last_error,created_at FROM"
-                + " outbox_event WHERE aggregate_type IN"
-                + " ('DISPATCH_ORDER','TRACKING_ALERT','INCIDENT_ALERT') AND status='FAILED_DLQ'"
-                + " ORDER BY created_at,id LIMIT 50");
+        var rows = queries.findOutboxEvent();
         return Map.of("code", 1000, "result", rows);
     }
 
     @PreAuthorize(ServicePermissions.ADMIN)
-    public Map<String, Object> retry(
-            String kind, UUID id, com.ccadro.notification.dto.request.RelayRetryRequest request, ServiceActor caller) {
+    public Map<String, Object> retry(String kind, UUID id, RelayRetryRequest request, ServiceActor caller) {
         JdbcRelayQueue.Queue owned =
                 switch (kind) {
                     case "DISPATCH_ORDER" -> JdbcRelayQueue.Queue.SHIPMENT;
@@ -45,8 +43,7 @@ public class RelayRecoveryApplicationService {
         boolean changed = queue.retryFailed(
                 owned,
                 id.toString(),
-                () -> jdbc.update(
-                        "INSERT INTO relay_retry_audit(id,event_id,queue_name,actor,reason)" + " VALUES(?,?,?,?,?)",
+                () -> queries.insertRelayRetryAudit(
                         UUID.randomUUID().toString(),
                         id.toString(),
                         kind,
