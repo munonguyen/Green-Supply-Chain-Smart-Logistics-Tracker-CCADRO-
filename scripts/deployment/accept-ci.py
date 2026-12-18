@@ -3,6 +3,7 @@
 TLS uses a local CA trusted explicitly by the client. No DNS or public ACME changes.
 """
 import argparse
+import base64
 import http.client
 import json
 import os
@@ -15,6 +16,7 @@ import sys
 import tempfile
 import time
 from config import ROOT, environment, compose
+from kafka_topics import provision_topics
 from preflight import validate_model
 
 
@@ -75,6 +77,8 @@ def main():
         try:
             run('--profile','ops','build')
             run('up','-d','--wait','--wait-timeout','240','mysql','redis','kafka','eureka-server')
+            topics = provision_topics(env, run)
+            check('All business and dead-letter topics exist with the reviewed partition layout', len(topics) == 10)
             for compression in ['lz4','snappy']:
                 topic='verdant-ci-'+compression
                 run('exec','-T','kafka','/opt/kafka/bin/kafka-topics.sh','--bootstrap-server','localhost:9092','--create','--topic',topic,'--partitions','1','--replication-factor','1',timeout=30,capture_output=True)
@@ -120,13 +124,14 @@ def main():
             status,h,data,_=request('/api/v1/auth/refresh','POST',{},token=access,cookie=cookie)
             check('Cookie refresh rotates behind the actual Nginx ingress image',status==200 and h.get('Set-Cookie','').split(';',1)[0]!=cookie and 'refreshToken' not in data['result'])
             access=data['result']['token'];cookie=h.get('Set-Cookie','').split(';',1)[0]
+            role_tokens = {}
             for role in ['OPERATOR','REVIEWER','DRIVER','CUSTOMER']:
                 username='ci_'+role.lower();password=secrets.token_hex(16)
                 status,_,_,_=request('/api/v1/users','POST',{'username':username,'password':password,'email':username+'@example.invalid','firstName':'CI','lastName':role,'roles':[role]},token=access)
                 check('Admin can provision '+role,status==200)
                 status,_,value,_=request('/api/v1/auth/token','POST',{'username':username,'password':password})
                 check(role+' logs in using the actual Identity image',status==200)
-                role_token=value['result']['token']
+                role_token=value['result']['token'];role_tokens[role]=role_token
                 status,_,value,_=request('/api/v1/users/me',token=role_token)
                 check(role+' can read its own profile',status==200 and value['result']['username']==username)
                 status,_,value,_=request('/api/v1/users/page',token=role_token)
@@ -137,6 +142,42 @@ def main():
             for path in ['/api/v1/assets/vehicles/page','/api/v1/shipments/page','/api/v1/tracking/trips/page','/api/v1/carbon/summary']:
                 status,_,_,_=request(path,token=access)
                 check('Real service route '+path,status==200)
+            # A real business event must traverse the actual publisher, broker and inbox consumer.
+            # Synthetic recipients and sandbox mode prohibit real email delivery.
+            customer_token=role_tokens['CUSTOMER']
+            evidence=base64.b64encode(b'%PDF-1.4\nSynthetic CI registration evidence\n%%EOF').decode()
+            status,_,value,_=request('/api/v1/companies/onboarding/me','POST',{
+                'companyName':'Synthetic domain acceptance','taxCode':'9999900022',
+                'businessLicenseNumber':'CI-ONLY','companyEmail':'legal@example.invalid',
+                'companyPhone':'0900000000','address':'Synthetic address',
+                'representativeName':'Synthetic Representative','representativeTitle':'Director',
+                'registrationPdfBase64':evidence,'authorityPdfBase64':evidence},token=customer_token)
+            check('Customer submits synthetic company evidence',status==200)
+            application=value['result']['id']
+            status,_,_,_=request('/api/v1/companies/onboarding/'+application+'/review','POST',{
+                'approve':True,'registryChecked':True,'authorityChecked':True,'contactVerified':True,
+                'evidenceReference':'Synthetic CI registry check'},token=access)
+            check('Admin verifies synthetic business identity',status==200)
+            status,_,value,_=request('/api/v1/users/me',token=customer_token)
+            check('Customer profile has the approved business association',status==200 and bool(value['result']['customerId']))
+            customer=value['result']['customerId']
+            status,_,value,_=request('/api/v1/contracts','POST',{
+                'contractType':'MASTER_MSA','customerId':customer,'customerName':'Synthetic domain acceptance',
+                'creditLimitVnd':1000000,'autoSign':False},token=customer_token)
+            check('Customer creates a real draft cooperation contract',status==201)
+            number=value['result']['contractNumber']
+            status,_,value,_=request('/api/v1/contracts/'+number+'/verification/invite','POST',token=access)
+            check('Admin issues the contract and commits its email outbox',status==200)
+            # Generated number is checked before constructing this CI-only SQL assertion.
+            if not __import__('re').fullmatch(r'[A-Za-z0-9_-]+',number):raise ValueError('Unexpected contract number')
+            deadline=time.monotonic()+75
+            delivered=False
+            while time.monotonic()<deadline:
+                outcome=mysql("SELECT count(*) FROM contract_mail_outbox o JOIN contract_mail_inbox i ON i.id=o.id WHERE o.contract_number='"+number+"' AND o.status='PUBLISHED' AND i.status='PENDING'").stdout.strip()
+                if outcome=='1':delivered=True;break
+                time.sleep(1)
+            check('Contract outbox publishes to Kafka and reaches the idempotent inbox',delivered)
+            check('Sandbox never invents provider confirmation',mysql("SELECT count(*) FROM contract_mail_inbox WHERE status='SENT'").stdout.strip()=='0')
             status,_,_,_=request('/api/v1/auth/logout','POST',{},token=access,cookie=cookie)
             check('Cookie logout succeeds',status==200)
             status,_,_,_=request('/api/v1/users/me',token=access)

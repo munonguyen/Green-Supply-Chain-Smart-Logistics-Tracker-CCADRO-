@@ -4,7 +4,7 @@
     "controllers": [
       {
         "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/AssetController.java",
-        "mappingAnnotations": 50
+        "mappingAnnotations": 51
       },
       {
         "source": "backend/asset-service/src/main/java/com/ccadro/asset/controller/ContainerControlController.java",
@@ -207,7 +207,7 @@
       },
       {
         "source": "backend/payment-service/src/main/java/com/ccadro/payment/controller/ContractReviewController.java",
-        "mappingAnnotations": 7
+        "mappingAnnotations": 8
       },
       {
         "source": "backend/payment-service/src/main/java/com/ccadro/payment/controller/PagedListController.java",

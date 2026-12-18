@@ -685,7 +685,7 @@
         {
           "id": "msa",
           "title": "Hợp đồng hợp tác MASTER_MSA",
-          "detail": "Phát hành, email bản gốc, người đại diện gửi bản ký\nNgười kiểm tra khác người gửi/phát hành duyệt",
+          "detail": "Phát hành PDF, nhận qua cổng hoặc email, gửi bản ký\nNgười kiểm tra khác người gửi/phát hành duyệt",
           "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java",
           "kind": "module"
         },

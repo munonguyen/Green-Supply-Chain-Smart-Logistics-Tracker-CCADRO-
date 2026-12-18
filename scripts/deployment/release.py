@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import subprocess
 from config import ROOT, environment, compose
+from kafka_topics import provision_topics
 
 
 def image_ids(env):
@@ -68,6 +69,7 @@ def main():
         if not a.scan_report:raise ValueError('--scan-report is required before public startup')
         validate_scan(json.loads(a.scan_report.read_text()),manifest)
         compose(env,'up','-d','--wait','--wait-timeout','300','mysql','redis','kafka','eureka-server')
+        provision_topics(env)
         # Flyway validates checksums and owns its schema lock; never clean/baseline a live DB.
         compose(env,'run','--rm','--no-deps','migrate',timeout=150)
         names=['identity','asset','shipment','routing','tracking','carbon','incident','notification','payment','hub-shipper','chat']
