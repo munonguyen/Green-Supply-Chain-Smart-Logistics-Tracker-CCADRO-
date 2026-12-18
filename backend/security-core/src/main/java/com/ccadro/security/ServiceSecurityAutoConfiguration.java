@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
             "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration"
         })
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @EnableWebSecurity
 @EnableMethodSecurity
 public class ServiceSecurityAutoConfiguration {

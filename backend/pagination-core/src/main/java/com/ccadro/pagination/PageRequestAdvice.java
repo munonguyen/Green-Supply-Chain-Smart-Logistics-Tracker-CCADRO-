@@ -11,8 +11,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 
+@org.springframework.context.annotation.Import(HttpRequestAdvice.class)
 @RestControllerAdvice
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class PageRequestAdvice {
     @ExceptionHandler({
         org.springframework.dao.QueryTimeoutException.class,
@@ -30,6 +31,10 @@ public class PageRequestAdvice {
         jakarta.persistence.PersistenceException.class
     })
     public ResponseEntity<Map<String, Object>> database(RuntimeException error) {
+        if (error instanceof org.springframework.dao.DataIntegrityViolationException) {
+            return ResponseEntity.status(409)
+                    .body(Map.of("code", 1409, "message", "Dữ liệu bị trùng hoặc xung đột ràng buộc."));
+        }
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof java.sql.SQLException sql && sql.getErrorCode() == 3024
                     || cause instanceof org.springframework.dao.TransientDataAccessException
@@ -53,6 +58,7 @@ public class PageRequestAdvice {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, Object>> status(ResponseStatusException error) {
         return ResponseEntity.status(error.getStatusCode())
+                .headers(error.getHeaders())
                 .body(Map.of(
                         "code",
                         1000 + error.getStatusCode().value(),

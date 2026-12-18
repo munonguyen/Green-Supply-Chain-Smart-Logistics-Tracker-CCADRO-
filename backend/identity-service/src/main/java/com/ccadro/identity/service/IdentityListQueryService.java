@@ -102,7 +102,7 @@ public class IdentityListQueryService {
                 .distinct()
                 .toList();
         Map<UUID, String> names = queries.findBranchNames(ids);
-        return (page.map(s -> staff.toResponse(s, names.get(s.getBranchId()))));
+        return (page.map(s -> staff.toResponse(s, s.getBranchId() == null ? null : names.get(s.getBranchId()))));
     }
 
     public PageResult<Map<String, Object>> applications(PageInput input, String status) {
@@ -134,7 +134,8 @@ public class IdentityListQueryService {
                 .distinct()
                 .toList();
         Map<UUID, String> names = queries.findBranchNames(ids);
-        return (page.map(a -> applications.toResponse(a, names.get(a.getPreferredBranchId()))));
+        return (page.map(a -> applications.toResponse(
+                a, a.getPreferredBranchId() == null ? null : names.get(a.getPreferredBranchId()))));
     }
 
     public PageResult<HubIamAccountResponse> hubAccounts(PageInput input, String hubCode, IdentityPrincipal caller) {

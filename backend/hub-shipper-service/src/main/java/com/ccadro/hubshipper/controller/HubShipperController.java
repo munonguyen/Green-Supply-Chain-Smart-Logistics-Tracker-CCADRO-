@@ -26,7 +26,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
-@org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1/hub-shipper")
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)

@@ -15,7 +15,6 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
-@org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RestController
 @RequestMapping("/api/v1/notifications/workflow-monitor")
 @RequiredArgsConstructor

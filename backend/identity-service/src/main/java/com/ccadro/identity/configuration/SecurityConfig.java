@@ -17,6 +17,7 @@ import com.ccadro.identity.security.IdentityAuthenticationFilter;
 import com.ccadro.identity.security.SecurityErrorHandler;
 import com.ccadro.identity.service.AuthenticationService;
 
+@org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity

@@ -167,11 +167,11 @@ public class EnergyService {
         actor(actor);
         requireRoles(scope, Set.of("ADMIN", "DRIVER", "DISPATCHER", "OPERATOR"));
         var trips = queries.lockTrip(request.tripId());
-        require(!trips.isEmpty(), "Không tìm thấy chuyến vận chuyển");
+        require(HttpStatus.NOT_FOUND, !trips.isEmpty(), "Không tìm thấy chuyến vận chuyển");
         var trip = trips.get(0);
         if (!has(scope, "ADMIN") && !has(scope, "DISPATCHER") && !has(scope, "OPERATOR")) {
             Integer own = queries.countDriver(trip.get("driver_id"), actor);
-            require(own != null && own == 1, "Tài xế chỉ nộp phép đo cho chuyến của mình");
+            require(HttpStatus.FORBIDDEN, own != null && own == 1, "Tài xế chỉ nộp phép đo cho chuyến của mình");
         }
         require("COMPLETED".equals(trip.get("status")), "Chỉ đối chiếu tiêu thụ cả chuyến sau khi đã hoàn tất");
         var record = profile(request.profileId());
@@ -259,7 +259,7 @@ public class EnergyService {
         auditRole(scope);
         actor(actor);
         var rows = queries.lockTripEnergyObservation(id);
-        require(!rows.isEmpty(), "Không tìm thấy phép đo");
+        require(HttpStatus.NOT_FOUND, !rows.isEmpty(), "Không tìm thấy phép đo");
         var row = rows.get(0);
         require("SUBMITTED".equals(row.get("status")), "Phép đo đã được thẩm định");
         require(
@@ -311,7 +311,7 @@ public class EnergyService {
 
     public Map<String, Object> observation(UUID id) {
         var rows = queries.findTripEnergyObservationForObservation(id);
-        require(!rows.isEmpty(), "Không tìm thấy phép đo");
+        require(HttpStatus.NOT_FOUND, !rows.isEmpty(), "Không tìm thấy phép đo");
         var row = rows.get(0);
         var record = profile(UUID.fromString(row.get("profile_id").toString()));
         var p = parameters(record);
@@ -383,7 +383,7 @@ public class EnergyService {
 
     private Map<String, Object> profile(UUID id) {
         var rows = queries.findVehicleEnergyProfileForProfile(id);
-        require(!rows.isEmpty(), "Không tìm thấy phiên bản hồ sơ xe");
+        require(HttpStatus.NOT_FOUND, !rows.isEmpty(), "Không tìm thấy phiên bản hồ sơ xe");
         return rows.get(0);
     }
 
@@ -397,7 +397,7 @@ public class EnergyService {
 
     private Map<String, Object> vehicle(UUID id, boolean lock) {
         var rows = queries.lockVehicle(id, lock);
-        require(!rows.isEmpty(), "Không tìm thấy xe");
+        require(HttpStatus.NOT_FOUND, !rows.isEmpty(), "Không tìm thấy xe");
         return rows.get(0);
     }
 
@@ -474,10 +474,14 @@ public class EnergyService {
     }
 
     private static void actor(String actor) {
-        require(actor != null && !actor.isBlank(), "Thiếu danh tính người thao tác");
+        require(HttpStatus.UNAUTHORIZED, actor != null && !actor.isBlank(), "Thiếu danh tính người thao tác");
     }
 
     private static void require(boolean valid, String message) {
-        if (!valid) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, message);
+        require(HttpStatus.UNPROCESSABLE_ENTITY, valid, message);
+    }
+
+    private static void require(HttpStatus status, boolean valid, String message) {
+        if (!valid) throw new ResponseStatusException(status, message);
     }
 }

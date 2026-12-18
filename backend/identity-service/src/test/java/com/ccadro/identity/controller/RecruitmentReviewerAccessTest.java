@@ -30,7 +30,15 @@ class RecruitmentReviewerAccessTest extends IdentityWebSecurityTestSupport {
     @Test
     void customersDriversAndFakeReviewersCannotReviewOrApprove() throws Exception {
         UUID id = UUID.randomUUID();
-        for (String role : new String[] {"ROLE_CUSTOMER", "ROLE_DRIVER", "ROLE_REVIEWER_FAKE", ""}) {
+        for (String role : new String[] {
+            "ROLE_CUSTOMER",
+            "ROLE_DRIVER",
+            "ROLE_OPERATOR",
+            "ROLE_SAFETY_MANAGER",
+            "ROLE_HUB_MANAGER",
+            "ROLE_REVIEWER_FAKE",
+            ""
+        }) {
             actor("other", role);
             mvc.perform(get("/api/v1/applications").header("Authorization", "Bearer valid"))
                     .andExpect(status().isForbidden());
@@ -38,15 +46,5 @@ class RecruitmentReviewerAccessTest extends IdentityWebSecurityTestSupport {
                     .andExpect(status().isForbidden());
         }
         verifyNoInteractions(recruitment);
-    }
-
-    @Test
-    void legacySafetyReviewerCannotApproveWithoutTheApproverRole() throws Exception {
-        actor("safety", "ROLE_SAFETY_MANAGER");
-        mvc.perform(get("/api/v1/applications").header("Authorization", "Bearer valid"))
-                .andExpect(status().isOk());
-        mvc.perform(post("/api/v1/applications/" + UUID.randomUUID() + "/approve")
-                        .header("Authorization", "Bearer valid"))
-                .andExpect(status().isForbidden());
     }
 }
