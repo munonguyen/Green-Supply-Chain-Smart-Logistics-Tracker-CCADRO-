@@ -39,7 +39,6 @@ export default function CustomerPortalContractsPanel({
   deletedContractsCount,
   syncContractsFromDb,
   allShipments,
-  user,
   isContractSoftDeleted,
   openPaymentForOrder,
   handleRestoreContract,

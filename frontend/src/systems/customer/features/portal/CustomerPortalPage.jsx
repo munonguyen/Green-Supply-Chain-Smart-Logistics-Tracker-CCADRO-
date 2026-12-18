@@ -3615,7 +3615,6 @@ export default function CustomerPortalPage() {
               deletedContractsCount={deletedContractsCount}
               syncContractsFromDb={syncContractsFromDb}
               allShipments={allShipments}
-              user={user}
               isContractSoftDeleted={isContractSoftDeleted}
               openPaymentForOrder={openPaymentForOrder}
               handleRestoreContract={handleRestoreContract}
