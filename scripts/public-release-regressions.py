@@ -45,7 +45,7 @@ def run(stack, config, tokens, check):
                              {'username': username, 'password': password}, actor=None)
     token = auth['token']
     check('new employee has mandatory rotation flag', auth['mustChangePassword'] is True)
-    claims, _ = call('temporary token introspection has no business grants', '/auth/introspect', 'POST', {'token': token}, actor=None)
+    claims, _ = call('temporary token introspection has no business grants', '/auth/introspect', 'POST', {'token': token}, actor=None, port=18000)
     check('central introspection restricts setup session', claims['scope'] == 'PASSWORD_CHANGE_REQUIRED')
     for port in (18888, 18000):
         profile, _ = call('temporary employee can read own profile via ' + str(port), '/users/me', port=port, token=token)
