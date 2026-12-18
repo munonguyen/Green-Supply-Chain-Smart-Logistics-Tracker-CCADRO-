@@ -19,6 +19,10 @@ public interface ContractReviewRepositoryCustom {
 
     List<Map<String, Object>> findContractReviewForDocument(String number);
 
+    boolean hasPortalReceipt(String number, String actor, String documentSha256);
+
+    int insertPortalReceipt(String number, String actor, String documentSha256);
+
     Integer countContractMailOutbox(String number);
 
     List<Map<String, Object>> findCompanyRepresentatives(String customerId);

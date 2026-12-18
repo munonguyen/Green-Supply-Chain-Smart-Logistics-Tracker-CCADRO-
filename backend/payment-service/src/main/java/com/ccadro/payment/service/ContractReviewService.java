@@ -1,6 +1,5 @@
 package com.ccadro.payment.service;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -11,14 +10,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
-
-import org.apache.pdfbox.cos.COSDictionary;
-import org.apache.pdfbox.cos.COSName;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,9 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.observability.TraceCarrier;
+import com.ccadro.payment.dto.request.ContractReceiptRequest;
+import com.ccadro.payment.dto.request.ContractReviewDecision;
+import com.ccadro.payment.dto.request.ContractReviewSubmission;
 import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.repository.B2bContractRepository;
 import com.ccadro.payment.repository.custom.ContractReviewRepositoryCustom;
+import com.ccadro.payment.validation.ContractPdfValidator;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -45,6 +40,7 @@ public class ContractReviewService {
     private final B2bContractRepository contracts;
     private final FinancialActorAccess access;
     private final ObjectMapper json;
+    private final ContractPdfValidator pdfValidator;
 
     @Transactional
     public Map<String, Object> invite(String number, String actor, String scope) {
@@ -86,7 +82,25 @@ public class ContractReviewService {
         access.requireCustomer(c.getCustomerId(), actor, scope);
         var rows = queries.findContractReview(number);
         if (rows.isEmpty()) return Map.of("status", "NOT_ISSUED");
-        return rows.get(0);
+        var result = new java.util.HashMap<>(rows.get(0));
+        result.put(
+                "portal_received_by_me",
+                queries.hasPortalReceipt(number, actor, Objects.toString(result.get("document_sha256"), "")));
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> acknowledgeReceipt(
+            String number, ContractReceiptRequest receipt, String actor, String scope) {
+        access.requireCustomerRole(scope);
+        var c = contract(number);
+        access.requireCustomer(c.getCustomerId(), actor, scope);
+        var issued = lock(number);
+        require(
+                Objects.equals(issued.get("document_sha256"), receipt.documentSha256()),
+                "Phiên bản hợp đồng đã thay đổi");
+        queries.insertPortalReceipt(number, actor, receipt.documentSha256());
+        return view(number, actor, scope);
     }
 
     @Transactional(readOnly = true)
@@ -99,7 +113,7 @@ public class ContractReviewService {
     }
 
     @Transactional
-    public Map<String, Object> submit(String number, Submission s, String actor, String scope) {
+    public Map<String, Object> submit(String number, ContractReviewSubmission s, String actor, String scope) {
         var c = contract(number);
         access.requireCustomer(c.getCustomerId(), actor, scope);
         require(Set.of("DRAFT", "SIGNED_ACTIVE").contains(c.getContractStatus()), "Hợp đồng không còn nhận hồ sơ");
@@ -109,7 +123,9 @@ public class ContractReviewService {
                 "Đã nhận bản hợp đồng có chữ ký, đang chờ xác nhận");
         require(Objects.equals(r.get("document_sha256"), s.documentSha256()), "Phiên bản hợp đồng đã thay đổi");
         Integer sent = queries.countContractMailOutbox(number);
-        require(sent != null && sent > 0, "Email hợp đồng chưa được nhà cung cấp xác nhận gửi");
+        require(
+                (sent != null && sent > 0) || queries.hasPortalReceipt(number, actor, s.documentSha256()),
+                "Cần nhận hợp đồng qua cổng hoặc email trước khi nộp");
         requirePartnership(c);
         var company = queries.findCompanyRepresentatives(c.getCustomerId());
         require(
@@ -121,7 +137,7 @@ public class ContractReviewService {
                 representative.equalsIgnoreCase(s.representativeName().trim()),
                 "Người ký phải khớp người đại diện đã duyệt. Cập nhật hồ sơ doanh nghiệp nếu có thay đổi ủy"
                         + " quyền.");
-        byte[] signed = pdf(s.signedPdfBase64());
+        byte[] signed = pdfValidator.decode(s.signedPdfBase64());
         String textCheck = ContractReturnChecks.textCheck((byte[]) r.get("issued_pdf"), signed);
         boolean digitalSignature = ContractReturnChecks.hasSignature(signed);
         queries.updateContractReview(
@@ -139,7 +155,7 @@ public class ContractReviewService {
     }
 
     @Transactional
-    public Map<String, Object> review(String number, Decision d, String actor, String scope) {
+    public Map<String, Object> review(String number, ContractReviewDecision d, String actor, String scope) {
         access.requireAdmin(scope);
         var c = contract(number);
         requirePartnership(c);
@@ -237,7 +253,7 @@ public class ContractReviewService {
 
     private Map<String, Object> lock(String n) {
         var rows = queries.lockContractReview(n);
-        require(!rows.isEmpty(), "Hợp đồng chưa được phát hành qua email");
+        require(!rows.isEmpty(), "Hợp đồng chưa được phát hành");
         return rows.get(0);
     }
 
@@ -245,36 +261,6 @@ public class ContractReviewService {
         var c = contracts.findByContractNumber(n).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         require(!Boolean.TRUE.equals(c.getIsDeleted()), "Hợp đồng đã xóa");
         return c;
-    }
-
-    private byte[] pdf(String value) {
-        byte[] bytes;
-        try {
-            bytes = Base64.getDecoder().decode(value);
-        } catch (Exception e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tệp PDF không hợp lệ");
-        }
-        require(
-                bytes.length > 5
-                        && bytes.length <= 2_000_000
-                        && new String(bytes, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-"),
-                "Chỉ nhận PDF tối đa 2 MB");
-        try (var document = PDDocument.load(bytes)) {
-            require(!document.isEncrypted() && document.getNumberOfPages() > 0, "PDF không được mã hóa");
-            for (var object : document.getDocument().getObjects()) {
-                if (object.getObject() instanceof COSDictionary dictionary) {
-                    require(
-                            !dictionary.containsKey(COSName.JS)
-                                    && !dictionary.containsKey(COSName.JAVA_SCRIPT)
-                                    && !dictionary.containsKey(COSName.OPEN_ACTION)
-                                    && !dictionary.containsKey(COSName.EMBEDDED_FILES),
-                            "PDF chứa hành động hoặc tệp nhúng, cần nộp tài liệu an toàn");
-                }
-            }
-        } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không đọc được PDF");
-        }
-        return bytes;
     }
 
     private static void require(boolean condition, String message) {
@@ -288,20 +274,4 @@ public class ContractReviewService {
             throw new IllegalStateException(e);
         }
     }
-
-    public record Submission(
-            @NotBlank @Size(max = 200) String representativeName,
-            @Size(max = 500) String authorityReference,
-            @Pattern(regexp = "[a-f0-9]{64}") @NotNull String documentSha256,
-            @NotBlank @Size(max = 2_666_668) String signedPdfBase64,
-            @Size(max = 2_666_668) String authorityPdfBase64) {}
-
-    public record Decision(
-            boolean approve,
-            boolean companyRegistryChecked,
-            boolean signerAuthorityChecked,
-            boolean signatureValidated,
-            boolean documentMatched,
-            @Size(max = 2000) String evidenceReference,
-            @Size(max = 2000) String reason) {}
 }

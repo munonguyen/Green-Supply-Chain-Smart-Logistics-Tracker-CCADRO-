@@ -1122,6 +1122,11 @@ export const api = {
     fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/invite`, {
       method: 'POST'
     }),
+  acknowledgeContractReceipt: (number, documentSha256) =>
+    fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/receipt`, {
+      method: 'POST',
+      body: JSON.stringify({ documentSha256 })
+    }),
   submitContractVerification: (number, payload) =>
     fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/submission`, {
       method: 'POST',

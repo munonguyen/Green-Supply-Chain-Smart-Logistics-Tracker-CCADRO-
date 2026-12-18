@@ -14,6 +14,7 @@ import { PAYMENT_METHODS, PAYMENT_STATUS_META } from '../../../../../utils/payme
 import SearchToolbar from '../../../../../shared/components/search/SearchToolbar';
 
 export default function CustomerPortalPaymentsPanel({
+  allowLocalArchive = false,
   paymentNotice,
   paymentSummary,
   cardBg,
@@ -203,7 +204,9 @@ export default function CustomerPortalPaymentsPanel({
               totalCount={paymentStatusFiltered.length}
               matchedCount={filteredPayments.length}
               showDeleted={showDeletedPayments}
-              onToggleDeleted={() => setShowDeletedPayments((prev) => !prev)}
+              onToggleDeleted={
+                allowLocalArchive ? () => setShowDeletedPayments((prev) => !prev) : undefined
+              }
               deletedCount={deletedPaymentsCount}
             />
 
@@ -367,46 +370,47 @@ export default function CustomerPortalPaymentsPanel({
                               </>
                             )}
                           </button>
-                          {isPaymentSoftDeleted(pay) ? (
-                            <button
-                              type="button"
-                              onClick={() => handleRestorePayment(pay)}
-                              title="Khôi phục giao dịch đã xóa mềm"
-                              style={{
-                                padding: '6px 10px',
-                                borderRadius: 8,
-                                border: '1px solid rgba(16,185,129,0.45)',
-                                background: 'rgba(16,185,129,0.14)',
-                                color: '#10b981',
-                                fontSize: '0.74rem',
-                                fontWeight: 700,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: 4
-                              }}
-                            >
-                              <RotateCcw size={13} /> Khôi phục
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleSoftDeletePayment(pay)}
-                              title="Xóa mềm giao dịch (chuyển vào Thùng rác)"
-                              style={{
-                                padding: '6px 8px',
-                                borderRadius: 8,
-                                border: '1px solid rgba(239,68,68,0.35)',
-                                background: 'rgba(239,68,68,0.1)',
-                                color: '#f87171',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center'
-                              }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
+                          {allowLocalArchive &&
+                            (isPaymentSoftDeleted(pay) ? (
+                              <button
+                                type="button"
+                                onClick={() => handleRestorePayment(pay)}
+                                title="Khôi phục giao dịch đã xóa mềm"
+                                style={{
+                                  padding: '6px 10px',
+                                  borderRadius: 8,
+                                  border: '1px solid rgba(16,185,129,0.45)',
+                                  background: 'rgba(16,185,129,0.14)',
+                                  color: '#10b981',
+                                  fontSize: '0.74rem',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4
+                                }}
+                              >
+                                <RotateCcw size={13} /> Khôi phục
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleSoftDeletePayment(pay)}
+                                title="Xóa mềm giao dịch (chuyển vào Thùng rác)"
+                                style={{
+                                  padding: '6px 8px',
+                                  borderRadius: 8,
+                                  border: '1px solid rgba(239,68,68,0.35)',
+                                  background: 'rgba(239,68,68,0.1)',
+                                  color: '#f87171',
+                                  cursor: 'pointer',
+                                  display: 'inline-flex',
+                                  alignItems: 'center'
+                                }}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            ))}
                         </div>
                       </td>
                     </tr>

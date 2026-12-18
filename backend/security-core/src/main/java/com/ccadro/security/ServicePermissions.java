@@ -7,6 +7,7 @@ public final class ServicePermissions {
     public static final String INTERNAL = "hasAuthority('INTERNAL_SERVICE')";
     public static final String PUBLIC = "permitAll()";
     public static final String ADMIN = "hasAnyRole('ADMIN')";
+    public static final String CUSTOMER_ONLY = "hasRole('CUSTOMER')";
     public static final String CUSTOMER = "hasAnyRole('ADMIN','CUSTOMER')";
     public static final String MESSAGING = "hasAnyRole('ADMIN','CUSTOMER','DRIVER','OPERATOR','DISPATCHER')";
     public static final String CARBON_READ =

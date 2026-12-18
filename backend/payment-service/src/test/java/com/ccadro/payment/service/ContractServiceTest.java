@@ -98,7 +98,7 @@ class ContractServiceTest {
         SignContractRequest signReq = new SignContractRequest();
         signReq.setSignedByUsername("customer");
         assertThrows(
-                com.ccadro.payment.exception.AppException.class,
+                org.springframework.web.server.ResponseStatusException.class,
                 () -> contractService.signContract("HD-SHP-2026-7700", signReq));
         // The independent review workflow is the sole activation entry point.
         storedEntity.setContractStatus("SIGNED_ACTIVE");

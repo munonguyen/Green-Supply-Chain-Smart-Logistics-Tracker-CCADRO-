@@ -15,6 +15,12 @@ import lombok.RequiredArgsConstructor;
 public class FinancialActorAccess {
     private final FinancialActorAccessRepositoryCustom queries;
 
+    public void requireCustomerRole(String scope) {
+        if (scope == null || !Arrays.asList(scope.split("\s+")).contains("ROLE_CUSTOMER")) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+    }
+
     public void requireCustomer(String customerId, String username, String scope) {
         if (username == null || username.isBlank()) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         if (isAdmin(scope)) return;

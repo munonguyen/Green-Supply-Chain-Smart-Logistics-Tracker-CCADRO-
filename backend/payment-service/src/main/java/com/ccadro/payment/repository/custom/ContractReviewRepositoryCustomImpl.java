@@ -15,6 +15,25 @@ public class ContractReviewRepositoryCustomImpl implements ContractReviewReposit
     private final JdbcTemplate jdbc;
 
     @Override
+    public boolean hasPortalReceipt(String number, String actor, String documentSha256) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM contract_portal_receipts WHERE contract_number=? AND recipient_username=? AND document_sha256=?)",
+                Boolean.class,
+                number,
+                actor,
+                documentSha256));
+    }
+
+    @Override
+    public int insertPortalReceipt(String number, String actor, String documentSha256) {
+        return jdbc.update(
+                "INSERT INTO contract_portal_receipts(contract_number,recipient_username,document_sha256) VALUES(?,?,?) ON DUPLICATE KEY UPDATE received_at=received_at",
+                number,
+                actor,
+                documentSha256);
+    }
+
+    @Override
     public List<Map<String, Object>> findCompanies(String customerId) {
         return jdbc.queryForList(
                 "SELECT company_email,company_name,tax_code,headquarters_address,representative_name"

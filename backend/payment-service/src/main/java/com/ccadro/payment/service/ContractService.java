@@ -281,9 +281,9 @@ public class ContractService {
 
     @Transactional
     public B2bContractResponse signContract(String contractNumber, SignContractRequest request) {
-        throw new AppException(
-                ErrorCode.CONTRACT_INVALID_STATE,
-                "Gửi lại bản hợp đồng có chữ ký để thẩm định độc lập trên hồ sơ doanh nghiệp đã duyệt.");
+        throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.GONE,
+                "Luồng ký cũ đã ngừng. Gửi PDF có chữ ký tại hồ sơ thẩm định hợp đồng.");
     }
 
     @Transactional

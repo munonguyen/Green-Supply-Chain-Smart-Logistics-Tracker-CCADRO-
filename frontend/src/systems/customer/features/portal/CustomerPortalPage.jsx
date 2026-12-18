@@ -1,3 +1,4 @@
+import useDemoArchives from './hooks/useDemoArchives';
 import { pendingBooking, submitShipmentBooking } from '../../../../services/shipmentBooking';
 import MonthlyCarbonReport from '../../../operations/features/carbon/MonthlyCarbonReport';
 import { AuthenticatedEventSource } from '../../../../utils/AuthenticatedEventSource.js';
@@ -59,7 +60,6 @@ import {
   recordCustomerSlaEvent,
   refundCustomerPayment,
   settleCustomerContractWithEpod,
-  signCustomerContract,
   triggerWebhookPaymentConfirm
 } from '../../../../utils/paymentSync';
 import {
@@ -214,18 +214,7 @@ export default function CustomerPortalPage() {
   const [showDeletedOrders, setShowDeletedOrders] = useState(false);
   const [showDeletedContracts, setShowDeletedContracts] = useState(false);
   const [showDeletedPayments, setShowDeletedPayments] = useState(false);
-  const [softDeletedIds, setSoftDeletedIds] = useState(() => {
-    try {
-      const raw = window.localStorage.getItem('ccadro_soft_deleted_cp_v1');
-      const parsed = raw ? JSON.parse(raw) : null;
-      return {
-        contracts: Array.isArray(parsed?.contracts) ? parsed.contracts : [],
-        payments: Array.isArray(parsed?.payments) ? parsed.payments : []
-      };
-    } catch {
-      return { contracts: [], payments: [] };
-    }
-  });
+  const { archives: softDeletedIds, setArchived } = useDemoArchives(Boolean(demoIdentity));
   const [activeContractModal, setActiveContractModal] = useState(null);
   const [contractNotice, setContractNotice] = useState(null);
 
@@ -685,8 +674,8 @@ export default function CustomerPortalPage() {
   }, [syncContractsFromDb, serverLists]);
 
   const isPaymentSoftDeleted = useCallback(
-    (p) => Boolean(p?.isDeleted) || softDeletedIds.payments.includes(p?.transactionCode),
-    [softDeletedIds.payments]
+    (p) => Boolean(p?.isDeleted) || (demoIdentity && softDeletedIds.payments.includes(p?.transactionCode)),
+    [demoIdentity, softDeletedIds.payments]
   );
 
   const paymentSummary = useMemo(() => {
@@ -757,45 +746,19 @@ export default function CustomerPortalPage() {
   );
   const filteredPayments = paymentPage.items;
 
-  const handleSoftDeletePayment = useCallback((pay) => {
-    const code = pay?.transactionCode;
-    if (!code) return;
-    setSoftDeletedIds((prev) => {
-      const next = {
-        ...prev,
-        payments: prev.payments.includes(code) ? prev.payments : [...prev.payments, code]
-      };
-      try {
-        window.localStorage.setItem('ccadro_soft_deleted_cp_v1', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-    setPaymentNotice(
-      `Đã xóa mềm hóa đơn/giao dịch ${code} (có thể khôi phục trong mục Đã xóa mềm).`
-    );
+  const handleSoftDeletePayment = useCallback((item) => {
+    if (!demoIdentity || !item?.transactionCode) return;
+    setArchived('payments', item.transactionCode, true);
+    setPaymentNotice('Đã ẩn giao dịch trong dữ liệu demo.');
     setTimeout(() => setPaymentNotice(null), 5000);
-  }, []);
+  }, [demoIdentity, setArchived]);
 
-  const handleRestorePayment = useCallback((pay) => {
-    const code = pay?.transactionCode;
-    if (!code) return;
-    setSoftDeletedIds((prev) => {
-      const next = {
-        ...prev,
-        payments: prev.payments.filter((id) => id !== code)
-      };
-      try {
-        window.localStorage.setItem('ccadro_soft_deleted_cp_v1', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-    setPaymentNotice(`Đã khôi phục giao dịch ${code} về sổ cái thanh toán.`);
+  const handleRestorePayment = useCallback((item) => {
+    if (!demoIdentity || !item?.transactionCode) return;
+    setArchived('payments', item.transactionCode, false);
+    setPaymentNotice('Đã khôi phục giao dịch trong dữ liệu demo.');
     setTimeout(() => setPaymentNotice(null), 5000);
-  }, []);
+  }, [demoIdentity, setArchived]);
 
   const openPaymentForOrder = useCallback(
     async (order) => {
@@ -934,8 +897,8 @@ export default function CustomerPortalPage() {
   );
 
   const isContractSoftDeleted = useCallback(
-    (c) => Boolean(c?.isDeleted) || softDeletedIds.contracts.includes(c?.contractNumber),
-    [softDeletedIds.contracts]
+    (c) => Boolean(c?.isDeleted) || (demoIdentity && softDeletedIds.contracts.includes(c?.contractNumber)),
+    [demoIdentity, softDeletedIds.contracts]
   );
 
   const masterMsaContract = useMemo(
@@ -1060,52 +1023,19 @@ export default function CustomerPortalPage() {
   );
   const filteredContracts = contractPage.items;
 
-  const handleSoftDeleteContract = useCallback(
-    async (ctr) => {
-      const num = ctr?.contractNumber;
-      if (!num) return;
-      setSoftDeletedIds((prev) => {
-        const next = {
-          ...prev,
-          contracts: prev.contracts.includes(num) ? prev.contracts : [...prev.contracts, num]
-        };
-        try {
-          window.localStorage.setItem('ccadro_soft_deleted_cp_v1', JSON.stringify(next));
-        } catch {
-          // ignore
-        }
-        return next;
-      });
-      if (ctr?.id) {
-        api.softDeleteContract(ctr.id, user?.username || 'customer').catch(() => {});
-      }
-      setContractNotice(`Đã xóa mềm hợp đồng ${num} (chuyển vào Thùng rác, có thể khôi phục).`);
-      setTimeout(() => setContractNotice(null), 5000);
-    },
-    [user?.username]
-  );
-
-  const handleRestoreContract = useCallback(async (ctr) => {
-    const num = ctr?.contractNumber;
-    if (!num) return;
-    setSoftDeletedIds((prev) => {
-      const next = {
-        ...prev,
-        contracts: prev.contracts.filter((id) => id !== num)
-      };
-      try {
-        window.localStorage.setItem('ccadro_soft_deleted_cp_v1', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-    if (ctr?.id) {
-      api.restoreContract(ctr.id).catch(() => {});
-    }
-    setContractNotice(`Đã khôi phục hợp đồng ${num}.`);
+  const handleSoftDeleteContract = useCallback((item) => {
+    if (!demoIdentity || !item?.contractNumber) return;
+    setArchived('contracts', item.contractNumber, true);
+    setContractNotice('Đã ẩn hợp đồng trong dữ liệu demo.');
     setTimeout(() => setContractNotice(null), 5000);
-  }, []);
+  }, [demoIdentity, setArchived]);
+
+  const handleRestoreContract = useCallback((item) => {
+    if (!demoIdentity || !item?.contractNumber) return;
+    setArchived('contracts', item.contractNumber, false);
+    setContractNotice('Đã khôi phục hợp đồng trong dữ liệu demo.');
+    setTimeout(() => setContractNotice(null), 5000);
+  }, [demoIdentity, setArchived]);
 
   const handleOpenContractForItem = useCallback(
     (orderOrContract) => {
@@ -1155,19 +1085,6 @@ export default function CustomerPortalPage() {
       setTimeout(() => setContractNotice(null), 5000);
     },
     [syncContractsFromDb, user?.companyName, user?.customerId, user?.fullName, user?.username]
-  );
-
-  const handleSignContract = useCallback(
-    async (contractNumber, payload) => {
-      const { contract } = await signCustomerContract(contractNumber, payload);
-      await syncContractsFromDb();
-      if (contract) {
-        setActiveContractModal((prev) => (prev ? { ...prev, contract } : null));
-      }
-      setContractNotice(`Đã nộp hồ sơ thẩm định kích hoạt hợp đồng ${contractNumber}.`);
-      setTimeout(() => setContractNotice(null), 5000);
-    },
-    [syncContractsFromDb]
   );
 
   const handleRecordSlaEvent = useCallback(
@@ -2237,13 +2154,10 @@ export default function CustomerPortalPage() {
   };
 
   const handleDeleteOrder = (shipmentCode) => {
+    if (!demoIdentity) return;
     const actor = user?.username || 'customer';
     const deletedAt = new Date().toISOString();
     setAllShipments((prev) => {
-      const target = prev.find((s) => s.shipmentCode === shipmentCode);
-      if (target?.backendId) {
-        api.softDeleteShipment(target.backendId, actor).catch(() => {});
-      }
       const updated = prev.map((s) =>
         s.shipmentCode === shipmentCode ? { ...s, isDeleted: true, deletedAt, deletedBy: actor } : s
       );
@@ -2256,11 +2170,8 @@ export default function CustomerPortalPage() {
   };
 
   const handleRestoreOrder = (shipmentCode) => {
+    if (!demoIdentity) return;
     setAllShipments((prev) => {
-      const target = prev.find((s) => s.shipmentCode === shipmentCode);
-      if (target?.backendId) {
-        api.restoreShipment(target.backendId).catch(() => {});
-      }
       const updated = prev.map((s) =>
         s.shipmentCode === shipmentCode
           ? { ...s, isDeleted: false, deletedAt: null, deletedBy: null }
@@ -3518,6 +3429,7 @@ export default function CustomerPortalPage() {
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === 'orders' && (
             <CustomerPortalOrdersPanel
+              allowLocalArchive={Boolean(demoIdentity)}
               cardBg={cardBg}
               cardBorder={cardBorder}
               user={user}
@@ -3681,6 +3593,7 @@ export default function CustomerPortalPage() {
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === 'contracts' && (
             <CustomerPortalContractsPanel
+              allowLocalArchive={Boolean(demoIdentity)}
               contractNotice={contractNotice}
               contractSummary={contractSummary}
               masterMsaContract={masterMsaContract}
@@ -3702,7 +3615,6 @@ export default function CustomerPortalPage() {
               deletedContractsCount={deletedContractsCount}
               syncContractsFromDb={syncContractsFromDb}
               allShipments={allShipments}
-              handleSignContract={handleSignContract}
               user={user}
               isContractSoftDeleted={isContractSoftDeleted}
               openPaymentForOrder={openPaymentForOrder}
@@ -3717,6 +3629,7 @@ export default function CustomerPortalPage() {
           ══════════════════════════════════════════════════════════════════ */}
           {activeTab === 'payments' && (
             <CustomerPortalPaymentsPanel
+              allowLocalArchive={Boolean(demoIdentity)}
               paymentNotice={paymentNotice}
               paymentSummary={paymentSummary}
               cardBg={cardBg}
@@ -5260,7 +5173,6 @@ export default function CustomerPortalPage() {
         contract={activeContractModal?.contract || null}
         shipment={activeContractModal?.shipment || null}
         user={user}
-        onSignContract={handleSignContract}
         onRecordSlaEvent={handleRecordSlaEvent}
         onSettleWithEpod={handleSettleContractWithEpod}
         onOpenPayment={openPaymentForOrder}

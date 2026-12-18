@@ -13,9 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.ccadro.payment.dto.request.ContractReviewDecision;
 import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.repository.B2bContractRepository;
 import com.ccadro.payment.repository.custom.ContractReviewRepositoryCustomImpl;
+import com.ccadro.payment.validation.ContractPdfValidator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class ContractReviewServiceTest {
@@ -23,8 +25,8 @@ class ContractReviewServiceTest {
     private final B2bContractRepository contracts = mock(B2bContractRepository.class);
     private final FinancialActorAccess access = mock(FinancialActorAccess.class);
     private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
-    private final ContractReviewService service =
-            new ContractReviewService(new ContractReviewRepositoryCustomImpl(jdbc), contracts, access, json);
+    private final ContractReviewService service = new ContractReviewService(
+            new ContractReviewRepositoryCustomImpl(jdbc), contracts, access, json, new ContractPdfValidator());
     private B2bContract contract;
     private Map<String, Object> row;
 
@@ -52,8 +54,8 @@ class ContractReviewServiceTest {
                 .thenReturn(List.of(row));
     }
 
-    ContractReviewService.Decision approve() {
-        return new ContractReviewService.Decision(true, true, true, true, true, "LEGAL-REVIEW-123", null);
+    ContractReviewDecision approve() {
+        return new ContractReviewDecision(true, true, true, true, true, "LEGAL-REVIEW-123", null);
     }
 
     @Test
@@ -89,7 +91,7 @@ class ContractReviewServiceTest {
 
     @Test
     void incompleteVerificationCannotActivate() {
-        var incomplete = new ContractReviewService.Decision(true, true, false, true, true, "LEGAL-123", null);
+        var incomplete = new ContractReviewDecision(true, true, false, true, true, "LEGAL-123", null);
         assertThrows(
                 ResponseStatusException.class, () -> service.review("HD-TEST", incomplete, "reviewer", "ROLE_ADMIN"));
         assertEquals("DRAFT", contract.getContractStatus());

@@ -147,10 +147,7 @@
     "path": "/api/v1/contracts/{number}/verification/invite",
     "verb": "POST",
     "gatewayRoles": [
-      "ADMIN",
-      "CUSTOMER",
-      "OPERATOR",
-      "DISPATCHER"
+      "ADMIN"
     ],
     "className": "com.ccadro.payment.controller.ContractReviewController",
     "publicIngress": false
@@ -173,10 +170,7 @@
     "path": "/api/v1/contracts/{number}/verification/review",
     "verb": "POST",
     "gatewayRoles": [
-      "ADMIN",
-      "CUSTOMER",
-      "OPERATOR",
-      "DISPATCHER"
+      "ADMIN"
     ],
     "className": "com.ccadro.payment.controller.ContractReviewController",
     "publicIngress": false
@@ -186,10 +180,7 @@
     "path": "/api/v1/contracts/{number}/verification/attachment",
     "verb": "GET",
     "gatewayRoles": [
-      "ADMIN",
-      "CUSTOMER",
-      "OPERATOR",
-      "DISPATCHER"
+      "ADMIN"
     ],
     "className": "com.ccadro.payment.controller.ContractReviewController",
     "publicIngress": false
@@ -582,6 +573,16 @@
       "DISPATCHER"
     ],
     "className": "com.ccadro.payment.observability.PaymentJourneyController",
+    "publicIngress": false
+  },
+  {
+    "method": "receipt",
+    "path": "/api/v1/contracts/{number}/verification/receipt",
+    "verb": "POST",
+    "gatewayRoles": [
+      "CUSTOMER"
+    ],
+    "className": "com.ccadro.payment.controller.ContractReviewController",
     "publicIngress": false
   }
 ]
