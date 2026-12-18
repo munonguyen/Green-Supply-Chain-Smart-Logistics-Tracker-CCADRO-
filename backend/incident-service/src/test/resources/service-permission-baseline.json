@@ -1,0 +1,165 @@
+[
+  {
+    "method": "getAll",
+    "path": "/api/v1/incidents",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDelete",
+    "path": "/api/v1/incidents/{id}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "restore",
+    "path": "/api/v1/incidents/{id}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getById",
+    "path": "/api/v1/incidents/{id}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getByTripId",
+    "path": "/api/v1/incidents/trips/{tripId}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "create",
+    "path": "/api/v1/incidents",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "resolveIncident",
+    "path": "/api/v1/incidents/{incidentId}/resolve",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getResolutions",
+    "path": "/api/v1/incidents/{incidentId}/resolutions",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDemerits",
+    "path": "/api/v1/incidents/drivers/{driverId}/demerits",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDriverDemeritSummary",
+    "path": "/api/v1/incidents/drivers/{driverId}/demerit-summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "reviewDemerit",
+    "path": "/api/v1/incidents/demerits/{demeritId}/review",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.FieldIncidentController",
+    "publicIngress": false
+  },
+  {
+    "method": "incidents",
+    "path": "/api/v1/incidents/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.incident.controller.PagedListController",
+    "publicIngress": false
+  }
+]

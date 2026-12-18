@@ -1,7 +1,12 @@
 package com.ccadro.identity.service;
 
 import java.time.Instant;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,9 +18,10 @@ import com.ccadro.identity.entity.StaffProfile;
 import com.ccadro.identity.exception.AppException;
 import com.ccadro.identity.exception.ErrorCode;
 import com.ccadro.identity.mapper.BranchMapper;
-import com.ccadro.identity.mapper.MapperTextUtils;
 import com.ccadro.identity.repository.BranchRepository;
 import com.ccadro.identity.repository.StaffProfileRepository;
+import com.ccadro.identity.utils.MapperTextUtils;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -38,17 +44,17 @@ public class BranchService {
                 .filter(b -> normalizedRegion == null || normalizedRegion.equalsIgnoreCase(b.getRegion()))
                 .toList();
 
-        List<Branch> ranked = ElasticSearchSupport.filterAndRank(
+        List<Branch> ranked = TextSearchUtils.filterAndRank(
                 filtered,
                 q,
                 b -> List.of(
-                        new ElasticSearchSupport.WeightedField(b.getBranchCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(b.getBranchName(), 4.5),
-                        new ElasticSearchSupport.WeightedField(b.getCity(), 4.0),
-                        new ElasticSearchSupport.WeightedField(b.getRegion(), 3.0),
-                        new ElasticSearchSupport.WeightedField(b.getManagerName(), 3.0),
-                        new ElasticSearchSupport.WeightedField(b.getAddress(), 2.0),
-                        new ElasticSearchSupport.WeightedField(b.getBranchType(), 2.0)));
+                        new TextSearchUtils.WeightedField(b.getBranchCode(), 5.0),
+                        new TextSearchUtils.WeightedField(b.getBranchName(), 4.5),
+                        new TextSearchUtils.WeightedField(b.getCity(), 4.0),
+                        new TextSearchUtils.WeightedField(b.getRegion(), 3.0),
+                        new TextSearchUtils.WeightedField(b.getManagerName(), 3.0),
+                        new TextSearchUtils.WeightedField(b.getAddress(), 2.0),
+                        new TextSearchUtils.WeightedField(b.getBranchType(), 2.0)));
 
         Map<UUID, Long> staffCounts = countActiveStaffByBranch();
         return ranked.stream()

@@ -14,14 +14,17 @@ import com.ccadro.identity.security.IdentityPrincipal;
 import com.ccadro.identity.service.IdentityListQueryService;
 import com.ccadro.pagination.*;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PagedListController {
-    private final IdentityListQueryService queries;
+    IdentityListQueryService queries;
 
     @GetMapping("/users/page")
     @PreAuthorize(IdentityAccess.DIRECTORY)

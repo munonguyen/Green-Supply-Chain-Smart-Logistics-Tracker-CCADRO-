@@ -1,48 +1,51 @@
 package com.ccadro.asset.controller;
 
-import com.ccadro.asset.dto.ApiResponse;
-import com.ccadro.asset.exception.AppException;
-import com.ccadro.asset.exception.ErrorCode;
-import com.ccadro.asset.service.TransportHistoryService;
-import lombok.RequiredArgsConstructor;
+import java.util.UUID;
+
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.UUID;
+import com.ccadro.asset.dto.ApiResponse;
+import com.ccadro.asset.service.TransportHistoryService;
+import com.ccadro.security.ServicePermissions;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/assets")
 @RequiredArgsConstructor
+@PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class TransportHistoryController {
 
-    private final TransportHistoryService history;
+    TransportHistoryService history;
 
     @GetMapping("/containers/{code}/transport-history")
-    public ApiResponse<TransportHistoryService.History> container(@PathVariable String code,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "") String q,
-            @RequestHeader(value = "X-Auth-Scope", required = false) String scope) {
-        authorize(scope);
+    @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)
+    public ApiResponse<TransportHistoryService.History> container(
+            @PathVariable String code,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "") String q) {
         return ApiResponse.success(history.container(code, page, q));
     }
 
     @GetMapping("/drivers/{id}/transport-history")
-    public ApiResponse<TransportHistoryService.History> driver(@PathVariable UUID id,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "") String q,
-            @RequestHeader(value = "X-Auth-Scope", required = false) String scope) {
-        authorize(scope);
+    @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)
+    public ApiResponse<TransportHistoryService.History> driver(
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "") String q) {
         return ApiResponse.success(history.driver(id, page, q));
     }
 
     @GetMapping("/staff-drivers/{id}/transport-history")
-    public ApiResponse<TransportHistoryService.History> staffDriver(@PathVariable UUID id,
-            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "") String q,
-            @RequestHeader(value = "X-Auth-Scope", required = false) String scope) {
-        authorize(scope);
+    @PreAuthorize(ServicePermissions.FLEET_OPERATIONS)
+    public ApiResponse<TransportHistoryService.History> staffDriver(
+            @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "") String q) {
         return ApiResponse.success(history.staffDriver(id, page, q));
-    }
-
-    private void authorize(String scope) {
-        if (!ContainerOperationsAccess.allows(scope)) {
-            throw new AppException(ErrorCode.UNAUTHORIZED);
-        }
     }
 }

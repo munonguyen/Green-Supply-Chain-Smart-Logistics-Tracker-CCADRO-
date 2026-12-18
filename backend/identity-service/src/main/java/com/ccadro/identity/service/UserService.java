@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,8 @@ import com.ccadro.identity.repository.HubIamAccountRepository;
 import com.ccadro.identity.repository.RoleRepository;
 import com.ccadro.identity.repository.UserRepository;
 import com.ccadro.identity.security.IdentityPrincipal;
+import com.ccadro.identity.validation.PasswordPolicy;
+import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -71,6 +74,7 @@ public class UserService {
         }
 
         User user = userMapper.toEntity(request);
+        PasswordPolicy.require(request.getPassword());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         applyCompanyResolution(
                 user, request.getCompanyId(), request.getCompanyName(), request.getCustomerId(), request.getTaxCode());
@@ -161,12 +165,11 @@ public class UserService {
         if (request.getRoles() != null && !request.getRoles().isEmpty()) {
             Set<String> normalizedRoles = request.getRoles().stream()
                     .map(r -> r == null ? "" : r.trim().toUpperCase(Locale.ROOT))
-                    .collect(java.util.stream.Collectors.toSet());
+                    .collect(Collectors.toSet());
             if (isRootAdmin && !normalizedRoles.contains("ADMIN")) {
                 throw new AppException(ErrorCode.UNAUTHORIZED, "Không thể gỡ quyền ADMIN khỏi tài khoản Root Admin.");
             }
-            Set<String> current =
-                    user.getRoles().stream().map(Role::getName).collect(java.util.stream.Collectors.toSet());
+            Set<String> current = user.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
             if (!current.equals(normalizedRoles)) {
                 user.setRoles(resolveAssignment(normalizedRoles));
                 authenticationService.revokeAllSessionsForUser(user.getUsername(), "PROFILE_CHANGED");
@@ -196,6 +199,7 @@ public class UserService {
     public UserResponse resetUserPassword(UUID id, String newPassword, String callerUsername) {
         User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         Instant now = Instant.now();
+        PasswordPolicy.require(newPassword);
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setPasswordChangedAt(now);
         user.setFailedLoginAttempts(0);
@@ -259,32 +263,32 @@ public class UserService {
                 .filter(u -> includeDeleted || !Boolean.TRUE.equals(u.getIsDeleted()))
                 .toList();
 
-        List<User> ranked = ElasticSearchSupport.filterAndRank(
+        List<User> ranked = TextSearchUtils.filterAndRank(
                 filtered,
                 q,
                 u -> List.of(
-                        new ElasticSearchSupport.WeightedField(u.getUsername(), 5.0),
-                        new ElasticSearchSupport.WeightedField(u.getEmail(), 3.5),
-                        new ElasticSearchSupport.WeightedField(u.getPhoneNumber(), 3.0),
-                        new ElasticSearchSupport.WeightedField(
+                        new TextSearchUtils.WeightedField(u.getUsername(), 5.0),
+                        new TextSearchUtils.WeightedField(u.getEmail(), 3.5),
+                        new TextSearchUtils.WeightedField(u.getPhoneNumber(), 3.0),
+                        new TextSearchUtils.WeightedField(
                                 (u.getLastName() != null ? u.getLastName() : "") + " "
                                         + (u.getFirstName() != null ? u.getFirstName() : ""),
                                 4.0),
-                        new ElasticSearchSupport.WeightedField(u.getJobTitle(), 2.5),
-                        new ElasticSearchSupport.WeightedField(u.getDepartment(), 2.5),
-                        new ElasticSearchSupport.WeightedField(u.getCompanyName(), 3.5),
-                        new ElasticSearchSupport.WeightedField(u.getCustomerId(), 3.5),
-                        new ElasticSearchSupport.WeightedField(u.getTaxCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(u.getAssignedHubCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(u.getAssignedShipperCode(), 3.0),
-                        new ElasticSearchSupport.WeightedField(
+                        new TextSearchUtils.WeightedField(u.getJobTitle(), 2.5),
+                        new TextSearchUtils.WeightedField(u.getDepartment(), 2.5),
+                        new TextSearchUtils.WeightedField(u.getCompanyName(), 3.5),
+                        new TextSearchUtils.WeightedField(u.getCustomerId(), 3.5),
+                        new TextSearchUtils.WeightedField(u.getTaxCode(), 3.0),
+                        new TextSearchUtils.WeightedField(u.getAssignedHubCode(), 3.0),
+                        new TextSearchUtils.WeightedField(u.getAssignedShipperCode(), 3.0),
+                        new TextSearchUtils.WeightedField(
                                 u.getRoles() != null
                                         ? u.getRoles().stream()
                                                 .map(Role::getName)
-                                                .collect(java.util.stream.Collectors.joining(" "))
+                                                .collect(Collectors.joining(" "))
                                         : "",
                                 2.5),
-                        new ElasticSearchSupport.WeightedField(u.getStatus(), 1.5)));
+                        new TextSearchUtils.WeightedField(u.getStatus(), 1.5)));
         return ranked.stream().map(userMapper::toResponse).toList();
     }
 
@@ -304,7 +308,7 @@ public class UserService {
         if ("admin".equalsIgnoreCase(user.getUsername())) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Không thể xóa mềm tài khoản Root Admin hệ thống.");
         }
-        java.time.Instant now = java.time.Instant.now();
+        Instant now = Instant.now();
         String actor = callerUsername != null && !callerUsername.isBlank() ? callerUsername : "ADMIN";
         user.setIsDeleted(true);
         user.setDeletedAt(now);
@@ -328,7 +332,7 @@ public class UserService {
 
     public UserResponse restoreUser(UUID id) {
         User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
-        java.time.Instant now = java.time.Instant.now();
+        Instant now = Instant.now();
         user.setIsDeleted(false);
         user.setDeletedAt(null);
         user.setDeletedBy(null);

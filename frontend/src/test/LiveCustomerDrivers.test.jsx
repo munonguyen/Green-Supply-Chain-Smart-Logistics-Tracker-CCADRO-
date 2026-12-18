@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { api } from '../services/api';
 import LiveCustomerDrivers, {
   LiveCustomerDriverDialog
@@ -13,7 +13,11 @@ const driver = {
   licenseClass: 'CE',
   liveStatus: 'AVAILABLE'
 };
+const trip = { tripId: '00000000-0000-0000-0000-000000000002', shipmentCode: 'DELIVERED-01' };
 afterEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  vi.spyOn(api, 'getDriverReviewableTrips').mockResolvedValue({ code: 1000, result: [trip] });
+});
 it('shows only public source fields and uses the real paged driver id to send a review', async () => {
   vi.spyOn(api, 'getDriverReviews').mockResolvedValue({ code: 1000, result: [] });
   const submit = vi.spyOn(api, 'submitDriverReview').mockResolvedValue({
@@ -36,6 +40,7 @@ it('shows only public source fields and uses the real paged driver id to send a 
   fireEvent.click(screen.getByRole('button', { name: 'Gửi đánh giá' }));
   await screen.findByText('Đã lưu đánh giá. Bộ phận kiểm duyệt sẽ tiếp nhận phản hồi.');
   expect(submit).toHaveBeenCalledWith(driver.id, {
+    tripId: trip.tripId,
     authorName: 'Khách thử',
     rating: 2,
     comment: 'Giao hàng chậm'
@@ -58,6 +63,16 @@ it('does not invent success and requires a read check after an uncertain write',
     expect(screen.getByRole('button', { name: 'Gửi đánh giá' })).not.toBeDisabled()
   );
   expect(submit).toHaveBeenCalledTimes(1);
+});
+
+it('cannot submit feedback when there is no delivered trip owned by this customer', async () => {
+  api.getDriverReviewableTrips.mockResolvedValue({ code: 1000, result: [] });
+  vi.spyOn(api, 'getDriverReviews').mockResolvedValue({ code: 1000, result: [] });
+  const submit = vi.spyOn(api, 'submitDriverReview');
+  render(<LiveCustomerDriverDialog driver={driver} authorName="Khách thử" onClose={vi.fn()} />);
+  await screen.findByText('Chưa có chuyến đã giao chưa được đánh giá.');
+  expect(screen.getByRole('button', { name: 'Gửi đánh giá' })).toBeDisabled();
+  expect(submit).not.toHaveBeenCalled();
 });
 it('does not offer customer-side driver provisioning or fictional metrics', () => {
   render(

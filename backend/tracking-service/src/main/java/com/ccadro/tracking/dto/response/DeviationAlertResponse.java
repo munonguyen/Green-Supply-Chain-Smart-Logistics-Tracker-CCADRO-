@@ -1,11 +1,11 @@
 package com.ccadro.tracking.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -25,4 +25,3 @@ public class DeviationAlertResponse {
     Instant resolvedAt;
     Integer persistenceCount;
 }
-

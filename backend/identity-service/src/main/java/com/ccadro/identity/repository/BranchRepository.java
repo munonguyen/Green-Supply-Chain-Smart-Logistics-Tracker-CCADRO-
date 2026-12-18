@@ -1,11 +1,12 @@
 package com.ccadro.identity.repository;
 
-import com.ccadro.identity.entity.Branch;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.Optional;
-import java.util.UUID;
+import com.ccadro.identity.entity.Branch;
 
 @Repository
 public interface BranchRepository extends JpaRepository<Branch, UUID> {

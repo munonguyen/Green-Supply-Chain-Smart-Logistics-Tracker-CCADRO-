@@ -1,3 +1,7 @@
+> Bổ sung mới: [sửa luồng hợp đồng, Kafka, phân quyền và HTTP](DOMAIN_WORKFLOW_HTTP_FIXES_VI.md).
+
+> Bản sửa các lỗi tìm thấy trong lượt nghiệm thu mới: [PUBLIC_READINESS_REGRESSIONS_VI.md](PUBLIC_READINESS_REGRESSIONS_VI.md). Các số liệu bên dưới là baseline của PR #16.
+
 # Trạng thái sửa các điểm chặn public
 
 Nhánh `fix/public-release-session-and-deployment`, [PR #16](https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/pull/16), đặt trên PR #15. Giữ Gateway/Eureka và 11 service, MySQL, năm role. Không merge, đổi DNS, mở firewall hoặc triển khai domain thật trong lần làm việc này.

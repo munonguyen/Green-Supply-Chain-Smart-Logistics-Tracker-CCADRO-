@@ -1,11 +1,13 @@
 package com.ccadro.asset.infrastructure.json;
 
+import java.util.List;
+
+import org.springframework.stereotype.Component;
+
 import com.ccadro.asset.application.port.DriverCertificationCodec;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.List;
-import org.springframework.stereotype.Component;
 
 @Component
 public final class JacksonDriverCertificationCodec implements DriverCertificationCodec {

@@ -1,6 +1,7 @@
 package com.ccadro.tracking.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -12,7 +13,7 @@ import lombok.experimental.FieldDefaults;
 public class RerouteApprovalRequest {
     @NotBlank(message = "decision must not be blank")
     String decision; // ACCEPTED or REJECTED
+
     String comments;
     String approvedBy;
 }
-

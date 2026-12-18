@@ -361,11 +361,12 @@ class AuthenticationAndHubIamServiceTest {
 
         assertThrows(
                 AppException.class,
-                () -> authService.changePassword("shipper_bn1", new ChangePasswordRequest("WrongPass1", "NewPass456")));
+                () -> authService.changePassword(
+                        "shipper_bn1", new ChangePasswordRequest("WrongPass1", "NewPass456-strong")));
 
-        authService.changePassword("shipper_bn1", new ChangePasswordRequest("OldPass123", "NewPass456"));
-        assertTrue(passwordEncoder.matches("NewPass456", persisted.getPassword()));
-        assertTrue(passwordEncoder.matches("NewPass456", iamAccount.getPasswordHash()));
+        authService.changePassword("shipper_bn1", new ChangePasswordRequest("OldPass123", "NewPass456-strong"));
+        assertTrue(passwordEncoder.matches("NewPass456-strong", persisted.getPassword()));
+        assertTrue(passwordEncoder.matches("NewPass456-strong", iamAccount.getPasswordHash()));
     }
 
     @Test

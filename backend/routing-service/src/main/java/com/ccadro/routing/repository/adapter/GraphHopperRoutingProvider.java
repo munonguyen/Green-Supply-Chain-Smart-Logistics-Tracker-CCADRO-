@@ -1,21 +1,19 @@
 package com.ccadro.routing.repository.adapter;
 
-import com.ccadro.routing.entity.*;
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
+import com.ccadro.routing.entity.*;
 
 @Component("graphHopperRoutingProvider")
+@lombok.RequiredArgsConstructor
 public class GraphHopperRoutingProvider implements RoutingProvider {
 
     private static final Logger log = LoggerFactory.getLogger(GraphHopperRoutingProvider.class);
     private final MockRoutingProvider fallbackMockProvider;
-
-    public GraphHopperRoutingProvider(MockRoutingProvider fallbackMockProvider) {
-        this.fallbackMockProvider = fallbackMockProvider;
-    }
 
     @Override
     public String getProviderName() {

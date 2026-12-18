@@ -1,5 +1,14 @@
 package com.ccadro.tracking.service;
 
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
 import com.ccadro.tracking.controller.dto.IngestTelemetryRequest;
 import com.ccadro.tracking.dto.request.CreateTripRequest;
 import com.ccadro.tracking.dto.request.RerouteApprovalRequest;
@@ -9,16 +18,10 @@ import com.ccadro.tracking.entity.DeviationAlert;
 import com.ccadro.tracking.entity.RerouteProposal;
 import com.ccadro.tracking.entity.TelemetryEvent;
 import com.ccadro.tracking.entity.Trip;
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * Facade Service điều phối tổng thể phân hệ Giám sát hành trình & Đổi tuyến động (Tracking Module -
@@ -33,128 +36,121 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class TrackingService {
 
-  TripService tripService;
-  TelemetryIngestionService telemetryIngestionService;
-  DeviationDetectionService deviationDetectionService;
-  RerouteProposalService rerouteProposalService;
-  FleetTelemetryService fleetTelemetryService;
-  FleetTelemetryStreamService fleetTelemetryStreamService;
+    TripService tripService;
+    TelemetryIngestionService telemetryIngestionService;
+    DeviationDetectionService deviationDetectionService;
+    RerouteProposalService rerouteProposalService;
+    FleetTelemetryService fleetTelemetryService;
+    FleetTelemetryStreamService fleetTelemetryStreamService;
 
-  // --- 1. Trip Lifecycle APIs (UC06, UC07, UC08) ---
-  @Transactional
-  public Trip createOrGetTrip(CreateTripRequest request) {
-    return tripService.createOrGetTrip(request);
-  }
+    // --- 1. Trip Lifecycle APIs (UC06, UC07, UC08) ---
+    @Transactional
+    public Trip createOrGetTrip(CreateTripRequest request) {
+        return tripService.createOrGetTrip(request);
+    }
 
-  public List<Trip> getAllTrips() {
-    return tripService.getAllTrips();
-  }
+    public List<Trip> getAllTrips() {
+        return tripService.getAllTrips();
+    }
 
-  public List<Trip> getAllTrips(String q, boolean includeDeleted) {
-    return tripService.getAllTrips(q, includeDeleted);
-  }
+    public List<Trip> getAllTrips(String q, boolean includeDeleted) {
+        return tripService.getAllTrips(q, includeDeleted);
+    }
 
-  public List<Trip> getAllTrips(String q, boolean includeDeleted, UUID driverId) {
-    return tripService.getAllTrips(q, includeDeleted, driverId);
-  }
+    public List<Trip> getAllTrips(String q, boolean includeDeleted, UUID driverId) {
+        return tripService.getAllTrips(q, includeDeleted, driverId);
+    }
 
-  public Optional<Trip> findTripById(UUID tripId) {
-    return tripService.findTripById(tripId);
-  }
+    public Optional<Trip> findTripById(UUID tripId) {
+        return tripService.findTripById(tripId);
+    }
 
-  @Transactional
-  public Trip softDeleteTrip(UUID tripId, String deletedBy) {
-    return tripService.softDeleteTrip(tripId, deletedBy);
-  }
+    @Transactional
+    public Trip softDeleteTrip(UUID tripId, String deletedBy) {
+        return tripService.softDeleteTrip(tripId, deletedBy);
+    }
 
-  @Transactional
-  public Trip restoreTrip(UUID tripId) {
-    return tripService.restoreTrip(tripId);
-  }
+    @Transactional
+    public Trip restoreTrip(UUID tripId) {
+        return tripService.restoreTrip(tripId);
+    }
 
-  public Trip getTripById(UUID tripId) {
-    return tripService.getTripById(tripId);
-  }
+    public Trip getTripById(UUID tripId) {
+        return tripService.getTripById(tripId);
+    }
 
-  @Transactional
-  public Trip startTrip(UUID tripId) {
-    return tripService.startTrip(tripId);
-  }
+    @Transactional
+    public Trip startTrip(UUID tripId) {
+        return tripService.startTrip(tripId);
+    }
 
-  @Transactional
-  public Trip completeTrip(UUID tripId, com.ccadro.tracking.dto.request.CompleteTripRequest data) {
-    return tripService.completeTrip(tripId, data);
-  }
+    @Transactional
+    public Trip completeTrip(UUID tripId, com.ccadro.tracking.dto.request.CompleteTripRequest data) {
+        return tripService.completeTrip(tripId, data);
+    }
 
-  // --- 2. GPS Telemetry Ingestion (UC07, UC08) ---
-  public List<TelemetryEvent> getTelemetryHistory(UUID tripId) {
-    return telemetryIngestionService.getTelemetryHistory(tripId);
-  }
+    // --- 2. GPS Telemetry Ingestion (UC07, UC08) ---
+    public List<TelemetryEvent> getTelemetryHistory(UUID tripId) {
+        return telemetryIngestionService.getTelemetryHistory(tripId);
+    }
 
-  @Transactional
-  public TelemetryEvent ingestTelemetry(IngestTelemetryRequest req) {
-    return telemetryIngestionService.ingestTelemetry(req);
-  }
+    @Transactional
+    public TelemetryEvent ingestTelemetry(IngestTelemetryRequest req) {
+        return telemetryIngestionService.ingestTelemetry(req);
+    }
 
-  // --- 2b. Real-Time Live Fleet Telemetry & SSE Stream ---
-  public List<LiveFleetTelemetryResponse> getLiveFleetTelemetry(String customerId, String q) {
-    return fleetTelemetryService.getLiveFleetTelemetry(customerId, q);
-  }
+    // --- 2b. Real-Time Live Fleet Telemetry & SSE Stream ---
+    public List<LiveFleetTelemetryResponse> getLiveFleetTelemetry(String customerId, String q) {
+        return fleetTelemetryService.getLiveFleetTelemetry(customerId, q);
+    }
 
-  public List<LiveFleetTelemetryResponse> getLiveFleetTelemetry(
-      String customerId, String q, UUID driverId) {
-    return fleetTelemetryService.getLiveFleetTelemetry(customerId, q, driverId);
-  }
+    public List<LiveFleetTelemetryResponse> getLiveFleetTelemetry(String customerId, String q, UUID driverId) {
+        return fleetTelemetryService.getLiveFleetTelemetry(customerId, q, driverId);
+    }
 
-  public LiveFleetTelemetryResponse getLiveTripTelemetry(UUID tripId) {
-    return fleetTelemetryService
-        .getLiveSnapshotForTrip(tripId)
-        .orElseGet(() -> LiveFleetTelemetryResponse.builder().tripId(tripId).build());
-  }
+    public LiveFleetTelemetryResponse getLiveTripTelemetry(UUID tripId) {
+        return fleetTelemetryService.getLiveSnapshotForTrip(tripId).orElseGet(() -> LiveFleetTelemetryResponse.builder()
+                .tripId(tripId)
+                .build());
+    }
 
-  public SseEmitter subscribeFleetStream(String customerId) {
-    return fleetTelemetryStreamService.subscribe(
-        fleetTelemetryService.getLiveFleetTelemetry(customerId, null));
-  }
+    public SseEmitter subscribeFleetStream(String customerId) {
+        return fleetTelemetryStreamService.subscribe(fleetTelemetryService.getLiveFleetTelemetry(customerId, null));
+    }
 
-  // --- 3. Deviation Detection & Alerting (UC09) ---
-  public List<DeviationAlert> getAlerts(UUID tripId) {
-    return deviationDetectionService.getAlerts(tripId);
-  }
+    // --- 3. Deviation Detection & Alerting (UC09) ---
+    public List<DeviationAlert> getAlerts(UUID tripId) {
+        return deviationDetectionService.getAlerts(tripId);
+    }
 
-  public void evaluateDeviationStateMachine(
-      UUID tripId, TelemetryEvent latestEvent, double yellowThreshold, double redThreshold) {
-    deviationDetectionService.evaluateDeviationStateMachine(
-        tripId, latestEvent, yellowThreshold, redThreshold);
-  }
+    public void evaluateDeviationStateMachine(
+            UUID tripId, TelemetryEvent latestEvent, double yellowThreshold, double redThreshold) {
+        deviationDetectionService.evaluateDeviationStateMachine(tripId, latestEvent, yellowThreshold, redThreshold);
+    }
 
-  // --- 4. Dynamic Rerouting & Approval (UC10) ---
-  public List<RerouteProposal> getProposals(UUID tripId) {
-    return rerouteProposalService.getProposals(tripId);
-  }
+    // --- 4. Dynamic Rerouting & Approval (UC10) ---
+    public List<RerouteProposal> getProposals(UUID tripId) {
+        return rerouteProposalService.getProposals(tripId);
+    }
 
-  public List<RerouteProposalResponse> getProposalResponses(UUID tripId) {
-    return rerouteProposalService.getProposalResponses(tripId);
-  }
+    public List<RerouteProposalResponse> getProposalResponses(UUID tripId) {
+        return rerouteProposalService.getProposalResponses(tripId);
+    }
 
-  @Transactional
-  public Optional<RerouteProposalResponse> evaluateDynamicReroute(
-      UUID tripId,
-      String triggerReason,
-      BigDecimal originalRemainingMeters,
-      BigDecimal proposedMeters) {
-    return rerouteProposalService.evaluateDynamicReroute(
-        tripId, triggerReason, originalRemainingMeters, proposedMeters);
-  }
+    @Transactional
+    public Optional<RerouteProposalResponse> evaluateDynamicReroute(
+            UUID tripId, String triggerReason, BigDecimal originalRemainingMeters, BigDecimal proposedMeters) {
+        return rerouteProposalService.evaluateDynamicReroute(
+                tripId, triggerReason, originalRemainingMeters, proposedMeters);
+    }
 
-  @Transactional
-  public Optional<RerouteProposalResponse> calculateRoadReroute(UUID tripId) {
-    return rerouteProposalService.evaluateDynamicRerouteForTrip(tripId, "DISPATCHER_REQUEST");
-  }
+    @Transactional
+    public Optional<RerouteProposalResponse> calculateRoadReroute(UUID tripId) {
+        return rerouteProposalService.evaluateDynamicRerouteForTrip(tripId, "DISPATCHER_REQUEST");
+    }
 
-  @Transactional
-  public RerouteProposalResponse decideRerouteProposal(
-      UUID proposalId, RerouteApprovalRequest request) {
-    return rerouteProposalService.decideRerouteProposal(proposalId, request);
-  }
+    @Transactional
+    public RerouteProposalResponse decideRerouteProposal(UUID proposalId, RerouteApprovalRequest request) {
+        return rerouteProposalService.decideRerouteProposal(proposalId, request);
+    }
 }

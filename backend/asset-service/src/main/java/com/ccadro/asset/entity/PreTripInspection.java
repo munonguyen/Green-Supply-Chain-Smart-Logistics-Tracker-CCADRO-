@@ -1,15 +1,18 @@
 package com.ccadro.asset.entity;
 
-import com.ccadro.asset.entity.enums.InspectionStatus;
+import java.time.Instant;
+import java.util.UUID;
+
 import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
+
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.time.Instant;
-import java.util.UUID;
+import com.ccadro.asset.entity.enums.InspectionStatus;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter

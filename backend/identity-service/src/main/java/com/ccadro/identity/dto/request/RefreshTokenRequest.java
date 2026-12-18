@@ -11,4 +11,3 @@ import lombok.experimental.FieldDefaults;
 public class RefreshTokenRequest {
     String refreshToken;
 }
-

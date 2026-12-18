@@ -1,35 +1,40 @@
 package com.ccadro.notification.service;
 
-import com.ccadro.notification.configuration.EmailProperties;
-import com.ccadro.notification.dto.request.SendEmailRequest;
-import com.ccadro.notification.dto.response.EmailDispatchResponse;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import com.ccadro.notification.configuration.EmailProperties;
+import com.ccadro.notification.dto.request.SendEmailRequest;
+import com.ccadro.notification.dto.response.EmailDispatchResponse;
 
 class TransactionalEmailServiceTest {
 
     @Test
     void keyWithoutExplicitSenderDoesNotEnableLiveEmail() {
-        var props=new EmailProperties();props.setBrevoApikey("qa-key");
-        var service=new TransactionalEmailService(props,RestClient.builder());
+        var props = new EmailProperties();
+        props.setBrevoApikey("qa-key");
+        var service = new TransactionalEmailService(props, RestClient.builder());
         assertFalse(service.isLiveProviderConfigured());
-        assertTrue(service.getProviderStatus().get("missingConfiguration").toString().contains("CCADRO_EMAIL_SENDER"));
+        assertTrue(service.getProviderStatus()
+                .get("missingConfiguration")
+                .toString()
+                .contains("CCADRO_EMAIL_SENDER"));
     }
 
     @Test
     void evidenceWithAmbiguousAcknowledgementRequiresReviewInsteadOfAutomaticResend() {
-        for (boolean timeout : new boolean[]{false, true}) {
+        for (boolean timeout : new boolean[] {false, true}) {
             EmailProperties props = new EmailProperties();
-        props.setSenderEmail("qa@example.invalid");
-        props.setSenderName("QA notifications");
+            props.setSenderEmail("qa@example.invalid");
+            props.setSenderName("QA notifications");
             props.setBrevoApikey("local-key");
             props.setMode("LIVE");
             var builder = RestClient.builder().baseUrl("https://api.brevo.com");
@@ -42,7 +47,11 @@ class TransactionalEmailServiceTest {
             request.setToEmail("review@example.com");
             request.setSubject("Payment evidence");
             request.setHtmlContent("<p>Archived evidence</p>");
-            assertEquals("REVIEW_REQUIRED", new TransactionalEmailService(props, builder.build()).sendEmail(request).getStatus());
+            assertEquals(
+                    "REVIEW_REQUIRED",
+                    new TransactionalEmailService(props, builder.build())
+                            .sendEmail(request)
+                            .getStatus());
             server.verify();
         }
     }
@@ -102,18 +111,30 @@ class TransactionalEmailServiceTest {
         assertEquals("<msg-123@brevo.com>", res.getMessageId());
         server.verify();
     }
+
     @Test
     void unreadableSuccessfulResponseRequiresReviewForBusinessEmail() {
-        for (MediaType contentType : new MediaType[]{MediaType.APPLICATION_JSON,MediaType.APPLICATION_OCTET_STREAM}) {
-            var props=new EmailProperties();props.setSenderEmail("qa@example.invalid");props.setSenderName("QA");props.setMode("LIVE");props.setBrevoApikey("fixture");
-            var builder=RestClient.builder().baseUrl("https://api.brevo.com");
-            var server=MockRestServiceServer.bindTo(builder).build();
-            server.expect(requestTo("https://api.brevo.com/v3/smtp/email")).andRespond(withSuccess("not-json",contentType));
-            var request=new SendEmailRequest();request.setToEmail("qa@example.invalid");request.setSubject("QA");request.setHtmlContent("<p>QA</p>");request.setIdempotencyKey("qa-business-event");
-            assertEquals("REVIEW_REQUIRED",new TransactionalEmailService(props,builder.build()).sendEmail(request).getStatus());
+        for (MediaType contentType : new MediaType[] {MediaType.APPLICATION_JSON, MediaType.APPLICATION_OCTET_STREAM}) {
+            var props = new EmailProperties();
+            props.setSenderEmail("qa@example.invalid");
+            props.setSenderName("QA");
+            props.setMode("LIVE");
+            props.setBrevoApikey("fixture");
+            var builder = RestClient.builder().baseUrl("https://api.brevo.com");
+            var server = MockRestServiceServer.bindTo(builder).build();
+            server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                    .andRespond(withSuccess("not-json", contentType));
+            var request = new SendEmailRequest();
+            request.setToEmail("qa@example.invalid");
+            request.setSubject("QA");
+            request.setHtmlContent("<p>QA</p>");
+            request.setIdempotencyKey("qa-business-event");
+            assertEquals(
+                    "REVIEW_REQUIRED",
+                    new TransactionalEmailService(props, builder.build())
+                            .sendEmail(request)
+                            .getStatus());
             server.verify();
         }
     }
-
 }
-

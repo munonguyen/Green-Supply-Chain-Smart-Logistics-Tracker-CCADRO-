@@ -1,11 +1,12 @@
 package com.ccadro.identity.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -16,9 +17,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "hub_auth_audit_logs")
 public class HubAuthAuditLog {
- @com.fasterxml.jackson.annotation.JsonIgnore
- @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
- private String searchDocument;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @jakarta.persistence.Column(name = "search_document", insertable = false, updatable = false)
+    private String searchDocument;
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -51,4 +52,3 @@ public class HubAuthAuditLog {
     @Column(name = "created_at", nullable = false, updatable = false)
     Instant createdAt = Instant.now();
 }
-

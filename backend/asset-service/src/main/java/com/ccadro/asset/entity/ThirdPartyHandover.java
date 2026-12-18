@@ -1,11 +1,12 @@
 package com.ccadro.asset.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 /**
  * Lưu trữ nghiệp vụ giao nhận container tại điểm đích cho Shipper (Bên thứ 3 / WMS / 3PL).
@@ -94,4 +95,3 @@ public class ThirdPartyHandover {
     @Builder.Default
     Instant updatedAt = Instant.now();
 }
-

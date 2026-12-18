@@ -1,3 +1,4 @@
+import { validPassword, PASSWORD_HELP } from '../../../../utils/passwordPolicy';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useState } from 'react';
 import AuthPageHeader from './AuthPageHeader';
@@ -54,8 +55,8 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
 
-    if (formData.password.length < 3) {
-      setError('Mật khẩu cần tối thiểu 3 ký tự.');
+    if (!validPassword(formData.password)) {
+      setError(PASSWORD_HELP);
       return;
     }
 
@@ -360,7 +361,7 @@ export default function RegisterPage() {
             >
               <div>
                 <label htmlFor="reg-password" style={labelStyle}>
-                  Mật khẩu (&ge; 3 ký tự) *
+                  Mật khẩu (tối thiểu 12 ký tự) *
                 </label>
                 <div style={{ position: 'relative' }}>
                   <KeyRound size={16} color="#94a3b8" style={iconStyle} />
@@ -368,7 +369,7 @@ export default function RegisterPage() {
                     id="reg-password"
                     type={showPassword ? 'text' : 'password'}
                     required
-                    minLength={3}
+                    minLength={12}
                     value={formData.password}
                     onChange={(e) => handleChange('password', e.target.value)}
                     placeholder="Nhập mật khẩu..."
@@ -410,7 +411,7 @@ export default function RegisterPage() {
                     id="reg-confirm"
                     type={showPassword ? 'text' : 'password'}
                     required
-                    minLength={3}
+                    minLength={12}
                     value={formData.confirmPassword}
                     onChange={(e) => handleChange('confirmPassword', e.target.value)}
                     placeholder="Nhập lại mật khẩu..."

@@ -1,11 +1,12 @@
 package com.ccadro.asset.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 /**
  * Trụ sở / Bưu cục Điều phối Khu vực (Local Distribution Hub) nhận dữ liệu hàng hóa từ Container.
@@ -63,4 +64,3 @@ public class LocalDistributionHub {
     @Builder.Default
     Instant updatedAt = Instant.now();
 }
-

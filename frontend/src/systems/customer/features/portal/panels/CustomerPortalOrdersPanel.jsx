@@ -5,6 +5,7 @@ import { PAYMENT_STATUS_META } from '../../../../../utils/paymentSync';
 import SearchToolbar from '../../../../../shared/components/search/SearchToolbar';
 
 export default function CustomerPortalOrdersPanel({
+  allowLocalArchive = false,
   cardBg,
   cardBorder,
   user,
@@ -68,7 +69,9 @@ export default function CustomerPortalOrdersPanel({
             totalCount={orderStatusScopedShipments.length}
             matchedCount={filteredShipments.length}
             showDeleted={showDeletedOrders}
-            onToggleDeleted={() => setShowDeletedOrders((prev) => !prev)}
+            onToggleDeleted={
+              allowLocalArchive ? () => setShowDeletedOrders((prev) => !prev) : undefined
+            }
             deletedCount={deletedUserShipments.length}
           />
 
@@ -339,44 +342,45 @@ export default function CustomerPortalOrdersPanel({
                           Xác nhận nhận hàng
                         </button>
                       )}
-                      {s.isDeleted ? (
-                        <button
-                          type="button"
-                          onClick={() => handleRestoreOrder(s.shipmentCode)}
-                          title="Khôi phục vận đơn đã xóa mềm"
-                          style={{
-                            padding: '5px 10px',
-                            borderRadius: 8,
-                            border: '1px solid rgba(16,185,129,0.4)',
-                            background: 'rgba(16,185,129,0.14)',
-                            color: '#10b981',
-                            fontSize: '0.74rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4
-                          }}
-                        >
-                          <RotateCcw size={13} /> Khôi phục
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteOrder(s.shipmentCode)}
-                          title="Xóa mềm vận đơn (chuyển vào Thùng rác)"
-                          style={{
-                            padding: '5px 8px',
-                            borderRadius: 8,
-                            border: '1px solid rgba(239,68,68,0.3)',
-                            background: 'rgba(239,68,68,0.1)',
-                            color: '#f87171',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      )}
+                      {allowLocalArchive &&
+                        (s.isDeleted ? (
+                          <button
+                            type="button"
+                            onClick={() => handleRestoreOrder(s.shipmentCode)}
+                            title="Khôi phục vận đơn đã xóa mềm"
+                            style={{
+                              padding: '5px 10px',
+                              borderRadius: 8,
+                              border: '1px solid rgba(16,185,129,0.4)',
+                              background: 'rgba(16,185,129,0.14)',
+                              color: '#10b981',
+                              fontSize: '0.74rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4
+                            }}
+                          >
+                            <RotateCcw size={13} /> Khôi phục
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteOrder(s.shipmentCode)}
+                            title="Xóa mềm vận đơn (chuyển vào Thùng rác)"
+                            style={{
+                              padding: '5px 8px',
+                              borderRadius: 8,
+                              border: '1px solid rgba(239,68,68,0.3)',
+                              background: 'rgba(239,68,68,0.1)',
+                              color: '#f87171',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        ))}
                     </div>
                   </td>
                 </tr>

@@ -1,6 +1,7 @@
 package com.ccadro.identity.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -15,12 +16,13 @@ public class JobApplicationStageRequest {
 
     String screeningNotes;
     String interviewScheduledAt;
+
     @jakarta.validation.constraints.Min(0)
     @jakarta.validation.constraints.Max(100)
     Integer interviewScore;
+
     Boolean driveTestPassed;
     Boolean healthCheckDeclared;
     Boolean safetyTrainingDeclared;
     String rejectionReason;
 }
-

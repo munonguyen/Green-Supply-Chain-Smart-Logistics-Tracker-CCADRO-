@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { scopedProfile } from '../config/businessRoles';
 import { useAuth } from '../context/AuthContext';
 import RoleIsolation404Page from '../shared/components/feedback/RoleIsolation404Page';
+import PasswordSetup from '../shared/components/account/PasswordSetup';
 import CcadroLogo from '../shared/components/ui/CcadroLogo';
 
 /**
@@ -50,6 +51,8 @@ export default function RequireRole({ allowedRoles = [], children }) {
   if (Array.isArray(allowedRoles) && allowedRoles.length > 0 && !allowedRoles.includes(scopedProfile(user.role, user.assignedHubCode, user.assignedShipperCode))) {
     return <RoleIsolation404Page allowedRoles={allowedRoles} />;
   }
+
+  if (user.mustChangePassword) return <PasswordSetup />;
 
   return children;
 }

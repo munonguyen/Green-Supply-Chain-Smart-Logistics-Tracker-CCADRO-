@@ -9,14 +9,17 @@ import com.ccadro.identity.security.IdentityAccess;
 import com.ccadro.identity.service.DashboardSummaryService;
 import com.ccadro.pagination.PageEnvelope;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1")
 @PreAuthorize(IdentityAccess.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class DashboardSummaryController {
-    private final DashboardSummaryService service;
+    DashboardSummaryService service;
 
     @GetMapping("/admin/system/dashboard")
     public PageEnvelope<Map<String, Object>> summary() {

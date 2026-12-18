@@ -1,12 +1,13 @@
 package com.ccadro.asset.dto.request;
 
+import java.math.BigDecimal;
+
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.math.BigDecimal;
 
 @Data
 @Builder
@@ -35,4 +36,3 @@ public class VehicleCreateRequest {
     @DecimalMin(value = "0.1", message = "emptyWeightTons must be greater than 0")
     BigDecimal emptyWeightTons;
 }
-

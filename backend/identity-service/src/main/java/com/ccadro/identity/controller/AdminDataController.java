@@ -9,14 +9,17 @@ import com.ccadro.identity.dto.ApiResponse;
 import com.ccadro.identity.security.IdentityAccess;
 import com.ccadro.identity.service.SystemDataInventoryService;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin/system")
 @PreAuthorize(IdentityAccess.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class AdminDataController {
-    private final SystemDataInventoryService service;
+    SystemDataInventoryService service;
 
     @GetMapping("/data")
     public ApiResponse<Map<String, Object>> inventory() {

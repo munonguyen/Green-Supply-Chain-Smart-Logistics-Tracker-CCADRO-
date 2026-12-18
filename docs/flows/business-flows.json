@@ -1,7 +1,7 @@
 {
   "version": 2,
-  "reviewDate": "2026-12-14",
-  "branch": "fix/workflow-ui-and-capacity-controls",
+  "reviewDate": "2026-12-17",
+  "branch": "refactor/all-services-annotation-security",
   "legend": {
     "tested": "Có kiểm thử kịch bản liên quan; không có nghĩa toàn module đã nghiệm thu",
     "module": "Có mã triển khai; chưa nghiệm thu toàn chuỗi thực tế",
@@ -685,7 +685,7 @@
         {
           "id": "msa",
           "title": "Hợp đồng hợp tác MASTER_MSA",
-          "detail": "Phát hành, email bản gốc, người đại diện gửi bản ký\nNgười kiểm tra khác người gửi/phát hành duyệt",
+          "detail": "Phát hành PDF, nhận qua cổng hoặc email, gửi bản ký\nNgười kiểm tra khác người gửi/phát hành duyệt",
           "source": "backend/payment-service/src/main/java/com/ccadro/payment/service/ContractReviewService.java",
           "kind": "module"
         },
@@ -1104,7 +1104,7 @@
           "id": "stages",
           "title": "Thẩm định từng vòng",
           "detail": "SUBMITTED → SCREENING → INTERVIEW_OR_DRIVE_TEST\n→ COMPLIANCE_CHECKING; không nhảy hoặc quay vòng",
-          "source": "backend/identity-service/src/main/java/com/ccadro/identity/validate/JobApplicationValidator.java",
+          "source": "backend/identity-service/src/main/java/com/ccadro/identity/validation/JobApplicationValidator.java",
           "kind": "tested"
         },
         {

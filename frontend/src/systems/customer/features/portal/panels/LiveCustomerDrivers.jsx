@@ -100,6 +100,8 @@ export default function LiveCustomerDrivers({
 export function LiveCustomerDriverDialog({ driver, authorName, onClose, onChanged }) {
   const id = driver.backendId || driver.id;
   const [reviews, setReviews] = useState([]);
+  const [trips, setTrips] = useState([]);
+  const [tripId, setTripId] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -113,6 +115,8 @@ export function LiveCustomerDriverDialog({ driver, authorName, onClose, onChange
   useEffect(() => {
     let current = true;
     setReviews([]);
+    setTrips([]);
+    setTripId('');
     setLoadError('');
     setLoading(true);
     if (!validId(id)) {
@@ -120,12 +124,15 @@ export function LiveCustomerDriverDialog({ driver, authorName, onClose, onChange
       setLoading(false);
       return undefined;
     }
-    api
-      .getDriverReviews(id)
-      .then((response) => {
+    Promise.all([api.getDriverReviews(id), api.getDriverReviewableTrips(id)])
+      .then(([response, eligible]) => {
+        if (!Array.isArray(eligible?.result))
+          throw new Error('Chưa tải được chuyến đủ điều kiện đánh giá.');
         if (!Array.isArray(response?.result)) throw new Error('Phản hồi đánh giá chưa hợp lệ.');
         if (current) {
           setReviews(response.result);
+          setTrips(eligible.result);
+          setTripId(eligible.result[0]?.tripId || '');
           setUncertain(false);
         }
       })
@@ -144,11 +151,12 @@ export function LiveCustomerDriverDialog({ driver, authorName, onClose, onChange
   }, [id, revision]);
   async function submit(event) {
     event.preventDefault();
-    if (saving || wait > 0 || uncertain || !validId(id)) return;
+    if (saving || wait > 0 || uncertain || !validId(id) || !validId(tripId)) return;
     setSaving(true);
     setNotice(null);
     try {
       const response = await api.submitDriverReview(id, {
+        tripId,
         authorName,
         rating: Number(rating),
         comment: comment.trim()
@@ -157,6 +165,8 @@ export function LiveCustomerDriverDialog({ driver, authorName, onClose, onChange
         throw new Error('Máy chủ chưa xác nhận kết quả.');
       setReviews((old) => [response.result, ...old.filter((row) => row.id !== response.result.id)]);
       setComment('');
+      setTrips((old) => old.filter((row) => row.tripId !== tripId));
+      setTripId('');
       setNotice({ ok: true, text: 'Đã lưu đánh giá. Bộ phận kiểm duyệt sẽ tiếp nhận phản hồi.' });
       onChanged?.();
     } catch (error) {
@@ -245,6 +255,25 @@ export function LiveCustomerDriverDialog({ driver, authorName, onClose, onChange
         </section>
         <form onSubmit={submit} aria-label="Gửi đánh giá tài xế">
           <h3>Gửi phản hồi của bạn</h3>
+          <div className="customer-driver-field">
+            <label htmlFor="customer-review-trip">Chuyến đã giao</label>
+            <Select
+              id="customer-review-trip"
+              required
+              value={tripId}
+              onChange={(e) => setTripId(e.target.value)}
+            >
+              <option value="">Chọn chuyến đã giao</option>
+              {trips.map((row) => (
+                <option key={row.tripId} value={row.tripId}>
+                  {row.shipmentCode}
+                </option>
+              ))}
+            </Select>
+            {!loading && !loadError && !trips.length && (
+              <p>Chưa có chuyến đã giao chưa được đánh giá.</p>
+            )}
+          </div>
           {notice && <p role={notice.ok ? 'status' : 'alert'}>{notice.text}</p>}
           <div className="customer-driver-field">
             <label htmlFor="customer-review-rating">Điểm đánh giá</label>
@@ -278,7 +307,7 @@ export function LiveCustomerDriverDialog({ driver, authorName, onClose, onChange
             <Button
               type="submit"
               busy={saving}
-              disabled={!validId(id) || loading || wait > 0 || uncertain}
+              disabled={!validId(id) || !validId(tripId) || loading || wait > 0 || uncertain}
             >
               {wait > 0 ? `Chờ ${wait}s` : 'Gửi đánh giá'}
             </Button>

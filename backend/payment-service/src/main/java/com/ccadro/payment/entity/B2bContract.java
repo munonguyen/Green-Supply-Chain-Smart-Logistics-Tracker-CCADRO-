@@ -1,10 +1,11 @@
 package com.ccadro.payment.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
 
 @Entity
 @Table(name = "b2b_contracts")
@@ -15,9 +16,8 @@ import java.util.UUID;
 @Builder
 public class B2bContract extends BaseEntity {
     @com.fasterxml.jackson.annotation.JsonIgnore
-    @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
+    @jakarta.persistence.Column(name = "search_document", insertable = false, updatable = false)
     private String searchDocument;
-
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -139,4 +139,3 @@ public class B2bContract extends BaseEntity {
     @Column(name = "deleted_by", length = 60)
     private String deletedBy;
 }
-

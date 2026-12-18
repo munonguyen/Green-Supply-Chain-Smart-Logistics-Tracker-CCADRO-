@@ -1,11 +1,12 @@
 package com.ccadro.routing.dto.request;
 
-import jakarta.validation.constraints.NotNull;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.util.UUID;
+
+import jakarta.validation.constraints.NotNull;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -15,13 +16,15 @@ import java.util.UUID;
 public class RerouteVersionRequest {
     @NotNull(message = "shipmentId must not be null")
     UUID shipmentId;
+
     @NotNull
     UUID selectedCandidateId;
+
     @NotNull
     UUID proposalId;
+
     BigDecimal distanceMeters;
     BigDecimal durationSeconds;
     String reason;
     String routeGeoJson;
 }
-

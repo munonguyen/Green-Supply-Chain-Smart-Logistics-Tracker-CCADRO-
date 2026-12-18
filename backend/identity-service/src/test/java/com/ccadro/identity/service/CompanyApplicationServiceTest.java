@@ -3,7 +3,10 @@ package com.ccadro.identity.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -12,13 +15,15 @@ import org.springframework.web.server.ResponseStatusException;
 import com.ccadro.identity.dto.response.CompanyResponse;
 import com.ccadro.identity.entity.User;
 import com.ccadro.identity.repository.UserRepository;
+import com.ccadro.identity.repository.custom.CompanyRepositoryCustomImpl;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class CompanyApplicationServiceTest {
     final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     final UserRepository users = mock(UserRepository.class);
     final CompanyService companies = mock(CompanyService.class);
-    final CompanyApplicationService service = new CompanyApplicationService(jdbc, new ObjectMapper(), users, companies);
+    final CompanyApplicationService service =
+            new CompanyApplicationService(new CompanyRepositoryCustomImpl(jdbc), new ObjectMapper(), users, companies);
     final UUID id = UUID.randomUUID();
     final CompanyApplicationService.Decision approve =
             new CompanyApplicationService.Decision(true, true, true, true, "REGISTRY-123", null);

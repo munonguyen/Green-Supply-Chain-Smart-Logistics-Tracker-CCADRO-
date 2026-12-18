@@ -1,12 +1,14 @@
 package com.ccadro.incident.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-import org.locationtech.jts.geom.Point;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import org.locationtech.jts.geom.Point;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Entity
 @Table(name = "field_incident")
@@ -17,9 +19,8 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class FieldIncident {
     @com.fasterxml.jackson.annotation.JsonIgnore
-    @jakarta.persistence.Column(name="search_document",insertable=false,updatable=false)
+    @jakarta.persistence.Column(name = "search_document", insertable = false, updatable = false)
     private String searchDocument;
-
 
     @Id
     @GeneratedValue(strategy = GenerationType.AUTO)
@@ -43,8 +44,13 @@ public class FieldIncident {
     @Column(name = "incident_location", columnDefinition = "GEOMETRY")
     Point incidentLocation;
 
-    public Double getLatitude() { return incidentLocation != null ? incidentLocation.getY() : null; }
-    public Double getLongitude() { return incidentLocation != null ? incidentLocation.getX() : null; }
+    public Double getLatitude() {
+        return incidentLocation != null ? incidentLocation.getY() : null;
+    }
+
+    public Double getLongitude() {
+        return incidentLocation != null ? incidentLocation.getX() : null;
+    }
 
     @Column(name = "description", nullable = false, columnDefinition = "text")
     String description;

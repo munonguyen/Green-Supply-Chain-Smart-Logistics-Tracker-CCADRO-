@@ -1,10 +1,11 @@
 package com.ccadro.identity.entity;
 
+import java.util.Set;
+
 import jakarta.persistence.*;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.Set;
 
 @Getter
 @Setter
@@ -17,6 +18,7 @@ import java.util.Set;
 public class Role {
     @Id
     String name;
+
     String description;
 
     @Builder.Default
@@ -27,8 +29,6 @@ public class Role {
     @JoinTable(
             name = "role_permissions",
             joinColumns = @JoinColumn(name = "role_name"),
-            inverseJoinColumns = @JoinColumn(name = "permission_name")
-    )
+            inverseJoinColumns = @JoinColumn(name = "permission_name"))
     Set<Permission> permissions;
 }
-

@@ -1,12 +1,13 @@
 package com.ccadro.asset.repository;
 
-import com.ccadro.asset.entity.ThirdPartyHandover;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.ccadro.asset.entity.ThirdPartyHandover;
 
 @Repository
 public interface ThirdPartyHandoverRepository extends JpaRepository<ThirdPartyHandover, UUID> {
@@ -14,4 +15,3 @@ public interface ThirdPartyHandoverRepository extends JpaRepository<ThirdPartyHa
 
     List<ThirdPartyHandover> findAllByOrderByUpdatedAtDesc();
 }
-

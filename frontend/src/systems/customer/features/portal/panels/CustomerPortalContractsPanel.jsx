@@ -17,6 +17,7 @@ import { CONTRACT_STATUS_META } from '../../../../../utils/paymentSync';
 import SearchToolbar from '../../../../../shared/components/search/SearchToolbar';
 
 export default function CustomerPortalContractsPanel({
+  allowLocalArchive = false,
   contractNotice,
   contractSummary,
   masterMsaContract,
@@ -38,8 +39,6 @@ export default function CustomerPortalContractsPanel({
   deletedContractsCount,
   syncContractsFromDb,
   allShipments,
-  handleSignContract,
-  user,
   isContractSoftDeleted,
   openPaymentForOrder,
   handleRestoreContract,
@@ -95,7 +94,7 @@ export default function CustomerPortalContractsPanel({
             value:
               contractSummary.totalPenaltyVnd > 0
                 ? `-${contractSummary.totalPenaltyVnd.toLocaleString('vi-VN')} ₫`
-                : '0 ₫ (100% Đạt)',
+                : '0 ₫',
             sub: `Cam kết OTIF ≥ ${masterMsaContract?.slaOnTimeRatePct ?? 98.5}% • Nhiệt độ ±${masterMsaContract?.slaMaxTempDeviationC ?? 2.0}°C`,
             accent: contractSummary.totalPenaltyVnd > 0 ? '#f59e0b' : '#10b981',
             icon: Gauge
@@ -440,7 +439,9 @@ export default function CustomerPortalContractsPanel({
               totalCount={contractTypeFiltered.length}
               matchedCount={filteredContracts.length}
               showDeleted={showDeletedContracts}
-              onToggleDeleted={() => setShowDeletedContracts((prev) => !prev)}
+              onToggleDeleted={
+                allowLocalArchive ? () => setShowDeletedContracts((prev) => !prev) : undefined
+              }
               deletedCount={deletedContractsCount}
             />
             <button
@@ -729,15 +730,10 @@ export default function CustomerPortalContractsPanel({
                           {ctr.contractStatus === 'DRAFT' && (
                             <button
                               type="button"
-                              onClick={() =>
-                                handleSignContract(ctr.contractNumber, {
-                                  signedByUsername: user?.username || 'customer',
-                                  notes: 'Chủ hàng nộp hồ sơ thẩm định kích hoạt hợp đồng'
-                                })
-                              }
+                              onClick={() => handleOpenContractForItem(ctr)}
                               className="lp-btn lp-btn--primary lp-btn--sm"
                             >
-                              <FileSignature size={13} /> Ký SHA-256
+                              <FileSignature size={13} /> Hồ sơ thẩm định
                             </button>
                           )}
                           {!isMsaRow && linkedOrder && !isContractSoftDeleted(ctr) && (
@@ -753,33 +749,34 @@ export default function CustomerPortalContractsPanel({
                               <CreditCard size={13} /> Thanh Toán
                             </button>
                           )}
-                          {isContractSoftDeleted(ctr) ? (
-                            <button
-                              type="button"
-                              onClick={() => handleRestoreContract(ctr)}
-                              title="Khôi phục hợp đồng"
-                              className="lp-btn lp-btn--ghost lp-btn--sm"
-                              style={{
-                                color: '#10b981',
-                                borderColor: 'rgba(16,185,129,0.45)'
-                              }}
-                            >
-                              <RotateCcw size={13} /> Khôi phục
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleSoftDeleteContract(ctr)}
-                              title="Xóa mềm hợp đồng (chuyển vào Thùng rác)"
-                              className="lp-btn lp-btn--ghost lp-btn--sm"
-                              style={{
-                                color: '#f87171',
-                                borderColor: 'rgba(239,68,68,0.35)'
-                              }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
+                          {allowLocalArchive &&
+                            (isContractSoftDeleted(ctr) ? (
+                              <button
+                                type="button"
+                                onClick={() => handleRestoreContract(ctr)}
+                                title="Khôi phục hợp đồng"
+                                className="lp-btn lp-btn--ghost lp-btn--sm"
+                                style={{
+                                  color: '#10b981',
+                                  borderColor: 'rgba(16,185,129,0.45)'
+                                }}
+                              >
+                                <RotateCcw size={13} /> Khôi phục
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleSoftDeleteContract(ctr)}
+                                title="Xóa mềm hợp đồng (chuyển vào Thùng rác)"
+                                className="lp-btn lp-btn--ghost lp-btn--sm"
+                                style={{
+                                  color: '#f87171',
+                                  borderColor: 'rgba(239,68,68,0.35)'
+                                }}
+                              >
+                                <Trash2 size={13} />
+                              </button>
+                            ))}
                         </div>
                       </td>
                     </tr>

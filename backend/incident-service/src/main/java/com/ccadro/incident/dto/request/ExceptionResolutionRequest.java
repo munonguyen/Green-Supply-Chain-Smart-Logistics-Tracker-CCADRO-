@@ -3,6 +3,7 @@ package com.ccadro.incident.dto.request;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -34,4 +35,3 @@ public class ExceptionResolutionRequest {
 
     String violationCategory;
 }
-

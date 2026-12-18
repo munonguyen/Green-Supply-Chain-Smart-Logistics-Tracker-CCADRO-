@@ -1,3 +1,7 @@
 package com.ccadro.asset.entity.enums;
 
-public enum ContainerSafetyStatus { DRAFT, PASSED, BLOCKED }
+public enum ContainerSafetyStatus {
+    DRAFT,
+    PASSED,
+    BLOCKED
+}

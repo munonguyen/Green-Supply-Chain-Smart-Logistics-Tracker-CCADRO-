@@ -1,8 +1,9 @@
 package com.ccadro.identity.mapper;
 
+import org.mapstruct.*;
+
 import com.ccadro.identity.dto.response.*;
 import com.ccadro.identity.entity.*;
-import org.mapstruct.*;
 
 /** Generated allow-list mappings preserve the public response and leave business decisions in services. */
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)

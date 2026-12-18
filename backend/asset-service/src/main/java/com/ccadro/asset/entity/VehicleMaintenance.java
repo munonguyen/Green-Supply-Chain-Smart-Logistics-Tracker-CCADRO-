@@ -1,15 +1,17 @@
 package com.ccadro.asset.entity;
 
-import com.ccadro.asset.entity.enums.MaintenanceStatus;
-import com.ccadro.asset.entity.enums.MaintenanceType;
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import com.ccadro.asset.entity.enums.MaintenanceStatus;
+import com.ccadro.asset.entity.enums.MaintenanceType;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -18,7 +20,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Entity
-@Table (name = "vehicle_maintenance")
+@Table(name = "vehicle_maintenance")
 public class VehicleMaintenance {
 
     @Id

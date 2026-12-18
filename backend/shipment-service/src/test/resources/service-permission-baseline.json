@@ -1,0 +1,166 @@
+[
+  {
+    "method": "recover",
+    "path": "/api/v1/shipments/dispatch/{code}/recover",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.shipment.controller.DispatchRecoveryController",
+    "publicIngress": false
+  },
+  {
+    "method": "shipments",
+    "path": "/api/v1/shipments/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.shipment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "customer",
+    "path": "/api/v1/shipments/customer/{customerId}/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER"
+    ],
+    "className": "com.ccadro.shipment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "summary",
+    "path": "/api/v1/shipments/summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.shipment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "ownSummary",
+    "path": "/api/v1/shipments/customer/{customerId}/summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER"
+    ],
+    "className": "com.ccadro.shipment.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "getAll",
+    "path": "/api/v1/shipments",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.shipment.controller.ShipmentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getByCustomer",
+    "path": "/api/v1/shipments/customer/{customerId}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER"
+    ],
+    "className": "com.ccadro.shipment.controller.ShipmentController",
+    "publicIngress": false
+  },
+  {
+    "method": "softDelete",
+    "path": "/api/v1/shipments/{id}",
+    "verb": "DELETE",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.shipment.controller.ShipmentController",
+    "publicIngress": false
+  },
+  {
+    "method": "restore",
+    "path": "/api/v1/shipments/{id}/restore",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.shipment.controller.ShipmentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getById",
+    "path": "/api/v1/shipments/{id}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.shipment.controller.ShipmentController",
+    "publicIngress": false
+  },
+  {
+    "method": "create",
+    "path": "/api/v1/shipments",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.shipment.controller.ShipmentController",
+    "publicIngress": false
+  },
+  {
+    "method": "createDispatchOrder",
+    "path": "/api/v1/shipments/dispatch",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.shipment.controller.ShipmentController",
+    "publicIngress": false
+  },
+  {
+    "method": "getDispatchOrder",
+    "path": "/api/v1/shipments/{shipmentId}/dispatch",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.shipment.controller.ShipmentController",
+    "publicIngress": false
+  }
+]

@@ -1,10 +1,10 @@
 package com.ccadro.routing.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -20,4 +20,3 @@ public class RouteDecisionResponse {
     String decidedBy;
     Instant decidedAt;
 }
-

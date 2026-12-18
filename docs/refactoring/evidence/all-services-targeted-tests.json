@@ -1,0 +1,39 @@
+{
+  "source": {
+    "commit": "1d00ee88fcd8cff661ae54c7bcc2098213ee4dcc",
+    "trackedSourceSha256": "2affd175526a1ac980c21bb532630e109d6aa021ba93aaa66e922952f49c4d67",
+    "codeWorkingTreeClean": true,
+    "scope": "Tracked backend, scripts and CI files; documentation excluded"
+  },
+  "scope": "Focused security/filter/introspection tests, 10 Spring route-policy contracts and driver query isolation; not a full-suite count",
+  "counts": {
+    "tests": 26,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "containerMapperRegression": {
+    "tests": 2,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "scope": "Generated MapStruct implementation: omitted flag and explicit flag"
+  },
+  "handlers": 267,
+  "routes": 268,
+  "embeddedLibrary": {
+    "librarySha256": "6631bcb20359e9e79e33e9fc37771710cb91bbe5ffd3140dc4c2bf85fae707d0",
+    "matches": {
+      "incident-service": true,
+      "asset-service": true,
+      "chat-service": true,
+      "routing-service": true,
+      "payment-service": true,
+      "tracking-service": true,
+      "shipment-service": true,
+      "hub-shipper-service": true,
+      "notification-service": true,
+      "carbon-service": true
+    }
+  }
+}

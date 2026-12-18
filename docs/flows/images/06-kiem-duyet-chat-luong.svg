@@ -15,7 +15,7 @@
 <!-- grant -->
 <g id="node1" class="node">
 <title>grant</title>
-<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/identity-service/src/main/java/com/ccadro/identity/entity/BusinessRole.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/entity/BusinessRole.java" target="_blank">
+<g id="a_node1"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/identity-service/src/main/java/com/ccadro/identity/entity/BusinessRole.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/entity/BusinessRole.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M600.5,-457C600.5,-457 350.5,-457 350.5,-457 344.5,-457 338.5,-451 338.5,-445 338.5,-445 338.5,-390 338.5,-390 338.5,-384 344.5,-378 350.5,-378 350.5,-378 600.5,-378 600.5,-378 606.5,-378 612.5,-384 612.5,-390 612.5,-390 612.5,-445 612.5,-445 612.5,-451 606.5,-457 600.5,-457"/>
 <text text-anchor="start" x="374" y="-434.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Admin cấp role REVIEWER</text>
 <text text-anchor="start" x="353.5" y="-412.7" font-family="DejaVu Sans" font-size="11.00">Không tự đăng ký công khai role kiểm duyệt</text>
@@ -26,7 +26,7 @@
 <!-- stages -->
 <g id="node3" class="node">
 <title>stages</title>
-<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/identity-service/src/main/java/com/ccadro/identity/validate/JobApplicationValidator.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/validate/JobApplicationValidator.java" target="_blank">
+<g id="a_node3"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/identity-service/src/main/java/com/ccadro/identity/validation/JobApplicationValidator.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/validation/JobApplicationValidator.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M475,-331C475,-331 158,-331 158,-331 152,-331 146,-325 146,-319 146,-319 146,-264 146,-264 146,-258 152,-252 158,-252 158,-252 475,-252 475,-252 481,-252 487,-258 487,-264 487,-264 487,-319 487,-319 487,-325 481,-331 475,-331"/>
 <text text-anchor="start" x="234" y="-308.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Thẩm định từng vòng</text>
 <text text-anchor="start" x="160.5" y="-286.7" font-family="DejaVu Sans" font-size="11.00">SUBMITTED → SCREENING → INTERVIEW_OR_DRIVE_TEST</text>
@@ -44,7 +44,7 @@
 <!-- handle -->
 <g id="node6" class="node">
 <title>handle</title>
-<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/asset-service/src/main/java/com/ccadro/asset/service/QualityReviewService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/service/QualityReviewService.java" target="_blank">
+<g id="a_node6"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/asset-service/src/main/java/com/ccadro/asset/service/QualityReviewService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/service/QualityReviewService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M863.5,-331C863.5,-331 573.5,-331 573.5,-331 567.5,-331 561.5,-325 561.5,-319 561.5,-319 561.5,-264 561.5,-264 561.5,-258 567.5,-252 573.5,-252 573.5,-252 863.5,-252 863.5,-252 869.5,-252 875.5,-258 875.5,-264 875.5,-264 875.5,-319 875.5,-319 875.5,-325 869.5,-331 863.5,-331"/>
 <text text-anchor="start" x="575.5" y="-308.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Reviewer tiếp nhận và ghi biện pháp</text>
 <text text-anchor="start" x="619.5" y="-286.7" font-family="DejaVu Sans" font-size="11.00">OPEN → IN_PROGRESS → RESOLVED</text>
@@ -62,7 +62,7 @@
 <!-- apply -->
 <g id="node2" class="node">
 <title>apply</title>
-<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/frontend/src/systems/public/features/careers/CareersApplyPage.jsx" xlink:title="frontend/src/systems/public/features/careers/CareersApplyPage.jsx" target="_blank">
+<g id="a_node2"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/frontend/src/systems/public/features/careers/CareersApplyPage.jsx" xlink:title="frontend/src/systems/public/features/careers/CareersApplyPage.jsx" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M301,-457C301,-457 12,-457 12,-457 6,-457 0,-451 0,-445 0,-445 0,-390 0,-390 0,-384 6,-378 12,-378 12,-378 301,-378 301,-378 307,-378 313,-384 313,-390 313,-390 313,-445 313,-445 313,-451 307,-457 301,-457"/>
 <text text-anchor="start" x="82" y="-434.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Ứng viên nộp hồ sơ</text>
 <text text-anchor="start" x="14.5" y="-412.7" font-family="DejaVu Sans" font-size="11.00">Careers thật: backend lỗi không tạo biên nhận local</text>
@@ -80,7 +80,7 @@
 <!-- approve -->
 <g id="node4" class="node">
 <title>approve</title>
-<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/identity-service/src/main/java/com/ccadro/identity/service/JobApplicationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/JobApplicationService.java" target="_blank">
+<g id="a_node4"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/identity-service/src/main/java/com/ccadro/identity/service/JobApplicationService.java" xlink:title="backend/identity&#45;service/src/main/java/com/ccadro/identity/service/JobApplicationService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M453,-205C453,-205 180,-205 180,-205 174,-205 168,-199 168,-193 168,-193 168,-138 168,-138 168,-132 174,-126 180,-126 180,-126 453,-126 453,-126 459,-126 465,-132 465,-138 465,-138 465,-193 465,-193 465,-199 459,-205 453,-205"/>
 <text text-anchor="start" x="224.5" y="-182.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Tiếp nhận đúng một lần</text>
 <text text-anchor="start" x="218.5" y="-160.7" font-family="DejaVu Sans" font-size="11.00">Đủ điều kiện + lái thử đạt với tài xế</text>
@@ -98,7 +98,7 @@
 <!-- feedback -->
 <g id="node5" class="node">
 <title>feedback</title>
-<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/frontend/src/systems/customer/features/portal/panels/LiveCustomerDrivers.jsx" xlink:title="frontend/src/systems/customer/features/portal/panels/LiveCustomerDrivers.jsx" target="_blank">
+<g id="a_node5"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/frontend/src/systems/customer/features/portal/panels/LiveCustomerDrivers.jsx" xlink:title="frontend/src/systems/customer/features/portal/panels/LiveCustomerDrivers.jsx" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M883,-457C883,-457 650,-457 650,-457 644,-457 638,-451 638,-445 638,-445 638,-390 638,-390 638,-384 644,-378 650,-378 650,-378 883,-378 883,-378 889,-378 895,-384 895,-390 895,-390 895,-445 895,-445 895,-451 889,-457 883,-457"/>
 <text text-anchor="start" x="668" y="-434.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Khách gửi đánh giá tài xế</text>
 <text text-anchor="start" x="654.5" y="-412.7" font-family="DejaVu Sans" font-size="11.00">Dùng id thật từ API; chờ server xác nhận</text>
@@ -116,7 +116,7 @@
 <!-- record -->
 <g id="node7" class="node">
 <title>record</title>
-<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/asset-service/src/main/java/com/ccadro/asset/service/QualityReviewService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/service/QualityReviewService.java" target="_blank">
+<g id="a_node7"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/asset-service/src/main/java/com/ccadro/asset/service/QualityReviewService.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/service/QualityReviewService.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M847.5,-205C847.5,-205 589.5,-205 589.5,-205 583.5,-205 577.5,-199 577.5,-193 577.5,-193 577.5,-138 577.5,-138 577.5,-132 583.5,-126 589.5,-126 589.5,-126 847.5,-126 847.5,-126 853.5,-126 859.5,-132 859.5,-138 859.5,-138 859.5,-193 859.5,-193 859.5,-199 853.5,-205 847.5,-205"/>
 <text text-anchor="start" x="602.5" y="-182.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Transaction + version + audit</text>
 <text text-anchor="start" x="591.5" y="-160.7" font-family="DejaVu Sans" font-size="11.00">Ghi đồng thời: một thành công, một HTTP 409</text>
@@ -134,7 +134,7 @@
 <!-- reply -->
 <g id="node8" class="node">
 <title>reply</title>
-<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/fix%2Fworkflow-ui-and-capacity-controls/backend/asset-service/src/main/java/com/ccadro/asset/dto/response/DriverReviewResponse.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/dto/response/DriverReviewResponse.java" target="_blank">
+<g id="a_node8"><a xlink:href="https://github.com/munonguyen/Green-Supply-Chain-Smart-Logistics-Tracker-CCADRO-/blob/refactor%2Fall-services-annotation-security/backend/asset-service/src/main/java/com/ccadro/asset/dto/response/DriverReviewResponse.java" xlink:title="backend/asset&#45;service/src/main/java/com/ccadro/asset/dto/response/DriverReviewResponse.java" target="_blank">
 <path fill="#eaf7ee" stroke="#30946a" stroke-width="1.2" d="M845.5,-79C845.5,-79 591.5,-79 591.5,-79 585.5,-79 579.5,-73 579.5,-67 579.5,-67 579.5,-12 579.5,-12 579.5,-6 585.5,0 591.5,0 591.5,0 845.5,0 845.5,0 851.5,0 857.5,-6 857.5,-12 857.5,-12 857.5,-67 857.5,-67 857.5,-73 851.5,-79 845.5,-79"/>
 <text text-anchor="start" x="613" y="-56.3" font-family="DejaVu Sans" font-weight="bold" font-size="14.00">Khách xem phản hồi đã lưu</text>
 <text text-anchor="start" x="642.5" y="-34.7" font-family="DejaVu Sans" font-size="11.00">Trạng thái và kết quả từ DB</text>

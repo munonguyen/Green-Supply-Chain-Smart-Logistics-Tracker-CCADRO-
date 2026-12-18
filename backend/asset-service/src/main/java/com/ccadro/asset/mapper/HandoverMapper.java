@@ -1,8 +1,9 @@
 package com.ccadro.asset.mapper;
 
+import org.mapstruct.*;
+
 import com.ccadro.asset.dto.response.*;
 import com.ccadro.asset.entity.*;
-import org.mapstruct.*;
 
 /** Generated allow-list mappings preserve the public response and leave business decisions in services. */
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)

@@ -11,19 +11,28 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 
 import com.ccadro.identity.security.IdentityAuthenticationFilter;
 import com.ccadro.identity.security.SecurityErrorHandler;
 import com.ccadro.identity.service.AuthenticationService;
 
+@org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfig {
     @Bean
+    RequestAttributeSecurityContextRepository requestSecurityContexts() {
+        return new RequestAttributeSecurityContextRepository();
+    }
+
+    @Bean
     IdentityAuthenticationFilter identityAuthenticationFilter(
-            AuthenticationService authentication, SecurityErrorHandler errors) {
-        return new IdentityAuthenticationFilter(authentication, errors);
+            AuthenticationService authentication,
+            SecurityErrorHandler errors,
+            RequestAttributeSecurityContextRepository contexts) {
+        return new IdentityAuthenticationFilter(authentication, errors, contexts);
     }
 
     @Bean
@@ -36,13 +45,18 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, IdentityAuthenticationFilter filter, SecurityErrorHandler errors) throws Exception {
+            HttpSecurity http,
+            IdentityAuthenticationFilter filter,
+            SecurityErrorHandler errors,
+            RequestAttributeSecurityContextRepository contexts)
+            throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> {})
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
+                .securityContext(context -> context.securityContextRepository(contexts))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions ->
                         exceptions.authenticationEntryPoint(errors).accessDeniedHandler(errors))

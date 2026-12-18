@@ -20,7 +20,9 @@ class IdentityAuthenticationFilterTest {
 
     private IdentityAuthenticationFilter filter(AuthenticationService service) {
         return new IdentityAuthenticationFilter(
-                service, new SecurityErrorHandler(new ObjectMapper().findAndRegisterModules()));
+                service,
+                new SecurityErrorHandler(new ObjectMapper().findAndRegisterModules()),
+                new org.springframework.security.web.context.RequestAttributeSecurityContextRepository());
     }
 
     @Test
@@ -47,6 +49,9 @@ class IdentityAuthenticationFilterTest {
             assertTrue(actor.hasAuthority("CARBON_READ"));
         });
         assertNull(SecurityContextHolder.getContext().getAuthentication());
+        assertNull(request.getSession(false));
+        assertTrue(new org.springframework.security.web.context.RequestAttributeSecurityContextRepository()
+                .containsContext(request));
     }
 
     @Test

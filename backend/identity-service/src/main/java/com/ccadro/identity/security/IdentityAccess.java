@@ -12,8 +12,8 @@ public final class IdentityAccess {
     public static final String BRANCH_READ =
             "hasAnyRole('ADMIN','REVIEWER','OPERATOR','DISPATCHER','SAFETY_MANAGER','ESG_AUDITOR')";
     public static final String COMPLIANCE = "hasAnyRole('ADMIN','OPERATOR','SAFETY_MANAGER')";
-    public static final String RECRUITMENT = "hasAnyRole('ADMIN','REVIEWER','OPERATOR','SAFETY_MANAGER','HUB_MANAGER')";
-    public static final String RECRUITMENT_APPROVE = "hasAnyRole('ADMIN','REVIEWER','OPERATOR','HUB_MANAGER')";
+    public static final String RECRUITMENT = "hasAnyRole('ADMIN','REVIEWER')";
+    public static final String RECRUITMENT_APPROVE = "hasAnyRole('ADMIN','REVIEWER')";
     public static final String OPERATIONS = "hasAnyRole('ADMIN','OPERATOR','DISPATCHER')";
     public static final String COMPANY_SELF_READ =
             "hasAnyRole('ADMIN','CUSTOMER','OPERATOR','DISPATCHER','SAFETY_MANAGER')";

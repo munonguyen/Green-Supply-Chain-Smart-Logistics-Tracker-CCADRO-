@@ -1,5 +1,15 @@
 package com.ccadro.payment.controller;
 
+import java.util.List;
+import java.util.Map;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
 import com.ccadro.payment.dto.ApiResponse;
 import com.ccadro.payment.dto.request.ConfirmPaymentRequest;
 import com.ccadro.payment.dto.request.CreatePaymentRequest;
@@ -8,194 +18,174 @@ import com.ccadro.payment.dto.request.RefundPaymentRequest;
 import com.ccadro.payment.dto.response.PaymentAuditLogResponse;
 import com.ccadro.payment.dto.response.PaymentSummaryResponse;
 import com.ccadro.payment.dto.response.PaymentTransactionResponse;
+import com.ccadro.payment.service.PaymentApplicationService;
 import com.ccadro.payment.service.PaymentService;
+import com.ccadro.security.ServiceActor;
+import com.ccadro.security.ServicePermissions;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
-@Tag(name = "Payment & Green Billing", description = "Quản lý thanh toán B2B, VietQR, VNPay, thẻ doanh nghiệp & công nợ Xanh Net-30")
+@Tag(
+        name = "Payment & Green Billing",
+        description = "Quản lý thanh toán B2B, VietQR, VNPay, thẻ doanh nghiệp & công nợ Xanh Net-30")
+@PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PaymentController {
+    PaymentApplicationService application;
 
-    private final PaymentService paymentService;
-    private final com.ccadro.payment.service.PaymentInvoiceService invoiceService;
-    private final com.ccadro.payment.service.FinancialActorAccess access;
-    private final com.ccadro.payment.service.PayosService payosService;
-    private final com.ccadro.payment.service.PaymentEvidenceService evidenceService;
+    PaymentService paymentService;
+
+    com.ccadro.payment.service.PayosService payosService;
+    com.ccadro.payment.service.PaymentEvidenceService evidenceService;
 
     @GetMapping("/{transactionCode}/evidence")
-    public ApiResponse<Map<String,Object>> evidence(@PathVariable String transactionCode,
-            @RequestHeader(value="X-Auth-Username",required=false) String username,
-            @RequestHeader(value="X-Auth-Scope",required=false) String scope) {
-        return ApiResponse.success(evidenceService.get(transactionCode,username,scope));
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
+    public ApiResponse<Map<String, Object>> evidence(
+            @PathVariable String transactionCode, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(evidenceService.get(transactionCode, caller.username(), caller.scope()));
     }
+
     @PostMapping("/{transactionCode}/evidence/retry")
-    public ApiResponse<String> retryEvidence(@PathVariable String transactionCode,
-            @RequestHeader(value="X-Auth-Username",required=false) String username,
-            @RequestHeader(value="X-Auth-Scope",required=false) String scope) {
-        evidenceService.retry(transactionCode,username,scope);
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
+    public ApiResponse<String> retryEvidence(
+            @PathVariable String transactionCode, @AuthenticationPrincipal ServiceActor caller) {
+        evidenceService.retry(transactionCode, caller.username(), caller.scope());
         return ApiResponse.success("Đã xếp hàng thử gửi lại");
-    }
-    private void requireAdmin(String scope) {
-        if(scope==null || !java.util.Arrays.asList(scope.split("\\s+")).contains("ROLE_ADMIN"))
-            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN,"Chỉ ADMIN được đối soát thanh toán thủ công");
     }
 
     @GetMapping
     @Operation(summary = "Danh sách giao dịch thanh toán & hóa đơn B2B (Elastic search ?q=, Xóa mềm & lọc)")
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
     public ApiResponse<List<PaymentTransactionResponse>> getPayments(
             @RequestParam(required = false) String customerId,
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String shipmentCode,
             @RequestParam(required = false) String q,
             @RequestParam(required = false, defaultValue = "false") boolean includeDeleted,
-        @RequestHeader("X-Auth-Username") String actor,@RequestHeader("X-Auth-Scope") String scope
-    ) {
-        customerId=access.effectiveCustomer(customerId,actor,scope);
-        return ApiResponse.success(paymentService.getPayments(customerId, status, shipmentCode, q, includeDeleted));
+            @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(
+                application.getPayments(customerId, status, shipmentCode, q, includeDeleted, caller));
     }
 
     @DeleteMapping("/{transactionCode}")
     @Operation(summary = "Xóa mềm giao dịch/hóa đơn B2B")
+    @PreAuthorize(ServicePermissions.ADMIN)
     public ApiResponse<PaymentTransactionResponse> softDeletePayment(
-            @PathVariable String transactionCode,
-            @RequestHeader("X-Auth-Username") String callerUsername,
-        @RequestHeader("X-Auth-Scope") String scope
-    ) {
-        access.requireAdmin(scope);
-        return ApiResponse.success("Đã xóa mềm giao dịch thanh toán", paymentService.softDeletePayment(transactionCode, callerUsername));
+            @PathVariable String transactionCode, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(
+                "Đã xóa mềm giao dịch thanh toán",
+                paymentService.softDeletePayment(transactionCode, caller.username()));
     }
 
     @PostMapping("/{transactionCode}/restore")
     @Operation(summary = "Khôi phục giao dịch thanh toán đã xóa mềm")
-    public ApiResponse<PaymentTransactionResponse> restorePayment(@PathVariable String transactionCode, @RequestHeader("X-Auth-Scope") String scope) {
-        access.requireAdmin(scope);
+    @PreAuthorize(ServicePermissions.ADMIN)
+    public ApiResponse<PaymentTransactionResponse> restorePayment(@PathVariable String transactionCode) {
         return ApiResponse.success("Đã khôi phục giao dịch thanh toán", paymentService.restorePayment(transactionCode));
     }
 
     @GetMapping("/summary")
     @Operation(summary = "Thống kê tổng quan thanh toán, công nợ Net-30 và ưu đãi cước xanh ESG")
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
     public ApiResponse<PaymentSummaryResponse> getSummary(
-            @RequestParam(required = false) String customerId,
-        @RequestHeader("X-Auth-Username") String actor,@RequestHeader("X-Auth-Scope") String scope
-    ) {
-        customerId=access.effectiveCustomer(customerId,actor,scope);
-        return ApiResponse.success(paymentService.getSummary(customerId));
+            @RequestParam(required = false) String customerId, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(application.getSummary(customerId, caller));
     }
 
     @GetMapping("/{transactionCode}")
     @Operation(summary = "Xem chi tiết giao dịch & hóa đơn VAT theo mã giao dịch")
-    public ApiResponse<PaymentTransactionResponse> getPaymentDetail(@PathVariable String transactionCode,
-        @RequestHeader("X-Auth-Username") String actor,@RequestHeader("X-Auth-Scope") String scope) {
-        access.requireCustomer(paymentService.getByTransactionCode(transactionCode).getCustomerId(),actor,scope);
-        return ApiResponse.success(paymentService.getByTransactionCode(transactionCode));
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
+    public ApiResponse<PaymentTransactionResponse> getPaymentDetail(
+            @PathVariable String transactionCode, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(application.getPaymentDetail(transactionCode, caller));
     }
 
     @GetMapping("/{transactionCode}/logs")
     @Operation(summary = "Xem lịch sử đối soát trạng thái giao dịch")
-    public ApiResponse<List<PaymentAuditLogResponse>> getPaymentLogs(@PathVariable String transactionCode,
-        @RequestHeader("X-Auth-Username") String actor,@RequestHeader("X-Auth-Scope") String scope) {
-        access.requireCustomer(paymentService.getByTransactionCode(transactionCode).getCustomerId(),actor,scope);
-        return ApiResponse.success(paymentService.getAuditLogs(transactionCode));
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
+    public ApiResponse<List<PaymentAuditLogResponse>> getPaymentLogs(
+            @PathVariable String transactionCode, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(application.getPaymentLogs(transactionCode, caller));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Khởi tạo yêu cầu thanh toán & sinh hóa đơn điện tử VAT")
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
     public ApiResponse<PaymentTransactionResponse> createPayment(
-            @Valid @RequestBody CreatePaymentRequest request,
-            @RequestHeader("X-Auth-Username") String username,
-            @RequestHeader("X-Auth-Email") String email,
-            @RequestHeader(value="X-Auth-Scope",required=false) String scope
-    ) {
-        if (email.isBlank()) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,"Tài khoản cần có email nhận hồ sơ");
-        access.requireCustomer(request.getCustomerId(),username,scope);
-        request.setCreatedByUsername(username);
-        request.setReceiptEmail(email);
-        if(Boolean.TRUE.equals(request.getInstantConfirm())) requireAdmin(scope);
+            @Valid @RequestBody CreatePaymentRequest request, @AuthenticationPrincipal ServiceActor caller) {
         return ApiResponse.success(
-                "Đã khởi tạo hóa đơn & yêu cầu thanh toán thành công",
-                invoiceService.issue(request)
-        );
+                "Đã khởi tạo hóa đơn & yêu cầu thanh toán thành công", application.createPayment(request, caller));
     }
 
     @PostMapping("/{transactionCode}/confirm")
     @Operation(summary = "Xác nhận thanh toán thành công (VietQR / VNPay / MoMo / Thẻ)")
+    @PreAuthorize(ServicePermissions.ADMIN)
     public ApiResponse<PaymentTransactionResponse> confirmPayment(
             @PathVariable String transactionCode,
             @RequestBody ConfirmPaymentRequest request,
-            @RequestHeader("X-Auth-Username") String actor,
-            @RequestHeader(value="X-Auth-Scope",required=false) String scope
-    ) {
-        requireAdmin(scope);
-        request.setActor(actor);
+            @AuthenticationPrincipal ServiceActor caller) {
         return ApiResponse.success(
-                "Đã ghi nhận đối soát thanh toán",
-                paymentService.confirmPayment(transactionCode, request)
-        );
+                "Đã ghi nhận đối soát thanh toán", application.confirmPayment(transactionCode, request, caller));
     }
 
     @PostMapping("/{transactionCode}/refund")
     @Operation(summary = "Ghi nhận hoàn tiền ngoài hệ thống đã đối soát; không chuyển tiền")
+    @PreAuthorize(ServicePermissions.ADMIN)
     public ApiResponse<PaymentTransactionResponse> refundPayment(
             @PathVariable String transactionCode,
             @RequestBody RefundPaymentRequest request,
-            @RequestHeader("X-Auth-Username") String actor,
-            @RequestHeader(value="X-Auth-Scope",required=false) String scope
-    ) {
-        requireAdmin(scope);
-        request.setActor(actor);
+            @AuthenticationPrincipal ServiceActor caller) {
         return ApiResponse.success(
                 "Đã ghi nhận chứng từ hoàn tiền ngoài hệ thống",
-                paymentService.refundPayment(transactionCode, request)
-        );
+                application.refundPayment(transactionCode, request, caller));
     }
 
     @PostMapping("/{transactionCode}/cancel")
-    public ApiResponse<PaymentTransactionResponse> cancelPayment(@PathVariable String transactionCode,
-            @RequestBody RefundPaymentRequest request, @RequestHeader("X-Auth-Username") String actor,
-            @RequestHeader("X-Auth-Scope") String scope) {
-        requireAdmin(scope);
-        request.setActor(actor);
-        return ApiResponse.success(paymentService.cancelPayment(transactionCode, request));
+    @PreAuthorize(ServicePermissions.ADMIN)
+    public ApiResponse<PaymentTransactionResponse> cancelPayment(
+            @PathVariable String transactionCode,
+            @RequestBody RefundPaymentRequest request,
+            @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(application.cancelPayment(transactionCode, request, caller));
     }
 
     @GetMapping("/gateway/status")
     @Operation(summary = "Kiểm tra trạng thái kết nối cổng thanh toán bên thứ 3 (VNPay/PayOS vs SANDBOX)")
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
     public ApiResponse<Map<String, Object>> getGatewayStatus() {
         return ApiResponse.success(paymentService.getGatewayStatus());
     }
 
     @PostMapping("/{transactionCode}/checkout-session")
-    @Operation(summary = "Khởi tạo phiên chuyển hướng cổng thanh toán bên thứ 3 (VNPay HMAC-SHA512 / PayOS / Sandbox QR)")
+    @Operation(
+            summary = "Khởi tạo phiên chuyển hướng cổng thanh toán bên thứ 3 (VNPay HMAC-SHA512 / PayOS / Sandbox QR)")
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
     public ApiResponse<Map<String, Object>> createCheckoutSession(
             @PathVariable String transactionCode,
             @RequestParam(defaultValue = "PAYOS") String provider,
-            @RequestHeader("X-Auth-Username") String actor,
-            @RequestHeader("X-Auth-Scope") String scope
-    ) {
-        if (!"PAYOS".equalsIgnoreCase(provider)) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,"Sử dụng PAYOS cho luồng thanh toán này");
+            @AuthenticationPrincipal ServiceActor caller) {
         return ApiResponse.success(
-                "Đã khởi tạo phiên thanh toán",
-                payosService.checkout(transactionCode, actor, scope)
-        );
+                "Đã khởi tạo phiên thanh toán", application.createCheckoutSession(transactionCode, provider, caller));
     }
 
     @PostMapping("/{transactionCode}/reconcile")
-    public ApiResponse<Map<String,Object>> reconcile(@PathVariable String transactionCode,
-            @RequestHeader("X-Auth-Username") String actor, @RequestHeader("X-Auth-Scope") String scope) {
-        return ApiResponse.success(payosService.reconcile(transactionCode, actor, scope));
+    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
+    public ApiResponse<Map<String, Object>> reconcile(
+            @PathVariable String transactionCode, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(payosService.reconcile(transactionCode, caller.username(), caller.scope()));
     }
 
     @PostMapping("/webhook/payos")
+    @PreAuthorize(ServicePermissions.PUBLIC)
     public ApiResponse<String> payosWebhook(@RequestBody com.fasterxml.jackson.databind.JsonNode payload) {
         payosService.webhook(payload);
         return ApiResponse.success("Đã tiếp nhận PayOS");
@@ -203,14 +193,10 @@ public class PaymentController {
 
     @PostMapping("/webhook/{provider}")
     @Operation(summary = "Nhận Webhook đối soát tự động từ cổng thanh toán (VietQR / VNPay / MoMo) kèm chữ ký HMAC")
+    @PreAuthorize(ServicePermissions.PUBLIC)
     public ApiResponse<PaymentTransactionResponse> handleWebhook(
-            @PathVariable String provider,
-            @Valid @RequestBody PaymentWebhookCallbackRequest request
-    ) {
+            @PathVariable String provider, @Valid @RequestBody PaymentWebhookCallbackRequest request) {
         return ApiResponse.success(
-                "Webhook đối soát thành công",
-                paymentService.processWebhookCallback(provider, request)
-        );
+                "Webhook đối soát thành công", paymentService.processWebhookCallback(provider, request));
     }
 }
-

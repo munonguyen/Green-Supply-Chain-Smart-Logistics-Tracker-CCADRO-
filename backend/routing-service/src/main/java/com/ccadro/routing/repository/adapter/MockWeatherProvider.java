@@ -1,11 +1,12 @@
 package com.ccadro.routing.repository.adapter;
 
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.springframework.stereotype.Component;
+
 import com.ccadro.routing.entity.Location;
 import com.ccadro.routing.entity.WeatherCondition;
 import com.ccadro.routing.entity.WeatherProvider;
-import org.springframework.stereotype.Component;
-
-import java.util.concurrent.atomic.AtomicReference;
 
 @Component("mockWeatherProvider")
 public class MockWeatherProvider implements WeatherProvider {

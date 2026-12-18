@@ -1,11 +1,12 @@
 package com.ccadro.asset.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @Setter
@@ -23,6 +24,9 @@ public class DriverReview {
 
     @Column(name = "driver_id", nullable = false)
     UUID driverId;
+
+    @Column(name = "trip_id")
+    UUID tripId;
 
     @Column(name = "author_name", nullable = false, length = 150)
     String authorName;
@@ -50,4 +54,3 @@ public class DriverReview {
     @Builder.Default
     Instant createdAt = Instant.now();
 }
-

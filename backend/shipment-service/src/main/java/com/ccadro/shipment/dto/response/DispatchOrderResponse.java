@@ -1,10 +1,10 @@
 package com.ccadro.shipment.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -25,4 +25,3 @@ public class DispatchOrderResponse {
     String status;
     String notes;
 }
-

@@ -1,0 +1,341 @@
+[
+  {
+    "method": "getFactors",
+    "path": "/api/v1/carbon/factors",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "submitPod",
+    "path": "/api/v1/carbon/pod",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "calculateEmissions",
+    "path": "/api/v1/carbon/calculate",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "getTripCalculations",
+    "path": "/api/v1/carbon/trips/{tripId}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "getBenchmarks",
+    "path": "/api/v1/carbon/benchmarks",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "evaluateTripBenchmark",
+    "path": "/api/v1/carbon/benchmarks/evaluate/{tripId}",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "getTripBenchmarkResults",
+    "path": "/api/v1/carbon/benchmarks/trips/{tripId}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "exportReport",
+    "path": "/api/v1/carbon/reports/export",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "ownSummary",
+    "path": "/api/v1/carbon/my-summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "summary",
+    "path": "/api/v1/carbon/summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "getReports",
+    "path": "/api/v1/carbon/reports",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "getFuels",
+    "path": "/api/v1/carbon/fuels",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "calculateFromFuelCost",
+    "path": "/api/v1/carbon/calculate/fuel-cost",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.CarbonController",
+    "publicIngress": false
+  },
+  {
+    "method": "benchmarks",
+    "path": "/api/v1/carbon/benchmarks/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "reports",
+    "path": "/api/v1/carbon/reports/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "overview",
+    "path": "/api/v1/carbon/energy",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  },
+  {
+    "method": "observations",
+    "path": "/api/v1/carbon/energy/observations/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  },
+  {
+    "method": "profiles",
+    "path": "/api/v1/carbon/energy/profiles/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  },
+  {
+    "method": "observation",
+    "path": "/api/v1/carbon/energy/observations/{id}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  },
+  {
+    "method": "profile",
+    "path": "/api/v1/carbon/energy/profiles/{vehicleId}",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  },
+  {
+    "method": "estimate",
+    "path": "/api/v1/carbon/energy/estimate",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  },
+  {
+    "method": "observe",
+    "path": "/api/v1/carbon/energy/observations",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  },
+  {
+    "method": "review",
+    "path": "/api/v1/carbon/energy/observations/{id}/review",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  },
+  {
+    "method": "validate",
+    "path": "/api/v1/carbon/energy/profiles/{id}/validate",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "ESG_AUDITOR"
+    ],
+    "className": "com.ccadro.carbon.energy.EnergyController",
+    "publicIngress": false
+  }
+]

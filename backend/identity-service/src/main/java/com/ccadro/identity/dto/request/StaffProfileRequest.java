@@ -1,13 +1,14 @@
 package com.ccadro.identity.dto.request;
 
+import java.time.LocalDate;
+import java.util.UUID;
+
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.time.LocalDate;
-import java.util.UUID;
 
 @Data
 @Builder

@@ -1,10 +1,11 @@
 package com.ccadro.routing.dto.request;
 
+import java.util.UUID;
+
 import jakarta.validation.constraints.NotNull;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.UUID;
 
 @Data
 @Builder
@@ -23,4 +24,3 @@ public class RouteDecisionRequest {
     String dispatcherNotes;
     String decidedBy;
 }
-

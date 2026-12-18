@@ -1156,12 +1156,12 @@ export default function GovernanceAndSafetyPage({
                         marginBottom: '4px'
                       }}
                     >
-                      Mật khẩu khởi tạo (&ge; 3 ký tự) *
+                      Mật khẩu khởi tạo (tối thiểu 12 ký tự) *
                     </label>
                     <input
                       type="password"
                       required
-                      minLength={3}
+                      minLength={12}
                       autoComplete="new-password"
                       placeholder="Mật khẩu khởi tạo"
                       value={newUserForm.password}

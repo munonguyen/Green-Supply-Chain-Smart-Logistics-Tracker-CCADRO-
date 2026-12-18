@@ -1,12 +1,12 @@
 package com.ccadro.payment.dto.response;
 
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @Builder
@@ -23,4 +23,3 @@ public class ContractSlaEventResponse {
     private String description;
     private Instant createdAt;
 }
-

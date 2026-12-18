@@ -1,15 +1,15 @@
 package com.ccadro.shipment.dto.request;
 
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
+import java.math.BigDecimal;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
-import java.math.BigDecimal;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Getter
 @Setter
@@ -25,6 +25,7 @@ public class CreateShipmentRequest {
 
     @NotBlank(message = "Origin name cannot be blank")
     private String originName;
+
     private String originAddress;
 
     @NotNull(message = "Origin longitude is required")
@@ -35,6 +36,7 @@ public class CreateShipmentRequest {
 
     @NotBlank(message = "Destination name cannot be blank")
     private String destinationName;
+
     private String destinationAddress;
 
     @NotNull(message = "Destination longitude is required")

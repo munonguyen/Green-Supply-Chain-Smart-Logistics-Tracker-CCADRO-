@@ -1,17 +1,13 @@
 package com.ccadro.asset.dto;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.ccadro.asset.dto.request.PreTripInspectionRequest;
 import com.ccadro.asset.entity.enums.InspectionStatus;
 import com.ccadro.asset.entity.enums.VehicleStatus;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
-public record ChecklistEvaluation(
-        Map<String, String> items,
-        int failuresCount,
-        boolean allPassed
-) {
+public record ChecklistEvaluation(Map<String, String> items, int failuresCount, boolean allPassed) {
     public static ChecklistEvaluation from(PreTripInspectionRequest req) {
         Map<String, Boolean> raw = new LinkedHashMap<>();
         raw.put("tires", Boolean.TRUE.equals(req.getTirePressurePassed()));
@@ -37,4 +33,3 @@ public record ChecklistEvaluation(
         return allPassed ? VehicleStatus.AVAILABLE : VehicleStatus.MAINTENANCE;
     }
 }
-

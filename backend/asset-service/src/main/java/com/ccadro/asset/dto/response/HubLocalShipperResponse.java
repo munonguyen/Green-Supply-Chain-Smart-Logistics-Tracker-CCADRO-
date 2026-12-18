@@ -1,9 +1,9 @@
 package com.ccadro.asset.dto.response;
 
+import java.util.UUID;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.UUID;
 
 @Data
 @Builder
@@ -31,4 +31,3 @@ public class HubLocalShipperResponse {
     String shiftStatus;
     Double rating;
 }
-

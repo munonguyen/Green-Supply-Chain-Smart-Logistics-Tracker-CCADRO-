@@ -1,10 +1,10 @@
 package com.ccadro.payment.dto.request;
 
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-
 import jakarta.validation.constraints.NotBlank;
+
+import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
@@ -37,4 +37,3 @@ public class CreateContractRequest {
     private Boolean autoSign;
     private String notes;
 }
-

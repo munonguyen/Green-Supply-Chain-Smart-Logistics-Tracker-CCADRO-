@@ -1,14 +1,17 @@
 package com.ccadro.routing.mapper;
 
-import com.ccadro.routing.dto.response.RouteCandidateResponse;
-import com.ccadro.routing.entity.RouteCandidate;
-import com.ccadro.routing.entity.RouteCandidateData;
+import java.util.List;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import java.util.List;
+import com.ccadro.routing.dto.response.RouteCandidateResponse;
+import com.ccadro.routing.entity.RouteCandidate;
+import com.ccadro.routing.entity.RouteCandidateData;
 
-@Mapper(componentModel = "spring", uses = {GeometryMapper.class})
+@Mapper(
+        componentModel = "spring",
+        uses = {GeometryMapper.class})
 public interface RoutingMapper {
 
     @Mapping(target = "id", ignore = true)

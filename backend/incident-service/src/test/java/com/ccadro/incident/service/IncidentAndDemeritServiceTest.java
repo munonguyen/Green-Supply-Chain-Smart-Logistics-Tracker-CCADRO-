@@ -1,5 +1,18 @@
 package com.ccadro.incident.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
 import com.ccadro.incident.client.EmergencyNotificationPublisher;
 import com.ccadro.incident.configuration.CcadroProperties;
 import com.ccadro.incident.dto.request.ExceptionResolutionRequest;
@@ -15,30 +28,22 @@ import com.ccadro.incident.mapper.FieldIncidentMapper;
 import com.ccadro.incident.repository.DemeritRecordRepository;
 import com.ccadro.incident.repository.ExceptionResolutionRepository;
 import com.ccadro.incident.repository.FieldIncidentRepository;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class IncidentAndDemeritServiceTest {
 
     @Mock
     FieldIncidentRepository fieldIncidentRepository;
+
     @Mock
     ExceptionResolutionRepository exceptionResolutionRepository;
+
     @Mock
     DemeritRecordRepository demeritRecordRepository;
+
     @Mock
     FieldIncidentMapper fieldIncidentMapper;
+
     @Mock
     EmergencyNotificationPublisher notificationPublisher;
 
@@ -47,18 +52,9 @@ class IncidentAndDemeritServiceTest {
         CcadroProperties props = new CcadroProperties();
         DemeritGovernanceService demeritService = new DemeritGovernanceService(demeritRecordRepository, props);
         ExceptionResolutionService resolutionService = new ExceptionResolutionService(
-                fieldIncidentRepository,
-                exceptionResolutionRepository,
-                demeritService,
-                fieldIncidentMapper
-        );
+                fieldIncidentRepository, exceptionResolutionRepository, demeritService, fieldIncidentMapper);
         FieldIncidentService incidentService = new FieldIncidentService(
-                fieldIncidentRepository,
-                fieldIncidentMapper,
-                notificationPublisher,
-                resolutionService,
-                demeritService
-        );
+                fieldIncidentRepository, fieldIncidentMapper, notificationPublisher, resolutionService, demeritService);
 
         UUID driverId = UUID.randomUUID();
         UUID tripId = UUID.randomUUID();
@@ -109,23 +105,28 @@ class IncidentAndDemeritServiceTest {
         when(fieldIncidentMapper.toResolutionEntity(eq(incidentId), any())).thenReturn(new ExceptionResolution());
         when(exceptionResolutionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        ExceptionResolution resolution = incidentService.resolveIncident(incidentId, ExceptionResolutionRequest.builder()
-                .reviewedBy("safety_mgr_01")
-                .decision("ESCALATE_TO_DEMERIT")
-                .demeritPoints(5)
-                .reviewNotes("Đi sai tuyến không báo trước")
-                .build());
+        ExceptionResolution resolution = incidentService.resolveIncident(
+                incidentId,
+                ExceptionResolutionRequest.builder()
+                        .reviewedBy("safety_mgr_01")
+                        .decision("ESCALATE_TO_DEMERIT")
+                        .demeritPoints(5)
+                        .reviewNotes("Đi sai tuyến không báo trước")
+                        .build());
 
         assertEquals("RESOLVED", entity.getStatus());
         assertEquals("ESCALATE_TO_DEMERIT", resolution.getDecision());
         verify(demeritRecordRepository).save(argThat(d -> "WARNING".equals(d.getStatus()) && d.getPoints() == 5));
 
         // 3. Re-resolving a closed incident must fail with RESOLUTION_ALREADY_CLOSED
-        AppException dupEx = assertThrows(AppException.class, () ->
-                incidentService.resolveIncident(incidentId, ExceptionResolutionRequest.builder()
-                        .reviewedBy("safety_mgr_01")
-                        .decision("APPROVED_EXCUSED")
-                        .build()));
+        AppException dupEx = assertThrows(
+                AppException.class,
+                () -> incidentService.resolveIncident(
+                        incidentId,
+                        ExceptionResolutionRequest.builder()
+                                .reviewedBy("safety_mgr_01")
+                                .decision("APPROVED_EXCUSED")
+                                .build()));
         assertEquals(ErrorCode.RESOLUTION_ALREADY_CLOSED, dupEx.getErrorCode());
     }
 
@@ -153,4 +154,3 @@ class IncidentAndDemeritServiceTest {
         assertEquals("REVIEW_REQUIRED", summary.getGovernanceStatus());
     }
 }
-

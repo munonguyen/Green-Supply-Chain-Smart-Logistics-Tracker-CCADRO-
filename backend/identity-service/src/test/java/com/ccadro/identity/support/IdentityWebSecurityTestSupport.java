@@ -56,11 +56,23 @@ public abstract class IdentityWebSecurityTestSupport {
     @Autowired
     protected HubIamAccountService hubAccounts;
 
+    @Autowired
+    protected SystemHealthService systemHealth;
+
     protected MockMvc mvc;
 
     @BeforeEach
     void configureSecurityBoundary() {
-        reset(authentication, users, userRepository, recruitment, branches, roles, dashboard, hubAccounts);
+        reset(
+                authentication,
+                users,
+                userRepository,
+                recruitment,
+                branches,
+                roles,
+                dashboard,
+                hubAccounts,
+                systemHealth);
         mvc = webAppContextSetup(context).apply(springSecurity()).build();
     }
 
@@ -91,8 +103,10 @@ public abstract class IdentityWebSecurityTestSupport {
         CompanyController.class,
         CompanyApplicationController.class,
         DashboardSummaryController.class,
+        AdminSystemController.class,
         PagedListController.class,
         HubIamController.class,
+        com.ccadro.identity.service.HubIamApplicationService.class,
         AuthController.class,
         BrowserSessionService.class,
         ChatDirectoryService.class
@@ -171,6 +185,11 @@ public abstract class IdentityWebSecurityTestSupport {
         @Bean
         HubIamAccountMapper hubMapper() {
             return mock(HubIamAccountMapper.class);
+        }
+
+        @Bean
+        SystemHealthService systemHealth() {
+            return mock(SystemHealthService.class);
         }
 
         @Bean

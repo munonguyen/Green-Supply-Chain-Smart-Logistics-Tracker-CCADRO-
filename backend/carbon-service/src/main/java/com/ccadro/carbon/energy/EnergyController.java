@@ -1,100 +1,94 @@
 package com.ccadro.carbon.energy;
 
+import java.util.*;
+
+import jakarta.validation.Valid;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
 import com.ccadro.carbon.dto.ApiResponse;
 import com.ccadro.pagination.*;
-import jakarta.validation.Valid;
-import java.util.*;
-import org.springframework.web.bind.annotation.*;
+import com.ccadro.security.ServiceActor;
+import com.ccadro.security.ServicePermissions;
+
+import lombok.AccessLevel;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequestMapping("/api/v1/carbon/energy")
+@PreAuthorize(ServicePermissions.ADMIN)
+@lombok.RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class EnergyController {
-  private final EnergyService service;
+    EnergyService service;
 
-  public EnergyController(EnergyService service) {
-    this.service = service;
-  }
+    @GetMapping
+    @PreAuthorize(ServicePermissions.FLEET_AUDIT)
+    public ApiResponse<Map<String, Object>> overview(@AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(service.overview(caller.scope()));
+    }
 
-  @GetMapping
-  public ApiResponse<Map<String, Object>> overview(@RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.success(service.overview(scope));
-  }
+    @GetMapping("/observations/page")
+    @PreAuthorize(ServicePermissions.FLEET_AUDIT)
+    public PageEnvelope<PageResult<Map<String, Object>>> observations(
+            @ModelAttribute PageInput input,
+            @RequestParam(required = false) UUID tripId,
+            @AuthenticationPrincipal ServiceActor caller) {
+        return PageEnvelope.of(service.observations(caller.scope(), input, tripId));
+    }
 
-  @GetMapping("/observations/page")
-  public PageEnvelope<PageResult<Map<String, Object>>> observations(
-      @RequestHeader("X-Auth-Scope") String scope,
-      @ModelAttribute PageInput input,
-      @RequestParam(required = false) UUID tripId) {
-    return PageEnvelope.of(service.observations(scope, input, tripId));
-  }
+    @GetMapping("/profiles/page")
+    @PreAuthorize(ServicePermissions.FLEET_AUDIT)
+    public PageEnvelope<PageResult<Map<String, Object>>> profiles(
+            @ModelAttribute PageInput input, @AuthenticationPrincipal ServiceActor caller) {
+        return PageEnvelope.of(service.profiles(caller.scope(), input));
+    }
 
-  @GetMapping("/profiles/page")
-  public PageEnvelope<PageResult<Map<String, Object>>> profiles(
-      @RequestHeader("X-Auth-Scope") String scope, @ModelAttribute PageInput input) {
-    return PageEnvelope.of(service.profiles(scope, input));
-  }
+    @GetMapping("/observations/{id}")
+    @PreAuthorize(ServicePermissions.FLEET_AUDIT)
+    public ApiResponse<Map<String, Object>> observation(
+            @PathVariable UUID id, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(service.observationView(id, caller.scope()));
+    }
 
-  @GetMapping("/observations/{id}")
-  public ApiResponse<Map<String, Object>> observation(
-      @PathVariable UUID id, @RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.success(service.observationView(id, scope));
-  }
+    @PostMapping("/profiles/{vehicleId}")
+    @PreAuthorize(ServicePermissions.CARBON_AUDIT)
+    public ApiResponse<Map<String, Object>> profile(
+            @PathVariable UUID vehicleId,
+            @Valid @RequestBody EnergyDtos.SaveProfile request,
+            @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(service.saveProfile(vehicleId, request, caller.username(), caller.scope()));
+    }
 
-  @PostMapping("/profiles/{vehicleId}")
-  public ApiResponse<Map<String, Object>> profile(
-      @PathVariable UUID vehicleId,
-      @Valid @RequestBody EnergyDtos.SaveProfile request,
-      @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.success(service.saveProfile(vehicleId, request, actor, scope));
-  }
+    @PostMapping("/estimate")
+    @PreAuthorize(ServicePermissions.FLEET_AUDIT)
+    public ApiResponse<Map<String, Object>> estimate(
+            @Valid @RequestBody EnergyDtos.Estimate request, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(service.estimate(request, caller.scope()));
+    }
 
-  @PostMapping("/estimate")
-  public ApiResponse<Map<String, Object>> estimate(
-      @Valid @RequestBody EnergyDtos.Estimate request,
-      @RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.success(service.estimate(request, scope));
-  }
+    @PostMapping("/observations")
+    @PreAuthorize(ServicePermissions.DRIVER_OPERATIONS)
+    public ApiResponse<Map<String, Object>> observe(
+            @Valid @RequestBody EnergyDtos.Observation request, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(service.observe(request, caller.username(), caller.scope()));
+    }
 
-  @PostMapping("/observations")
-  public ApiResponse<Map<String, Object>> observe(
-      @Valid @RequestBody EnergyDtos.Observation request,
-      @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.success(service.observe(request, actor, scope));
-  }
+    @PostMapping("/observations/{id}/review")
+    @PreAuthorize(ServicePermissions.CARBON_AUDIT)
+    public ApiResponse<Map<String, Object>> review(
+            @PathVariable UUID id,
+            @Valid @RequestBody EnergyDtos.Review request,
+            @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(service.review(id, request, caller.username(), caller.scope()));
+    }
 
-  @PostMapping("/observations/{id}/review")
-  public ApiResponse<Map<String, Object>> review(
-      @PathVariable UUID id,
-      @Valid @RequestBody EnergyDtos.Review request,
-      @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.success(service.review(id, request, actor, scope));
-  }
-
-  @PostMapping("/profiles/{id}/validate")
-  public ApiResponse<Map<String, Object>> validate(
-      @PathVariable UUID id,
-      @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
-    return ApiResponse.success(service.validate(id, actor, scope));
-  }
-
-  @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
-  public org.springframework.http.ResponseEntity<ApiResponse<Void>> status(
-      org.springframework.web.server.ResponseStatusException error) {
-    return org.springframework.http.ResponseEntity.status(error.getStatusCode())
-        .body(
-            ApiResponse.<Void>builder()
-                .code(error.getStatusCode().value())
-                .message(error.getReason())
-                .build());
-  }
-
-  @ExceptionHandler(IllegalArgumentException.class)
-  @ResponseStatus(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY)
-  public ApiResponse<Void> invalid(IllegalArgumentException error) {
-    return ApiResponse.<Void>builder().code(1400).message(error.getMessage()).build();
-  }
+    @PostMapping("/profiles/{id}/validate")
+    @PreAuthorize(ServicePermissions.CARBON_AUDIT)
+    public ApiResponse<Map<String, Object>> validate(
+            @PathVariable UUID id, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(service.validate(id, caller.username(), caller.scope()));
+    }
 }

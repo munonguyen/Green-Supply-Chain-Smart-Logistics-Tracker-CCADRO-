@@ -16,7 +16,9 @@ public enum BusinessRole {
         this.profiles = Set.of(profiles);
     }
 
-    public Set<String> profiles() { return profiles; }
+    public Set<String> profiles() {
+        return profiles;
+    }
 
     /** New central accounts use one of these five roles. Legacy profiles keep their old grants. */
     public static boolean isCoreProfile(String profile) {

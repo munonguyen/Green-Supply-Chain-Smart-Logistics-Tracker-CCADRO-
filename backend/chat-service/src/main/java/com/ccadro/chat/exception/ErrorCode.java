@@ -1,8 +1,8 @@
 package com.ccadro.chat.exception;
 
-import lombok.Getter;
-
 import org.springframework.http.HttpStatus;
+
+import lombok.Getter;
 
 /** Status and default message used by service/client boundaries. */
 @Getter

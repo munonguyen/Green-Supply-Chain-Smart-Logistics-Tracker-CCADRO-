@@ -1,12 +1,13 @@
 package com.ccadro.routing.mapper;
 
-import com.ccadro.routing.entity.RouteDecision;
-import com.ccadro.routing.dto.request.RouteDecisionRequest;
-import com.ccadro.routing.dto.response.RouteDecisionResponse;
+import java.util.List;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-import java.util.List;
+import com.ccadro.routing.dto.request.RouteDecisionRequest;
+import com.ccadro.routing.dto.response.RouteDecisionResponse;
+import com.ccadro.routing.entity.RouteDecision;
 
 @Mapper(componentModel = "spring")
 public interface RouteDecisionMapper {
@@ -19,4 +20,3 @@ public interface RouteDecisionMapper {
 
     List<RouteDecisionResponse> toResponseList(List<RouteDecision> entities);
 }
-

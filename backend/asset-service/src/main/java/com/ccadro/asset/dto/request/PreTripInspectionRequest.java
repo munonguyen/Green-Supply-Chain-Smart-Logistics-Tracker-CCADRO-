@@ -1,10 +1,11 @@
 package com.ccadro.asset.dto.request;
 
+import java.util.UUID;
+
 import com.fasterxml.jackson.annotation.JsonAlias;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.UUID;
 
 @Data
 @Builder
@@ -18,10 +19,11 @@ public class PreTripInspectionRequest {
     Boolean tirePressurePassed;
     Boolean brakeSystemPassed;
     Boolean lightingSystemPassed;
+
     @JsonAlias({"fluidLevelsPassed", "fluidLevelPassed"})
     Boolean fluidLevelPassed;
+
     Boolean cargoSecuringPassed;
     Boolean emergencyKitPassed;
     String remarks;
 }
-

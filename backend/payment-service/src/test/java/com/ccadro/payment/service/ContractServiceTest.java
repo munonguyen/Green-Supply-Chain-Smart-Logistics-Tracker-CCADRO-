@@ -1,5 +1,18 @@
 package com.ccadro.payment.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
 import com.ccadro.payment.configuration.PaymentProperties;
 import com.ccadro.payment.dto.request.CreateContractRequest;
 import com.ccadro.payment.dto.request.RecordSlaEventRequest;
@@ -14,18 +27,6 @@ import com.ccadro.payment.repository.B2bContractRepository;
 import com.ccadro.payment.repository.ContractSlaEventRepository;
 import com.ccadro.payment.repository.PaymentAuditLogRepository;
 import com.ccadro.payment.repository.PaymentTransactionRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class ContractServiceTest {
@@ -48,13 +49,13 @@ class ContractServiceTest {
     void setUp() {
         PaymentProperties props = new PaymentProperties();
         props.setVatRate(0.08);
-        contractService = new ContractService(org.mapstruct.factory.Mappers.getMapper(com.ccadro.payment.mapper.ContractMapper.class),
+        contractService = new ContractService(
+                org.mapstruct.factory.Mappers.getMapper(com.ccadro.payment.mapper.ContractMapper.class),
                 contractRepository,
                 slaEventRepository,
                 paymentTransactionRepository,
                 paymentAuditLogRepository,
-                props
-        );
+                props);
     }
 
     @Test
@@ -96,7 +97,8 @@ class ContractServiceTest {
 
         SignContractRequest signReq = new SignContractRequest();
         signReq.setSignedByUsername("customer");
-        assertThrows(com.ccadro.payment.exception.AppException.class,
+        assertThrows(
+                org.springframework.web.server.ResponseStatusException.class,
                 () -> contractService.signContract("HD-SHP-2026-7700", signReq));
         // The independent review workflow is the sole activation entry point.
         storedEntity.setContractStatus("SIGNED_ACTIVE");
@@ -134,31 +136,45 @@ class ContractServiceTest {
         assertEquals(1_944_000L, openTx.getTotalAmountVnd());
         verify(paymentAuditLogRepository, times(1)).save(any(PaymentAuditLog.class));
     }
+
     @Test
     void settlementCannotRepriceReservedPayosInvoice() {
-        var contract=B2bContract.builder().contractNumber("HD-LOCKED").shipmentCode("SHP-LOCKED")
-                .contractStatus("SIGNED_ACTIVE").contractValueVnd(1000L).slaPenaltyDeductionVnd(100L).build();
-        var invoice=PaymentTransaction.builder().transactionCode("PAY-LOCKED").shipmentCode("SHP-LOCKED")
-                .paymentStatus("PENDING").baseFreightVnd(1000L).greenEsgDiscountVnd(0L).totalAmountVnd(1080L).build();
+        var contract = B2bContract.builder()
+                .contractNumber("HD-LOCKED")
+                .shipmentCode("SHP-LOCKED")
+                .contractStatus("SIGNED_ACTIVE")
+                .contractValueVnd(1000L)
+                .slaPenaltyDeductionVnd(100L)
+                .build();
+        var invoice = PaymentTransaction.builder()
+                .transactionCode("PAY-LOCKED")
+                .shipmentCode("SHP-LOCKED")
+                .paymentStatus("PENDING")
+                .baseFreightVnd(1000L)
+                .greenEsgDiscountVnd(0L)
+                .totalAmountVnd(1080L)
+                .build();
         when(contractRepository.findByContractNumber("HD-LOCKED")).thenReturn(Optional.of(contract));
         when(contractRepository.save(contract)).thenReturn(contract);
-        when(paymentTransactionRepository.findLatestCodeByShipmentCodeAndCustomerId(eq("SHP-LOCKED"), any())).thenReturn(Optional.of("PAY-LOCKED"));
+        when(paymentTransactionRepository.findLatestCodeByShipmentCodeAndCustomerId(eq("SHP-LOCKED"), any()))
+                .thenReturn(Optional.of("PAY-LOCKED"));
         when(paymentTransactionRepository.findByTransactionCode("PAY-LOCKED")).thenReturn(Optional.of(invoice));
         when(paymentTransactionRepository.hasPayosOrder("PAY-LOCKED")).thenReturn(true);
-        assertThrows(com.ccadro.payment.exception.AppException.class,
-                () -> contractService.settleContractWithEpod("HD-LOCKED",new SettleContractRequest()));
-        assertEquals(1080L,invoice.getTotalAmountVnd());
-        verify(paymentTransactionRepository,never()).save(any());
+        assertThrows(
+                com.ccadro.payment.exception.AppException.class,
+                () -> contractService.settleContractWithEpod("HD-LOCKED", new SettleContractRequest()));
+        assertEquals(1080L, invoice.getTotalAmountVnd());
+        verify(paymentTransactionRepository, never()).save(any());
     }
 
     @Test
     void cooperationContractCannotBeUsedAsTripContract() {
-        var request=new CreateContractRequest();request.setContractType("MASTER_MSA");request.setShipmentCode("SHP");
-        assertThrows(com.ccadro.payment.exception.AppException.class,() -> contractService.createContract(request));
+        var request = new CreateContractRequest();
+        request.setContractType("MASTER_MSA");
+        request.setShipmentCode("SHP");
+        assertThrows(com.ccadro.payment.exception.AppException.class, () -> contractService.createContract(request));
         request.setContractType("UNRECOGNIZED");
-        assertThrows(com.ccadro.payment.exception.AppException.class,() -> contractService.createContract(request));
+        assertThrows(com.ccadro.payment.exception.AppException.class, () -> contractService.createContract(request));
         verifyNoInteractions(contractRepository);
     }
-
 }
-

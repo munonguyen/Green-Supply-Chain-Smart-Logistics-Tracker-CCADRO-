@@ -4,7 +4,7 @@ import { api } from '../../../services/api';
 
 const STATUS = {
   NOT_ISSUED: 'Chờ phát hành hợp đồng',
-  INVITED: 'Đã xếp hàng gửi hợp đồng',
+  INVITED: 'Đã phát hành · chờ nhận hợp đồng',
   PENDING_REVIEW: 'Đang kiểm tra hợp đồng đã ký',
   APPROVED: 'Đã xác nhận hợp đồng gửi lại',
   REJECTED: 'Cần gửi lại hợp đồng'
@@ -80,6 +80,16 @@ export default function ContractVerificationPanel({ number, user, contractType =
     link.download = number + '.pdf';
     link.click();
     URL.revokeObjectURL(url);
+    if (attachment === null && user?.role === 'CUSTOMER') {
+      const digest = await crypto.subtle.digest(
+        'SHA-256',
+        Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+      );
+      const downloadedHash = Array.from(new Uint8Array(digest), (b) =>
+        b.toString(16).padStart(2, '0')
+      ).join('');
+      await api.acknowledgeContractReceipt(number, downloadedHash);
+    }
   };
   const submit = (event) => {
     event.preventDefault();
@@ -115,7 +125,10 @@ export default function ContractVerificationPanel({ number, user, contractType =
         trước khi xác nhận hợp đồng.
       </p>
       {review?.verification_method === 'MANUAL_INDEPENDENT_REVIEW' && (
-        <p>Đã thẩm định độc lập theo biên bản xác minh. Chưa có kết quả xác thực chứng thư số tự động.</p>
+        <p>
+          Đã thẩm định độc lập theo biên bản xác minh. Chưa có kết quả xác thực chứng thư số tự
+          động.
+        </p>
       )}
       {error && (
         <p role="alert" className="contract-verification-error">
@@ -125,47 +138,52 @@ export default function ContractVerificationPanel({ number, user, contractType =
       {review?.rejection_reason && <p role="status">Yêu cầu bổ sung — {review.rejection_reason}</p>}
       {review?.status === 'NOT_ISSUED' && admin && (
         <button disabled={busy} onClick={() => run(() => api.inviteContract(number))}>
-          <Send size={16} /> Phát hành qua email doanh nghiệp
+          <Send size={16} /> Phát hành hợp đồng
         </button>
       )}
       {review && review.status !== 'NOT_ISSUED' && (
         <button disabled={busy} onClick={() => run(() => download())}>
-          <Download size={16} /> Tải hợp đồng đã phát hành
+          <Download size={16} />{' '}
+          {admin ? 'Tải hợp đồng đã phát hành' : 'Tải và xác nhận đã nhận qua cổng'}
         </button>
       )}
       <button disabled={busy} onClick={() => run(async () => {})}>
         Cập nhật trạng thái
       </button>
+      {review?.portal_received_by_me && (
+        <p role="status">Đã ghi nhận bạn nhận tài liệu qua cổng.</p>
+      )}
       {review?.document_sha256 && (
         <p className="contract-verification-hash">
           Mã đối chiếu tài liệu <code>{review.document_sha256}</code>
         </p>
       )}
-      {(review?.status === 'REJECTED' ||
-        (review?.status === 'INVITED' && review.email_status === 'SENT')) && (
-        <form onSubmit={submit}>
-          <p>
-            Người đại diện đã được duyệt{' '}
-            <strong>
-              {review.approved_representative_name ||
-                'Chưa có thông tin, cần cập nhật hồ sơ doanh nghiệp'}
-            </strong>
-          </p>
-          <label>
-            Hợp đồng đã ký · PDF tối đa 2 MB
-            <input
-              required
-              type="file"
-              accept="application/pdf"
-              onChange={(e) => setSigned(e.target.files[0])}
-            />
-          </label>
-          <p>Bản gửi lại được lưu riêng và kiểm tra với phiên bản đã phát hành.</p>
-          <button type="submit" disabled={busy}>
-            {busy ? 'Đang gửi…' : 'Gửi lại hợp đồng có chữ ký'}
-          </button>
-        </form>
-      )}
+      {!admin &&
+        (review?.status === 'REJECTED' || review?.status === 'INVITED') &&
+        (review.email_status === 'SENT' || review.portal_received_by_me === true) && (
+          <form onSubmit={submit}>
+            <p>
+              Người đại diện đã được duyệt{' '}
+              <strong>
+                {review.approved_representative_name ||
+                  'Chưa có thông tin, cần cập nhật hồ sơ doanh nghiệp'}
+              </strong>
+            </p>
+            <label>
+              Hợp đồng đã ký · PDF tối đa 2 MB
+              <input
+                required
+                type="file"
+                accept="application/pdf"
+                onChange={(e) => setSigned(e.target.files[0])}
+              />
+            </label>
+            <p>Bản gửi lại được lưu riêng và kiểm tra với phiên bản đã phát hành.</p>
+            <button type="submit" disabled={busy}>
+              {busy ? 'Đang gửi…' : 'Gửi lại hợp đồng có chữ ký'}
+            </button>
+          </form>
+        )}
       {review?.document_text_check && (
         <p role="status">
           {review.document_text_check === 'TEXT_MATCH'

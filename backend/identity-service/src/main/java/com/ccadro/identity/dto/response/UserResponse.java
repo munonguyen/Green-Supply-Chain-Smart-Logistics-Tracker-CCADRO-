@@ -1,11 +1,11 @@
 package com.ccadro.identity.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @NoArgsConstructor
@@ -19,6 +19,7 @@ public class UserResponse {
     String firstName;
     String lastName;
     String status;
+    Boolean mustChangePassword;
     String assignedHubCode;
     String assignedShipperCode;
     String phoneNumber;
@@ -42,4 +43,3 @@ public class UserResponse {
     String deletedBy;
     Instant createdAt;
 }
-

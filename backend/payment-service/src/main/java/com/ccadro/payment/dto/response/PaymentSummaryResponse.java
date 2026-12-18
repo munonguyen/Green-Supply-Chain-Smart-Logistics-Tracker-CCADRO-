@@ -1,9 +1,9 @@
 package com.ccadro.payment.dto.response;
 
 import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @Builder
@@ -23,4 +23,3 @@ public class PaymentSummaryResponse {
     private long totalGreenDiscountVnd;
     private double totalCo2SavedKg;
 }
-

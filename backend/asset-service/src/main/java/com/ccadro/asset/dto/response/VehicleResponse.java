@@ -1,12 +1,13 @@
 package com.ccadro.asset.dto.response;
 
-import com.ccadro.asset.entity.enums.VehicleStatus;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import com.ccadro.asset.entity.enums.VehicleStatus;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -29,4 +30,3 @@ public class VehicleResponse {
     Instant createdAt;
     Instant updatedAt;
 }
-

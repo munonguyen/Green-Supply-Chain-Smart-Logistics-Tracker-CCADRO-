@@ -1,28 +1,32 @@
 package com.ccadro.chat.websocket;
 
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+
+import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
 import com.ccadro.chat.dto.ChatActor;
 import com.ccadro.chat.entity.ChatSocketSession;
 import com.ccadro.chat.event.ChatChangedEvent;
 import com.ccadro.chat.repository.ChatSocketSessionRepository;
 import com.ccadro.chat.service.ChatAuthenticationService;
 import com.ccadro.chat.service.ChatTicketService;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.corundumstudio.socketio.SocketIOClient;
 import com.corundumstudio.socketio.SocketIOServer;
 import com.corundumstudio.socketio.annotation.OnConnect;
 import com.corundumstudio.socketio.annotation.OnDisconnect;
-import jakarta.annotation.PostConstruct;
-import jakarta.annotation.PreDestroy;
-import java.time.Instant;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 /** Authenticated Socket.IO sessions persisted for member-scoped event fanout. */
 @Component
+@lombok.RequiredArgsConstructor
 public class ChatSocketSessions {
     private final SocketIOServer server;
     private final ChatTicketService tickets;
@@ -31,15 +35,6 @@ public class ChatSocketSessions {
     private final ObjectMapper json;
     private final Map<String, ChatActor> actors = new ConcurrentHashMap<>();
 
-    public ChatSocketSessions(SocketIOServer server, ChatTicketService tickets,
-            ChatAuthenticationService authentication, ChatSocketSessionRepository sessions, ObjectMapper json) {
-        this.server = server;
-        this.tickets = tickets;
-        this.authentication = authentication;
-        this.sessions = sessions;
-        this.json = json;
-    }
-
     @PostConstruct
     public void start() {
         server.addListeners(this);
@@ -47,7 +42,9 @@ public class ChatSocketSessions {
     }
 
     @PreDestroy
-    public void stop() { server.stop(); }
+    public void stop() {
+        server.stop();
+    }
 
     @OnConnect
     public void connected(SocketIOClient client) {
@@ -70,16 +67,23 @@ public class ChatSocketSessions {
     }
 
     @OnDisconnect
-    public void disconnected(SocketIOClient client) { disconnectedById(client.getSessionId().toString()); }
+    public void disconnected(SocketIOClient client) {
+        disconnectedById(client.getSessionId().toString());
+    }
 
     @EventListener
     public void changed(ChatChangedEvent event) {
         sessions.findAllByUsernameIn(event.recipients()).forEach(recipient -> {
             String id = recipient.getSocketSessionId();
             SocketIOClient client = server.getAllClients().stream()
-                    .filter(candidate -> candidate.getSessionId().toString().equals(id)).findFirst().orElse(null);
+                    .filter(candidate -> candidate.getSessionId().toString().equals(id))
+                    .findFirst()
+                    .orElse(null);
             ChatActor actor = actors.get(id);
-            if (client == null || actor == null) { disconnectedById(id); return; }
+            if (client == null || actor == null) {
+                disconnectedById(id);
+                return;
+            }
             try {
                 authentication.authenticate(actor.authorization());
                 client.sendEvent("message", json.writeValueAsString(Map.of("conversationId", event.conversationId())));
@@ -90,12 +94,17 @@ public class ChatSocketSessions {
         });
     }
 
-    @Scheduled(fixedDelayString="${ccadro.socket.heartbeat-ms:25000}")
+    @Scheduled(fixedDelayString = "${ccadro.socket.heartbeat-ms:25000}")
     public void heartbeat() {
         actors.forEach((id, actor) -> {
             SocketIOClient client = server.getAllClients().stream()
-                    .filter(candidate -> candidate.getSessionId().toString().equals(id)).findFirst().orElse(null);
-            if (client == null) { disconnectedById(id); return; }
+                    .filter(candidate -> candidate.getSessionId().toString().equals(id))
+                    .findFirst()
+                    .orElse(null);
+            if (client == null) {
+                disconnectedById(id);
+                return;
+            }
             try {
                 authentication.authenticate(actor.authorization());
                 client.sendEvent("heartbeat", Map.of("at", Instant.now().toString()));

@@ -2,6 +2,7 @@ package com.ccadro.identity.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -32,4 +33,3 @@ public class CompanyRequest {
     Long creditLimitVnd;
     String kycStatus; // PENDING, VERIFIED, REJECTED
 }
-

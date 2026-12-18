@@ -1,13 +1,16 @@
 package com.ccadro.asset.infrastructure.json;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.List;
-import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 class JacksonDriverCertificationCodecTest {
     private final JacksonDriverCertificationCodec codec = new JacksonDriverCertificationCodec(new ObjectMapper());
@@ -35,6 +38,7 @@ class JacksonDriverCertificationCodecTest {
         when(brokenMapper.writeValueAsString(qualifications))
                 .thenThrow(new JsonProcessingException("serialization failed") {});
         assertThatThrownBy(() -> new JacksonDriverCertificationCodec(brokenMapper).encode(qualifications))
-                .isInstanceOf(IllegalStateException.class).hasCauseInstanceOf(JsonProcessingException.class);
+                .isInstanceOf(IllegalStateException.class)
+                .hasCauseInstanceOf(JsonProcessingException.class);
     }
 }

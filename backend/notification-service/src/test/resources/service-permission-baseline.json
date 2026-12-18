@@ -1,0 +1,278 @@
+[
+  {
+    "method": "jobs",
+    "path": "/api/v1/notifications/email-jobs",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.BusinessEmailController",
+    "publicIngress": false
+  },
+  {
+    "method": "retry",
+    "path": "/api/v1/notifications/email-jobs/{id}/retry",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.BusinessEmailController",
+    "publicIngress": false
+  },
+  {
+    "method": "page",
+    "path": "/api/v1/notifications/email-jobs/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.BusinessEmailController",
+    "publicIngress": false
+  },
+  {
+    "method": "configuration",
+    "path": "/api/v1/notifications/email-jobs/summary",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.BusinessEmailController",
+    "publicIngress": false
+  },
+  {
+    "method": "getEmailProviderStatus",
+    "path": "/api/v1/notifications/email/status",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "sendTransactionalEmail",
+    "path": "/api/v1/notifications/email",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "getNotifications",
+    "path": "/api/v1/notifications",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "getUnreadCount",
+    "path": "/api/v1/notifications/unread-count",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "streamNotifications",
+    "path": "/api/v1/notifications/stream",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "dispatchNotification",
+    "path": "/api/v1/notifications/dispatch",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "broadcastManualNotification",
+    "path": "/api/v1/notifications/broadcast",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "markAsRead",
+    "path": "/api/v1/notifications/{id}/read",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "acknowledgeNotification",
+    "path": "/api/v1/notifications/{id}/acknowledge",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.EmergencyNotificationController",
+    "publicIngress": false
+  },
+  {
+    "method": "notifications",
+    "path": "/api/v1/notifications/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.PagedListController",
+    "publicIngress": false
+  },
+  {
+    "method": "accept",
+    "path": "/internal/payment-evidence/{id}",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN"
+    ],
+    "className": "com.ccadro.notification.controller.PaymentEvidenceController",
+    "publicIngress": false
+  },
+  {
+    "method": "retry",
+    "path": "/internal/payment-evidence/{id}/retry",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN"
+    ],
+    "className": "com.ccadro.notification.controller.PaymentEvidenceController",
+    "publicIngress": false
+  },
+  {
+    "method": "status",
+    "path": "/internal/payment-evidence/{id}",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN"
+    ],
+    "className": "com.ccadro.notification.controller.PaymentEvidenceController",
+    "publicIngress": false
+  },
+  {
+    "method": "failed",
+    "path": "/api/v1/notifications/relay/failed",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.RelayRecoveryController",
+    "publicIngress": false
+  },
+  {
+    "method": "retry",
+    "path": "/api/v1/notifications/relay/{kind}/{id}/retry",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.RelayRecoveryController",
+    "publicIngress": false
+  },
+  {
+    "method": "snapshot",
+    "path": "/api/v1/notifications/workflow-monitor",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.WorkflowMonitorController",
+    "publicIngress": false
+  },
+  {
+    "method": "findings",
+    "path": "/api/v1/notifications/workflow-monitor/findings/page",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "SAFETY_MANAGER"
+    ],
+    "className": "com.ccadro.notification.controller.WorkflowMonitorController",
+    "publicIngress": false
+  }
+]

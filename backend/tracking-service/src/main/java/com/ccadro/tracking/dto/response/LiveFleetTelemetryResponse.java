@@ -1,10 +1,10 @@
 package com.ccadro.tracking.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -70,4 +70,3 @@ public class LiveFleetTelemetryResponse {
     String routeSource;
     String routingMetadataJson;
 }
-

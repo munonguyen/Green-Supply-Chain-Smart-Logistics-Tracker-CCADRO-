@@ -1,13 +1,17 @@
 package com.ccadro.chat.service;
 
-import com.ccadro.chat.dto.ChatActor;
-import java.time.*;
-import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.*;
+
+import org.junit.jupiter.api.Test;
+
+import com.ccadro.chat.dto.ChatActor;
+
 class ChatTicketServiceTest {
-    @Test void ticketsExpireAndCannotBeReplayed() {
+    @Test
+    void ticketsExpireAndCannotBeReplayed() {
         Clock clock = mock(Clock.class);
         Instant start = Instant.parse("2026-01-01T00:00:00Z");
         when(clock.instant()).thenReturn(start);

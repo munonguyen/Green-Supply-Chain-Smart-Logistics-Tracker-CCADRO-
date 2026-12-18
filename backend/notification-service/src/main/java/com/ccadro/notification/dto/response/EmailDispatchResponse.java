@@ -1,11 +1,11 @@
 package com.ccadro.notification.dto.response;
 
+import java.time.Instant;
+
 import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-
-import java.time.Instant;
+import lombok.NoArgsConstructor;
 
 @Data
 @Builder
@@ -21,4 +21,3 @@ public class EmailDispatchResponse {
     private String detail;
     private Instant dispatchedAt;
 }
-

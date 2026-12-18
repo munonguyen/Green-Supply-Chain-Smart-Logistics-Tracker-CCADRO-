@@ -1,7 +1,8 @@
 package com.ccadro.payment.configuration;
 
-import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import lombok.Data;
 
 @Data
 @ConfigurationProperties(prefix = "ccadro.payment")
@@ -11,6 +12,7 @@ public class PaymentProperties {
      * Thuế giá trị gia tăng mặc định cho dịch vụ vận tải xanh (8%).
      */
     private boolean allowInstantConfirm = false;
+
     private boolean allowLegacyWebhook = false;
     private boolean reconciliationEnabled = true;
     private double vatRate = 0.08;
@@ -39,6 +41,7 @@ public class PaymentProperties {
      * Thông tin tài khoản thụ hưởng VietQR / Napas.
      */
     private String merchantBankCode = "VCB";
+
     private String merchantAccountNo = "1038889999";
     private String merchantAccountName = "CCADRO GREEN LOGISTICS JSC";
 
@@ -51,6 +54,7 @@ public class PaymentProperties {
      * Cấu hình cổng thanh toán bên thứ 3 (VNPay / PayOS) qua biến môi trường.
      */
     private String vnpayTmnCode = "";
+
     private String vnpayHashSecret = "";
     private String vnpayPayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
     private String vnpayReturnUrl = "http://localhost:5173/customer?payment=vnpay-return";
@@ -65,8 +69,8 @@ public class PaymentProperties {
      * Tham số mặc định Hợp đồng B2B & SLA.
      */
     private long defaultCreditLimitVnd = 500_000_000L;
+
     private double defaultSlaOnTimePct = 98.5;
     private double defaultMaxTempDeviationC = 2.0;
     private double defaultSlaPenaltyPct = 5.0;
 }
-

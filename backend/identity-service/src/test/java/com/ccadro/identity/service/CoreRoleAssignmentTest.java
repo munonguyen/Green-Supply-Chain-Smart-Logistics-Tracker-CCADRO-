@@ -76,7 +76,7 @@ class CoreRoleAssignmentTest {
         when(users.save(user)).thenReturn(user);
         service.createUser(UserCreationRequest.builder()
                 .username("new-user")
-                .password("password")
+                .password("Valid-fixture-password")
                 .roles(Set.of(role.toLowerCase()))
                 .build());
         assertEquals(
@@ -102,7 +102,7 @@ class CoreRoleAssignmentTest {
                 AppException.class,
                 () -> service.createUser(UserCreationRequest.builder()
                         .username("new-user")
-                        .password("password")
+                        .password("Valid-fixture-password")
                         .roles(Set.of(role))
                         .build()));
         verify(users, never()).save(any());
@@ -118,14 +118,14 @@ class CoreRoleAssignmentTest {
         when(users.save(user)).thenReturn(user);
         service.createUser(UserCreationRequest.builder()
                 .username("customer")
-                .password("password")
+                .password("Valid-fixture-password")
                 .build());
         assertEquals("CUSTOMER", user.getRoles().iterator().next().getName());
         assertThrows(
                 AppException.class,
                 () -> service.createUser(UserCreationRequest.builder()
                         .username("new-user")
-                        .password("password")
+                        .password("Valid-fixture-password")
                         .roles(Set.of("ADMIN", "DRIVER"))
                         .build()));
         verify(users, times(1)).save(any());

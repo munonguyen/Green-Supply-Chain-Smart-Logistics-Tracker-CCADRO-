@@ -1,9 +1,9 @@
 package com.ccadro.identity.dto.response;
 
+import java.util.List;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.List;
 
 @Data
 @Builder
@@ -17,4 +17,3 @@ public class CareerOpeningResponse {
     String requirementsSummary;
     List<BranchResponse> activeBranches;
 }
-

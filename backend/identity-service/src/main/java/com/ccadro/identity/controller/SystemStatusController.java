@@ -1,24 +1,25 @@
 package com.ccadro.identity.controller;
 
-import java.util.Map;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import com.ccadro.identity.dto.response.SystemHealthResponse;
 import com.ccadro.identity.service.SystemStatusService;
 
+import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/health")
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SystemStatusController {
-    private final SystemStatusService service;
+    SystemStatusService service;
 
     @GetMapping
-    public ResponseEntity<Map<String, Object>> checkHealth() {
+    public ResponseEntity<SystemHealthResponse> checkHealth() {
         var result = service.checkHealth();
-        return ResponseEntity.status("UP".equals(result.get("status")) ? 200 : 503)
-                .body(result);
+        return ResponseEntity.status(result.httpStatusCode()).body(result);
     }
 }

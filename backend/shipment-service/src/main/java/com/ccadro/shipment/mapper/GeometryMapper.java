@@ -29,4 +29,3 @@ public class GeometryMapper {
         return point != null ? point.getY() : null;
     }
 }
-

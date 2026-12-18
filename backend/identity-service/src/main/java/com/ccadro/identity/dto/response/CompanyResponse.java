@@ -1,10 +1,10 @@
 package com.ccadro.identity.dto.response;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @NoArgsConstructor
@@ -34,4 +34,3 @@ public class CompanyResponse {
     Instant createdAt;
     Instant updatedAt;
 }
-

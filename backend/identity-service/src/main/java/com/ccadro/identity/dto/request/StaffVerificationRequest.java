@@ -1,10 +1,11 @@
 package com.ccadro.identity.dto.request;
 
+import java.time.LocalDate;
+
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.time.LocalDate;
 
 @Data
 @Builder
@@ -31,4 +32,3 @@ public class StaffVerificationRequest {
     String issuingAuthority;
     String inspectionScope;
 }
-

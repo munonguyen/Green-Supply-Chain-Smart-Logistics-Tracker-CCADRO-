@@ -1,38 +1,41 @@
 package com.ccadro.carbon.controller;
 
-import com.ccadro.carbon.entity.CarbonBenchmark;
-import com.ccadro.carbon.entity.CarbonReportExport;
-import com.ccadro.pagination.*;
-import jakarta.persistence.EntityManager;
 import java.util.*;
-import lombok.RequiredArgsConstructor;
-import org.springframework.transaction.annotation.Transactional;
+
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import com.ccadro.carbon.entity.CarbonBenchmark;
+import com.ccadro.carbon.entity.CarbonReportExport;
+import com.ccadro.carbon.service.CarbonListQueryService;
+import com.ccadro.pagination.*;
+import com.ccadro.security.ServiceActor;
+import com.ccadro.security.ServicePermissions;
+
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+
 @RestController
-@org.springframework.context.annotation.Import(com.ccadro.pagination.PageRequestAdvice.class)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
-@Transactional(
-    readOnly = true,
-    isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+@PreAuthorize(ServicePermissions.ADMIN)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PagedListController {
-  private final EntityManager em;
-  private final com.ccadro.carbon.service.TripCarbonAccess access;
+    CarbonListQueryService application;
 
-  @GetMapping("/carbon/benchmarks/page")
-  public PageEnvelope<PageResult<CarbonBenchmark>> benchmarks(
-      @ModelAttribute PageInput input, @RequestHeader("X-Auth-Scope") String scope) {
-    access.staff(scope);
-    return PageEnvelope.of(
-        JpaPages.query(em, CarbonBenchmark.class, input, Map.of(), "benchmarkName", false));
-  }
+    @GetMapping("/carbon/benchmarks/page")
+    @PreAuthorize(ServicePermissions.CARBON_READ)
+    public PageEnvelope<PageResult<CarbonBenchmark>> benchmarks(
+            @ModelAttribute PageInput input, @AuthenticationPrincipal ServiceActor caller) {
+        return PageEnvelope.of(application.benchmarks(input, caller));
+    }
 
-  @GetMapping("/carbon/reports/page")
-  public PageEnvelope<PageResult<CarbonReportExport>> reports(
-      @ModelAttribute PageInput input, @RequestHeader("X-Auth-Scope") String scope) {
-    access.staff(scope);
-    return PageEnvelope.of(
-        JpaPages.query(em, CarbonReportExport.class, input, Map.of(), "exportedAt", false));
-  }
+    @GetMapping("/carbon/reports/page")
+    @PreAuthorize(ServicePermissions.CARBON_READ)
+    public PageEnvelope<PageResult<CarbonReportExport>> reports(
+            @ModelAttribute PageInput input, @AuthenticationPrincipal ServiceActor caller) {
+        return PageEnvelope.of(application.reports(input, caller));
+    }
 }

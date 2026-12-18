@@ -1,6 +1,7 @@
 package com.ccadro.incident.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -23,4 +24,3 @@ public class DemeritReviewRequest {
 
     String decisionNotes;
 }
-

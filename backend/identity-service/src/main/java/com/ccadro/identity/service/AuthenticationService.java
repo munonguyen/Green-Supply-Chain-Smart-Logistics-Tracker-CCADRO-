@@ -38,6 +38,8 @@ import com.ccadro.identity.repository.RoleRepository;
 import com.ccadro.identity.repository.UserRepository;
 import com.ccadro.identity.repository.UserSessionRepository;
 import com.ccadro.identity.security.AccessTokenPolicy;
+import com.ccadro.identity.security.PasswordSetupAccess;
+import com.ccadro.identity.validation.PasswordPolicy;
 import com.nimbusds.jose.*;
 import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
@@ -57,11 +59,10 @@ import lombok.extern.slf4j.Slf4j;
 public class AuthenticationService {
     private static final int MAX_FAILED_LOGIN_ATTEMPTS = 5;
     private static final long LOCKOUT_MINUTES = 15;
-    private static final int MIN_PASSWORD_LENGTH = 3;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private boolean isValidPassword(String password) {
-        return password != null && password.trim().length() >= MIN_PASSWORD_LENGTH;
+        return PasswordPolicy.accepts(password);
     }
 
     UserRepository userRepository;
@@ -347,7 +348,10 @@ public class AuthenticationService {
                     .valid(true)
                     .email(u.getEmail())
                     .username(username)
-                    .scope(buildScope(effectiveRoles(u, hub, shipper)))
+                    .scope(
+                            Boolean.TRUE.equals(u.getMustChangePassword())
+                                    ? PasswordSetupAccess.AUTHORITY
+                                    : buildScope(effectiveRoles(u, hub, shipper)))
                     .assignedHubCode(hub)
                     .assignedShipperCode(shipper)
                     .customerId(u.getCustomerId())
@@ -548,7 +552,7 @@ public class AuthenticationService {
             throw new AppException(ErrorCode.USER_EXISTED, "Tên đăng nhập hoặc email đã được đăng ký");
         }
         if (!isValidPassword(request.getPassword())) {
-            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mật khẩu tối thiểu 3 ký tự");
+            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, PasswordPolicy.MESSAGE);
         }
 
         Role customerRole = roleRepository
@@ -602,7 +606,7 @@ public class AuthenticationService {
         }
 
         if (!isValidPassword(request.getNewPassword())) {
-            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mật khẩu mới tối thiểu 3 ký tự");
+            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, PasswordPolicy.MESSAGE);
         }
         if (Objects.equals(request.getCurrentPassword(), request.getNewPassword())) {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mật khẩu mới phải khác mật khẩu hiện tại");
@@ -850,7 +854,11 @@ public class AuthenticationService {
                         Optional.ofNullable(BusinessRole.forProfile(primaryRole))
                                 .map(Enum::name)
                                 .orElse(null))
-                .claim("scope", buildScope(effectiveRoles(user, assignedHubCode, assignedShipperCode)));
+                .claim(
+                        "scope",
+                        Boolean.TRUE.equals(user.getMustChangePassword())
+                                ? PasswordSetupAccess.AUTHORITY
+                                : buildScope(effectiveRoles(user, assignedHubCode, assignedShipperCode)));
 
         if (sessionId != null && !sessionId.isBlank()) {
             claimsBuilder.claim("sid", sessionId);

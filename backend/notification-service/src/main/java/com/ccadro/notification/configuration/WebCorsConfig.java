@@ -16,4 +16,3 @@ public class WebCorsConfig implements WebMvcConfigurer {
                 .allowCredentials(true);
     }
 }
-

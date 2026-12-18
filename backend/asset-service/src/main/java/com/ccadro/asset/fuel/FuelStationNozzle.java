@@ -1,10 +1,12 @@
 package com.ccadro.asset.fuel;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 import java.math.BigDecimal;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Table(name = "fuel_station_nozzle")
@@ -36,4 +38,3 @@ public class FuelStationNozzle {
     @Column(name = "active", nullable = false)
     private boolean active = true;
 }
-

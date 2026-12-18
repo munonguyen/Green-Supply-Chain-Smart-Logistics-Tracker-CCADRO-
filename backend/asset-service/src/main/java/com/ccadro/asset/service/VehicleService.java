@@ -1,5 +1,13 @@
 package com.ccadro.asset.service;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.asset.dto.request.VehicleCreateRequest;
 import com.ccadro.asset.dto.response.VehicleResponse;
 import com.ccadro.asset.entity.Vehicle;
@@ -8,15 +16,11 @@ import com.ccadro.asset.exception.AppException;
 import com.ccadro.asset.exception.ErrorCode;
 import com.ccadro.asset.mapper.VehicleMapper;
 import com.ccadro.asset.repository.VehicleRepository;
+import com.ccadro.pagination.utils.TextSearchUtils;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
  * Quản trị hồ sơ và trạng thái phương tiện (Vehicle Domain Service - UC01):
@@ -40,17 +44,16 @@ public class VehicleService {
         List<Vehicle> filtered = vehicleRepository.findAll().stream()
                 .filter(v -> includeDeleted || !Boolean.TRUE.equals(v.getIsDeleted()))
                 .toList();
-        List<Vehicle> ranked = ElasticSearchSupport.filterAndRank(
+        List<Vehicle> ranked = TextSearchUtils.filterAndRank(
                 filtered,
                 q,
                 v -> List.of(
-                        new ElasticSearchSupport.WeightedField(v.getVehicleCode(), 5.0),
-                        new ElasticSearchSupport.WeightedField(v.getPlateNumber(), 5.0),
-                        new ElasticSearchSupport.WeightedField(v.getFuelType(), 2.5),
-                        new ElasticSearchSupport.WeightedField(v.getEuroStandard(), 2.0),
-                        new ElasticSearchSupport.WeightedField(v.getStatus() != null ? v.getStatus().name() : "", 1.5)
-                )
-        );
+                        new TextSearchUtils.WeightedField(v.getVehicleCode(), 5.0),
+                        new TextSearchUtils.WeightedField(v.getPlateNumber(), 5.0),
+                        new TextSearchUtils.WeightedField(v.getFuelType(), 2.5),
+                        new TextSearchUtils.WeightedField(v.getEuroStandard(), 2.0),
+                        new TextSearchUtils.WeightedField(
+                                v.getStatus() != null ? v.getStatus().name() : "", 1.5)));
         return vehicleMapper.toResponseList(ranked);
     }
 
@@ -58,7 +61,7 @@ public class VehicleService {
     public VehicleResponse softDeleteVehicle(UUID id, String deletedBy) {
         Vehicle vehicle = findVehicleOrThrow(id);
         vehicle.setIsDeleted(true);
-        vehicle.setDeletedAt(java.time.Instant.now());
+        vehicle.setDeletedAt(Instant.now());
         vehicle.setDeletedBy(deletedBy != null && !deletedBy.isBlank() ? deletedBy : "ADMIN");
         return vehicleMapper.toResponse(vehicleRepository.save(vehicle));
     }
@@ -97,8 +100,7 @@ public class VehicleService {
     }
 
     public Vehicle findVehicleOrThrow(UUID id) {
-        return vehicleRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.VEHICLE_NOT_FOUND));
+        return vehicleRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.VEHICLE_NOT_FOUND));
     }
 
     public List<Vehicle> getAllVehicles() {
@@ -109,4 +111,3 @@ public class VehicleService {
         return vehicleRepository.findByVehicleCode(code);
     }
 }
-

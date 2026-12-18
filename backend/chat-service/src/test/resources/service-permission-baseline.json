@@ -1,0 +1,189 @@
+[
+  {
+    "method": "socketTicket",
+    "path": "/api/v1/chat/socket-ticket",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "contacts",
+    "path": "/api/v1/chat/contacts",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "list",
+    "path": "/api/v1/chat/conversations",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "create",
+    "path": "/api/v1/chat/conversations",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "addMembers",
+    "path": "/api/v1/chat/conversations/{id}/members",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "messages",
+    "path": "/api/v1/chat/conversations/{id}/messages",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "send",
+    "path": "/api/v1/chat/conversations/{id}/messages",
+    "verb": "POST",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "read",
+    "path": "/api/v1/chat/conversations/{id}/read",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "reaction",
+    "path": "/api/v1/chat/conversations/{id}/messages/{messageId}/reaction",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "preferences",
+    "path": "/api/v1/chat/preferences",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  },
+  {
+    "method": "preference",
+    "path": "/api/v1/chat/conversations/{id}/preferences",
+    "verb": "PUT",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER",
+      "DRIVER",
+      "OPERATOR",
+      "DISPATCHER",
+      "HUB_MANAGER",
+      "HUB_SHIPPER",
+      "SHIPPER"
+    ],
+    "className": "com.ccadro.chat.controller.ChatController",
+    "publicIngress": false
+  }
+]

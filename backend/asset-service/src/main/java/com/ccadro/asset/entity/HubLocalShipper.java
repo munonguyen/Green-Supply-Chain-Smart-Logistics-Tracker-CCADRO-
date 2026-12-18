@@ -1,11 +1,12 @@
 package com.ccadro.asset.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 /**
  * Shipper Địa phương thuộc một Trụ sở cụ thể, có vị trí được phân công (assignedLat/assignedLng)
@@ -94,4 +95,3 @@ public class HubLocalShipper {
     @Builder.Default
     Instant updatedAt = Instant.now();
 }
-

@@ -28,7 +28,8 @@ public final class TripCodeGenerator {
         }
 
         String date = LocalDate.now(BUSINESS_TIME_ZONE).format(DATE_FORMAT);
-        String randomSuffix = UUID.randomUUID().toString()
+        String randomSuffix = UUID.randomUUID()
+                .toString()
                 .replace("-", "")
                 .substring(0, RANDOM_SUFFIX_LENGTH)
                 .toUpperCase(Locale.ROOT);

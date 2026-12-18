@@ -12,8 +12,11 @@ public class JobApplicationApproveResponse {
     JobApplicationResponse application;
     StaffProfileResponse createdStaff;
     String onboardedUsername;
+
+    @ToString.Exclude
+    String temporaryPassword;
+
     String generatedEmployeeCode;
     Boolean mustChangePassword;
     String assetDriverSyncStatus;
 }
-

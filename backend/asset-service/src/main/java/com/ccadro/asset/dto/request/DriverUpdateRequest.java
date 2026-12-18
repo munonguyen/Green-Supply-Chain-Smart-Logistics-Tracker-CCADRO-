@@ -1,9 +1,9 @@
 package com.ccadro.asset.dto.request;
 
+import java.util.List;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
-
-import java.util.List;
 
 @Data
 @Builder
@@ -31,4 +31,3 @@ public class DriverUpdateRequest {
     String assignedVehicleType;
     List<String> safetyCerts;
 }
-

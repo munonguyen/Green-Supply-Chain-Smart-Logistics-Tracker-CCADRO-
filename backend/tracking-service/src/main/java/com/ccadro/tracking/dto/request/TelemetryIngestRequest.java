@@ -1,12 +1,13 @@
 package com.ccadro.tracking.dto.request;
 
-import jakarta.validation.constraints.NotNull;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.validation.constraints.NotNull;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -32,4 +33,3 @@ public class TelemetryIngestRequest {
     BigDecimal fuelLevelPercentage;
     Instant timestamp;
 }
-

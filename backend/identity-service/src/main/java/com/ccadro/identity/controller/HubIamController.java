@@ -13,10 +13,9 @@ import com.ccadro.identity.dto.request.HubAccountStatusRequest;
 import com.ccadro.identity.dto.request.ProvisionHubAccountRequest;
 import com.ccadro.identity.dto.response.HubIamAccountResponse;
 import com.ccadro.identity.entity.HubAuthAuditLog;
-import com.ccadro.identity.mapper.HubIamAccountMapper;
 import com.ccadro.identity.security.IdentityAccess;
 import com.ccadro.identity.security.IdentityPrincipal;
-import com.ccadro.identity.service.HubIamAccountService;
+import com.ccadro.identity.service.HubIamApplicationService;
 
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -35,9 +34,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
                 "Kho tài khoản chuyên biệt hub_iam.hub_accounts, phân quyền role Trụ sở/Shipper & nhật ký kiểm toán bảo mật")
 @PreAuthorize(IdentityAccess.HUB_READ)
 public class HubIamController {
-
-    HubIamAccountService hubIamAccountService;
-    HubIamAccountMapper accountMapper;
+    HubIamApplicationService application;
 
     @GetMapping("/hub-accounts")
     @Operation(summary = "Danh sách tài khoản trong kho hub_iam theo Trụ sở (Tìm kiếm ?q= & Xóa mềm)")
@@ -46,10 +43,7 @@ public class HubIamController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false, defaultValue = "false") boolean includeDeleted,
             @AuthenticationPrincipal IdentityPrincipal caller) {
-        return ApiResponse.success(
-                hubIamAccountService.getAccountsByHubScope(hubCode, q, includeDeleted, caller).stream()
-                        .map(accountMapper::toResponse)
-                        .toList());
+        return ApiResponse.success(application.getHubAccounts(hubCode, q, includeDeleted, caller));
     }
 
     @DeleteMapping("/hub-accounts/{username}")
@@ -58,8 +52,7 @@ public class HubIamController {
     public ApiResponse<HubIamAccountResponse> softDeleteHubAccount(
             @PathVariable String username, @AuthenticationPrincipal IdentityPrincipal caller) {
         return ApiResponse.success(
-                "Đã xóa mềm tài khoản Trụ sở @" + username,
-                accountMapper.toResponse(hubIamAccountService.softDeleteAccount(username, caller)));
+                "Đã xóa mềm tài khoản Trụ sở @" + username, application.softDeleteHubAccount(username, caller));
     }
 
     @PostMapping("/hub-accounts/{username}/restore")
@@ -68,8 +61,7 @@ public class HubIamController {
     public ApiResponse<HubIamAccountResponse> restoreHubAccount(
             @PathVariable String username, @AuthenticationPrincipal IdentityPrincipal caller) {
         return ApiResponse.success(
-                "Đã khôi phục tài khoản Trụ sở @" + username,
-                accountMapper.toResponse(hubIamAccountService.restoreAccount(username, caller)));
+                "Đã khôi phục tài khoản Trụ sở @" + username, application.restoreHubAccount(username, caller));
     }
 
     @PostMapping("/hub-accounts")
@@ -77,7 +69,7 @@ public class HubIamController {
     @PreAuthorize(IdentityAccess.HUB_WRITE)
     public ApiResponse<HubIamAccountResponse> provisionHubAccount(
             @RequestBody @Valid ProvisionHubAccountRequest request, @AuthenticationPrincipal IdentityPrincipal caller) {
-        return ApiResponse.success(accountMapper.toResponse(hubIamAccountService.provisionAccount(request, caller)));
+        return ApiResponse.success(application.provisionHubAccount(request, caller));
     }
 
     @PatchMapping("/hub-accounts/{username}/status")
@@ -87,14 +79,13 @@ public class HubIamController {
             @PathVariable String username,
             @Valid @RequestBody HubAccountStatusRequest request,
             @AuthenticationPrincipal IdentityPrincipal caller) {
-        return ApiResponse.success(
-                accountMapper.toResponse(hubIamAccountService.toggleStatus(username, request.status(), caller)));
+        return ApiResponse.success(application.updateHubAccountStatus(username, request, caller));
     }
 
     @GetMapping("/hub-audit-logs")
     @Operation(summary = "Nhật ký kiểm toán bảo mật đăng nhập & truy cập Trụ sở")
     public ApiResponse<List<HubAuthAuditLog>> getHubAuthAuditLogs(
             @RequestParam(required = false) String hubCode, @AuthenticationPrincipal IdentityPrincipal caller) {
-        return ApiResponse.success(hubIamAccountService.getAuditLogs(hubCode, caller));
+        return ApiResponse.success(application.getHubAuthAuditLogs(hubCode, caller));
     }
 }

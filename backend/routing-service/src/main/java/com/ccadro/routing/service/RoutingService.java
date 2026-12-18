@@ -1,5 +1,11 @@
 package com.ccadro.routing.service;
 
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.routing.dto.request.RerouteVersionRequest;
 import com.ccadro.routing.dto.request.RouteDecisionRequest;
 import com.ccadro.routing.dto.request.RoutePlanRequest;
@@ -9,14 +15,10 @@ import com.ccadro.routing.entity.RouteCandidate;
 import com.ccadro.routing.entity.RouteCandidateData;
 import com.ccadro.routing.entity.RouteVersion;
 import com.ccadro.routing.entity.RoutingProvider;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Facade Coordinator cho domain Routing (UC05, UC10):
@@ -48,8 +50,10 @@ public class RoutingService {
     }
 
     @Transactional
-    public List<RouteCandidateData> calculateRoutesForShipment(UUID shipmentId, double weightEmission, double weightDuration, double weightDistance) {
-        return routePlanningService.calculateRoutesForShipment(shipmentId, weightEmission, weightDuration, weightDistance);
+    public List<RouteCandidateData> calculateRoutesForShipment(
+            UUID shipmentId, double weightEmission, double weightDuration, double weightDistance) {
+        return routePlanningService.calculateRoutesForShipment(
+                shipmentId, weightEmission, weightDuration, weightDistance);
     }
 
     @Transactional
@@ -77,5 +81,9 @@ public class RoutingService {
     @Transactional
     public RouteVersion createDynamicRerouteVersion(RerouteVersionRequest request) {
         return routeDecisionService.createDynamicRerouteVersion(request);
+    }
+
+    public List<RouteCandidateResponse> getSavedCandidateResponses(UUID shipmentId) {
+        return routePlanningService.getSavedCandidateResponses(shipmentId);
     }
 }

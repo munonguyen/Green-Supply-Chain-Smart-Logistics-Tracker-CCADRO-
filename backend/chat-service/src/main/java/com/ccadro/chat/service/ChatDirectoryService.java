@@ -1,21 +1,20 @@
 package com.ccadro.chat.service;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
 import com.ccadro.chat.client.IdentityClient;
 import com.ccadro.chat.dto.ChatActor;
 import com.ccadro.chat.dto.response.ContactResponse;
 import com.ccadro.chat.exception.AppException;
-import java.util.Collection;
-import java.util.List;
-import java.util.stream.Collectors;
-import org.springframework.stereotype.Service;
 
 @Service
+@lombok.RequiredArgsConstructor
 public class ChatDirectoryService {
     private final IdentityClient identityClient;
-
-    public ChatDirectoryService(IdentityClient identityClient) {
-        this.identityClient = identityClient;
-    }
 
     public List<ContactResponse> contacts(ChatActor actor) {
         return identityClient.directory(actor.authorization());

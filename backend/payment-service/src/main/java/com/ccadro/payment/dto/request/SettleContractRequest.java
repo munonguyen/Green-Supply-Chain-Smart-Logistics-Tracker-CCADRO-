@@ -1,8 +1,8 @@
 package com.ccadro.payment.dto.request;
 
 import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
@@ -13,4 +13,3 @@ public class SettleContractRequest {
     private Boolean triggerPaymentInvoice;
     private String notes;
 }
-

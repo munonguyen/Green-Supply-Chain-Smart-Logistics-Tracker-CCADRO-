@@ -1,21 +1,17 @@
 package com.ccadro.payment.service;
 
+import static com.ccadro.payment.utils.PaymentDocumentUtils.*;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.util.List;
+import java.util.UUID;
+
 import com.ccadro.payment.configuration.EvidenceProperties;
 import com.ccadro.payment.entity.B2bContract;
 import com.ccadro.payment.entity.ContractSlaEvent;
 import com.ccadro.payment.entity.PaymentTransaction;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
-import org.springframework.web.util.HtmlUtils;
-
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.text.NumberFormat;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Locale;
-import java.util.UUID;
 
 /**
  * Trình kết xuất Hồ sơ Pháp lý Hợp đồng Vận tải & Biên nhận Thanh toán chuẩn PDF/A-like (XHTML -> PDF).
@@ -24,15 +20,15 @@ import java.util.UUID;
 final class LegalContractDocumentRenderer {
 
     private static final String[] REGULAR_FONT_PATHS = {
-            "/System/Library/Fonts/Supplemental/Arial.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
     };
 
     private static final String[] BOLD_FONT_PATHS = {
-            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
     };
 
     private LegalContractDocumentRenderer() {}
@@ -45,8 +41,7 @@ final class LegalContractDocumentRenderer {
             String representativeTitle,
             String address,
             String kycStatus,
-            String email
-    ) {
+            String email) {
         static BuyerLegalProfile fallback(PaymentTransaction tx, B2bContract contract) {
             String name = contract != null && notBlank(contract.getCustomerName())
                     ? contract.getCustomerName()
@@ -62,8 +57,7 @@ final class LegalContractDocumentRenderer {
                     "Đại diện được ủy quyền",
                     "Theo địa chỉ giao nhận hợp đồng",
                     "PENDING",
-                    tx.getReceiptEmail()
-            );
+                    tx.getReceiptEmail());
         }
     }
 
@@ -74,8 +68,7 @@ final class LegalContractDocumentRenderer {
             List<ContractSlaEvent> slaEvents,
             EvidenceProperties seller,
             BuyerLegalProfile buyer,
-            String snapshotSha256
-    ) {
+            String snapshotSha256) {
         String contractNo = contract != null && notBlank(contract.getContractNumber())
                 ? contract.getContractNumber()
                 : "HD-SPOT-" + safeText(tx.getTransactionCode(), "CCADRO");
@@ -103,14 +96,23 @@ final class LegalContractDocumentRenderer {
         if (slaEvents != null && !slaEvents.isEmpty()) {
             for (ContractSlaEvent ev : slaEvents) {
                 slaRows.append("<tr>")
-                        .append("<td>").append(safe(ev.getEventType())).append("</td>")
-                        .append("<td>").append(safe(ev.getDescription())).append("</td>")
-                        .append("<td>").append(money(ev.getPenaltyAmountVnd())).append("</td>")
-                        .append("<td>").append(safe(time(ev.getCreatedAt()))).append("</td>")
+                        .append("<td>")
+                        .append(safe(ev.getEventType()))
+                        .append("</td>")
+                        .append("<td>")
+                        .append(safe(ev.getDescription()))
+                        .append("</td>")
+                        .append("<td>")
+                        .append(money(ev.getPenaltyAmountVnd()))
+                        .append("</td>")
+                        .append("<td>")
+                        .append(safe(time(ev.getCreatedAt())))
+                        .append("</td>")
                         .append("</tr>");
             }
         } else {
-            slaRows.append("<tr><td colspan=\"4\">Không ghi nhận vi phạm SLA tính đến thời điểm xuất hợp đồng.</td></tr>");
+            slaRows.append(
+                    "<tr><td colspan=\"4\">Không ghi nhận vi phạm SLA tính đến thời điểm xuất hợp đồng.</td></tr>");
         }
 
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -138,28 +140,50 @@ final class LegalContractDocumentRenderer {
                 + "<p class=\"center\" style=\"font-weight:bold; font-size:10pt;\">Độc lập - Tự do - Hạnh phúc</p>"
                 + "<p class=\"center\">---oOo---</p>"
                 + "<h1 class=\"center upper\">HỢP ĐỒNG DỊCH VỤ VẬN TẢI XANH ĐA PHƯƠNG THỨC</h1>"
-                + "<p class=\"center\">Số: <strong>" + safe(contractNo) + "</strong> | Hợp đồng khung (MSA): " + safe(parentNo) + "</p>"
-                + "<p class=\"center\" style=\"font-size:9.5pt;\">Hồ sơ giao dịch ID: " + safe(evidenceId) + " • Ngày lập: " + safe(time(tx.getPaidAt())) + " (UTC+07:00)</p>"
+                + "<p class=\"center\">Số: <strong>" + safe(contractNo) + "</strong> | Hợp đồng khung (MSA): "
+                + safe(parentNo) + "</p>"
+                + "<p class=\"center\" style=\"font-size:9.5pt;\">Hồ sơ giao dịch ID: " + safe(evidenceId)
+                + " • Ngày lập: " + safe(time(tx.getPaidAt())) + " (UTC+07:00)</p>"
                 + "<p style=\"font-size:9.5pt;\"><em>Căn cứ Bộ luật Dân sự số 91/2015/QH13, Luật Thương mại số 36/2005/QH11 và Luật Giao dịch Điện tử số 20/2023/QH15.</em></p>"
                 + "<h2>ĐIỀU 1. CÁC BÊN THAM GIA HỢP ĐỒNG</h2>"
                 + "<table>"
                 + row("BÊN A (Đơn vị Vận chuyển)", seller.getLegalName())
                 + row("Mã số thuế / Số ĐKKD Bên A", seller.getTaxCode() + " / " + seller.getBusinessLicense())
                 + row("Địa chỉ trụ sở Bên A", seller.getAddress())
-                + row("Người đại diện theo PL Bên A", seller.getRepresentativeName() + " (" + seller.getRepresentativeTitle() + ")")
-                + row("Đầu mối pháp lý & Đối soát", seller.getSupportEmail() + " (Phản hồi: " + seller.getResponseTime() + ")")
+                + row(
+                        "Người đại diện theo PL Bên A",
+                        seller.getRepresentativeName() + " (" + seller.getRepresentativeTitle() + ")")
+                + row(
+                        "Đầu mối pháp lý & Đối soát",
+                        seller.getSupportEmail() + " (Phản hồi: " + seller.getResponseTime() + ")")
                 + row("BÊN B (Khách hàng / Chủ hàng B2B)", buyer.legalName())
-                + row("Mã KH / Mã số thuế / ĐKKD Bên B", safeText(tx.getCustomerId(), "--") + " / " + buyer.taxCode() + " / " + buyer.businessLicense())
+                + row(
+                        "Mã KH / Mã số thuế / ĐKKD Bên B",
+                        safeText(tx.getCustomerId(), "--") + " / " + buyer.taxCode() + " / " + buyer.businessLicense())
                 + row("Địa chỉ trụ sở Bên B", buyer.address())
-                + row("Người đại diện / Thẩm định KYC", buyer.representativeName() + " (" + buyer.representativeTitle() + ") • KYC: " + buyer.kycStatus())
+                + row(
+                        "Người đại diện / Thẩm định KYC",
+                        buyer.representativeName() + " (" + buyer.representativeTitle() + ") • KYC: "
+                                + buyer.kycStatus())
                 + row("Email nhận chứng từ điện tử", safeText(tx.getReceiptEmail(), buyer.email()))
                 + "</table>"
                 + "<h2>ĐIỀU 2. ĐỐI TƯỢNG, LỘ TRÌNH VÀ THIẾT BỊ VẬN CHUYỂN</h2>"
                 + "<table>"
-                + row("Mã vận đơn / Mã giao dịch", safeText(tx.getShipmentCode(), "--") + " / " + safeText(tx.getTransactionCode(), "--"))
-                + row("Phạm vi hành lang tuyến", contract != null ? contract.getCorridorScope() : "Theo hành lang vận đơn đã duyệt")
-                + row("Mã Container / e-Seal Hải quan", safeText(tx.getContainerCode(), "--") + " / " + safeText(contract != null ? contract.getESealNumber() : null, "Khóa điện tử GPS"))
-                + row("Phương tiện / Biển số", safeText(contract != null ? contract.getVehicleType() : null, "Đội xe đạt chuẩn EV/Euro 5") + " / " + safeText(contract != null ? contract.getLicensePlate() : null, "Theo lệnh điều phối"))
+                + row(
+                        "Mã vận đơn / Mã giao dịch",
+                        safeText(tx.getShipmentCode(), "--") + " / " + safeText(tx.getTransactionCode(), "--"))
+                + row(
+                        "Phạm vi hành lang tuyến",
+                        contract != null ? contract.getCorridorScope() : "Theo hành lang vận đơn đã duyệt")
+                + row(
+                        "Mã Container / e-Seal Hải quan",
+                        safeText(tx.getContainerCode(), "--") + " / "
+                                + safeText(contract != null ? contract.getESealNumber() : null, "Khóa điện tử GPS"))
+                + row(
+                        "Phương tiện / Biển số",
+                        safeText(contract != null ? contract.getVehicleType() : null, "Đội xe đạt chuẩn EV/Euro 5")
+                                + " / "
+                                + safeText(contract != null ? contract.getLicensePlate() : null, "Theo lệnh điều phối"))
                 + row("Thời hạn hiệu lực", effectiveFrom + " đến " + effectiveTo)
                 + "</table>"
                 + "<h2>ĐIỀU 3. GIÁ CƯỚC, CHIẾT KHẤU XANH ESG, THUẾ GTGT &amp; THANH TOÁN</h2>"
@@ -169,12 +193,19 @@ final class LegalContractDocumentRenderer {
                 + row("Thuế GTGT đã ghi nhận", money(tx.getVatAmountVnd()))
                 + row("Giảm trừ SLA đã đối soát", penaltyVnd)
                 + row("Tổng giá trị thanh toán xác nhận", money(tx.getTotalAmountVnd()))
-                + row("Phương thức &amp; Điều khoản", safeText(tx.getPaymentMethod(), "--") + " / " + safeText(contract != null ? contract.getPaymentTerms() : "IMMEDIATE", "NET30"))
-                + row("Kênh đối soát / Mã tham chiếu", safeText(tx.getGatewayProvider(), "--") + " / " + safeText(tx.getGatewayReference(), "--"))
+                + row(
+                        "Phương thức &amp; Điều khoản",
+                        safeText(tx.getPaymentMethod(), "--") + " / "
+                                + safeText(contract != null ? contract.getPaymentTerms() : "IMMEDIATE", "NET30"))
+                + row(
+                        "Kênh đối soát / Mã tham chiếu",
+                        safeText(tx.getGatewayProvider(), "--") + " / " + safeText(tx.getGatewayReference(), "--"))
                 + "</table>"
                 + "<h2>ĐIỀU 4. CAM KẾT CHẤT LƯỢNG DỊCH VỤ (SLA) &amp; ĐỐI SOÁT ePOD</h2>"
-                + "<p>1. Tỷ lệ giao hàng đúng hạn cam kết: <strong>" + safe(slaOnTime) + "</strong>; Ngưỡng sai lệch nhiệt độ chuỗi lạnh: <strong>" + safe(slaTempDev) + "</strong>.</p>"
-                + "<p>2. Tỷ lệ giảm trừ tự động mỗi sự cố vi phạm SLA đã thẩm định: <strong>" + safe(slaPenaltyPct) + "</strong> giá trị chuyến.</p>"
+                + "<p>1. Tỷ lệ giao hàng đúng hạn cam kết: <strong>" + safe(slaOnTime)
+                + "</strong>; Ngưỡng sai lệch nhiệt độ chuỗi lạnh: <strong>" + safe(slaTempDev) + "</strong>.</p>"
+                + "<p>2. Tỷ lệ giảm trừ tự động mỗi sự cố vi phạm SLA đã thẩm định: <strong>" + safe(slaPenaltyPct)
+                + "</strong> giá trị chuyến.</p>"
                 + "<table><thead><tr><th>Loại sự kiện SLA</th><th>Mô tả chi tiết</th><th>Giảm trừ</th><th>Thời điểm</th></tr></thead><tbody>"
                 + slaRows + "</tbody></table>"
                 + "<h2>ĐIỀU 5. QUYỀN VÀ NGHĨA VỤ CÁC BÊN</h2>"
@@ -190,8 +221,10 @@ final class LegalContractDocumentRenderer {
                 + "Người đại diện: " + safe(seller.getRepresentativeName()) + "<br/>"
                 + "Trạng thái phát hành: XÁC NHẬN TỰ ĐỘNG<br/><code>SHA256: " + safe(snapshotSha256) + "</code></td>"
                 + "<td><strong>ĐẠI DIỆN BÊN B</strong><br/>" + safe(buyer.legalName()) + "<br/>"
-                + "Tài khoản xác nhận: " + safe(tx.getCreatedByUsername()) + " (" + safe(buyer.representativeName()) + ")<br/>"
-                + "Thời điểm xác nhận: " + safe(signedAtStr) + "<br/><code>SIG-REF: " + safe(contractSigHash) + "</code></td>"
+                + "Tài khoản xác nhận: " + safe(tx.getCreatedByUsername()) + " (" + safe(buyer.representativeName())
+                + ")<br/>"
+                + "Thời điểm xác nhận: " + safe(signedAtStr) + "<br/><code>SIG-REF: " + safe(contractSigHash)
+                + "</code></td>"
                 + "</tr></table></body></html>";
     }
 
@@ -200,8 +233,7 @@ final class LegalContractDocumentRenderer {
             PaymentTransaction tx,
             EvidenceProperties seller,
             BuyerLegalProfile buyer,
-            String snapshotSha256
-    ) {
+            String snapshotSha256) {
         return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
                 + "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" "
                 + "\"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">\n"
@@ -218,19 +250,24 @@ final class LegalContractDocumentRenderer {
                 + ".badge { display: inline-block; padding: 4px 10px; background: #d1fae5; color: #065f46; font-weight: bold; border-radius: 6px; }"
                 + "</style></head><body>"
                 + "<h1>BIÊN NHẬN XÁC NHẬN THANH TOÁN ĐIỆN TỬ</h1>"
-                + "<p style=\"text-align:center;\"><span class=\"badge\">TRẠNG THÁI: " + safe(tx.getPaymentStatus()) + "</span></p>"
+                + "<p style=\"text-align:center;\"><span class=\"badge\">TRẠNG THÁI: " + safe(tx.getPaymentStatus())
+                + "</span></p>"
                 + "<table>"
                 + row("Mã hồ sơ bằng chứng", evidenceId)
                 + row("Mã giao dịch", tx.getTransactionCode())
                 + row("Số bảng kê / Hóa đơn tham chiếu", tx.getInvoiceNumber())
                 + row("Đơn vị thụ hưởng (Bên A)", seller.getLegalName() + " (MST: " + seller.getTaxCode() + ")")
                 + row("Khách hàng thanh toán (Bên B)", buyer.legalName() + " (MST: " + buyer.taxCode() + ")")
-                + row("Mã vận đơn / Container", safeText(tx.getShipmentCode(), "--") + " / " + safeText(tx.getContainerCode(), "--"))
+                + row(
+                        "Mã vận đơn / Container",
+                        safeText(tx.getShipmentCode(), "--") + " / " + safeText(tx.getContainerCode(), "--"))
                 + row("Cước vận tải cơ bản", money(tx.getBaseFreightVnd()))
                 + row("Chiết khấu đội xe Xanh ESG", money(tx.getGreenEsgDiscountVnd()))
                 + row("Thuế GTGT đã ghi nhận", money(tx.getVatAmountVnd()))
                 + row("Tổng số tiền đã thanh toán", money(tx.getTotalAmountVnd()))
-                + row("Phương thức / Nguồn xác nhận", safeText(tx.getPaymentMethod(), "--") + " / " + safeText(tx.getConfirmationSource(), "--"))
+                + row(
+                        "Phương thức / Nguồn xác nhận",
+                        safeText(tx.getPaymentMethod(), "--") + " / " + safeText(tx.getConfirmationSource(), "--"))
                 + row("Mã đối soát cổng thanh toán", safeText(tx.getGatewayReference(), "--"))
                 + row("Thời điểm ghi nhận PAID", time(tx.getPaidAt()) + " (UTC+07:00)")
                 + row("SHA-256 kiểm chứng toàn vẹn", snapshotSha256)
@@ -276,28 +313,5 @@ final class LegalContractDocumentRenderer {
 
     private static String safeText(String v, String fallback) {
         return notBlank(v) ? v : fallback;
-    }
-
-    private static String row(String label, Object value) {
-        return "<tr><th>" + safe(label) + "</th><td>" + safe(value) + "</td></tr>";
-    }
-
-    private static String safe(Object value) {
-        String str = value == null || value.toString().isBlank() ? "Chưa ghi nhận" : value.toString();
-        return HtmlUtils.htmlEscape(str);
-    }
-
-    private static String money(Long value) {
-        return value == null
-                ? "Chưa ghi nhận"
-                : NumberFormat.getIntegerInstance(Locale.forLanguageTag("vi-VN")).format(value) + " VND";
-    }
-
-    private static String time(Instant value) {
-        return value == null
-                ? "Chưa ghi nhận"
-                : DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm:ss")
-                        .withZone(ZoneId.of("Asia/Ho_Chi_Minh"))
-                        .format(value);
     }
 }

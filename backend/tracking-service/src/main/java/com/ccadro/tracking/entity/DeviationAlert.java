@@ -1,16 +1,17 @@
 package com.ccadro.tracking.entity;
 
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
-
-import jakarta.persistence.*;
-import org.locationtech.jts.geom.Point;
-
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import org.locationtech.jts.geom.Point;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "deviation_alert")
@@ -36,8 +37,13 @@ public class DeviationAlert {
     @Column(name = "location_geom", columnDefinition = "GEOMETRY")
     private Point locationGeom;
 
-    public Double getLatitude() { return locationGeom != null ? locationGeom.getY() : null; }
-    public Double getLongitude() { return locationGeom != null ? locationGeom.getX() : null; }
+    public Double getLatitude() {
+        return locationGeom != null ? locationGeom.getY() : null;
+    }
+
+    public Double getLongitude() {
+        return locationGeom != null ? locationGeom.getX() : null;
+    }
 
     @Column(name = "status", nullable = false, length = 30)
     private String status = "OPEN";

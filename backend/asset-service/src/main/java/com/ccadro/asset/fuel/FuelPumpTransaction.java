@@ -1,11 +1,13 @@
 package com.ccadro.asset.fuel;
 
-import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.Getter;
+import lombok.Setter;
 
 @Entity
 @Table(name = "fuel_pump_transaction")
@@ -94,4 +96,3 @@ public class FuelPumpTransaction {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 }
-

@@ -1,12 +1,13 @@
 package com.ccadro.routing.repository.adapter;
 
+import java.util.concurrent.atomic.AtomicReference;
+
+import org.springframework.stereotype.Component;
+
 import com.ccadro.routing.entity.Location;
 import com.ccadro.routing.entity.RouteSegment;
 import com.ccadro.routing.entity.TrafficCondition;
 import com.ccadro.routing.entity.TrafficProvider;
-import org.springframework.stereotype.Component;
-
-import java.util.concurrent.atomic.AtomicReference;
 
 @Component("mockTrafficProvider")
 public class MockTrafficProvider implements TrafficProvider {

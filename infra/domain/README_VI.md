@@ -61,6 +61,12 @@ Bootstrap hỏi mật khẩu không echo, chỉ chạy khi bảng users rỗng v
 
 Flyway validate checksum, không baseline/clean DB. Với schema đã từng nhập thủ công nhưng chưa có lịch sử Flyway, **không chạy baseline tùy tiện**; đối chiếu migration trước. Không sửa migration đã phát hành. Khi cập nhật schema, dừng tác vụ ghi cần thiết và review tính tương thích; container migrate thành công không tự chứng minh mọi migration an toàn với dữ liệu thật.
 
+## Topic Kafka và luồng nhận hợp đồng
+
+Lệnh `release.py ... start` provision đủ topic nghiệp vụ/DLQ sau khi Kafka healthy, trước khi khởi động ứng dụng. Mỗi topic có 3 partition, replication factor 1 tương ứng một broker. Tạo lại là idempotent; topic hiện hữu khác layout sẽ chặn startup để người vận hành xem xét. Không bật lại auto-create và không dùng script topic của môi trường dev (cổng broker khác). Không dùng `docker compose up` thủ công để bỏ qua bước này.
+
+Customer có thể nhận PDF qua cổng và lưu biên nhận đúng phiên bản, kể cả khi email ở sandbox. Bản ký vẫn phải qua người thẩm định độc lập; xác nhận nhận tài liệu không kích hoạt hợp đồng. Xem [luồng và mã HTTP](../../docs/deployment/DOMAIN_WORKFLOW_HTTP_FIXES_VI.md).
+
 ## Cookie/session
 
 SPA và API cùng một HTTPS origin. Refresh token chỉ ở cookie HttpOnly/Secure/SameSite=Lax, host-only, path `/api/v1/auth`; JSON chỉ trả access token. Refresh dùng body `{}`; body refresh credential không được chấp nhận. Frontend xóa giá trị refresh cũ khỏi storage, không đọc/ghi hoặc phát token này qua event. Access token vẫn ở localStorage, nên phòng XSS vẫn cần thiết; đây chưa phải kiến trúc BFF toàn bộ token trong cookie.

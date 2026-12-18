@@ -1,5 +1,10 @@
 package com.ccadro.shipment.service;
 
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.ccadro.shipment.dto.request.DispatchOrderRequest;
 import com.ccadro.shipment.dto.response.DispatchOrderResponse;
 import com.ccadro.shipment.entity.DispatchOrder;
@@ -8,13 +13,10 @@ import com.ccadro.shipment.exception.ErrorCode;
 import com.ccadro.shipment.mapper.DispatchOrderMapper;
 import com.ccadro.shipment.repository.DispatchOrderRepository;
 import com.ccadro.shipment.saga.TripDispatchSagaOrchestrator;
+
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 /**
  * Quản lý lệnh điều vận xuất bến (Dispatch Order Service - UC06):
@@ -37,9 +39,9 @@ public class DispatchOrderService {
     }
 
     public DispatchOrderResponse getDispatchOrderByShipmentId(UUID shipmentId) {
-        DispatchOrder order = dispatchOrderRepository.findByShipmentId(shipmentId)
+        DispatchOrder order = dispatchOrderRepository
+                .findByShipmentId(shipmentId)
                 .orElseThrow(() -> new AppException(ErrorCode.DISPATCH_ORDER_NOT_FOUND));
         return dispatchOrderMapper.toResponse(order);
     }
 }
-

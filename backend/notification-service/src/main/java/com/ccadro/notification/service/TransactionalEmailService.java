@@ -1,21 +1,23 @@
 package com.ccadro.notification.service;
 
-import com.ccadro.notification.configuration.EmailProperties;
-import com.ccadro.notification.dto.request.SendEmailRequest;
-import com.ccadro.notification.dto.response.EmailDispatchResponse;
-import com.ccadro.notification.exception.AppException;
-import com.ccadro.notification.exception.ErrorCode;
-import lombok.extern.slf4j.Slf4j;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import com.ccadro.notification.configuration.EmailProperties;
+import com.ccadro.notification.dto.request.SendEmailRequest;
+import com.ccadro.notification.dto.response.EmailDispatchResponse;
+import com.ccadro.notification.exception.AppException;
+import com.ccadro.notification.exception.ErrorCode;
+
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Dịch vụ gửi Email giao dịch qua nhà cung cấp bên thứ 3 (Brevo Transactional Email v3 REST API).
@@ -35,7 +37,10 @@ public class TransactionalEmailService {
         var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(3000);
         factory.setReadTimeout(10000);
-        this.restClient = restClientBuilder.baseUrl(emailProperties.getBrevoUrl()).requestFactory(factory).build();
+        this.restClient = restClientBuilder
+                .baseUrl(emailProperties.getBrevoUrl())
+                .requestFactory(factory)
+                .build();
     }
 
     TransactionalEmailService(EmailProperties emailProperties, RestClient restClient) {
@@ -46,29 +51,39 @@ public class TransactionalEmailService {
     public boolean isLiveProviderConfigured() {
         String key = emailProperties.getBrevoApikey();
         String mode = emailProperties.getMode();
-        return key != null && !key.isBlank() && !emailProperties.getSenderEmail().isBlank()
-                && !emailProperties.getSenderName().isBlank() && !"SANDBOX".equalsIgnoreCase(mode);
+        return key != null
+                && !key.isBlank()
+                && !emailProperties.getSenderEmail().isBlank()
+                && !emailProperties.getSenderName().isBlank()
+                && !"SANDBOX".equalsIgnoreCase(mode);
     }
 
     public Map<String, Object> getProviderStatus() {
         boolean live = isLiveProviderConfigured();
-        var missing=new java.util.ArrayList<String>();
-        if(emailProperties.getBrevoApikey().isBlank()) missing.add("CCADRO_BREVO_API_KEY");
-        if(emailProperties.getSenderEmail().isBlank()) missing.add("CCADRO_EMAIL_SENDER");
-        if(emailProperties.getSenderName().isBlank()) missing.add("CCADRO_EMAIL_SENDER_NAME");
-        if("SANDBOX".equalsIgnoreCase(emailProperties.getMode())) missing.add("CCADRO_EMAIL_MODE");
+        var missing = new java.util.ArrayList<String>();
+        if (emailProperties.getBrevoApikey().isBlank()) missing.add("CCADRO_BREVO_API_KEY");
+        if (emailProperties.getSenderEmail().isBlank()) missing.add("CCADRO_EMAIL_SENDER");
+        if (emailProperties.getSenderName().isBlank()) missing.add("CCADRO_EMAIL_SENDER_NAME");
+        if ("SANDBOX".equalsIgnoreCase(emailProperties.getMode())) missing.add("CCADRO_EMAIL_MODE");
         return Map.of(
-                "missingConfiguration",missing,
-                "domainVerificationRequired",true,
-                "provider", "BREVO_TRANSACTIONAL_API",
-                "mode", live ? "LIVE" : "SANDBOX",
-                "configured", live,
-                "senderEmail", emailProperties.getSenderEmail(),
-                "thirdPartyRequired", true,
-                "note", live
+                "missingConfiguration",
+                missing,
+                "domainVerificationRequired",
+                true,
+                "provider",
+                "BREVO_TRANSACTIONAL_API",
+                "mode",
+                live ? "LIVE" : "SANDBOX",
+                "configured",
+                live,
+                "senderEmail",
+                emailProperties.getSenderEmail(),
+                "thirdPartyRequired",
+                true,
+                "note",
+                live
                         ? "Đã có cấu hình gửi. Kết quả tiếp nhận và giao nhận cần được theo dõi từ nhà cung cấp."
-                        : "Cần cấu hình nhà cung cấp, địa chỉ gửi và tên người gửi trước khi bật email thật."
-        );
+                        : "Cần cấu hình nhà cung cấp, địa chỉ gửi và tên người gửi trước khi bật email thật.");
     }
 
     public EmailDispatchResponse sendEmail(SendEmailRequest request) {
@@ -88,27 +103,32 @@ public class TransactionalEmailService {
         }
 
         Map<String, Object> payload = new java.util.LinkedHashMap<>(Map.of(
-                "sender", Map.of(
-                        "name", emailProperties.getSenderName(),
-                        "email", emailProperties.getSenderEmail()
-                ),
-                "to", List.of(Map.of(
-                        "email", request.getToEmail().trim(),
-                        "name", (request.getToName() != null && !request.getToName().isBlank())
-                                ? request.getToName().trim()
-                                : request.getToEmail().trim()
-                )),
+                "sender",
+                        Map.of(
+                                "name", emailProperties.getSenderName(),
+                                "email", emailProperties.getSenderEmail()),
+                "to",
+                        List.of(Map.of(
+                                "email",
+                                request.getToEmail().trim(),
+                                "name",
+                                (request.getToName() != null
+                                                && !request.getToName().isBlank())
+                                        ? request.getToName().trim()
+                                        : request.getToEmail().trim())),
                 "subject", request.getSubject().trim(),
-                "htmlContent", request.getHtmlContent()
-        ));
-        if(request.getAttachments()!=null && !request.getAttachments().isEmpty()) payload.put("attachment",request.getAttachments());
+                "htmlContent", request.getHtmlContent()));
+        if (request.getAttachments() != null && !request.getAttachments().isEmpty())
+            payload.put("attachment", request.getAttachments());
 
-        if(request.getIdempotencyKey()!=null && !request.getIdempotencyKey().isBlank())
-            payload.put("headers",Map.of("idempotencyKey",request.getIdempotencyKey()));
-        if(!emailProperties.getReplyToEmail().isBlank()) payload.put("replyTo",Map.of("email",emailProperties.getReplyToEmail()));
-        if(request.getCategory()!=null) payload.put("tags",List.of(request.getCategory()));
+        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank())
+            payload.put("headers", Map.of("idempotencyKey", request.getIdempotencyKey()));
+        if (!emailProperties.getReplyToEmail().isBlank())
+            payload.put("replyTo", Map.of("email", emailProperties.getReplyToEmail()));
+        if (request.getCategory() != null) payload.put("tags", List.of(request.getCategory()));
         try {
-            Map<String, Object> responseBody = restClient.post()
+            Map<String, Object> responseBody = restClient
+                    .post()
                     .uri("/v3/smtp/email")
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("api-key", emailProperties.getBrevoApikey().trim())
@@ -119,7 +139,7 @@ public class TransactionalEmailService {
             String messageId = responseBody != null && responseBody.get("messageId") != null
                     ? String.valueOf(responseBody.get("messageId"))
                     : null;
-            if(messageId==null || messageId.isBlank()) {
+            if (messageId == null || messageId.isBlank()) {
                 if (requiresAcknowledgement(request)) return reviewRequired(request);
                 throw new IllegalStateException("Provider did not return a message ID");
             }
@@ -141,29 +161,32 @@ public class TransactionalEmailService {
                 return reviewRequired(request);
             }
             log.error("Lỗi gửi email qua Brevo cho {}: {}", request.getToEmail(), ex.getMessage());
-            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION,
-                    "Không thể gửi email qua cổng Brevo: " + ex.getMessage());
+            throw new AppException(
+                    ErrorCode.UNCATEGORIZED_EXCEPTION, "Không thể gửi email qua cổng Brevo: " + ex.getMessage());
         }
     }
 
     private boolean definitivelyRejected(Exception ex) {
         if (!(ex instanceof org.springframework.web.client.HttpClientErrorException http)) return false;
         int status = http.getStatusCode().value();
-        return status != 408 && status != 409
-                && !http.getResponseBodyAsString().contains("duplicate_parameter");
+        return status != 408 && status != 409 && !http.getResponseBodyAsString().contains("duplicate_parameter");
     }
 
     private boolean requiresAcknowledgement(SendEmailRequest request) {
-        return "PAYMENT_EVIDENCE".equals(request.getCategory()) ||
-            (request.getIdempotencyKey()!=null && !request.getIdempotencyKey().isBlank());
+        return "PAYMENT_EVIDENCE".equals(request.getCategory())
+                || (request.getIdempotencyKey() != null
+                        && !request.getIdempotencyKey().isBlank());
     }
 
     private EmailDispatchResponse reviewRequired(SendEmailRequest request) {
-        return EmailDispatchResponse.builder().provider("BREVO_TRANSACTIONAL_API")
-                .mode("LIVE").status("REVIEW_REQUIRED")
-                .toEmail(request.getToEmail()).subject(request.getSubject())
+        return EmailDispatchResponse.builder()
+                .provider("BREVO_TRANSACTIONAL_API")
+                .mode("LIVE")
+                .status("REVIEW_REQUIRED")
+                .toEmail(request.getToEmail())
+                .subject(request.getSubject())
                 .detail("Cần đối chiếu log nhà cung cấp trước khi gửi lại")
-                .dispatchedAt(Instant.now()).build();
+                .dispatchedAt(Instant.now())
+                .build();
     }
 }
-

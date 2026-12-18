@@ -186,11 +186,20 @@ try:
     report=call('report after blocked accepted revision','/carbon/summary?month='+month)
     check('blocked source correction removes stale result',report['tripCount']==0)
     call('cannot export fake zero report','/carbon/reports/export?month='+month,'POST',expected=(422,))
-    call('OPERATOR review reaches data validation rather than role denial','/carbon/energy/observations/'+str(uuid.uuid4())+'/review','POST',{'approve':True,'evidenceReference':'Synthetic independent review'},expected=(422,))
+    call('OPERATOR receives 404 for absent observation rather than role denial','/carbon/energy/observations/'+str(uuid.uuid4())+'/review','POST',{'approve':True,'evidenceReference':'Synthetic independent review'},expected=(404,))
     if args.business_guards:
         guard_spec = importlib.util.spec_from_file_location('business_guards', ROOT/'scripts/business-guard-scenarios.py')
         guards = importlib.util.module_from_spec(guard_spec); guard_spec.loader.exec_module(guards)
         guards.run(stack, config, tokens, check)
+        annotation_spec = importlib.util.spec_from_file_location('annotation_security', ROOT/'scripts/annotation-security-scenarios.py')
+        annotations = importlib.util.module_from_spec(annotation_spec); annotation_spec.loader.exec_module(annotations)
+        annotations.run(stack, config, tokens, check)
+        release_spec = importlib.util.spec_from_file_location('public_release_regressions', ROOT/'scripts/public-release-regressions.py')
+        release = importlib.util.module_from_spec(release_spec); release_spec.loader.exec_module(release)
+        release.run(stack, config, tokens, check)
+        readiness_spec = importlib.util.spec_from_file_location('domain_readiness', ROOT/'scripts/domain-readiness-regressions.py')
+        readiness = importlib.util.module_from_spec(readiness_spec); readiness_spec.loader.exec_module(readiness)
+        readiness.run(stack, config, tokens, check)
     check('workflow finished',True)
     completed=True
 finally:

@@ -1,10 +1,10 @@
 package com.ccadro.identity.dto.request;
 
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.LocalDate;
 import java.util.UUID;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Data
 @Builder
@@ -13,8 +13,10 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class JobApplicationDecisionRequest {
     String username;
+
     @ToString.Exclude
     String temporaryPassword;
+
     String department;
     String jobTitle;
     UUID branchId;
@@ -33,4 +35,3 @@ public class JobApplicationDecisionRequest {
     Boolean canSignOffCompliance;
     String approvalNotes;
 }
-

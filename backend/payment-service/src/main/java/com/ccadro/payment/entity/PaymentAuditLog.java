@@ -1,9 +1,10 @@
 package com.ccadro.payment.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
 
 @Entity
 @Table(name = "payment_audit_logs")
@@ -36,4 +37,3 @@ public class PaymentAuditLog extends BaseEntity {
     @Column(name = "detail", columnDefinition = "TEXT")
     private String detail;
 }
-

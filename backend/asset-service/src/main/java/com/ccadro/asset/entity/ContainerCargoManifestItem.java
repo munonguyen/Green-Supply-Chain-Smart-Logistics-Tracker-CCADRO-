@@ -1,11 +1,12 @@
 package com.ccadro.asset.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
-import lombok.experimental.FieldDefaults;
-
 import java.time.Instant;
 import java.util.UUID;
+
+import jakarta.persistence.*;
+
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 /**
  * Món đồ / kiện hàng cụ thể bên trong Container được gửi dữ liệu sang hệ thống Trụ sở
@@ -124,4 +125,3 @@ public class ContainerCargoManifestItem {
     @Builder.Default
     Instant updatedAt = Instant.now();
 }
-

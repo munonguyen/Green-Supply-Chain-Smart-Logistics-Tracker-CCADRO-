@@ -1,3 +1,4 @@
+import { validPassword, PASSWORD_HELP } from '../utils/passwordPolicy';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { businessRoleLabels, isCoreRole, scopedProfile } from '../config/businessRoles';
 import { api } from '../services/api';
@@ -1658,8 +1659,8 @@ export function AuthProvider({ children }) {
     if (cleanUsername.length < 3) {
       throw new Error('Tên đăng nhập phải có ít nhất 3 ký tự.');
     }
-    if (password.length < 3) {
-      throw new Error('Mật khẩu phải có ít nhất 3 ký tự.');
+    if (!validPassword(password)) {
+      throw new Error(PASSWORD_HELP);
     }
 
     const currentAccounts = loadSystemAccounts();
@@ -1761,8 +1762,8 @@ export function AuthProvider({ children }) {
     if (cleanUsername.length < 3) {
       throw new Error('Username phải có từ 3 ký tự trở lên.');
     }
-    if (password.length < 3) {
-      throw new Error('Mật khẩu phải có từ 3 ký tự trở lên.');
+    if (!validPassword(password)) {
+      throw new Error(PASSWORD_HELP);
     }
 
     const currentAccounts = loadSystemAccounts();
@@ -2026,8 +2027,8 @@ export function AuthProvider({ children }) {
   const adminResetUserPassword = async (usernameToReset, newPassword) => {
     if (!demoIdentity) return liveIdentity.resetPassword(usernameToReset, newPassword);
     const clean = (newPassword || '').trim();
-    if (clean.length < 3) {
-      throw new Error('Mật khẩu mới phải có tối thiểu 3 ký tự.');
+    if (!validPassword(clean)) {
+      throw new Error(PASSWORD_HELP);
     }
     const normalized = (usernameToReset || '').toLowerCase();
     const currentAccounts = loadSystemAccounts();
@@ -2301,8 +2302,8 @@ export function AuthProvider({ children }) {
     if (cleanUsername.length < 4) {
       throw new Error('Tên đăng nhập tài khoản Trụ sở phải có ít nhất 4 ký tự.');
     }
-    if (password.length < 3) {
-      throw new Error('Mật khẩu phải có từ 3 ký tự trở lên.');
+    if (!validPassword(password)) {
+      throw new Error(PASSWORD_HELP);
     }
     if (!targetHub) {
       throw new Error('Bắt buộc gán Mã Trụ sở (assignedHubCode) cho tài khoản mới.');
@@ -2442,8 +2443,12 @@ export function AuthProvider({ children }) {
    */
   const changeOwnPassword = async (currentPassword, newPassword) => {
     if (!demoIdentity) {
+      const expected = window.localStorage.getItem('ccadro_token');
       await api.changePassword(currentPassword, newPassword);
-      await logout();
+      // The server already revoked every session. Do not require another authenticated request.
+      if (sameSession(expected, window.localStorage.getItem('ccadro_token'))) {
+        clearStoredSession(); setToken(null); setUser(null); setAuthMode('IAM_MANAGED');
+      }
       return { success: true };
     }
     if (!user?.username) {
@@ -2452,8 +2457,8 @@ export function AuthProvider({ children }) {
     if (!currentPassword) {
       throw new Error('Vui lòng nhập mật khẩu hiện tại.');
     }
-    if (!newPassword || newPassword.length < 3) {
-      throw new Error('Mật khẩu mới phải từ 3 ký tự trở lên.');
+    if (!validPassword(newPassword)) {
+      throw new Error(PASSWORD_HELP);
     }
     if (currentPassword === newPassword) {
       throw new Error('Mật khẩu mới không được trùng với mật khẩu hiện tại.');
