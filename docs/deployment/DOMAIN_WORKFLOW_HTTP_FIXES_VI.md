@@ -13,6 +13,7 @@ Tài liệu này bổ sung [các hồi quy public đã sửa](PUBLIC_READINESS_R
 | Operator đọc được hồ sơ tuyển dụng trực tiếp qua Identity | `@PreAuthorize` của Identity chỉ cho ADMIN/REVIEWER trên cả danh sách, phân trang và xử lý hồ sơ; kiểm tra cả Gateway và service trực tiếp. |
 | Framework error hoặc SQL integrity có thể bị catch-all đổi thành 500 | Advice dùng chung giữ HTTP và các header giao thức; SQL integrity trả 409, lỗi hạ tầng tạm thời trả 503 kèm Retry-After. Không trả SQL/request body riêng tư. |
 | Danh sách tuyển dụng/nhân sự lỗi 500 khi không chọn chi nhánh | Tra cứu tên chi nhánh xử lý null đúng nghĩa trường tùy chọn, không gọi `Map.of().get(null)`. Thêm kiểm thử hồi quy cho cả hai danh sách. |
+| Nhãn hợp đồng mặc định gây hiểu nhầm về chứng nhận/đội xe/phát thải | Dùng nhãn tham chiếu GLEC/ISO; xe và seal chưa gán được hiển thị đúng. Mục tiêu CO₂ chỉ lấy từ điều khoản hợp đồng, không lấy ước tính của chuyến làm cam kết hoặc hiển thị CO₂e bằng 0 khi thiếu dữ liệu. |
 | Không có khấu trừ SLA bị mô tả thành “100% đạt” | Hiển thị số tiền khấu trừ ghi nhận; mục tiêu SLA vẫn mang nhãn cam kết, không suy ra kết quả đo. |
 
 ## Luồng nhận hợp đồng qua cổng

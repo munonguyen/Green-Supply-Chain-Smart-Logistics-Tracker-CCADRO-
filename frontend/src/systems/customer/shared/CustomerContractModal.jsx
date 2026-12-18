@@ -387,7 +387,7 @@ export default function CustomerContractModal({
                     {contract?.providerName || 'CCADRO GREEN ALLIANCE'}
                   </div>
                   <div style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 700, marginTop: 2 }}>
-                    Chuẩn GLEC v3 &amp; ISO 14083
+                    Tham chiếu GLEC / ISO 14083
                   </div>
                 </div>
               </div>
@@ -502,14 +502,16 @@ export default function CustomerContractModal({
                     </div>
                     <div style={{ fontWeight: 700, fontSize: '0.78rem', marginTop: 2 }}>
                       {isMsa
-                        ? contract?.vehicleType || 'EV & LNG Fleet'
-                        : `${contract?.containerCode || shipment?.containerCode || '—'} • ${contract?.eSealNumber || shipment?.eSealNumber || 'ISO-17712'}`}
+                        ? contract?.vehicleType || 'Theo xe phân công từng chuyến'
+                        : `${contract?.containerCode || shipment?.containerCode || '—'} • ${contract?.eSealNumber || shipment?.eSealNumber || 'Chưa gán seal'}`}
                     </div>
                   </div>
                   <div style={{ padding: 10, borderRadius: 10, background: elevBg }}>
-                    <div style={{ fontSize: '0.67rem', color: mutedText }}>Cam Kết Giảm Phát Thải</div>
+                    <div style={{ fontSize: '0.67rem', color: mutedText }}>Mục tiêu giảm CO₂</div>
                     <div style={{ fontWeight: 800, fontSize: '0.85rem', color: '#10b981', marginTop: 2 }}>
-                      -{contract?.minCo2ReductionKg ?? shipment?.co2SavedKg ?? 0} kg CO2e
+                      {Number(contract?.minCo2ReductionKg) > 0
+                        ? `${Number(contract.minCo2ReductionKg).toLocaleString('vi-VN')} kg CO₂`
+                        : 'Chưa thiết lập'}
                     </div>
                   </div>
                 </div>
