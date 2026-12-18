@@ -72,6 +72,11 @@ public class IdentityAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
         IdentityPrincipal principal = IdentityPrincipal.from(claims);
+        if (principal.hasAuthority(PasswordSetupAccess.AUTHORITY)
+                && !PasswordSetupAccess.allows(request.getMethod(), request.getRequestURI())) {
+            errors.write(response, 403);
+            return;
+        }
         var authorities = principal.authorities().stream()
                 .map(SimpleGrantedAuthority::new)
                 .toList();

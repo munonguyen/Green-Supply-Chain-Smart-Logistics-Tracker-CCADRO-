@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,7 @@ import com.ccadro.identity.repository.RoleRepository;
 import com.ccadro.identity.repository.UserRepository;
 import com.ccadro.identity.utils.MapperTextUtils;
 import com.ccadro.identity.validation.JobApplicationValidator;
+import com.ccadro.identity.validation.PasswordPolicy;
 import com.ccadro.identity.validation.StaffOrganizationValidator;
 import com.ccadro.pagination.utils.TextSearchUtils;
 
@@ -161,7 +163,16 @@ public class JobApplicationService {
         entity.setCreatedAt(now);
         entity.setUpdatedAt(now);
 
-        JobApplication saved = jobApplicationRepository.save(entity);
+        JobApplication saved;
+        try {
+            saved = jobApplicationRepository.saveAndFlush(entity);
+        } catch (DataIntegrityViolationException conflict) {
+            String detail = String.valueOf(conflict.getMostSpecificCause().getMessage());
+            if (!detail.contains("uq_application_active_email")
+                    && !detail.contains("uq_application_active_national_id")) throw conflict;
+            throw new AppException(
+                    ErrorCode.USER_EXISTED, "Email hoặc CCCD đã có hồ sơ đang xử lý. Vui lòng tra cứu hồ sơ hiện tại.");
+        }
         JobApplicationResponse dto = jobApplicationMapper.toResponse(
                 saved, resolvedBranch != null ? resolvedBranch.getBranchName() : saved.getPreferredBranchCode());
 
@@ -279,7 +290,9 @@ public class JobApplicationService {
                         && decision.getTemporaryPassword() != null
                         && !decision.getTemporaryPassword().isBlank()
                 ? decision.getTemporaryPassword().trim()
-                : ("Ccadro@" + (app.getLookupPin() != null ? app.getLookupPin() : "2026"));
+                : java.util.UUID.randomUUID().toString()
+                        + java.util.UUID.randomUUID().toString();
+        PasswordPolicy.require(rawTempPass);
 
         UUID branchId = decision != null && decision.getBranchId() != null
                 ? decision.getBranchId()
@@ -462,6 +475,7 @@ public class JobApplicationService {
                 .application(mapToResponse(savedApp))
                 .createdStaff(createdStaff)
                 .onboardedUsername(username)
+                .temporaryPassword(rawTempPass)
                 .generatedEmployeeCode(generatedEmployeeCode)
                 .mustChangePassword(true)
                 .assetDriverSyncStatus(assetSyncStatus)

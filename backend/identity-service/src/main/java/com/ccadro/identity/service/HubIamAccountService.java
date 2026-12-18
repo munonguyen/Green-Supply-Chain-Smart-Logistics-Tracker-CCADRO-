@@ -26,6 +26,7 @@ import com.ccadro.identity.repository.UserRepository;
 import com.ccadro.identity.security.HubScopePolicy;
 import com.ccadro.identity.security.IdentityAccess;
 import com.ccadro.identity.security.IdentityPrincipal;
+import com.ccadro.identity.validation.PasswordPolicy;
 import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
@@ -41,7 +42,6 @@ public class HubIamAccountService {
 
     private static final Set<String> HUB_ROLES =
             Set.of("OPERATOR", "DRIVER", "HUB_MANAGER", "HUB_SHIPPER", "HUB_AUDITOR");
-    private static final int MIN_PASSWORD_LENGTH = 3;
 
     HubIamAccountRepository hubIamAccountRepository;
     HubAuthAuditLogRepository auditLogRepository;
@@ -165,9 +165,7 @@ public class HubIamAccountService {
                     "Tài khoản Shipper/Tài xế bưu cục bắt buộc gắn mã Shipper nội khu (ví dụ: SHP-BN-001).");
         }
 
-        if (request.getPassword() == null || request.getPassword().trim().length() < MIN_PASSWORD_LENGTH) {
-            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mật khẩu phải có tối thiểu 3 ký tự.");
-        }
+        PasswordPolicy.require(request.getPassword());
 
         String cleanUsername = request.getUsername().trim().toLowerCase(Locale.ROOT);
         String cleanEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);

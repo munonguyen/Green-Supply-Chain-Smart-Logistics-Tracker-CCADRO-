@@ -19,6 +19,7 @@ public class UserResponse {
     String firstName;
     String lastName;
     String status;
+    Boolean mustChangePassword;
     String assignedHubCode;
     String assignedShipperCode;
     String phoneNumber;

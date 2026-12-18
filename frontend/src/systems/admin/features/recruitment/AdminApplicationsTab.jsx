@@ -264,7 +264,7 @@ export default function AdminApplicationsTab({
     setApproveModalApp(app);
     setApproveForm({
       username: suggestUsername(app),
-      temporaryPassword: 'Ccadro@2026',
+      temporaryPassword: '',
       department: DRIVER_ROLE_CODES.includes(app.roleCode)
         ? 'Đội Xe Vận Tải Xanh'
         : 'Phòng Nghiệp Vụ CCADRO',
@@ -444,6 +444,7 @@ export default function AdminApplicationsTab({
             <KeyRound size={14} style={{ verticalAlign: 'middle' }} /> Đồng bộ Fleet Asset:{' '}
             <strong>{banner.receipt.assetDriverSyncStatus}</strong> · Bắt buộc đổi mật khẩu lần đầu:{' '}
             <strong>{banner.receipt.mustChangePassword ? 'BẬT' : 'TẮT'}</strong>
+            {banner.receipt.temporaryPassword && <p>Mật khẩu khởi tạo (chỉ hiển thị lần này): <code>{banner.receipt.temporaryPassword}</code>. Bàn giao riêng cho nhân sự và đóng thông báo sau khi ghi nhận.</p>}
           </div>
         )}
       </StatusBanner>
@@ -850,9 +851,11 @@ export default function AdminApplicationsTab({
                 />
               </label>
               <label style={sharedLabelStyle}>
-                Mật khẩu tạm (đổi lần đầu) *
+                Mật khẩu tạm (để trống để tạo ngẫu nhiên)
                 <Input
-                  required
+                  type="password"
+                  minLength={12}
+                  autoComplete="new-password"
                   value={approveForm.temporaryPassword}
                   onChange={(e) =>
                     setApproveForm({ ...approveForm, temporaryPassword: e.target.value })

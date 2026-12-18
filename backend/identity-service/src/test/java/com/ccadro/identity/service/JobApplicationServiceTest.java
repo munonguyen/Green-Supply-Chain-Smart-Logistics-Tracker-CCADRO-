@@ -134,11 +134,19 @@ class JobApplicationServiceTest {
         lenient()
                 .when(jobApplicationRepository.existsByApplicationCodeIgnoreCase(any()))
                 .thenReturn(false);
+        lenient()
+                .when(jobApplicationRepository.saveAndFlush(any(JobApplication.class)))
+                .thenAnswer(inv -> {
+                    JobApplication a = inv.getArgument(0);
+                    if (a.getId() == null) a.setId(UUID.randomUUID());
+                    appDb.put(a.getId(), a);
+                    return a;
+                });
+
         lenient().when(jobApplicationRepository.save(any(JobApplication.class))).thenAnswer(inv -> {
-            JobApplication a = inv.getArgument(0);
-            if (a.getId() == null) a.setId(UUID.randomUUID());
-            appDb.put(a.getId(), a);
-            return a;
+            var app = (JobApplication) inv.getArgument(0);
+            appDb.put(app.getId(), app);
+            return app;
         });
 
         lenient().when(userRepository.existsByEmail(any())).thenAnswer(inv -> userDb.values().stream()

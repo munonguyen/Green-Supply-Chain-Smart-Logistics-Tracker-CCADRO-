@@ -399,12 +399,12 @@ export default function HubIamAccountsTab({
 
             <div>
               <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: textMuted, marginBottom: 4 }}>
-                Mật khẩu khởi tạo (&ge; 3 ký tự, mặc định: 123)
+                Mật khẩu khởi tạo (tối thiểu 12 ký tự)
               </label>
               <input
                 data-testid="iam-new-password"
                 type="password"
-                minLength={3}
+                minLength={12}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Vd: 123"

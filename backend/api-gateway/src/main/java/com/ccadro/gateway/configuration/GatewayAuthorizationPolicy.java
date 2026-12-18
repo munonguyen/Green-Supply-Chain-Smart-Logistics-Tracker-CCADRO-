@@ -11,6 +11,16 @@ public final class GatewayAuthorizationPolicy {
 
     public static boolean isAuthorized(
             String apiPrefix, String path, HttpMethod method, String scope, String customerId) {
+        if (scope != null && Arrays.asList(scope.split("\\s+")).contains("PASSWORD_CHANGE_REQUIRED")) {
+            String verb = method != null ? method.name() : "GET";
+            return verb.equals("GET") && path.equals(apiPrefix + "/users/me")
+                    || verb.equals("POST")
+                            && Set.of(
+                                            apiPrefix + "/auth/change-password",
+                                            apiPrefix + "/auth/logout",
+                                            apiPrefix + "/auth/logout-all")
+                                    .contains(path);
+        }
         Set<String> roles = new java.util.HashSet<>();
         if (scope != null) {
             Arrays.stream(scope.split("\\s+"))
@@ -228,7 +238,11 @@ public final class GatewayAuthorizationPolicy {
             return verb.equals("GET") ? isSafety || roles.contains("DRIVER") : roles.contains("DRIVER");
         if (path.contains("/maintenances")) return isSafety;
         if (path.contains("/messages")) return roles.contains("CUSTOMER") || roles.contains("DRIVER") || isOps;
-        if (path.contains("/reviews")) return roles.contains("CUSTOMER") || isOps;
+        if (path.endsWith("/reviewable-trips")) return verb.equals("GET") && roles.contains("CUSTOMER");
+        if (path.contains("/reviews"))
+            return verb.equals("GET")
+                    ? roles.contains("CUSTOMER") || isOps
+                    : verb.equals("POST") && roles.contains("CUSTOMER");
         if (path.contains("/containers") || path.contains("/drivers")) {
             if (!verb.equals("GET"))
                 return isOps

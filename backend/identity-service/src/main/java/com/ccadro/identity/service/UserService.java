@@ -28,6 +28,7 @@ import com.ccadro.identity.repository.HubIamAccountRepository;
 import com.ccadro.identity.repository.RoleRepository;
 import com.ccadro.identity.repository.UserRepository;
 import com.ccadro.identity.security.IdentityPrincipal;
+import com.ccadro.identity.validation.PasswordPolicy;
 import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
@@ -73,6 +74,7 @@ public class UserService {
         }
 
         User user = userMapper.toEntity(request);
+        PasswordPolicy.require(request.getPassword());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         applyCompanyResolution(
                 user, request.getCompanyId(), request.getCompanyName(), request.getCustomerId(), request.getTaxCode());
@@ -197,6 +199,7 @@ public class UserService {
     public UserResponse resetUserPassword(UUID id, String newPassword, String callerUsername) {
         User user = userRepository.findById(id).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
         Instant now = Instant.now();
+        PasswordPolicy.require(newPassword);
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setPasswordChangedAt(now);
         user.setFailedLoginAttempts(0);

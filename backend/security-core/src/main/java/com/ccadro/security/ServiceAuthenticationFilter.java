@@ -81,6 +81,10 @@ public class ServiceAuthenticationFilter extends OncePerRequestFilter {
             errors.write(response, 401);
             return;
         }
+        if (verified.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("PASSWORD_CHANGE_REQUIRED"))) {
+            errors.write(response, 403);
+            return;
+        }
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(verified);
         SecurityContextHolder.setContext(context);

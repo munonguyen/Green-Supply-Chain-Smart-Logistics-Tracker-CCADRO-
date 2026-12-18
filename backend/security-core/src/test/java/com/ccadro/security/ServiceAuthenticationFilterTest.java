@@ -14,6 +14,33 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 class ServiceAuthenticationFilterTest {
+    @Test
+    void temporarySessionCannotReachAnyBusinessControllerEvenWithAnExtraAdminGrant() throws Exception {
+        var manager = mock(AuthenticationManager.class);
+        when(manager.authenticate(any()))
+                .thenReturn(UsernamePasswordAuthenticationToken.authenticated(
+                        new ServiceActor(
+                                "new-employee",
+                                "",
+                                "",
+                                Set.of("PASSWORD_CHANGE_REQUIRED", "ROLE_ADMIN"),
+                                null,
+                                null,
+                                "sid",
+                                false),
+                        null,
+                        java.util.List.of(
+                                new org.springframework.security.core.authority.SimpleGrantedAuthority(
+                                        "PASSWORD_CHANGE_REQUIRED"),
+                                new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"))));
+        var request = new MockHttpServletRequest("GET", "/api/v1/assets/vehicles");
+        request.addHeader("Authorization", "Bearer fixture");
+        var response = new MockHttpServletResponse();
+        filter(manager, "asset-service").doFilter(request, response, (r, s) -> fail("No controller may execute"));
+        assertEquals(403, response.getStatus());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
     @AfterEach
     void clear() {
         SecurityContextHolder.clearContext();

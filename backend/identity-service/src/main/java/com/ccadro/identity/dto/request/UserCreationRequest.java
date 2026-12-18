@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import com.ccadro.identity.validation.ValidPassword;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -21,8 +23,8 @@ public class UserCreationRequest {
     String username;
 
     @NotBlank(message = "Password không được để trống")
-    @Size(min = 3, message = "Password phải từ 3 ký tự trở lên")
     @ToString.Exclude
+    @ValidPassword
     String password;
 
     @NotBlank(message = "Email không được để trống")

@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import com.ccadro.identity.validation.ValidPassword;
+
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -18,8 +20,8 @@ public class ProvisionHubAccountRequest {
     String username;
 
     @NotBlank(message = "Mật khẩu không được để trống")
-    @Size(min = 3, message = "Mật khẩu bảo mật phải từ 3 ký tự trở lên")
     @ToString.Exclude
+    @ValidPassword
     String password;
 
     @NotBlank(message = "Email không được để trống")

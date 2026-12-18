@@ -1464,7 +1464,7 @@ export default function AccountSettingsModal({
                 }}
               >
                 <div style={{ fontSize: '0.76rem', color: textMuted }}>
-                  Đổi mật khẩu tài khoản <strong>@{user.username}</strong> (yêu cầu &gt;= 3 ký tự; khuyến nghị &gt;= 8 ký tự gồm chữ và số).
+                  Đổi mật khẩu tài khoản <strong>@{user.username}</strong> (tối thiểu 12 ký tự, tối đa 72 byte UTF-8).
                 </div>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: 700, marginBottom: 4 }}>

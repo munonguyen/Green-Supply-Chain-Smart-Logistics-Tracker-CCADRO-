@@ -37,6 +37,13 @@ function openRoute() {
   );
 }
 
+it('replaces the business screen with password setup for a new employee', () => {
+  auth.user = { username: 'new-driver', role: 'DRIVER', mustChangePassword: true };
+  openRoute();
+  expect(screen.getByRole('heading', { name: 'Đổi mật khẩu khởi tạo' })).toBeVisible();
+  expect(screen.queryByText('Protected data')).not.toBeInTheDocument();
+});
+
 it('sends an anonymous visitor to login so they do not hit a dark 404 dead-end', () => {
   openRoute();
   expect(screen.getByRole('heading', { name: 'Login screen' })).toBeInTheDocument();
