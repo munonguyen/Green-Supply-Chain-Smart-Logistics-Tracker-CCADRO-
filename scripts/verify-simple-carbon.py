@@ -194,6 +194,9 @@ try:
         annotation_spec = importlib.util.spec_from_file_location('annotation_security', ROOT/'scripts/annotation-security-scenarios.py')
         annotations = importlib.util.module_from_spec(annotation_spec); annotation_spec.loader.exec_module(annotations)
         annotations.run(stack, config, tokens, check)
+        release_spec = importlib.util.spec_from_file_location('public_release_regressions', ROOT/'scripts/public-release-regressions.py')
+        release = importlib.util.module_from_spec(release_spec); release_spec.loader.exec_module(release)
+        release.run(stack, config, tokens, check)
     check('workflow finished',True)
     completed=True
 finally:
