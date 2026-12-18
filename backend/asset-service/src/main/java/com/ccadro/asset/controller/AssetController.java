@@ -37,6 +37,7 @@ import com.ccadro.asset.dto.response.DriverReviewResponse;
 import com.ccadro.asset.dto.response.HubLocalShipperResponse;
 import com.ccadro.asset.dto.response.LocalDistributionHubResponse;
 import com.ccadro.asset.dto.response.PreTripInspectionResponse;
+import com.ccadro.asset.dto.response.ReviewableTripResponse;
 import com.ccadro.asset.dto.response.ThirdPartyHandoverResponse;
 import com.ccadro.asset.dto.response.VehicleMaintenanceResponse;
 import com.ccadro.asset.dto.response.VehicleResponse;
@@ -208,9 +209,16 @@ public class AssetController {
         return ApiResponse.success(assetService.getDriverReviews(id));
     }
 
+    @GetMapping("/drivers/{id}/reviewable-trips")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ApiResponse<List<ReviewableTripResponse>> reviewableTrips(
+            @PathVariable UUID id, @AuthenticationPrincipal ServiceActor caller) {
+        return ApiResponse.success(assetService.getReviewableTrips(id, caller.username()));
+    }
+
     @PostMapping("/drivers/{id}/reviews")
     @Operation(summary = "Submit Grab-style star rating and review for a driver")
-    @PreAuthorize(ServicePermissions.CUSTOMER_OPERATIONS)
+    @PreAuthorize("hasRole('CUSTOMER')")
     public ApiResponse<DriverReviewResponse> addDriverReview(
             @PathVariable UUID id,
             @RequestBody @Valid DriverReviewRequest request,

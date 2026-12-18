@@ -13,6 +13,8 @@ import lombok.experimental.FieldDefaults;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class DriverReviewRequest {
+    @NotNull(message = "tripId is required")
+    java.util.UUID tripId;
 
     @jakarta.validation.constraints.Size(max = 150)
     String authorName;

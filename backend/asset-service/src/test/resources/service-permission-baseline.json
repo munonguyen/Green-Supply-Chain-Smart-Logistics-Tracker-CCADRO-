@@ -1316,5 +1316,16 @@
     ],
     "className": "com.ccadro.asset.warehouse.WarehouseController",
     "publicIngress": false
+  },
+  {
+    "method": "reviewableTrips",
+    "path": "/api/v1/assets/drivers/{id}/reviewable-trips",
+    "verb": "GET",
+    "gatewayRoles": [
+      "ADMIN",
+      "CUSTOMER"
+    ],
+    "className": "com.ccadro.asset.controller.AssetController",
+    "publicIngress": false
   }
 ]

@@ -25,6 +25,9 @@ public class DriverReview {
     @Column(name = "driver_id", nullable = false)
     UUID driverId;
 
+    @Column(name = "trip_id")
+    UUID tripId;
+
     @Column(name = "author_name", nullable = false, length = 150)
     String authorName;
 

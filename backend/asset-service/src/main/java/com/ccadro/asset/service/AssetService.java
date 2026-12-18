@@ -133,6 +133,10 @@ public class AssetService {
         return driverService.updateDriverStatus(id, status);
     }
 
+    public List<ReviewableTripResponse> getReviewableTrips(UUID driverId, String username) {
+        return driverService.getReviewableTrips(driverId, username);
+    }
+
     public List<DriverReviewResponse> getDriverReviews(UUID driverId) {
         return driverService.getDriverReviews(driverId);
     }

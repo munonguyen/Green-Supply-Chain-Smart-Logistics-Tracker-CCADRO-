@@ -14,6 +14,7 @@ import lombok.experimental.FieldDefaults;
 public class DriverReviewResponse {
     UUID id;
     UUID driverId;
+    UUID tripId;
     String authorName;
     String shipmentCode;
     Integer rating;

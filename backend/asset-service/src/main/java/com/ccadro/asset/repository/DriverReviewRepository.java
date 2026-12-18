@@ -10,6 +10,8 @@ import com.ccadro.asset.entity.DriverReview;
 
 @Repository
 public interface DriverReviewRepository extends JpaRepository<DriverReview, UUID> {
+    java.util.Optional<DriverReview> findByTripIdAndSubmittedBy(UUID tripId, String submittedBy);
+
     List<DriverReview> findByDriverIdOrderByCreatedAtDesc(UUID driverId);
 
     @org.springframework.data.jpa.repository.Query(

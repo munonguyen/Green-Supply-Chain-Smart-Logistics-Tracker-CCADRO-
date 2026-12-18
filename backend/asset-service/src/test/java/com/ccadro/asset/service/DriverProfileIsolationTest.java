@@ -53,6 +53,8 @@ class DriverProfileIsolationTest {
         driverService = new DriverService(
                 driverRepository,
                 driverReviewRepository,
+                mock(com.ccadro.asset.repository.custom.DriverFeedbackRepositoryCustom.class),
+                new com.ccadro.asset.validation.DriverFeedbackValidator(),
                 driverDispatchMessageRepository,
                 containerRepository,
                 driverMapper,

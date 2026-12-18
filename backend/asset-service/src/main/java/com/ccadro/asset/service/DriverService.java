@@ -8,8 +8,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.ccadro.asset.application.port.DriverCertificationCodec;
 import com.ccadro.asset.configuration.CcadroProperties;
@@ -20,6 +22,7 @@ import com.ccadro.asset.dto.request.DriverUpdateRequest;
 import com.ccadro.asset.dto.response.DriverDispatchMessageResponse;
 import com.ccadro.asset.dto.response.DriverResponse;
 import com.ccadro.asset.dto.response.DriverReviewResponse;
+import com.ccadro.asset.dto.response.ReviewableTripResponse;
 import com.ccadro.asset.entity.Container;
 import com.ccadro.asset.entity.Driver;
 import com.ccadro.asset.entity.DriverDispatchMessage;
@@ -33,7 +36,9 @@ import com.ccadro.asset.repository.ContainerRepository;
 import com.ccadro.asset.repository.DriverDispatchMessageRepository;
 import com.ccadro.asset.repository.DriverRepository;
 import com.ccadro.asset.repository.DriverReviewRepository;
+import com.ccadro.asset.repository.custom.DriverFeedbackRepositoryCustom;
 import com.ccadro.asset.validation.AssetBusinessValidator;
+import com.ccadro.asset.validation.DriverFeedbackValidator;
 import com.ccadro.pagination.utils.TextSearchUtils;
 
 import lombok.AccessLevel;
@@ -51,6 +56,8 @@ public class DriverService {
 
     DriverRepository driverRepository;
     DriverReviewRepository driverReviewRepository;
+    DriverFeedbackRepositoryCustom feedbackQueries;
+    DriverFeedbackValidator feedbackValidator;
     DriverDispatchMessageRepository driverDispatchMessageRepository;
     ContainerRepository containerRepository;
     DriverMapper driverMapper;
@@ -226,17 +233,27 @@ public class DriverService {
                 .findForAssignment(driverId)
                 .orElseThrow(() -> new AppException(ErrorCode.DRIVER_NOT_FOUND));
 
+        feedbackValidator.validate(request);
+        var trip = feedbackQueries
+                .eligibleTrip(driverId, request.getTripId(), username)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Chuyến đã giao không thuộc khách hàng và tài xế này."));
+        feedbackValidator.requireMatchingShipment(request, trip.shipmentCode());
+        var existing = driverReviewRepository.findByTripIdAndSubmittedBy(request.getTripId(), username);
+        if (existing.isPresent()) {
+            feedbackValidator.requireSameReview(existing.get(), request);
+            var response = driverMapper.toReviewResponse(existing.get());
+            response.setDriverRating(driver.getRating());
+            return response;
+        }
         DriverReview review = DriverReview.builder()
                 .driverId(driverId)
+                .tripId(request.getTripId())
                 .submittedBy(username)
-                .authorName(
-                        request.getAuthorName() != null
-                                        && !request.getAuthorName().isBlank()
-                                ? request.getAuthorName().trim()
-                                : "Khách hàng Doanh nghiệp B2B")
-                .shipmentCode(request.getShipmentCode())
+                .authorName(feedbackValidator.author(request.getAuthorName()))
+                .shipmentCode(trip.shipmentCode())
                 .rating(request.getRating())
-                .comment(request.getComment())
+                .comment(feedbackValidator.text(request.getComment()))
                 .createdAt(Instant.now())
                 .build();
         DriverReview savedReview = driverReviewRepository.save(review);
@@ -250,6 +267,11 @@ public class DriverService {
         DriverReviewResponse response = driverMapper.toReviewResponse(savedReview);
         response.setDriverRating(newRating);
         return response;
+    }
+
+    public List<ReviewableTripResponse> getReviewableTrips(UUID driverId, String username) {
+        validateDriverExists(driverId);
+        return feedbackQueries.reviewableTrips(driverId, username);
     }
 
     public List<DriverReviewResponse> getDriverReviews(UUID driverId) {

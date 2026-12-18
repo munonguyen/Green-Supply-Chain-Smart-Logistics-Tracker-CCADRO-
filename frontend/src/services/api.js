@@ -619,6 +619,7 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(payload)
     }),
+  getDriverReviewableTrips: (id) => fetchJson(`/api/v1/assets/drivers/${id}/reviewable-trips`),
   getDriverReviews: (id) => fetchJson(`/api/v1/assets/drivers/${id}/reviews`),
   submitDriverReview: (id, data) =>
     fetchJson(`/api/v1/assets/drivers/${id}/reviews`, {
