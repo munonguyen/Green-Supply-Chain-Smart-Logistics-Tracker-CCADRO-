@@ -1,3 +1,4 @@
+import { validPassword } from '../../../utils/passwordPolicy';
 import React, { useState, useEffect } from 'react';
 import {
   Building2,
@@ -580,15 +581,17 @@ export default function UserCompanyDetailModal({
                 </label>
                 <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <input
-                    type="text"
-                    placeholder="Nhập mật khẩu mới (>= 3 ký tự)..."
+                    type="password"
+                    autoComplete="new-password"
+                    minLength={12}
+                    placeholder="Nhập mật khẩu mới (tối thiểu 12 ký tự)..."
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     style={{ ...inputStyle, flex: '1 1 220px' }}
                   />
                   <button
                     type="button"
-                    disabled={!isAdmin || !newPassword.trim()}
+                    disabled={!isAdmin || !validPassword(newPassword)}
                     onClick={handleResetPassword}
                     className="btn btn-secondary"
                     style={{ padding: '8px 14px' }}
