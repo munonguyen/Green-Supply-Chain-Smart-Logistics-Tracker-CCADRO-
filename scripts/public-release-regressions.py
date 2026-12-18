@@ -58,8 +58,12 @@ def run(stack, config, tokens, check):
         call('weak password rejected during setup via ' + str(port), '/auth/change-password', 'POST',
              {'currentPassword': password, 'newPassword': 'a1B'}, expected=(400,), port=port, token=token)
     cookie = next((value for key, value in auth_headers.items() if key.lower() == 'set-cookie'), '').split(';', 1)[0]
+    call('setup refresh requires browser Origin', '/auth/refresh', 'POST', {}, actor=None,
+         headers={'Cookie': cookie}, token=token, expected=(403,))
+    call('setup refresh rejects foreign Origin', '/auth/refresh', 'POST', {}, actor=None,
+         headers={'Cookie': cookie, 'Origin': 'https://foreign.example.invalid'}, token=token, expected=(403,))
     rotated, _ = call('cookie refresh preserves restricted setup session', '/auth/refresh', 'POST', {}, actor=None,
-                      headers={'Cookie': cookie}, token=token)
+                      headers={'Cookie': cookie, 'Origin': 'http://localhost:5173'}, token=token)
     token = rotated['token']
     call('refreshed temporary token cannot access fleet', '/assets/vehicles/page', expected=(403,), token=token)
     replacement = 'Release-fixture-' + uuid.uuid4().hex
