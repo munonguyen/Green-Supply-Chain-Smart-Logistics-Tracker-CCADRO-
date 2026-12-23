@@ -6,7 +6,7 @@ và traces tiếp tục dùng Prometheus/Tempo. Xem [kế hoạch](../../docs/EL
 
 ## Chạy local hoặc máy chủ riêng
 
-Cần Docker Compose, Python 3.10+, tối thiểu khoảng 4 GB RAM trống và **8 GB đĩa
+Cần Docker Compose 2.33.1+, Python 3.10+, tối thiểu khoảng 4 GB RAM trống và **8 GB đĩa
 trống** cho ba image, dữ liệu và queue. Version cố định 8.19.25 cho cả ba thành
 phần; kiểm tra bản vá/image scan trước triển khai thực. Stack một node không HA.
 
@@ -31,6 +31,8 @@ Từ máy khác dùng SSH tunnel, ví dụ `ssh -L 15601:127.0.0.1:15601 user@se
 Không mở firewall, reverse-proxy hoặc domain public cho 19200/15601. HTTP nội bộ
 được giới hạn ở Docker network riêng/loopback; môi trường nhiều host hoặc mạng
 không tin cậy phải thêm TLS và quản lý secret phù hợp trước khi sử dụng.
+Filebeat chỉ nối network internal; Elasticsearch/Kibana có thêm bridge quản trị
+với gateway priority rõ ràng để publish loopback hoạt động trên Docker mới.
 
 ## Bật file ECS cho service
 

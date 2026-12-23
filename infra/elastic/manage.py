@@ -29,6 +29,8 @@ class Stack:
         self.url = 'http://127.0.0.1:19200'
 
     def init(self):
+        if os.getuid() == 0:
+            raise RuntimeError('Run as a regular user with Docker access, not root')
         self.state.mkdir(parents=True, exist_ok=True, mode=0o700)
         os.chmod(self.state, 0o700)
         for name in ('elasticsearch', 'kibana', 'filebeat', 'logs'):
@@ -39,6 +41,12 @@ class Stack:
         for name in ('filebeat_api_key', 'kibana_token'):
             if not (self.state / name).exists():
                 private_write(self.state / name, '')
+        for name in ('elastic_password', 'kibana_user_password', 'kibana_encryption_key',
+                     'filebeat_api_key', 'kibana_token'):
+            file = self.state / name
+            if file.is_symlink():
+                raise RuntimeError('Credential files must not be symlinks')
+            os.chmod(file, 0o600)
         values = {'ELASTIC_STATE': str(self.state), 'ELASTIC_LOG_DIRECTORY': str(self.state / 'logs'),
                   'LOCAL_UID': str(os.getuid()), 'LOCAL_GID': str(os.getgid())}
         if any('\n' in v or '\r' in v for v in values.values()):

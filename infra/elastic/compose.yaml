@@ -34,7 +34,9 @@ services:
     volumes:
       - ${ELASTIC_STATE}/elasticsearch:/usr/share/elasticsearch/data
       - ${ELASTIC_STATE}/elastic_password:/run/secrets/elastic_password:ro
-    networks: [console, logs]
+    networks:
+      console: {gw_priority: 1}
+      logs: {}
     depends_on: {prepare: {condition: service_completed_successfully}}
     healthcheck:
       test: [CMD-SHELL, 'curl -sf -u "elastic:$$(cat /run/secrets/elastic_password)" http://localhost:9200/_cluster/health >/dev/null']
@@ -87,7 +89,9 @@ services:
       - ${ELASTIC_STATE}/kibana:/usr/share/kibana/data
       - ${ELASTIC_STATE}/kibana_token:/run/secrets/kibana_token:ro
       - ${ELASTIC_STATE}/kibana_encryption_key:/run/secrets/kibana_encryption_key:ro
-    networks: [console, logs]
+    networks:
+      console: {gw_priority: 1}
+      logs: {}
     depends_on: {elasticsearch: {condition: service_healthy}}
     logging: *bounded
 networks:

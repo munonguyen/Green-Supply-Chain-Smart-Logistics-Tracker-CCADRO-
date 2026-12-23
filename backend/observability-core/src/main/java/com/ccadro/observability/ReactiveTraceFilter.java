@@ -5,7 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.web.server.*;
 import reactor.core.publisher.Mono;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 public final class ReactiveTraceFilter implements WebFilter, Ordered {
   private final Tracer tracer;
@@ -22,20 +22,22 @@ public final class ReactiveTraceFilter implements WebFilter, Ordered {
     return Mono.defer(
         () -> {
           long start = System.nanoTime();
-          var failed = new AtomicBoolean();
+          var failure = new AtomicReference<Throwable>();
           var span = tracer.currentSpan();
           if (span != null)
             exchange.getResponse().getHeaders().set("X-Trace-Id", span.context().traceId());
           return chain
               .filter(exchange)
-              .doOnError(error -> failed.set(true))
+              .doOnError(failure::set)
               .doFinally(
                   signal -> {
                     var route =
                         exchange.getAttribute(
                             "org.springframework.cloud.gateway.support.ServerWebExchangeUtils.gatewayRoute");
                     var status = exchange.getResponse().getStatusCode();
-                    int code = status == null ? (failed.get() ? 500 : 200) : status.value();
+                    int fallback = failure.get() instanceof org.springframework.web.ErrorResponse known
+                        ? known.getStatusCode().value() : failure.get() != null ? 500 : 200;
+                    int code = status == null ? fallback : status.value();
                     LoggerFactory.getLogger("http.access")
                         .atInfo()
                         .addKeyValue("event.action", "http.request")

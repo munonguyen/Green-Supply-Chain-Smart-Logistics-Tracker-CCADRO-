@@ -21,11 +21,12 @@ public final class RequestTraceFilter extends OncePerRequestFilter {
     var span = tracer.currentSpan();
     if (span != null) response.setHeader("X-Trace-Id", span.context().traceId());
     long start = System.nanoTime();
-    boolean failed = false;
+    int failedStatus = 0;
     try {
       chain.doFilter(request, response);
     } catch (IOException | ServletException | RuntimeException error) {
-      failed = true;
+      failedStatus = error instanceof org.springframework.web.ErrorResponse known
+          ? known.getStatusCode().value() : 500;
       throw error;
     } finally {
       Object route =
@@ -37,12 +38,12 @@ public final class RequestTraceFilter extends OncePerRequestFilter {
           .addKeyValue("event.duration", System.nanoTime() - start)
           .addKeyValue("http.request.method", request.getMethod())
           .addKeyValue("http.route", route == null ? "UNMATCHED" : route.toString())
-          .addKeyValue("http.response.status_code", failed ? 500 : response.getStatus())
+          .addKeyValue("http.response.status_code", failedStatus != 0 ? failedStatus : response.getStatus())
           .log(
               "event=http.request method={} route={} status={} duration_ms={}",
               request.getMethod(),
               route == null ? "UNMATCHED" : route,
-              failed ? 500 : response.getStatus(),
+              failedStatus != 0 ? failedStatus : response.getStatus(),
               (System.nanoTime() - start) / 1000000.0);
     }
   }

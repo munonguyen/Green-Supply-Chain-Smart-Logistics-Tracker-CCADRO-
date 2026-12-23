@@ -53,7 +53,10 @@ public final class EcsJsonEncoder extends EncoderBase<ILoggingEvent> {
               .map(Object::toString).map(LogSanitizer::text).toList())));
     }
     try { return (json.writeValueAsString(entry) + "\n").getBytes(StandardCharsets.UTF_8); }
-    catch (Exception failure) { return new byte[0]; }
+    catch (Exception failure) {
+      addError("ECS log encoding failed", failure);
+      return new byte[0];
+    }
   }
 
   private static void copyTag(Map<String, Object> fields, Map<String, Object> target, String key, String name) {
