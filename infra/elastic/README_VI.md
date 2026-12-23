@@ -25,6 +25,8 @@ Kibana: `http://localhost:15601`, user `verdant_log_reader`; mật khẩu trong
 `.local/elastic/kibana_user_password`. User đọc được log và quản lý saved objects
 của Kibana; không được ghi log hoặc quản trị Elasticsearch. Không dùng tài khoản
 `elastic` trong Filebeat hoặc Kibana. `elastic` chỉ dùng bootstrap/quản trị.
+API key của Filebeat có monitor và create_doc/auto_configure chỉ cho đúng stream;
+không có quyền đọc, đổi template hoặc ILM. Filebeat gửi thao tác create cho data stream.
 Kibana service account phục vụ nội bộ Kibana, khác user đăng nhập ở trên.
 
 Từ máy khác dùng SSH tunnel, ví dụ `ssh -L 15601:127.0.0.1:15601 user@server`.

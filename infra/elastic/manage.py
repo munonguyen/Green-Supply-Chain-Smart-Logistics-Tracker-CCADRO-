@@ -100,7 +100,7 @@ class Stack:
             key = self.api('POST', '/_security/api_key', {
                 'name': 'verdant-filebeat',
                 'role_descriptors': {'writer': {'cluster': ['monitor'],
-                    'indices': [{'names': [STREAM], 'privileges': ['create_doc']}]}}})
+                    'indices': [{'names': [STREAM], 'privileges': ['create_doc', 'auto_configure']}]}}})
             private_write(self.state / 'filebeat_api_key', key['id'] + ':' + key['api_key'])
         if not (self.state / 'kibana_token').read_text().strip():
             name = 'verdant-' + secrets.token_hex(6)

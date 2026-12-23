@@ -11,6 +11,9 @@ processors:
   - drop_event:
       when.not.has_fields: ['app.@timestamp', app.service.name, app.log.level, app.message]
   - include_fields: {fields: [app]}
+  - add_fields:
+      target: '@metadata'
+      fields: {op_type: create}
 queue.disk:
   max_size: 256MB
   segment_size: 16MB
