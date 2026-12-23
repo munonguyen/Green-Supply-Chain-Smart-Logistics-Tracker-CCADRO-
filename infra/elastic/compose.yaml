@@ -34,7 +34,7 @@ services:
     volumes:
       - ${ELASTIC_STATE}/elasticsearch:/usr/share/elasticsearch/data
       - ${ELASTIC_STATE}/elastic_password:/run/secrets/elastic_password:ro
-    networks: [logs]
+    networks: [console, logs]
     depends_on: {prepare: {condition: service_completed_successfully}}
     healthcheck:
       test: [CMD-SHELL, 'curl -sf -u "elastic:$$(cat /run/secrets/elastic_password)" http://localhost:9200/_cluster/health >/dev/null']
@@ -54,7 +54,7 @@ services:
     command:
       - |
         export FILEBEAT_API_KEY="$$(cat /run/secrets/filebeat_api_key)"
-        exec /usr/share/filebeat/filebeat -e --strict.perms=false -c /usr/share/filebeat/filebeat.yml
+        exec /usr/share/filebeat/filebeat -e -c /usr/share/filebeat/filebeat.yml
     volumes:
       - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - ${ELASTIC_STATE}/filebeat:/usr/share/filebeat/data
@@ -67,13 +67,13 @@ services:
     user: '${LOCAL_UID}:0'
     image: docker.elastic.co/kibana/kibana:8.19.25
     restart: unless-stopped
-    mem_limit: 1g
+    mem_limit: 1536m
     environment:
       SERVER_HOST: 0.0.0.0
       SERVER_PUBLICBASEURL: http://localhost:15601
       ELASTICSEARCH_HOSTS: http://elasticsearch:9200
       TELEMETRY_ENABLED: 'false'
-      NODE_OPTIONS: --max-old-space-size=512
+      NODE_OPTIONS: --max-old-space-size=768
     entrypoint: [/bin/bash, -ec]
     command:
       - |
@@ -87,8 +87,9 @@ services:
       - ${ELASTIC_STATE}/kibana:/usr/share/kibana/data
       - ${ELASTIC_STATE}/kibana_token:/run/secrets/kibana_token:ro
       - ${ELASTIC_STATE}/kibana_encryption_key:/run/secrets/kibana_encryption_key:ro
-    networks: [logs]
+    networks: [console, logs]
     depends_on: {elasticsearch: {condition: service_healthy}}
     logging: *bounded
 networks:
   logs: {internal: true}
+  console: {}

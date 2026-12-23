@@ -49,6 +49,8 @@ class ElasticConfigurationTest(unittest.TestCase):
         for name in ['elasticsearch', 'kibana']:
             self.assertTrue(all(p['host_ip'] == '127.0.0.1' for p in model['services'][name]['ports']))
         self.assertTrue(model['networks']['logs']['internal'])
+        self.assertNotIn('console', beat['networks'])
+        self.assertIn('console', model['services']['elasticsearch']['networks'])
 
     def test_domain_override_preserves_release_security_and_database_mounts(self):
         import sys
