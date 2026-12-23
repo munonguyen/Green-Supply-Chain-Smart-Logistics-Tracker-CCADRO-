@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.web.server.*;
 import reactor.core.publisher.Mono;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ReactiveTraceFilter implements WebFilter, Ordered {
   private final Tracer tracer;
@@ -21,22 +22,32 @@ public final class ReactiveTraceFilter implements WebFilter, Ordered {
     return Mono.defer(
         () -> {
           long start = System.nanoTime();
+          var failed = new AtomicBoolean();
           var span = tracer.currentSpan();
           if (span != null)
             exchange.getResponse().getHeaders().set("X-Trace-Id", span.context().traceId());
           return chain
               .filter(exchange)
+              .doOnError(error -> failed.set(true))
               .doFinally(
                   signal -> {
                     var route =
                         exchange.getAttribute(
                             "org.springframework.cloud.gateway.support.ServerWebExchangeUtils.gatewayRoute");
+                    var status = exchange.getResponse().getStatusCode();
+                    int code = status == null ? (failed.get() ? 500 : 200) : status.value();
                     LoggerFactory.getLogger("http.access")
-                        .info(
+                        .atInfo()
+                        .addKeyValue("event.action", "http.request")
+                        .addKeyValue("event.duration", System.nanoTime() - start)
+                        .addKeyValue("http.request.method", exchange.getRequest().getMethod().name())
+                        .addKeyValue("http.route", route == null ? "UNMATCHED" : "gateway")
+                        .addKeyValue("http.response.status_code", code)
+                        .log(
                             "event=http.request method={} route={} status={} duration_ms={}",
                             exchange.getRequest().getMethod(),
                             route == null ? "UNMATCHED" : "gateway",
-                            exchange.getResponse().getStatusCode(),
+                            code,
                             (System.nanoTime() - start) / 1000000.0);
                   });
         });
