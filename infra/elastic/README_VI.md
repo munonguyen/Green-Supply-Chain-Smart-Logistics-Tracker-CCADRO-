@@ -68,6 +68,7 @@ service.name : "payment-service" and log.level : "error"
 http.response.status_code >= 500
 trace.id : "<trace-id-từ-X-Trace-Id>"
 event.action : "http.request" and event.duration >= 2000000000
+event.outcome : "ROLLED_BACK"
 ```
 
 `event.duration` là nanosecond. Log generic có thể không có HTTP/event fields;

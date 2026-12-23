@@ -45,7 +45,7 @@ class EcsLoggingTest {
 
   @Test
   void redactsQuotedCredentialsAndIdentitiesAndSuppressesDocuments() {
-    for (String key : new String[]{"password", "refresh_token", "access_token", "api-key", "national_id", "phone", "license_number"}) {
+    for (String key : new String[]{"password", "refresh_token", "access_token", "api-key", "Cookie", "set-cookie", "sessionId", "national_id", "phone", "license_number"}) {
       String clean = SafeJsonEncoder.redact("{\"" + key + "\": \"sensitive value with spaces\"}");
       assertFalse(clean.contains("sensitive"), key);
     }

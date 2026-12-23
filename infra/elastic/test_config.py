@@ -50,6 +50,29 @@ class ElasticConfigurationTest(unittest.TestCase):
             self.assertTrue(all(p['host_ip'] == '127.0.0.1' for p in model['services'][name]['ports']))
         self.assertTrue(model['networks']['logs']['internal'])
 
+    def test_domain_override_preserves_release_security_and_database_mounts(self):
+        import sys
+        import subprocess
+        sys.path.insert(0, str(HERE.parent.parent / 'scripts/deployment'))
+        from test_deployment import DeploymentBoundaryTests
+        from preflight import validate_model
+        DeploymentBoundaryTests.setUpClass()
+        try:
+            env = dict(DeploymentBoundaryTests.env)
+            env['ELASTIC_LOG_DIRECTORY'] = str(DeploymentBoundaryTests.path / 'logs')
+            merged = subprocess.run(['docker', 'compose', '-f', str(HERE.parent / 'domain/compose.yaml'),
+                '-f', str(HERE / 'domain-logs.override.yaml'), '--profile', 'ops', 'config', '--format', 'json'],
+                env=env, check=True, capture_output=True, text=True)
+            model = json.loads(merged.stdout)
+            validate_model(model, 'https://verdant.example.invalid')
+            for name in ['identity-service', 'payment-service', 'api-gateway']:
+                service = model['services'][name]
+                self.assertEqual('true', service['environment']['MANAGEMENT_TRACING_ENABLED'])
+                self.assertTrue(any(v['target'] == '/var/log/verdant' for v in service['volumes']))
+            self.assertTrue(any(v['target'] == '/run/mysql-auth' for v in model['services']['payment-service']['volumes']))
+        finally:
+            DeploymentBoundaryTests.tearDownClass()
+
 
 if __name__ == '__main__':
     unittest.main()

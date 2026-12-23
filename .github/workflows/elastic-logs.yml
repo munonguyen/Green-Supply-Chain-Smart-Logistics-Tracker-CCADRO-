@@ -1,11 +1,8 @@
 name: Elastic log ingestion
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/elastic-centralized-logging]
-    paths: ['infra/elastic/**', 'backend/observability-core/**', '.github/workflows/elastic-logs.yml']
   pull_request:
-    paths: ['infra/elastic/**', 'backend/observability-core/**', '.github/workflows/elastic-logs.yml']
+    paths: ['infra/elastic/**', 'backend/observability-core/**', 'backend/payment-service/src/main/java/com/ccadro/payment/observability/**', '.github/workflows/elastic-logs.yml']
 permissions: {contents: read}
 jobs:
   real-ingestion:
@@ -16,7 +13,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17', cache: maven}
       - name: Encoder and privacy contracts
-        run: mvn -B -f backend/observability-core/pom.xml test
+        run: |
+          mvn -B -f backend/observability-core/pom.xml test
+          mvn -B -f backend/pom.xml -pl payment-service -am -Dtest=FinancialWorkflowTest -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Configuration and private bootstrap contracts
         run: python3 -m unittest discover -s infra/elastic -p 'test_*.py'
       - name: Run Elasticsearch, Filebeat and Kibana

@@ -124,7 +124,11 @@ public class FinancialWorkflow {
         meters.timer("verdant.financial.operation.duration", "operation", attempt.operation, "outcome", outcome)
                 .record((long) (elapsed * 1000000), TimeUnit.NANOSECONDS);
         LoggerFactory.getLogger("financial.workflow")
-                .info(
+                .atInfo()
+                .addKeyValue("event.action", attempt.operation)
+                .addKeyValue("event.outcome", outcome)
+                .addKeyValue("event.duration", (long) (elapsed * 1000000))
+                .log(
                         "event=financial.operation operation={} attempt_id={} outcome={} duration_ms={}"
                                 + " error_type={}",
                         attempt.operation,
