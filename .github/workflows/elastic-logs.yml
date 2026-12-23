@@ -29,6 +29,7 @@ jobs:
           test ! -f elastic-smoke-results.json || cp elastic-smoke-results.json elastic-evidence/
           docker compose --env-file .local/elastic/compose.env -f infra/elastic/compose.yaml ps --format json > elastic-evidence/containers.json || true
           df -h > elastic-evidence/disk.txt
+          python3 infra/elastic/ci_diagnostics.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: elastic-ingestion-evidence, path: elastic-evidence/}
