@@ -57,12 +57,19 @@ def main():
         check('lifecycle exists', 'verdant-logs-7d' in stack.api('GET', '/_ilm/policy/verdant-logs-7d'))
         mapping = stack.api('GET', '/_index_template/verdant-logs-v1')['index_templates'][0]['index_template']
         check('mapping is strict', mapping['template']['mappings']['dynamic'] == 'strict')
+        settings = stack.api('GET', '/' + STREAM + '/_settings')
+        check('backing index uses the intended lifecycle and single-node shard settings', all(
+            index['settings']['index']['lifecycle']['name'] == 'verdant-logs-7d'
+            and index['settings']['index']['number_of_shards'] == '1'
+            and index['settings']['index']['number_of_replicas'] == '0'
+            for index in settings.values()))
 
         fixture = ROOT / 'backend/observability-core/target/ecs-fixture.json'
         event = json.loads(fixture.read_text())
         check('real Java encoder removed fixture secrets', 'PRIVATE_FIXTURE' not in fixture.read_text())
         event['trace'] = {'id': secrets.token_hex(16)}
         event['@timestamp'] = datetime.now(timezone.utc).isoformat()
+        event['ignored_payload'] = 'PRIVATE_FIXTURE_UNAPPROVED_FIELD'
         trace = event['trace']['id']
         check('fixture is an approved service', event['service']['name'] == 'payment-service')
         invalid = dict(event, service={'name': 'unknown-service'})
@@ -104,13 +111,15 @@ def main():
                 {'query': {'term': {'trace.id': second['trace']['id']}}})['count']
         check('shipper resumes after restart with persisted registry', wait_for(resumed) >= 1)
         delayed = dict(event, trace={'id': secrets.token_hex(16)})
-        stack.compose('pause', 'elasticsearch')
+        stack.compose('stop', 'elasticsearch')
         try:
             with path.open('a') as file:
                 file.write(json.dumps(delayed) + '\n')
-            time.sleep(5)
+            time.sleep(12)
+            stack.compose('restart', 'filebeat')
         finally:
-            stack.compose('unpause', 'elasticsearch')
+            stack.compose('start', 'elasticsearch')
+        stack.wait()
         def recovered():
             return stack.api('POST', '/' + STREAM + '/_count',
                 {'query': {'term': {'trace.id': delayed['trace']['id']}}})['count']
