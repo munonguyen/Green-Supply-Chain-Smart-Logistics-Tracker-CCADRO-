@@ -17,7 +17,7 @@ STREAM = 'logs-verdant.app-default'
 
 
 def private_write(path, value):
-    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW
     with os.fdopen(os.open(path, flags, 0o600), 'w') as file:
         os.chmod(path, 0o600)
         file.write(value)

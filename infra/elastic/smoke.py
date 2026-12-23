@@ -66,6 +66,14 @@ def main():
         invalid = dict(event, service={'name': 'unknown-service'})
         simulated = stack.api('POST', '/_ingest/pipeline/verdant-logs-v1/_simulate',
             {'docs': [{'_source': {'app': event}}, {'_source': {'app': invalid}}]})['docs']
+        if not simulated[0].get('doc'):
+            diagnostic = json.loads((HERE / 'pipeline.json').read_text())
+            diagnostic['on_failure'] = [{'set': {'field': 'diagnostic',
+                'value': '{{{_ingest.on_failure_message}}}'}}]
+            result = stack.api('POST', '/_ingest/pipeline/_simulate',
+                {'pipeline': diagnostic, 'docs': [{'_source': {'app': event}}]})
+            reason = result['docs'][0].get('doc', {}).get('_source', {}).get('diagnostic', 'unknown')
+            raise AssertionError('Synthetic encoder pipeline validation failed: ' + str(reason)[:600])
         check('pipeline accepts the encoder schema and drops unknown service',
               simulated[0].get('doc', {}).get('_source', {}).get('trace', {}).get('id') == trace
               and simulated[1].get('doc') is None)
