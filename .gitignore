@@ -70,3 +70,6 @@ __pycache__/
 # Local Python tools and isolated setup environments
 .venv/
 .env.*.test
+
+# Private Elastic credentials, log queue and data directories
+/.local/elastic/

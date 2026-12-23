@@ -1,0 +1,57 @@
+# Merge after infra/domain/compose.yaml. Paths are absolute values from manage.py init.
+x-ecs: &ecs
+  LOGGING_CONFIG: classpath:com/ccadro/observability/logback-elastic.xml
+  VERDANT_ECS_LOG_DIRECTORY: /var/log/verdant
+  MANAGEMENT_TRACING_ENABLED: 'true'
+  MANAGEMENT_TRACING_SAMPLING_PROBABILITY: '0.1'
+  MANAGEMENT_TRACING_EXPORT_OTLP_ENABLED: 'false'
+  MANAGEMENT_LOGGING_EXPORT_OTLP_ENABLED: 'false'
+services:
+  identity-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  asset-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  shipment-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  routing-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  tracking-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  carbon-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  incident-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  notification-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  payment-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  hub-shipper-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  chat-service:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant
+  api-gateway:
+    environment: *ecs
+    volumes:
+      - ${ELASTIC_LOG_DIRECTORY:?Run elastic init}:/var/log/verdant

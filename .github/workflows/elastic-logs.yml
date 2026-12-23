@@ -1,0 +1,38 @@
+name: Elastic log ingestion
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/elastic-centralized-logging]
+    paths: ['infra/elastic/**', 'backend/observability-core/**', '.github/workflows/elastic-logs.yml']
+  pull_request:
+    paths: ['infra/elastic/**', 'backend/observability-core/**', '.github/workflows/elastic-logs.yml']
+permissions: {contents: read}
+jobs:
+  real-ingestion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Encoder and privacy contracts
+        run: mvn -B -f backend/observability-core/pom.xml test
+      - name: Configuration and private bootstrap contracts
+        run: python3 -m unittest discover -s infra/elastic -p 'test_*.py'
+      - name: Run Elasticsearch, Filebeat and Kibana
+        run: python3 infra/elastic/manage.py start
+      - name: Verify real ingestion, permissions, restart and Kibana
+        run: python3 infra/elastic/smoke.py --with-kibana
+      - name: Retain bounded diagnostics without raw service logs
+        if: always()
+        run: |
+          mkdir -p elastic-evidence
+          test ! -f elastic-smoke-results.json || cp elastic-smoke-results.json elastic-evidence/
+          docker compose --env-file .local/elastic/compose.env -f infra/elastic/compose.yaml ps --format json > elastic-evidence/containers.json || true
+          df -h > elastic-evidence/disk.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: elastic-ingestion-evidence, path: elastic-evidence/}
+      - name: Stop only this job's stack
+        if: always()
+        run: python3 infra/elastic/manage.py stop
