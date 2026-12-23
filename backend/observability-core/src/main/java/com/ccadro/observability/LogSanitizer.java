@@ -8,7 +8,7 @@ final class LogSanitizer {
   private static final Pattern DOCUMENT = Pattern.compile(
       "(?is).*(contractPdfBase64|receiptPdfBase64|snapshotJson|snapshot_json|htmlContent|html_content|signed_pdf|authority_pdf|contract_pdf|receipt_pdf|requestBody|responseBody).*" );
   private static final Pattern SECRET = Pattern.compile(
-      "(?i)([\"']?(?:password|api[-_]?key|checksum[-_]?key|authorization|cookie|set[-_]?cookie|session[-_]?id|access[-_]?token|refresh[-_]?token|lookup[-_]?pin|ticket|national[-_]?id|cccd|phone(?:[-_]?number)?|license[-_]?number)[\"']?\\s*[:=]\\s*)(\"(?:\\\\.|[^\"\\\\])*\"|'[^']*'|[^,;\\s}]+)");
+      "(?i)([\"']?(?:password|api[-_]?key|checksum[-_]?key|authorization|token|credential|client[-_]?secret|cookie|set[-_]?cookie|session[-_]?id|access[-_]?token|refresh[-_]?token|lookup[-_]?pin|ticket|national[-_]?id|cccd|phone(?:[-_]?number)?|license[-_]?number)[\"']?\\s*[:=]\\s*)(\"(?:\\\\.|[^\"\\\\])*\"|'[^']*'|[^,;\\s}]+)");
   private static final Pattern EMAIL = Pattern.compile("(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
 
   private LogSanitizer() {}

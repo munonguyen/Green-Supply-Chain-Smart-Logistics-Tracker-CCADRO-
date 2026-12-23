@@ -446,7 +446,7 @@ public class AuthenticationService {
                     "Đưa JWT cũ vào Redis/DB Blacklist JTI=" + jit + " (" + reason + ")");
             log.info("Token blacklisted (PostgreSQL + Redis): JTI={}, SID={}, reason={}", jit, sid, reason);
         } catch (Exception exception) {
-            log.info("Access token could not be parsed for blacklisting on {}: {}", reason, exception.getMessage());
+            log.info("Access token could not be parsed for blacklisting on {} type={}", reason, exception.getClass().getSimpleName());
         }
     }
 

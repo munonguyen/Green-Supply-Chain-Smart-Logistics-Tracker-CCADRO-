@@ -2,6 +2,7 @@
 """Synthetic ingestion/permissions/restart probe. Does not print events or credentials."""
 import argparse
 import base64
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import secrets
@@ -61,22 +62,23 @@ def main():
         event = json.loads(fixture.read_text())
         check('real Java encoder removed fixture secrets', 'PRIVATE_FIXTURE' not in fixture.read_text())
         event['trace'] = {'id': secrets.token_hex(16)}
+        event['@timestamp'] = datetime.now(timezone.utc).isoformat()
         trace = event['trace']['id']
         check('fixture is an approved service', event['service']['name'] == 'payment-service')
         invalid = dict(event, service={'name': 'unknown-service'})
         simulated = stack.api('POST', '/_ingest/pipeline/verdant-logs-v1/_simulate',
             {'docs': [{'_source': {'app': event}}, {'_source': {'app': invalid}}]})['docs']
-        if not simulated[0].get('doc'):
+        if not (simulated[0] or {}).get('doc'):
             diagnostic = json.loads((HERE / 'pipeline.json').read_text())
             diagnostic['on_failure'] = [{'set': {'field': 'diagnostic',
                 'value': '{{{_ingest.on_failure_message}}}'}}]
             result = stack.api('POST', '/_ingest/pipeline/_simulate',
                 {'pipeline': diagnostic, 'docs': [{'_source': {'app': event}}]})
-            reason = result['docs'][0].get('doc', {}).get('_source', {}).get('diagnostic', 'unknown')
+            reason = (result['docs'][0] or {}).get('doc', {}).get('_source', {}).get('diagnostic', 'unknown')
             raise AssertionError('Synthetic encoder pipeline validation failed: ' + str(reason)[:600])
         check('pipeline accepts the encoder schema and drops unknown service',
               simulated[0].get('doc', {}).get('_source', {}).get('trace', {}).get('id') == trace
-              and simulated[1].get('doc') is None)
+              and (simulated[1] is None or simulated[1].get('doc') is None))
 
         path = stack.state / 'logs' / ('synthetic-' + secrets.token_hex(4) + '.json')
         path.write_text(json.dumps(event) + '\n' + 'not a JSON log\n' + json.dumps(invalid) + '\n')
@@ -125,7 +127,7 @@ def main():
             request = urllib.request.Request('http://127.0.0.1:15601/api/data_views/data_view',
                 method='POST', headers={'Authorization': 'Basic ' + credentials,
                     'kbn-xsrf': 'verdant-smoke', 'Content-Type': 'application/json'},
-                data=json.dumps({'data_view': {'title': 'logs-verdant.app-*',
+                data=json.dumps({'data_view': {'id': 'verdant-logs', 'title': 'logs-verdant.app-*',
                     'timeFieldName': '@timestamp'}, 'override': True}).encode())
             with urllib.request.urlopen(request, timeout=30) as response:
                 check('Kibana creates the log data view', response.status == 200)
