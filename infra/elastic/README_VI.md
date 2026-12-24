@@ -6,6 +6,50 @@ và traces tiếp tục dùng Prometheus/Tempo. Xem [kế hoạch](../../docs/EL
 
 ## Chạy local hoặc máy chủ riêng
 
+### Mac có Docker Desktop
+
+Mở Docker Desktop, chờ engine chạy; cài Python 3.10+. Trong Docker Desktop →
+Settings → Resources, cấp ít nhất 4 GiB RAM cho riêng log stack (ứng dụng cần thêm
+tài nguyên) và đảm bảo disk image của Docker còn dung lượng. Preflight kiểm tra
+đĩa chứa checkout; không đo được dung lượng còn lại bên trong disk image Docker Desktop.
+Giữ project trong thư mục local được Docker Desktop cho phép chia sẻ, tránh iCloud Drive.
+
+Từ thư mục gốc checkout đúng nhánh `feat/elastic-centralized-logging`, chạy:
+
+```bash
+bash START_VERDANT_LOGS_MAC.command
+```
+
+Launcher kiểm tra Docker Desktop local, RAM của VM, Compose 2.33.1+, Intel/Apple
+Silicon native, rồi chạy cùng `manage.py start` và mở `http://localhost:15601`.
+Không cần Rosetta hay `--platform linux/amd64` trên Apple Silicon; cả ba image
+8.19.25 có manifest `linux/arm64` và `linux/amd64`. Không chạy launcher bằng sudo.
+Không tự đổi context; nếu đang chọn daemon remote, chọn context Docker Desktop
+trong giao diện Docker rồi chạy lại. Mật khẩu không in ra terminal:
+
+```bash
+pbcopy < .local/elastic/kibana_user_password
+```
+
+Đăng nhập user `verdant_log_reader`, dán mật khẩu; xóa clipboard sau khi dùng.
+Launcher chỉ bật hạ tầng log. Discover chưa có log ứng dụng là bình thường nếu
+chưa bật encoder/mount cho các service như mục bên dưới. Script không khởi động
+toàn bộ ứng dụng, chuyển dữ liệu Cloud hay public Kibana lên Internet.
+
+Nghiệm thu trên Mac sau khi đã tạo fixture bằng Maven/Java 17:
+
+```bash
+mvn -B -f backend/observability-core/pom.xml test
+python3 infra/elastic/smoke.py --with-kibana --evidence .local/elastic/mac-smoke-results.json
+python3 infra/elastic/reapply_smoke.py
+```
+
+Smoke sẽ tạm dừng Elasticsearch và restart Filebeat để thử phục hồi; chạy trước
+khi thu log thật. Kết quả CI Linux không thay thế nghiệm thu Docker Desktop trên
+máy bạn. Dừng stack bằng `python3 infra/elastic/manage.py stop`; state được giữ lại.
+
+### Lệnh chung
+
 Cần Docker Compose 2.33.1+, Python 3.10+, tối thiểu khoảng 4 GB RAM trống và **8 GB đĩa
 trống** cho ba image, dữ liệu và queue. Version cố định 8.19.25 cho cả ba thành
 phần; kiểm tra bản vá/image scan trước triển khai thực. Stack một node không HA.

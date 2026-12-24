@@ -2,7 +2,7 @@ name: Elastic log ingestion
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['infra/elastic/**', 'backend/observability-core/**', 'backend/payment-service/src/main/java/com/ccadro/payment/observability/**', '.github/workflows/elastic-logs.yml']
+    paths: ['infra/elastic/**', 'START_VERDANT_LOGS_MAC.command', 'backend/observability-core/**', 'backend/payment-service/src/main/java/com/ccadro/payment/observability/**', '.github/workflows/elastic-logs.yml']
 permissions: {contents: read}
 jobs:
   real-ingestion:
@@ -17,7 +17,9 @@ jobs:
           mvn -B -f backend/observability-core/pom.xml test
           mvn -B -f backend/pom.xml -pl payment-service -am -Dtest=FinancialWorkflowTest -Dsurefire.failIfNoSpecifiedTests=false test
       - name: Configuration and private bootstrap contracts
-        run: python3 -m unittest discover -s infra/elastic -p 'test_*.py'
+        run: |
+          bash -n START_VERDANT_LOGS_MAC.command
+          python3 -m unittest discover -s infra/elastic -p 'test_*.py'
       - name: Run Elasticsearch, Filebeat and Kibana
         run: python3 infra/elastic/manage.py start
       - name: Verify real ingestion, permissions, restart and Kibana
