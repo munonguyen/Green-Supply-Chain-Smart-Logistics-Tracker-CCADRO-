@@ -1,0 +1,42 @@
+name: Elastic log ingestion
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ['infra/elastic/**', 'START_VERDANT_LOGS_MAC.command', 'backend/observability-core/**', 'backend/payment-service/src/main/java/com/ccadro/payment/observability/**', '.github/workflows/elastic-logs.yml']
+permissions: {contents: read}
+jobs:
+  real-ingestion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17', cache: maven}
+      - name: Encoder and privacy contracts
+        run: |
+          mvn -B -f backend/observability-core/pom.xml test
+          mvn -B -f backend/pom.xml -pl payment-service -am -Dtest=FinancialWorkflowTest -Dsurefire.failIfNoSpecifiedTests=false test
+      - name: Configuration and private bootstrap contracts
+        run: |
+          bash -n START_VERDANT_LOGS_MAC.command
+          python3 -m unittest discover -s infra/elastic -p 'test_*.py'
+      - name: Run Elasticsearch, Filebeat and Kibana
+        run: python3 infra/elastic/manage.py start
+      - name: Verify real ingestion, permissions, restart and Kibana
+        run: python3 infra/elastic/smoke.py --with-kibana
+      - name: Reapply deployment without rotating credentials or losing logs
+        run: python3 infra/elastic/reapply_smoke.py
+      - name: Retain bounded diagnostics without raw service logs
+        if: always()
+        run: |
+          mkdir -p elastic-evidence
+          test ! -f elastic-smoke-results.json || cp elastic-smoke-results.json elastic-evidence/
+          docker compose --env-file .local/elastic/compose.env -f infra/elastic/compose.yaml ps --format json > elastic-evidence/containers.json || true
+          df -h > elastic-evidence/disk.txt
+          python3 infra/elastic/ci_diagnostics.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: elastic-ingestion-evidence, path: elastic-evidence/}
+      - name: Stop only this job's stack
+        if: always()
+        run: python3 infra/elastic/manage.py stop

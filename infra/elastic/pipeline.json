@@ -1,0 +1,65 @@
+{
+  "description": "Only approved ECS envelopes; invalid input is dropped, not copied to a raw/error index.",
+  "processors": [
+    {
+      "script": {
+        "source": "def a=ctx.app;\nif (!(a instanceof Map) || !(a.service instanceof Map) || !params.services.contains(a.service.name) || !(a.log instanceof Map) || !params.levels.contains(a.log.level) || !(a.message instanceof String) || a.message.length()>8300 || a['@timestamp']==null) { throw new IllegalArgumentException('invalid log envelope'); }\nfor (def k : new ArrayList(ctx.keySet())) { if (!k.startsWith('_')) { ctx.remove(k); } }\nfor (def k : params.fields) { if (a.containsKey(k)) { ctx[k]=a[k]; } }\n",
+        "params": {
+          "services": [
+            "identity-service",
+            "asset-service",
+            "shipment-service",
+            "routing-service",
+            "tracking-service",
+            "carbon-service",
+            "incident-service",
+            "notification-service",
+            "payment-service",
+            "hub-shipper-service",
+            "chat-service",
+            "api-gateway"
+          ],
+          "levels": [
+            "trace",
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ],
+          "fields": [
+            "@timestamp",
+            "ecs",
+            "service",
+            "log",
+            "message",
+            "trace",
+            "span",
+            "event",
+            "http",
+            "error"
+          ]
+        }
+      }
+    },
+    {
+      "date": {
+        "field": "@timestamp",
+        "formats": [
+          "ISO8601"
+        ],
+        "target_field": "@timestamp"
+      }
+    },
+    {
+      "set": {
+        "field": "event.ingested",
+        "value": "{{{_ingest.timestamp}}}"
+      }
+    }
+  ],
+  "on_failure": [
+    {
+      "drop": {}
+    }
+  ]
+}

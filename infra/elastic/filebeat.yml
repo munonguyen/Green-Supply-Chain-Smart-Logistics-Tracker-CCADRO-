@@ -1,0 +1,32 @@
+filebeat.inputs:
+  - type: filestream
+    id: verdant-ecs-v1
+    enabled: true
+    paths: [/var/log/verdant/*.json]
+    prospector.scanner.fingerprint.length: 256
+    parsers:
+      - ndjson: {target: app, add_error_key: true}
+    message_max_bytes: 65536
+processors:
+  - drop_event:
+      when.not.has_fields: ['app.@timestamp', app.service.name, app.log.level, app.message]
+  - include_fields: {fields: [app]}
+  - add_fields:
+      target: '@metadata'
+      fields: {op_type: create}
+queue.disk:
+  max_size: 256MB
+  segment_size: 16MB
+setup.ilm.enabled: false
+setup.template.enabled: false
+output.elasticsearch:
+  hosts: ['http://elasticsearch:9200']
+  api_key: '${FILEBEAT_API_KEY}'
+  index: logs-verdant.app-default
+  pipeline: verdant-logs-v1
+  bulk_max_size: 100
+  worker: 1
+  backoff.init: 1s
+  backoff.max: 30s
+logging.level: warning
+logging.to_files: false

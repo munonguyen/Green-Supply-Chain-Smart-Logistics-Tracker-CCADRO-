@@ -1,0 +1,16 @@
+<configuration>
+  <springProperty name="appName" source="spring.application.name"/>
+  <include resource="com/ccadro/observability/logback.xml"/>
+  <appender name="ECS_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${VERDANT_ECS_LOG_DIRECTORY:-./logs/elastic}/${appName}.json</file>
+    <encoder class="com.ccadro.observability.EcsJsonEncoder"><service>${appName}</service></encoder>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <fileNamePattern>${VERDANT_ECS_LOG_DIRECTORY:-./logs/elastic}/${appName}.%d{yyyy-MM-dd}.%i.json</fileNamePattern>
+      <maxFileSize>8MB</maxFileSize>
+      <maxHistory>2</maxHistory>
+      <totalSizeCap>64MB</totalSizeCap>
+      <cleanHistoryOnStart>true</cleanHistoryOnStart>
+    </rollingPolicy>
+  </appender>
+  <root level="INFO"><appender-ref ref="ECS_FILE"/></root>
+</configuration>

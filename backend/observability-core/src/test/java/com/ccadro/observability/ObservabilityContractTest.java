@@ -16,6 +16,37 @@ import org.springframework.web.server.adapter.*;
 
 class ObservabilityContractTest {
   @Test
+  void accessLogsPreserveKnownHttpErrorsWithoutRecordingTheRawUrl() throws Exception {
+    var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger("http.access");
+    var events = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+    events.start();
+    logger.addAppender(events);
+    try {
+      var tracer = mock(Tracer.class);
+      var request = new MockHttpServletRequest("GET", "/private/SECRET_ID");
+      request.setQueryString("ticket=SECRET_TICKET");
+      request.setAttribute("org.springframework.web.servlet.HandlerMapping.bestMatchingPattern", "/private/{id}");
+      assertThrows(org.springframework.web.server.ResponseStatusException.class, () ->
+          new RequestTraceFilter(tracer).doFilter(request, new MockHttpServletResponse(), (req, res) -> {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+          }));
+      var mvc = events.list.get(events.list.size() - 1);
+      assertTrue(mvc.getKeyValuePairs().stream().anyMatch(p -> p.key.equals("http.response.status_code") && p.value.equals(404)));
+      assertFalse(mvc.getFormattedMessage().contains("SECRET"));
+      var exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/private/SECRET_ID?ticket=SECRET_TICKET"));
+      assertThrows(org.springframework.web.server.ResponseStatusException.class, () ->
+          new ReactiveTraceFilter(tracer).filter(exchange, e -> reactor.core.publisher.Mono.error(
+              new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.GONE))).block());
+      var reactive = events.list.get(events.list.size() - 1);
+      assertTrue(reactive.getKeyValuePairs().stream().anyMatch(p -> p.key.equals("http.response.status_code") && p.value.equals(410)));
+      assertFalse(reactive.getFormattedMessage().contains("SECRET"));
+    } finally {
+      logger.detachAppender(events);
+      events.stop();
+    }
+  }
+
+  @Test
   void responseCorrelationUsesTheServerTraceAndKeepsSensitiveInputsOutOfTheAccessMessage()
       throws Exception {
     var tracer = mock(Tracer.class);

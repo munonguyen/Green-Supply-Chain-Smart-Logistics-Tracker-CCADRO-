@@ -1,0 +1,99 @@
+name: verdant-logs
+services:
+  prepare:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.25
+    user: '0:0'
+    network_mode: none
+    entrypoint: [/bin/bash, -ec]
+    command:
+      - |
+        chown ${LOCAL_UID:?Run manage.py init}:0 /esdata /kibanadata
+        chown 10001:${LOCAL_GID:?Run manage.py init} /app-logs
+        chmod 2770 /app-logs
+    volumes:
+      - ${ELASTIC_STATE}/elasticsearch:/esdata
+      - ${ELASTIC_STATE}/kibana:/kibanadata
+      - ${ELASTIC_LOG_DIRECTORY}:/app-logs
+  elasticsearch:
+    user: '${LOCAL_UID}:0'
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.25
+    restart: unless-stopped
+    mem_limit: 1536m
+    environment:
+      discovery.type: single-node
+      cluster.name: verdant-logs
+      node.name: logs-1
+      node.store.allow_mmap: 'false'
+      xpack.security.enabled: 'true'
+      xpack.security.http.ssl.enabled: 'false'
+      xpack.security.transport.ssl.enabled: 'false'
+      xpack.security.enrollment.enabled: 'false'
+      ELASTIC_PASSWORD_FILE: /run/secrets/elastic_password
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    ports: ['127.0.0.1:19200:9200']
+    volumes:
+      - ${ELASTIC_STATE}/elasticsearch:/usr/share/elasticsearch/data
+      - ${ELASTIC_STATE}/elastic_password:/run/secrets/elastic_password:ro
+    networks:
+      console: {gw_priority: 1}
+      logs: {}
+    depends_on: {prepare: {condition: service_completed_successfully}}
+    healthcheck:
+      test: [CMD-SHELL, 'curl -sf -u "elastic:$$(cat /run/secrets/elastic_password)" http://localhost:9200/_cluster/health >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    logging: &bounded {driver: json-file, options: {max-size: 10m, max-file: '2'}}
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.19.25
+    user: '${LOCAL_UID}:${LOCAL_GID}'
+    restart: unless-stopped
+    mem_limit: 256m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    entrypoint: [/bin/bash, -ec]
+    command:
+      - |
+        export FILEBEAT_API_KEY="$$(cat /run/secrets/filebeat_api_key)"
+        exec /usr/share/filebeat/filebeat -e -c /usr/share/filebeat/filebeat.yml
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ${ELASTIC_STATE}/filebeat:/usr/share/filebeat/data
+      - ${ELASTIC_STATE}/filebeat_api_key:/run/secrets/filebeat_api_key:ro
+      - ${ELASTIC_LOG_DIRECTORY}:/var/log/verdant:ro
+    networks: [logs]
+    depends_on: {elasticsearch: {condition: service_healthy}}
+    logging: *bounded
+  kibana:
+    user: '${LOCAL_UID}:0'
+    image: docker.elastic.co/kibana/kibana:8.19.25
+    restart: unless-stopped
+    mem_limit: 1536m
+    environment:
+      SERVER_HOST: 0.0.0.0
+      SERVER_PUBLICBASEURL: http://localhost:15601
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+      TELEMETRY_ENABLED: 'false'
+      NODE_OPTIONS: --max-old-space-size=768
+    entrypoint: [/bin/bash, -ec]
+    command:
+      - |
+        export ELASTICSEARCH_SERVICEACCOUNTTOKEN="$$(cat /run/secrets/kibana_token)"
+        export XPACK_SECURITY_ENCRYPTIONKEY="$$(cat /run/secrets/kibana_encryption_key)"
+        export XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY="$$XPACK_SECURITY_ENCRYPTIONKEY"
+        export XPACK_REPORTING_ENCRYPTIONKEY="$$XPACK_SECURITY_ENCRYPTIONKEY"
+        exec /usr/local/bin/kibana-docker
+    ports: ['127.0.0.1:15601:5601']
+    volumes:
+      - ${ELASTIC_STATE}/kibana:/usr/share/kibana/data
+      - ${ELASTIC_STATE}/kibana_token:/run/secrets/kibana_token:ro
+      - ${ELASTIC_STATE}/kibana_encryption_key:/run/secrets/kibana_encryption_key:ro
+    networks:
+      console: {gw_priority: 1}
+      logs: {}
+    depends_on: {elasticsearch: {condition: service_healthy}}
+    logging: *bounded
+networks:
+  logs: {internal: true}
+  console: {}
