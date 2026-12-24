@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import shutil
 import subprocess
 import time
 import urllib.error
@@ -58,6 +59,48 @@ class Stack:
         return subprocess.run(['docker', 'compose', '--env-file', str(self.state / 'compose.env'),
                                '-f', str(HERE / 'compose.yaml'), *args], check=True,
                               capture_output=capture, text=True)
+
+    def preflight(self):
+        driver = subprocess.check_output(['docker', 'info', '--format', '{{.Driver}}'], text=True).strip()
+        if driver == 'vfs':
+            raise RuntimeError('Docker vfs duplicates Elastic images/containers. Use a Docker host with an overlay storage driver and sufficient disk.')
+        path = self.state
+        while not path.exists():
+            path = path.parent
+        images = ['docker.elastic.co/' + product + ':8.19.25' for product in
+                  ['elasticsearch/elasticsearch', 'beats/filebeat', 'kibana/kibana']]
+        cached = subprocess.run(['docker', 'image', 'inspect', *images],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+        minimum = 2 if cached else 8
+        if shutil.disk_usage(path).free < minimum * 1024**3:
+            raise RuntimeError(f'Allow at least {minimum} GiB free before starting this Docker log stack')
+
+    def kibana_api(self, method, path, body=None):
+        password = (self.state / 'kibana_user_password').read_text().strip()
+        auth = base64.b64encode(('verdant_log_reader:' + password).encode()).decode()
+        request = urllib.request.Request('http://127.0.0.1:15601' + path, method=method,
+            headers={'Authorization': 'Basic ' + auth, 'Content-Type': 'application/json', 'kbn-xsrf': 'verdant-bootstrap'},
+            data=json.dumps(body).encode() if body is not None else None)
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            raise RuntimeError(f'Kibana {method} {path} returned HTTP {error.code}') from None
+
+    def wait_kibana(self):
+        deadline = time.monotonic() + 240
+        while time.monotonic() < deadline:
+            try:
+                if self.kibana_api('GET', '/api/status')['status']['overall']['level'] == 'available':
+                    return
+            except (RuntimeError, OSError, KeyError):
+                pass
+            time.sleep(2)
+        raise RuntimeError('Kibana readiness timed out')
+
+    def create_data_view(self):
+        return self.kibana_api('POST', '/api/data_views/data_view', {'data_view': {
+            'id': 'verdant-logs', 'title': 'logs-verdant.app-*', 'timeFieldName': '@timestamp'}, 'override': True})
 
     def api(self, method, path, body=None, key=None, allow_missing=False):
         if key:
@@ -117,18 +160,26 @@ class Stack:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['init', 'start', 'bootstrap', 'stop', 'status'])
+    parser.add_argument('action', choices=['init', 'preflight', 'start', 'bootstrap', 'stop', 'status'])
     parser.add_argument('--state', default=str(ROOT / '.local/elastic'))
     parser.add_argument('--without-kibana', action='store_true', help='Integration-test mode when only ingestion is needed')
     args = parser.parse_args()
     stack = Stack(args.state)
     if args.action == 'init':
         stack.init()
+    elif args.action == 'preflight':
+        stack.preflight()
+        print('PASS: Docker storage and initial disk preflight; target-host acceptance is still required')
     elif args.action == 'start':
         stack.init()
+        stack.preflight()
         stack.compose('up', '-d', 'elasticsearch')
         stack.bootstrap()
         stack.compose('up', '-d', 'filebeat', *([] if args.without_kibana else ['kibana']))
+        if not args.without_kibana:
+            stack.wait_kibana()
+            stack.create_data_view()
+            print('Kibana is ready; the Verdant log data view has been provisioned')
     elif args.action == 'bootstrap':
         stack.bootstrap()
     elif args.action == 'stop':

@@ -12,14 +12,24 @@ phần; kiểm tra bản vá/image scan trước triển khai thực. Stack mộ
 
 ```bash
 python3 infra/elastic/manage.py init
+python3 infra/elastic/manage.py preflight
 python3 infra/elastic/manage.py start
 python3 infra/elastic/manage.py status
 ```
 
 `init` tạo `.local/elastic` (700), secret files (600), registry, queue và dữ liệu
-riêng; không in mật khẩu. Không commit hoặc gửi thư mục này. `start` provision
-Elasticsearch trước khi chạy shipper/Kibana; lặp lại không xóa data stream và
-không tạo thêm API key/token nếu các secret còn nguyên.
+riêng; không in mật khẩu. Không commit hoặc gửi thư mục này. `preflight` chỉ đọc,
+chặn Docker VFS và thiếu đĩa trước khi pull image. Với đủ image cache cần tối thiểu
+2 GiB trống để khởi động, lần pull đầu cần 8 GiB; đây không phải sizing lưu trữ
+cho toàn bộ 7 ngày. `start` provision Elasticsearch, chạy Filebeat/Kibana, chờ
+Kibana available và tự tạo data view `verdant-logs`. Lặp lại không xóa data stream
+và không tạo thêm API key/token nếu các secret còn nguyên.
+
+Cloud hiện tại đã được thử thực tế: Docker VFS không đủ đĩa cho image/container;
+kernel còn thiếu `/proc/self/coredump_filter` mà Elasticsearch 8.19.25 yêu cầu,
+cả trong runtime trực tiếp và container đã kiểm tra. Máy này không phù hợp để
+giữ stack chạy. Dùng máy Linux/Docker Desktop được hỗ trợ, không sửa JAR hoặc
+tắt bootstrap/security checks để ép chạy trên kernel thiếu chức năng đó.
 
 Kibana: `http://localhost:15601`, user `verdant_log_reader`; mật khẩu trong
 `.local/elastic/kibana_user_password`. User đọc được log và quản lý saved objects
@@ -64,8 +74,9 @@ credential bootstrap; sao lưu dữ liệu và secrets cùng nhau theo chính s�
 
 ## Discover và phân tích
 
-Trong Kibana tạo data view `logs-verdant.app-*`, time field `@timestamp`. Chọn đúng
-khoảng thời gian. Các query KQL:
+`start` tự tạo data view `logs-verdant.app-*`, time field `@timestamp` với ID
+`verdant-logs`. Nếu khởi động stack bằng Compose thủ công, có thể tạo view này
+trong Kibana. Chọn đúng khoảng thời gian. Các query KQL:
 
 ```text
 service.name : "payment-service" and log.level : "error"

@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
 """Synthetic ingestion/permissions/restart probe. Does not print events or credentials."""
 import argparse
-import base64
 from datetime import datetime, timezone
 import json
 from pathlib import Path
 import secrets
 import time
-import urllib.error
-import urllib.request
 
 from manage import HERE, ROOT, STREAM, Stack
 
@@ -125,21 +122,10 @@ def main():
                 {'query': {'term': {'trace.id': delayed['trace']['id']}}})['count']
         check('shipper delivers buffered logs after Elasticsearch recovers', wait_for(recovered) >= 1)
         if args.with_kibana:
-            credentials = base64.b64encode(('verdant_log_reader:' +
-                (stack.state / 'kibana_user_password').read_text().strip()).encode()).decode()
-            def kibana_ready():
-                request = urllib.request.Request('http://127.0.0.1:15601/api/status',
-                    headers={'Authorization': 'Basic ' + credentials})
-                with urllib.request.urlopen(request, timeout=10) as response:
-                    return json.load(response)['status']['overall']['level'] == 'available'
-            check('Kibana is ready with the separate log reader account', wait_for(kibana_ready, 240))
-            request = urllib.request.Request('http://127.0.0.1:15601/api/data_views/data_view',
-                method='POST', headers={'Authorization': 'Basic ' + credentials,
-                    'kbn-xsrf': 'verdant-smoke', 'Content-Type': 'application/json'},
-                data=json.dumps({'data_view': {'id': 'verdant-logs', 'title': 'logs-verdant.app-*',
-                    'timeFieldName': '@timestamp'}, 'override': True}).encode())
-            with urllib.request.urlopen(request, timeout=30) as response:
-                check('Kibana creates the log data view', response.status == 200)
+            stack.wait_kibana()
+            check('Kibana is ready with the separate log reader account', True)
+            view = stack.create_data_view()
+            check('Kibana creates the log data view', view['data_view']['id'] == 'verdant-logs')
         completed = True
     finally:
         Path(args.evidence).write_text(json.dumps({'scope': 'Synthetic Elastic log ingestion',

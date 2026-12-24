@@ -10,6 +10,17 @@ from manage import HERE, Stack
 
 
 class ElasticConfigurationTest(unittest.TestCase):
+    def test_vfs_rejected_before_image_inspection_or_startup(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            stack = Stack(Path(directory) / 'not-initialized')
+            with patch('manage.subprocess.check_output', return_value='vfs\n'), \
+                 patch('manage.subprocess.run') as run:
+                with self.assertRaisesRegex(RuntimeError, 'vfs'):
+                    stack.preflight()
+                run.assert_not_called()
+            self.assertFalse(stack.state.exists())
+
     def test_private_initialization_is_idempotent_without_printing_secrets(self):
         with tempfile.TemporaryDirectory() as directory:
             stack = Stack(Path(directory) / 'runtime')
