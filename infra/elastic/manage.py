@@ -75,7 +75,7 @@ class Stack:
         if shutil.disk_usage(path).free < minimum * 1024**3:
             raise RuntimeError(f'Allow at least {minimum} GiB free before starting this Docker log stack')
 
-    def kibana_api(self, method, path, body=None):
+    def kibana_api(self, method, path, body=None, allow_missing=False):
         password = (self.state / 'kibana_user_password').read_text().strip()
         auth = base64.b64encode(('verdant_log_reader:' + password).encode()).decode()
         request = urllib.request.Request('http://127.0.0.1:15601' + path, method=method,
@@ -85,6 +85,8 @@ class Stack:
             with urllib.request.urlopen(request, timeout=20) as response:
                 return json.load(response)
         except urllib.error.HTTPError as error:
+            if allow_missing and error.code == 404:
+                return None
             raise RuntimeError(f'Kibana {method} {path} returned HTTP {error.code}') from None
 
     def wait_kibana(self):
@@ -99,8 +101,14 @@ class Stack:
         raise RuntimeError('Kibana readiness timed out')
 
     def create_data_view(self):
+        existing = self.kibana_api('GET', '/api/data_views/data_view/verdant-logs', allow_missing=True)
+        if existing is not None:
+            view = existing['data_view']
+            if view['title'] != 'logs-verdant.app-*' or view.get('timeFieldName') != '@timestamp':
+                raise RuntimeError('The existing verdant-logs data view differs; refusing to overwrite it')
+            return existing
         return self.kibana_api('POST', '/api/data_views/data_view', {'data_view': {
-            'id': 'verdant-logs', 'title': 'logs-verdant.app-*', 'timeFieldName': '@timestamp'}, 'override': True})
+            'id': 'verdant-logs', 'title': 'logs-verdant.app-*', 'timeFieldName': '@timestamp'}})
 
     def api(self, method, path, body=None, key=None, allow_missing=False):
         if key:

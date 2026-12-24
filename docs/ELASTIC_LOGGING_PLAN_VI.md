@@ -52,4 +52,15 @@ Không dùng log thay sổ kiểm toán tài chính hoặc chứng cứ pháp l�
 - Dừng ES không chặn request của service; sau khi ES trở lại queue có thể gửi tiếp.
 - Kibana chỉ nghe loopback; dashboard có hướng dẫn query, không cần sửa frontend.
 
-Chi tiết chạy, quyền và rollback sẽ nằm trong `infra/elastic/README_VI.md`.
+Chi tiết chạy, quyền và rollback nằm trong `infra/elastic/README_VI.md`.
+
+## Trạng thái thực hiện
+
+- Encoder, pipeline, Filebeat, quyền truy cập, lifecycle và kiểm thử runtime đã có.
+- Lệnh `start` tự preflight, chờ Kibana available và tạo data view. Chạy lại giữ
+  credential/data stream và không ghi đè cấu hình tùy chỉnh của view đang có.
+- Cloud được thử trực tiếp nhưng chưa thể vận hành: Docker dùng VFS làm đầy đĩa;
+  thử bản phân phối chính thức trực tiếp cũng dừng vì kernel không có
+  `/proc/self/coredump_filter`. Không sửa vendor hoặc tắt kiểm tra để ép khởi động.
+- Bật thường trực cần máy đích tương thích và quyền truy cập máy đó. Đây là điều
+  kiện triển khai còn chặn, tách biệt với kết quả kiểm thử trên runner Linux đầy đủ.

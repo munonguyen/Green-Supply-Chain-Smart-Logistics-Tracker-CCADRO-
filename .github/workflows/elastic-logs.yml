@@ -22,6 +22,8 @@ jobs:
         run: python3 infra/elastic/manage.py start
       - name: Verify real ingestion, permissions, restart and Kibana
         run: python3 infra/elastic/smoke.py --with-kibana
+      - name: Reapply deployment without rotating credentials or losing logs
+        run: python3 infra/elastic/reapply_smoke.py
       - name: Retain bounded diagnostics without raw service logs
         if: always()
         run: |
