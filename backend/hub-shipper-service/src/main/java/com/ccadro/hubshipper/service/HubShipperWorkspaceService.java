@@ -7,13 +7,10 @@ import com.ccadro.hubshipper.entity.*;
 import com.ccadro.hubshipper.mapper.HubWorkspaceMapper;
 import com.ccadro.hubshipper.repository.*;
 import com.ccadro.hubshipper.validate.HubIsolationValidator;
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
@@ -31,14 +28,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class HubShipperWorkspaceService {
 
-  private static final double EARTH_RADIUS_KM = 6371.0;
   private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-  private static final DateTimeFormatter HH_MM_FMT = DateTimeFormatter.ofPattern("HH:mm");
-
-  private static final long BASE_STOP_FEE_VND = 38_000L;
-  private static final long COLD_CHAIN_BONUS_VND = 22_000L;
-  private static final long WEIGHT_SURCHARGE_PER_100KG_VND = 12_000L;
-  private static final long DAILY_GEM_BONUS_VND = 120_000L;
 
   HubWorkspaceMapper workspaceMapper;
   LocalDistributionHubRepository hubRepository;
@@ -51,6 +41,7 @@ public class HubShipperWorkspaceService {
   HubIsolationValidator hubIsolationValidator;
   HubShipperRealtimeBroadcaster realtimeBroadcaster;
   ObjectMapper objectMapper;
+  HubShipperProfileService profileService;
 
   public HubShipperWorkspaceService(
       HubWorkspaceMapper workspaceMapper,
@@ -98,6 +89,9 @@ public class HubShipperWorkspaceService {
         hubIsolationValidator != null ? hubIsolationValidator : new HubIsolationValidator();
     this.realtimeBroadcaster = realtimeBroadcaster;
     this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
+    this.profileService =
+        new HubShipperProfileService(
+            shipperRepository, this.hubIsolationValidator, realtimeBroadcaster);
   }
 
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -1141,21 +1135,13 @@ public class HubShipperWorkspaceService {
           "Chưa có kiện hàng nào hoàn tất POD trong ca để thực hiện đối soát.");
     }
 
-    long baseFee = 0L;
-    long coldBonus = 0L;
-    long weightFee = 0L;
-    for (ContainerCargoManifestItem item : delivered) {
-      baseFee += BASE_STOP_FEE_VND;
-      if (Boolean.TRUE.equals(item.getRequiresColdChain())) {
-        coldBonus += COLD_CHAIN_BONUS_VND;
-      }
-      double w = item.getWeightKg() != null ? item.getWeightKg() : 50.0;
-      weightFee += Math.round((w / 100.0) * WEIGHT_SURCHARGE_PER_100KG_VND);
-    }
-
-    boolean questUnlocked = !myItems.isEmpty() && delivered.size() >= myItems.size();
-    long gemBonus = questUnlocked ? DAILY_GEM_BONUS_VND : 0L;
-    long totalEarned = baseFee + coldBonus + weightFee + gemBonus;
+    HubShipperGeoAndFeeHelper.ShiftFeeBreakdown fees =
+        HubShipperGeoAndFeeHelper.calculateShiftFees(delivered, myItems.size());
+    long baseFee = fees.baseFee();
+    long coldBonus = fees.coldBonus();
+    long weightFee = fees.weightFee();
+    long gemBonus = fees.gemBonus();
+    long totalEarned = fees.totalEarned();
 
     String shiftDate = LocalDate.now(VN_ZONE).toString();
     Instant now = Instant.now();
@@ -1255,90 +1241,13 @@ public class HubShipperWorkspaceService {
   @Transactional
   public HubLocalShipper updateShipperProfile(
       String shipperCode, UpdateShipperProfileRequest request, HubAuthContext authContext) {
-    HubLocalShipper shipper =
-        shipperRepository
-            .findByShipperCode(shipperCode.trim())
-            .orElseThrow(
-                () -> new IllegalArgumentException("Không tìm thấy Shipper: " + shipperCode));
-    hubIsolationValidator.validateShipperProfileEditAccess(authContext, shipper);
-
-    if (hasText(request.getFullName())) shipper.setFullName(request.getFullName().trim());
-    if (request.getAvatarUrl() != null)
-      shipper.setAvatarUrl(request.getAvatarUrl().isBlank() ? null : request.getAvatarUrl().trim());
-    if (hasText(request.getPhone())) shipper.setPhone(request.getPhone().trim());
-    if (hasText(request.getPermanentAddress()))
-      shipper.setPermanentAddress(request.getPermanentAddress().trim());
-    if (hasText(request.getEmergencyContactName()))
-      shipper.setEmergencyContactName(request.getEmergencyContactName().trim());
-    if (hasText(request.getEmergencyContactPhone()))
-      shipper.setEmergencyContactPhone(request.getEmergencyContactPhone().trim());
-    if (hasText(request.getCccdMasked())) shipper.setCccdMasked(request.getCccdMasked().trim());
-    if (hasText(request.getCccdIssuedBy()))
-      shipper.setCccdIssuedBy(request.getCccdIssuedBy().trim());
-    if (hasText(request.getCccdIssuedDate()))
-      shipper.setCccdIssuedDate(request.getCccdIssuedDate().trim());
-    if (hasText(request.getCriminalRecordCode()))
-      shipper.setCriminalRecordCode(request.getCriminalRecordCode().trim());
-    if (hasText(request.getDriverLicenseClass()))
-      shipper.setDriverLicenseClass(
-          request.getDriverLicenseClass().trim().toUpperCase(Locale.ROOT));
-    if (hasText(request.getDriverLicenseMasked()))
-      shipper.setDriverLicenseMasked(request.getDriverLicenseMasked().trim());
-    if (hasText(request.getDriverLicenseExpiryDate()))
-      shipper.setDriverLicenseExpiryDate(request.getDriverLicenseExpiryDate().trim());
-    if (request.getColdChainCertified() != null)
-      shipper.setColdChainCertified(request.getColdChainCertified());
-    if (hasText(request.getVehiclePlate()))
-      shipper.setVehiclePlate(request.getVehiclePlate().trim().toUpperCase(Locale.ROOT));
-    if (hasText(request.getVehicleType())) shipper.setVehicleType(request.getVehicleType().trim());
-    if (hasText(request.getVehicleRegistrationNo()))
-      shipper.setVehicleRegistrationNo(request.getVehicleRegistrationNo().trim());
-    if (hasText(request.getGpsDeviceCode()))
-      shipper.setGpsDeviceCode(request.getGpsDeviceCode().trim().toUpperCase(Locale.ROOT));
-    if (hasText(request.getInspectionExpiryDate()))
-      shipper.setInspectionExpiryDate(request.getInspectionExpiryDate().trim());
-    if (hasText(request.getInsuranceExpiryDate()))
-      shipper.setInsuranceExpiryDate(request.getInsuranceExpiryDate().trim());
-    if (hasText(request.getHealthCheckExpiryDate()))
-      shipper.setHealthCheckExpiryDate(request.getHealthCheckExpiryDate().trim());
-    if (hasText(request.getShiftStatus()))
-      shipper.setShiftStatus(request.getShiftStatus().trim().toUpperCase(Locale.ROOT));
-    shipper.setUpdatedAt(Instant.now());
-    HubLocalShipper saved = shipperRepository.save(shipper);
-    emitRealtime(
-        saved.getHubCode(),
-        saved.getShipperCode(),
-        "SHIPPER_PROFILE_UPDATED",
-        saved.getShipperCode());
-    return saved;
+    return profileService.updateShipperProfile(shipperCode, request, authContext);
   }
 
   @Transactional
   public HubLocalShipper verifyShipperKyc(
       String shipperCode, VerifyShipperKycRequest request, HubAuthContext authContext) {
-    HubLocalShipper shipper =
-        shipperRepository
-            .findByShipperCode(shipperCode.trim())
-            .orElseThrow(
-                () -> new IllegalArgumentException("Không tìm thấy Shipper: " + shipperCode));
-    hubIsolationValidator.validateShipperVerificationAccess(authContext, shipper);
-
-    Instant now = Instant.now();
-    String nextStatus = request.getKycStatus().trim().toUpperCase(Locale.ROOT);
-    shipper.setKycStatus(nextStatus);
-    shipper.setKycNote(hasText(request.getKycNote()) ? request.getKycNote().trim() : null);
-    if ("VERIFIED".equals(nextStatus)) {
-      shipper.setKycVerifiedAt(now);
-      shipper.setKycVerifiedBy(authContext.username());
-    } else {
-      shipper.setKycVerifiedAt(null);
-      shipper.setKycVerifiedBy(authContext.username());
-    }
-    shipper.setUpdatedAt(now);
-    HubLocalShipper saved = shipperRepository.save(shipper);
-    emitRealtime(
-        saved.getHubCode(), saved.getShipperCode(), "SHIPPER_KYC_VERIFIED", saved.getShipperCode());
-    return saved;
+    return profileService.verifyShipperKyc(shipperCode, request, authContext);
   }
 
   private long countShipperItemsByStatus(String hubCode, String shipperCode, Set<String> statuses) {
@@ -1405,28 +1314,7 @@ public class HubShipperWorkspaceService {
   }
 
   private String appendTimelineStep(String existingJson, String status, String note) {
-    List<Map<String, Object>> steps = new ArrayList<>();
-    if (hasText(existingJson)) {
-      try {
-        List<Map<String, Object>> parsed =
-            objectMapper.readValue(existingJson, new TypeReference<List<Map<String, Object>>>() {});
-        if (parsed != null) {
-          steps.addAll(parsed);
-        }
-      } catch (Exception ignored) {
-        // ignore malformed legacy string
-      }
-    }
-    Map<String, Object> entry = new LinkedHashMap<>();
-    entry.put("time", ZonedDateTime.now(VN_ZONE).format(HH_MM_FMT));
-    entry.put("status", status);
-    entry.put("note", note);
-    steps.add(entry);
-    try {
-      return objectMapper.writeValueAsString(steps);
-    } catch (Exception ex) {
-      return existingJson;
-    }
+    return HubShipperGeoAndFeeHelper.appendTimelineStep(objectMapper, existingJson, status, note);
   }
 
   private void emitRealtime(String hubCode, String shipperCode, String eventType, String refCode) {
@@ -1440,15 +1328,6 @@ public class HubShipperWorkspaceService {
   }
 
   public double calculateHaversineKm(double lat1, double lng1, double lat2, double lng2) {
-    double dLat = Math.toRadians(lat2 - lat1);
-    double dLng = Math.toRadians(lng2 - lng1);
-    double a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2)
-            + Math.cos(Math.toRadians(lat1))
-                * Math.cos(Math.toRadians(lat2))
-                * Math.sin(dLng / 2)
-                * Math.sin(dLng / 2);
-    double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return EARTH_RADIUS_KM * c;
+    return HubShipperGeoAndFeeHelper.calculateHaversineKm(lat1, lng1, lat2, lng2);
   }
 }
