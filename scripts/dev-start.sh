@@ -40,6 +40,12 @@ if ! grep -q '^JWT_SIGNER_KEY=.' .env; then
   echo "Generated a local JWT signing key in .env."
 fi
 
+if ! grep -q '^DOCUMENT_SIGNING_KEY=.' .env; then
+  command -v openssl >/dev/null 2>&1 || { echo "openssl is required to generate DOCUMENT_SIGNING_KEY." >&2; exit 1; }
+  printf '\n# Local private document key; keep stable across development restarts.\nDOCUMENT_SIGNING_KEY=%s\n' "$(openssl rand -base64 48 | tr -d '\n')" >> .env
+  chmod 600 .env
+fi
+
 if [ -f .env ]; then
   set -a
   source .env

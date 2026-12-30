@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class CompanyApplicationService {
+  @org.springframework.beans.factory.annotation.Autowired private com.ccadro.document.PrivateDocumentArchive archive;
   @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
   private final JdbcTemplate jdbc;
   private final ObjectMapper json;
@@ -66,6 +67,7 @@ public class CompanyApplicationService {
         existing.isEmpty() || "REJECTED".equals(existing.get(0).get("status")),
         "Hồ sơ đang được xử lý");
     byte[] registration = pdf(a.registrationPdfBase64()), authority = pdf(a.authorityPdfBase64());
+    if (archive != null) { archive.enqueue(registration); archive.enqueue(authority); }
     String profile;
     try {
       profile =
@@ -233,18 +235,7 @@ public class CompanyApplicationService {
   }
 
   private static byte[] pdf(String value) {
-    byte[] data;
-    try {
-      data = Base64.getDecoder().decode(value);
-    } catch (Exception e) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "PDF không hợp lệ");
-    }
-    require(
-        data.length > 5
-            && data.length <= 2_000_000
-            && new String(data, 0, 5, java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-"),
-        "Chỉ nhận PDF tối đa 2 MB");
-    return data;
+    return com.ccadro.document.DocumentValidation.pdfBase64(value);
   }
 
   private static void require(boolean condition, String message) {

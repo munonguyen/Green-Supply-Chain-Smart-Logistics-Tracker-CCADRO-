@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class ContractReviewController {
   private final ContractReviewService service;
+  private final com.ccadro.document.DocumentTickets tickets;
 
   @GetMapping
   public ApiResponse<Map<String, Object>> view(
@@ -66,4 +67,31 @@ public class ContractReviewController {
         java.util.Base64.getEncoder()
             .encodeToString(service.attachment(number, authority, actor, scope)));
   }
+  @GetMapping("/private-link")
+  public ApiResponse<Map<String,Object>> privateLink(@PathVariable String number,
+      @RequestParam(defaultValue="ISSUED") String kind,
+      @RequestHeader("X-Auth-Username") String actor, @RequestHeader("X-Auth-Scope") String scope) {
+    byte[] bytes = privateBytes(number, kind, actor, scope);
+    var link = tickets.issue("CONTRACT_" + kind, number, bytes, actor);
+    return ApiResponse.success(Map.of("ticket", link.ticket(), "expiresAt", link.expiresAt(), "sha256", link.sha256()));
+  }
+
+  @GetMapping("/private-document")
+  public ResponseEntity<byte[]> privateDocument(@PathVariable String number,
+      @RequestParam(defaultValue="ISSUED") String kind, @RequestParam String ticket,
+      @RequestHeader("X-Auth-Username") String actor, @RequestHeader("X-Auth-Scope") String scope) {
+    byte[] bytes = privateBytes(number, kind, actor, scope); // Recheck current ownership on every download.
+    tickets.verify(ticket, "CONTRACT_" + kind, number, bytes, actor);
+    return tickets.pdfResponse(bytes);
+  }
+
+  private byte[] privateBytes(String number, String kind, String actor, String scope) {
+    return switch (kind) {
+      case "ISSUED" -> java.util.Base64.getDecoder().decode(service.document(number, actor, scope));
+      case "SIGNED" -> service.attachment(number, false, actor, scope);
+      case "AUTHORITY" -> service.attachment(number, true, actor, scope);
+      default -> throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại tài liệu không hợp lệ");
+    };
+  }
+
 }

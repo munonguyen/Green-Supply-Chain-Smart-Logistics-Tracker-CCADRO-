@@ -5,12 +5,13 @@ cd "$(dirname "$0")/.."
 # Development-only secrets are generated once, outside version control.
 python3 - <<'PY'
 from pathlib import Path
-import secrets,os,re
+import secrets,os,re,base64
 p=Path('.env');s=p.read_text()
-for key,size in [('MYSQL_PASSWORD',32),('MYSQL_ROOT_PASSWORD',48),('JWT_SIGNER_KEY',64)]:
+for key,size in [('MYSQL_PASSWORD',32),('MYSQL_ROOT_PASSWORD',48),('JWT_SIGNER_KEY',64),('DOCUMENT_SIGNING_KEY',48)]:
     match=re.search('^'+key+'=(.*)$',s,re.M)
     if not match or not match[1].strip():
-        line=key+'='+secrets.token_hex(size)
+        value=base64.b64encode(secrets.token_bytes(size)).decode() if key=='DOCUMENT_SIGNING_KEY' else secrets.token_hex(size)
+        line=key+'='+value
         s=re.sub('^'+key+'=.*$',line,s,flags=re.M) if match else s+'\n'+line+'\n'
 p.write_text(s);os.chmod(p,0o600)
 PY

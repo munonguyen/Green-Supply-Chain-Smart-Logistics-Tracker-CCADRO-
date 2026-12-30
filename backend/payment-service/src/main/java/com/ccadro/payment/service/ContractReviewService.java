@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class ContractReviewService {
+  @org.springframework.beans.factory.annotation.Autowired private com.ccadro.document.PrivateDocumentArchive archive;
     @org.springframework.beans.factory.annotation.Autowired(required=false) private com.ccadro.observability.TraceCarrier traces;
   private final JdbcTemplate jdbc;
   private final B2bContractRepository contracts;
@@ -144,6 +145,7 @@ public class ContractReviewService {
         "Người ký phải khớp người đại diện đã duyệt. Cập nhật hồ sơ doanh nghiệp nếu có thay đổi ủy"
             + " quyền.");
     byte[] signed = pdf(s.signedPdfBase64());
+    if (archive != null) archive.enqueue(signed);
     String textCheck = ContractReturnChecks.textCheck((byte[]) r.get("issued_pdf"), signed);
     boolean digitalSignature = ContractReturnChecks.hasSignature(signed);
     jdbc.update(
@@ -343,33 +345,7 @@ public class ContractReviewService {
   }
 
   private byte[] pdf(String value) {
-    byte[] bytes;
-    try {
-      bytes = Base64.getDecoder().decode(value);
-    } catch (Exception e) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tệp PDF không hợp lệ");
-    }
-    require(
-        bytes.length > 5
-            && bytes.length <= 2_000_000
-            && new String(bytes, 0, 5, StandardCharsets.US_ASCII).equals("%PDF-"),
-        "Chỉ nhận PDF tối đa 2 MB");
-    try (var document = org.apache.pdfbox.pdmodel.PDDocument.load(bytes)) {
-      require(!document.isEncrypted() && document.getNumberOfPages() > 0, "PDF không được mã hóa");
-      for (var object : document.getDocument().getObjects()) {
-        if (object.getObject() instanceof org.apache.pdfbox.cos.COSDictionary dictionary) {
-          require(
-              !dictionary.containsKey(org.apache.pdfbox.cos.COSName.JS)
-                  && !dictionary.containsKey(org.apache.pdfbox.cos.COSName.JAVA_SCRIPT)
-                  && !dictionary.containsKey(org.apache.pdfbox.cos.COSName.OPEN_ACTION)
-                  && !dictionary.containsKey(org.apache.pdfbox.cos.COSName.EMBEDDED_FILES),
-              "PDF chứa hành động hoặc tệp nhúng, cần nộp tài liệu an toàn");
-        }
-      }
-    } catch (java.io.IOException e) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không đọc được PDF");
-    }
-    return bytes;
+    return com.ccadro.document.DocumentValidation.pdfBase64(value);
   }
 
   private static void require(boolean condition, String message) {

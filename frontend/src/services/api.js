@@ -153,7 +153,7 @@ async function fetchJson(endpoint, options = {}) {
   const url = gatewayUrl(endpoint);
   const token = getStoredToken();
   const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-  const { headers: customHeaders = {}, _retriedAfterRefresh = false, ...restOptions } = options;
+  const { headers: customHeaders = {}, _retriedAfterRefresh = false, _responseType, ...restOptions } = options;
   const isAuthSessionEndpoint =
     endpoint.includes('/api/v1/auth/token') ||
     endpoint.includes('/api/v1/auth/refresh') ||
@@ -220,8 +220,23 @@ async function fetchJson(endpoint, options = {}) {
   if (res.status === 204) {
     return null;
   }
+  if (_responseType === 'arrayBuffer') return res.arrayBuffer();
   const text = await res.text();
   return text ? JSON.parse(text) : null;
+}
+
+// Fetch through the gateway with the current JWT; a forwarded ticket never grants access.
+async function privateDocumentBase64(base, parameters = {}) {
+  const query = new URLSearchParams(parameters);
+  const linkResponse = await fetchJson(`${base}/private-link?${query}`);
+  const link = linkResponse?.result;
+  if (!link?.ticket) throw new Error('Chưa tạo được đường tải tài liệu');
+  query.set('ticket', link.ticket);
+  const buffer = await fetchJson(`${base}/private-document?${query}`, { _responseType: 'arrayBuffer', cache: 'no-store' });
+  const bytes = new Uint8Array(buffer);
+  const parts = [];
+  for (let i = 0; i < bytes.length; i += 32768) parts.push(String.fromCharCode(...bytes.subarray(i, i + 32768)));
+  return { code: 1000, result: window.btoa(parts.join('')) };
 }
 
 export const chatSocketUrl = () => gateway.origin;
@@ -928,10 +943,10 @@ export const api = {
   submitCompanyApplication: (payload) => fetchJson('/api/v1/companies/onboarding/me', {method:'POST',body:JSON.stringify(payload)}),
   getCompanyApplications: () => fetchJson('/api/v1/companies/onboarding'),
   reviewCompanyApplication: (id,payload) => fetchJson(`/api/v1/companies/onboarding/${id}/review`, {method:'POST',body:JSON.stringify(payload)}),
-  getCompanyApplicationDocument: (id,authority) => fetchJson(`/api/v1/companies/onboarding/${id}/attachment?authority=${authority}`),
-  getContractReviewAttachment: (number, authority) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/attachment?authority=${authority}`),
+  getCompanyApplicationDocument: (id,authority) => privateDocumentBase64(`/api/v1/companies/onboarding/${encodeURIComponent(id)}`, { authority: String(Boolean(authority)) }),
+  getContractReviewAttachment: (number, authority) => privateDocumentBase64(`/api/v1/contracts/${encodeURIComponent(number)}/verification`, { kind: authority ? 'AUTHORITY' : 'SIGNED' }),
   getContractVerification: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification`),
-  getIssuedContract: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/document`),
+  getIssuedContract: (number) => privateDocumentBase64(`/api/v1/contracts/${encodeURIComponent(number)}/verification`, { kind: 'ISSUED' }),
   inviteContract: (number) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/invite`, { method: 'POST' }),
   submitContractVerification: (number, payload) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/submission`, { method: 'POST', body: JSON.stringify(payload) }),
   reviewContractVerification: (number, payload) => fetchJson(`/api/v1/contracts/${encodeURIComponent(number)}/verification/review`, { method: 'POST', body: JSON.stringify(payload) }),

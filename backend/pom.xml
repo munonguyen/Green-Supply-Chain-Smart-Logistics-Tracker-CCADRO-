@@ -24,6 +24,7 @@
         <module>energy-core</module>
         <module>database-core</module>
         <module>cache-core</module>
+        <module>document-core</module>
         <module>pagination-core</module>
         <module>eureka-server</module>
         <module>api-gateway</module>
