@@ -23,12 +23,25 @@ import com.ccadro.identity.repository.InvalidatedTokenRepository;
 import com.ccadro.identity.repository.RoleRepository;
 import com.ccadro.identity.repository.UserRepository;
 import com.ccadro.identity.repository.UserSessionRepository;
-import com.ccadro.identity.security.AccessTokenPolicy;
-import com.nimbusds.jose.*;
-import com.nimbusds.jose.crypto.MACSigner;
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JWSVerifier;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.text.ParseException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
@@ -39,15 +52,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
-import java.text.ParseException;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.util.*;
-
 @Service
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -55,7 +59,6 @@ public class AuthenticationService {
     private static final int MAX_FAILED_LOGIN_ATTEMPTS = 5;
     private static final long LOCKOUT_MINUTES = 15;
     private static final int MIN_PASSWORD_LENGTH = 3;
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private boolean isValidPassword(String password) {
         return password != null && password.trim().length() >= MIN_PASSWORD_LENGTH;
@@ -85,8 +88,7 @@ public class AuthenticationService {
                 roleRepository,
                 passwordEncoder,
                 null,
-                null
-        );
+                null);
     }
 
     @Autowired
@@ -144,7 +146,8 @@ public class AuthenticationService {
         String resolvedShipperCode = user.getAssignedShipperCode() != null
                 ? user.getAssignedShipperCode()
                 : iamAccountOpt.map(a -> a.getAssignedShipperCode()).orElse(null);
-        String primaryRole = BusinessRole.scopedProfile(resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
+        String primaryRole = BusinessRole.scopedProfile(
+                resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
                 resolvedHubCode, resolvedShipperCode);
 
         ensureUserEligibleToLogin(user, primaryRole, resolvedHubCode);
@@ -170,14 +173,12 @@ public class AuthenticationService {
                     resolvedHubCode,
                     nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS ? "ACCOUNT_LOCKED" : "LOGIN_FAILED",
                     401,
-                    "Sai mật khẩu lần thứ " + nextAttempts + "/" + MAX_FAILED_LOGIN_ATTEMPTS
-            );
+                    "Sai mật khẩu lần thứ " + nextAttempts + "/" + MAX_FAILED_LOGIN_ATTEMPTS);
             throw new AppException(
                     ErrorCode.UNAUTHENTICATED,
                     nextAttempts >= MAX_FAILED_LOGIN_ATTEMPTS
                             ? "Sai mật khẩu 5 lần liên tiếp — Tài khoản đã bị tạm khóa 15 phút."
-                            : "Mật khẩu không chính xác (Lần " + nextAttempts + "/" + MAX_FAILED_LOGIN_ATTEMPTS + ")"
-            );
+                            : "Mật khẩu không chính xác (Lần " + nextAttempts + "/" + MAX_FAILED_LOGIN_ATTEMPTS + ")");
         }
 
         // Reset failure counters on successful login
@@ -199,8 +200,7 @@ public class AuthenticationService {
                 resolvedHubCode,
                 resolvedShipperCode,
                 deviceInfo,
-                ipAddress
-        );
+                ipAddress);
 
         writeAudit(
                 user.getUsername(),
@@ -210,8 +210,7 @@ public class AuthenticationService {
                 200,
                 "Đăng nhập thành công với vai trò " + primaryRole
                         + (resolvedHubCode != null ? " (Cô lập Trụ sở " + resolvedHubCode + ")" : "")
-                        + (response.getSessionId() != null ? " [SID=" + response.getSessionId() + "]" : "")
-        );
+                        + (response.getSessionId() != null ? " [SID=" + response.getSessionId() + "]" : ""));
 
         return response;
     }
@@ -228,18 +227,21 @@ public class AuthenticationService {
 
         String tokenHash = hashRefreshToken(rawRefreshToken.trim());
 
-        UUID sessionId=userSessionRepository.findSessionIdForRefresh(tokenHash)
-                .orElseThrow(()->new AppException(ErrorCode.UNAUTHENTICATED,"Refresh Token không hợp lệ hoặc không tồn tại."));
-        UserSession session=userSessionRepository.lockForRefresh(sessionId)
-                .orElseThrow(()->new AppException(ErrorCode.UNAUTHENTICATED));
-        if(!session.isRotationHistoryReady()){
-            revokeFamilySessions(session.getFamilyId(),session.getUsername(),"ROTATION_SECURITY_UPGRADE");
-            throw new AppException(ErrorCode.UNAUTHENTICATED,"Phiên cần đăng nhập lại sau nâng cấp bảo mật.");
+        UUID sessionId = userSessionRepository.findSessionIdForRefresh(tokenHash)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED,
+                        "Refresh Token không hợp lệ hoặc không tồn tại."));
+        UserSession session = userSessionRepository.lockForRefresh(sessionId)
+                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED));
+        if (!session.isRotationHistoryReady()) {
+            revokeFamilySessions(session.getFamilyId(), session.getUsername(), "ROTATION_SECURITY_UPGRADE");
+            throw new AppException(ErrorCode.UNAUTHENTICATED, "Phiên cần đăng nhập lại sau nâng cấp bảo mật.");
         }
-        if(!MessageDigest.isEqual(tokenHash.getBytes(StandardCharsets.US_ASCII),session.getRefreshTokenHash().getBytes(StandardCharsets.US_ASCII))){
-            revokeFamilySessions(session.getFamilyId(),session.getUsername(),"REFRESH_TOKEN_REUSE_DETECTED");
-            writeAudit(session.getUsername(),null,null,"TOKEN_REUSE_DETECTED",401,"Refresh token đã dùng lại; thu hồi token family.");
-            throw new AppException(ErrorCode.UNAUTHENTICATED,"Phát hiện token cũ bị dùng lại. Phiên đã bị thu hồi.");
+        if (!MessageDigest.isEqual(tokenHash.getBytes(StandardCharsets.US_ASCII),
+                session.getRefreshTokenHash().getBytes(StandardCharsets.US_ASCII))) {
+            revokeFamilySessions(session.getFamilyId(), session.getUsername(), "REFRESH_TOKEN_REUSE_DETECTED");
+            writeAudit(session.getUsername(), null, null, "TOKEN_REUSE_DETECTED", 401,
+                    "Refresh token đã dùng lại; thu hồi token family.");
+            throw new AppException(ErrorCode.UNAUTHENTICATED, "Phát hiện token cũ bị dùng lại. Phiên đã bị thu hồi.");
         }
 
         Instant now = Instant.now();
@@ -256,7 +258,8 @@ public class AuthenticationService {
         String resolvedShipperCode = user.getAssignedShipperCode() != null
                 ? user.getAssignedShipperCode()
                 : iamAccountOpt.map(a -> a.getAssignedShipperCode()).orElse(null);
-        String primaryRole = BusinessRole.scopedProfile(resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
+        String primaryRole = BusinessRole.scopedProfile(
+                resolvePrimaryRole(user, iamAccountOpt.map(a -> a.getFunctionalRole()).orElse(null)),
                 resolvedHubCode, resolvedShipperCode);
 
         ensureUserEligibleToLogin(user, primaryRole, resolvedHubCode);
@@ -266,7 +269,7 @@ public class AuthenticationService {
         String nextHash = hashRefreshToken(nextRawRefreshToken);
         Date nextRefreshExpiry = new Date(now.plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS).toEpochMilli());
 
-        userSessionRepository.recordConsumedRefresh(tokenHash,session.getId());
+        userSessionRepository.recordConsumedRefresh(tokenHash, session.getId());
         session.setPreviousRefreshTokenHash(tokenHash);
         session.setRefreshTokenHash(nextHash);
         session.setLastRefreshedAt(now);
@@ -286,8 +289,7 @@ public class AuthenticationService {
                 resolvedHubCode,
                 resolvedShipperCode,
                 accessExpiry,
-                session.getId().toString()
-        );
+                session.getId().toString());
 
         writeAudit(
                 user.getUsername(),
@@ -295,8 +297,7 @@ public class AuthenticationService {
                 resolvedHubCode,
                 "TOKEN_REFRESHED",
                 200,
-                "Xoay vòng Refresh Token thành công [SID=" + session.getId() + "]"
-        );
+                "Xoay vòng Refresh Token thành công [SID=" + session.getId() + "]");
 
         return AuthenticationResponse.builder()
                 .token(accessToken)
@@ -325,13 +326,15 @@ public class AuthenticationService {
             Instant issuedAt = claims.getIssueTime() != null ? claims.getIssueTime().toInstant() : null;
 
             Optional<User> currentUser = userRepository.findByUsername(username);
-            if (currentUser.isEmpty()) return IntrospectResponse.builder().valid(false).build();
+            if (currentUser.isEmpty())
+                return IntrospectResponse.builder().valid(false).build();
             User u = currentUser.get();
             if (Boolean.TRUE.equals(u.getIsDeleted()) || !"ACTIVE".equalsIgnoreCase(u.getStatus())) {
                 return IntrospectResponse.builder().valid(false).build();
             }
 
-            // Safeguard: reject legacy tokens without sid issued well before password change
+            // Safeguard: reject legacy tokens without sid issued well before password
+            // change
             if (sid == null && u.getPasswordChangedAt() != null && issuedAt != null
                     && issuedAt.plusSeconds(1).isBefore(u.getPasswordChangedAt())) {
                 return IntrospectResponse.builder().valid(false).build();
@@ -340,10 +343,12 @@ public class AuthenticationService {
             // Check session state in DB when session repository is enabled
             if (userSessionRepository != null) {
                 try {
-                    if (sid == null || sid.isBlank()) return IntrospectResponse.builder().valid(false).build();
+                    if (sid == null || sid.isBlank())
+                        return IntrospectResponse.builder().valid(false).build();
                     UUID sidUuid = UUID.fromString(sid);
                     Optional<UserSession> sessionOpt = userSessionRepository.findById(sidUuid);
-                    if (sessionOpt.isEmpty() || sessionOpt.get().isRevoked() || !sessionOpt.get().isRotationHistoryReady()
+                    if (sessionOpt.isEmpty() || sessionOpt.get().isRevoked()
+                            || !sessionOpt.get().isRotationHistoryReady()
                             || !username.equals(sessionOpt.get().getUsername())
                             || !Objects.equals(u.getId(), sessionOpt.get().getUserId())
                             || sessionOpt.get().getExpiresAt() == null
@@ -359,8 +364,10 @@ public class AuthenticationService {
             String shipper = u.getAssignedShipperCode();
             if ((hub == null || shipper == null) && claims.getStringClaim("assignedHubCode") != null) {
                 var binding = hubIamAccountRepository.findByUsernameIgnoreCase(username);
-                if (hub == null) hub = binding.map(a -> a.getAssignedHubCode()).orElse(null);
-                if (shipper == null) shipper = binding.map(a -> a.getAssignedShipperCode()).orElse(null);
+                if (hub == null)
+                    hub = binding.map(a -> a.getAssignedHubCode()).orElse(null);
+                if (shipper == null)
+                    shipper = binding.map(a -> a.getAssignedShipperCode()).orElse(null);
             }
             return IntrospectResponse.builder()
                     .valid(true)
@@ -470,8 +477,8 @@ public class AuthenticationService {
         Instant now = Instant.now();
 
         if (userSessionRepository != null) {
-            List<UserSession> activeSessions =
-                    userSessionRepository.findByUsernameIgnoreCaseAndRevokedFalseOrderByLastRefreshedAtDesc(cleanUser);
+            List<UserSession> activeSessions = userSessionRepository
+                    .findByUsernameIgnoreCaseAndRevokedFalseOrderByLastRefreshedAtDesc(cleanUser);
             for (UserSession session : activeSessions) {
                 session.setRevoked(true);
                 session.setRevokedAt(now);
@@ -520,7 +527,8 @@ public class AuthenticationService {
             return;
         }
         UserSession session = userSessionRepository.findById(sessionId)
-                .orElseThrow(() -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy phiên làm việc."));
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Không tìm thấy phiên làm việc."));
         if (!session.getUsername().equalsIgnoreCase(username)) {
             throw new AppException(ErrorCode.UNAUTHORIZED, "Bạn không có quyền thu hồi phiên của tài khoản khác.");
         }
@@ -541,8 +549,10 @@ public class AuthenticationService {
     }
 
     @Transactional
-    public AuthenticationResponse registerCustomer(RegisterCustomerRequest request, String deviceInfo, String ipAddress) {
-        String cleanUsername = request.getUsername() != null ? request.getUsername().trim().toLowerCase(Locale.ROOT) : "";
+    public AuthenticationResponse registerCustomer(RegisterCustomerRequest request, String deviceInfo,
+            String ipAddress) {
+        String cleanUsername = request.getUsername() != null ? request.getUsername().trim().toLowerCase(Locale.ROOT)
+                : "";
         String cleanEmail = request.getEmail() != null ? request.getEmail().trim().toLowerCase(Locale.ROOT) : "";
         if (cleanUsername.isBlank() || cleanEmail.isBlank()) {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Tên đăng nhập và email không được để trống");
@@ -555,7 +565,8 @@ public class AuthenticationService {
         }
 
         Role customerRole = roleRepository.findById("CUSTOMER")
-                .orElseThrow(() -> new AppException(ErrorCode.ROLE_NOT_FOUND, "Không tìm thấy vai trò mặc định CUSTOMER"));
+                .orElseThrow(
+                        () -> new AppException(ErrorCode.ROLE_NOT_FOUND, "Không tìm thấy vai trò mặc định CUSTOMER"));
 
         User user = User.builder()
                 .username(cleanUsername)
@@ -569,7 +580,8 @@ public class AuthenticationService {
                 .build();
 
         User savedUser = userRepository.save(user);
-        AuthenticationResponse response = issueTokenPairForUser(savedUser, "CUSTOMER", null, null, deviceInfo, ipAddress);
+        AuthenticationResponse response = issueTokenPairForUser(savedUser, "CUSTOMER", null, null, deviceInfo,
+                ipAddress);
 
         writeAudit(savedUser.getUsername(), "CUSTOMER", null, "REGISTER_CUSTOMER", 200,
                 "Đăng ký tài khoản Khách hàng B2B mới (" + cleanEmail + ")");
@@ -743,60 +755,13 @@ public class AuthenticationService {
     }
 
     private SignedJWT verifyToken(String token, boolean isRefresh) throws JOSEException, ParseException {
-        if (token == null || token.isBlank()) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-
-        JWSVerifier verifier = new MACVerifier(SIGNER_KEY.getBytes());
-        SignedJWT signedJWT = SignedJWT.parse(token);
-        JWTClaimsSet claims = signedJWT.getJWTClaimsSet();
-        AccessTokenPolicy.validate(signedJWT.getHeader().getAlgorithm(), claims, Instant.now());
-
-        Date expiryTime = (isRefresh)
-                ? new Date(claims.getIssueTime().toInstant().plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS).toEpochMilli())
-                : claims.getExpirationTime();
-
-        boolean verified = signedJWT.verify(verifier);
-        if (!(verified && expiryTime.after(new Date()))) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-
-        String jti = claims.getJWTID();
-        String sid = claims.getStringClaim("sid");
-        String subject = claims.getSubject();
-        Instant issuedAt = claims.getIssueTime() != null ? claims.getIssueTime().toInstant() : null;
-
-        // 1. Check Redis Hot Blacklist trước (O(1))
-        Boolean redisBlacklisted = tokenBlacklistRedisService != null
-                ? tokenBlacklistRedisService.isJtiBlacklisted(jti)
-                : null;
-        if (Boolean.TRUE.equals(redisBlacklisted)) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-
-        // 2. Kiểm tra session & revoked_before trên Redis
-        if (tokenBlacklistRedisService != null) {
-            if (sid != null && Boolean.TRUE.equals(tokenBlacklistRedisService.isSessionRevoked(sid))) {
-                throw new AppException(ErrorCode.UNAUTHENTICATED);
-            }
-            if (subject != null && issuedAt != null
-                    && Boolean.TRUE.equals(tokenBlacklistRedisService.isIssuedBeforeUserRevocation(subject, issuedAt))) {
-                throw new AppException(ErrorCode.UNAUTHENTICATED);
-            }
-        }
-
-        // 3. Fallback / kiểm chứng chéo PostgreSQL invalidated_tokens nếu Redis chưa có hoặc đang offline
-        if (redisBlacklisted == null && invalidatedTokenRepository.existsById(jti)) {
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-        if (Boolean.FALSE.equals(redisBlacklisted) && invalidatedTokenRepository.existsById(jti)) {
-            if (tokenBlacklistRedisService != null && claims.getExpirationTime() != null) {
-                tokenBlacklistRedisService.blacklistJti(jti, claims.getExpirationTime().toInstant(), "DB_WARMED");
-            }
-            throw new AppException(ErrorCode.UNAUTHENTICATED);
-        }
-
-        return signedJWT;
+        return JwtTokenCodec.verifyToken(
+                token,
+                isRefresh,
+                SIGNER_KEY,
+                REFRESHABLE_DURATION,
+                tokenBlacklistRedisService,
+                invalidatedTokenRepository);
     }
 
     private String generateToken(
@@ -806,118 +771,80 @@ public class AuthenticationService {
             String assignedShipperCode,
             Date expiryDate,
             String sessionId) {
-        JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
-
-        JWTClaimsSet.Builder claimsBuilder = new JWTClaimsSet.Builder()
-                .subject(user.getUsername())
-                .issuer("ccadro.com")
-                .issueTime(new Date())
-                .expirationTime(expiryDate)
-                .jwtID(UUID.randomUUID().toString())
-                .claim("userId", user.getId() != null ? user.getId().toString() : "")
-                .claim("primaryRole", primaryRole)
-                .claim("businessRole", Optional.ofNullable(BusinessRole.forProfile(primaryRole)).map(Enum::name).orElse(null))
-                .claim("scope", buildScope(effectiveRoles(user, assignedHubCode, assignedShipperCode)));
-
-        if (sessionId != null && !sessionId.isBlank()) {
-            claimsBuilder.claim("sid", sessionId);
-        }
-        if (assignedHubCode != null && !assignedHubCode.isBlank()) {
-            claimsBuilder.claim("assignedHubCode", assignedHubCode);
-        }
-        if (assignedShipperCode != null && !assignedShipperCode.isBlank()) {
-            claimsBuilder.claim("assignedShipperCode", assignedShipperCode);
-        }
-
-        Payload payload = new Payload(claimsBuilder.build().toJSONObject());
-        JWSObject jwsObject = new JWSObject(header, payload);
-
-        try {
-            jwsObject.sign(new MACSigner(SIGNER_KEY.getBytes()));
-            return jwsObject.serialize();
-        } catch (JOSEException e) {
-            log.error("Cannot create token", e);
-            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION, "Lỗi tạo JWT token");
-        }
+        return JwtTokenCodec.generateToken(
+                user,
+                primaryRole,
+                assignedHubCode,
+                assignedShipperCode,
+                expiryDate,
+                sessionId,
+                effectiveRoles(user, assignedHubCode, assignedShipperCode),
+                SIGNER_KEY);
     }
 
     static String generateOpaqueRefreshToken() {
-        byte[] bytes = new byte[32];
-        SECURE_RANDOM.nextBytes(bytes);
-        return "ccr_" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return JwtTokenCodec.generateOpaqueRefreshToken();
     }
 
     public static String hashRefreshToken(String rawRefreshToken) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] encoded = digest.digest(rawRefreshToken.getBytes(StandardCharsets.UTF_8));
-            StringBuilder hex = new StringBuilder(encoded.length * 2);
-            for (byte b : encoded) {
-                hex.append(String.format("%02x", b));
-            }
-            return hex.toString();
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 unavailable", e);
-        }
+        return JwtTokenCodec.hashRefreshToken(rawRefreshToken);
     }
 
     private String truncateDeviceInfo(String ua) {
-        if (ua == null || ua.isBlank()) return "Unknown Client";
-        String clean = ua.trim();
-        return clean.length() > 250 ? clean.substring(0, 250) : clean;
+        return JwtTokenCodec.truncateDeviceInfo(ua);
     }
 
     private String resolvePrimaryRole(User user, String hubFunctionalRole) {
-        if (hubFunctionalRole != null && user.getRoles() != null
+        if (hubFunctionalRole != null
+                && user.getRoles() != null
                 && user.getRoles().stream().anyMatch(role -> hubFunctionalRole.equals(role.getName()))) {
             return hubFunctionalRole;
         }
         if (user.getRoles() == null || user.getRoles().isEmpty()) {
             return "CUSTOMER";
         }
-        List<String> priority = List.of("ADMIN", "OPERATOR", "HUB_MANAGER", "HUB_AUDITOR", "HUB_SHIPPER", "DISPATCHER", "SAFETY_MANAGER", "DRIVER", "ESG_AUDITOR", "SHIPPER", "CUSTOMER");
-        Set<String> roleNames = user.getRoles().stream().map(Role::getName).collect(java.util.stream.Collectors.toSet());
+        List<String> priority = List.of(
+                "ADMIN",
+                "OPERATOR",
+                "HUB_MANAGER",
+                "HUB_AUDITOR",
+                "HUB_SHIPPER",
+                "DISPATCHER",
+                "SAFETY_MANAGER",
+                "DRIVER",
+                "ESG_AUDITOR",
+                "SHIPPER",
+                "CUSTOMER");
+        Set<String> roleNames = user.getRoles().stream().map(Role::getName).collect(Collectors.toSet());
         return priority.stream().filter(roleNames::contains).findFirst().orElseGet(() -> roleNames.iterator().next());
     }
 
     private Set<Role> effectiveRoles(User user, String hub, String shipper) {
-        if (user.getRoles() == null) return Set.of();
-        if (hub == null || hub.isBlank()) return user.getRoles();
+        if (user.getRoles() == null)
+            return Set.of();
+        if (hub == null || hub.isBlank())
+            return user.getRoles();
         Set<Role> effective = new LinkedHashSet<>();
         for (Role grant : user.getRoles()) {
             String scoped = BusinessRole.scopedProfile(grant.getName(), hub, shipper);
-            if (scoped.equals(grant.getName())) effective.add(grant);
-            else roleRepository.findById(scoped).ifPresent(effective::add);
+            if (scoped.equals(grant.getName()))
+                effective.add(grant);
+            else
+                roleRepository.findById(scoped).ifPresent(effective::add);
         }
         return effective;
     }
 
     private List<String> extractPermissionList(Set<Role> roles) {
-        Set<String> perms = new LinkedHashSet<>();
-        if (roles != null) {
-            roles.forEach(role -> {
-                if (role.getPermissions() != null) {
-                    role.getPermissions().forEach(p -> perms.add(p.getName()));
-                }
-            });
-        }
-        return new ArrayList<>(perms);
+        return JwtTokenCodec.extractPermissionList(roles);
     }
 
     private String buildScope(Set<Role> roles) {
-        StringJoiner stringJoiner = new StringJoiner(" ");
-        if (roles != null && !roles.isEmpty()) {
-            roles.forEach(role -> {
-                stringJoiner.add("ROLE_" + role.getName());
-                if (role.getPermissions() != null && !role.getPermissions().isEmpty()) {
-                    role.getPermissions().forEach(permission -> stringJoiner.add(permission.getName()));
-                }
-            });
-        }
-        return stringJoiner.toString();
+        return JwtTokenCodec.buildScope(roles);
     }
 
-    private void writeAudit(String username, String role, String hubCode, String eventType, int httpStatus, String detail) {
+    private void writeAudit(String username, String role, String hubCode, String eventType, int httpStatus,
+            String detail) {
         try {
             hubAuthAuditLogRepository.save(HubAuthAuditLog.builder()
                     .username(username)
