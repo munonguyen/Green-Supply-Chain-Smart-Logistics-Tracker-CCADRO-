@@ -2,7 +2,7 @@ name: Verdant Continuous Integration
 
 on:
   push:
-    branches: [ main, master, 'feature/**', 'codex/**' ]
+    branches: [ main, master, 'feature/**', 'release/**', 'refactor/**' ]
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
