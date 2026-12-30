@@ -124,9 +124,15 @@ public class FinancialWorkflow {
     if (attempt != null) attempt.duplicate = true;
   }
 
+  /** Provider protocols can acknowledge an invalid IPN with HTTP 200; it is still rejected. */
+  public void rejected() {
+    var attempt = active.get();
+    if (attempt != null) attempt.rejected = true;
+  }
+
   public void finish(Attempt attempt, boolean committed, Throwable error) {
     String outcome =
-        error != null
+        error != null || attempt.rejected
             ? (attempt.from == null ? "REJECTED" : "ROLLED_BACK")
             : attempt.duplicate
                 ? "DUPLICATE"
@@ -184,7 +190,7 @@ public class FinancialWorkflow {
     public final UUID id;
     public final String operation, traceId, spanId;
     public String reference, from, to;
-    public boolean duplicate;
+    public boolean duplicate, rejected;
     final long started = System.nanoTime();
 
     Attempt(UUID id, String operation, String reference, String traceId, String spanId) {

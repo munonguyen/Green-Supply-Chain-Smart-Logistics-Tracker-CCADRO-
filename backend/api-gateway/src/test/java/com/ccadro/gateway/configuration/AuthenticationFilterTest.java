@@ -111,6 +111,34 @@ class AuthenticationFilterTest {
   }
 
   @Test
+  void onlyNativeProviderCallbacksArePublicAndUntrustedIdentityHeadersAreRemoved() {
+    when(filterChain.filter(any())).thenReturn(Mono.empty());
+    var nativeIpn = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/payments/ipn/vnpay")
+        .header("X-Auth-Scope", "ROLE_ADMIN").build());
+    var payos = MockServerWebExchange.from(MockServerHttpRequest.post("/api/v1/payments/webhook/payos")
+        .header("X-Auth-Username", "spoofed").build());
+    StepVerifier.create(filter.filter(nativeIpn, filterChain)).verifyComplete();
+    StepVerifier.create(filter.filter(payos, filterChain)).verifyComplete();
+    var forwarded = ArgumentCaptor.forClass(ServerWebExchange.class);
+    verify(filterChain, times(2)).filter(forwarded.capture());
+    for (var exchange : forwarded.getAllValues()) {
+      assertNull(exchange.getRequest().getHeaders().getFirst("X-Auth-Scope"));
+      assertNull(exchange.getRequest().getHeaders().getFirst("X-Auth-Username"));
+    }
+    clearInvocations(filterChain);
+    for (var request : java.util.List.of(
+        MockServerHttpRequest.post("/api/v1/payments/ipn/vnpay"),
+        MockServerHttpRequest.get("/api/v1/payments/webhook/payos"),
+        MockServerHttpRequest.post("/api/v1/payments/webhook/vnpay"),
+        MockServerHttpRequest.post("/api/v1/payments/webhook/custom"))) {
+      var denied = MockServerWebExchange.from(request.build());
+      StepVerifier.create(filter.filter(denied, filterChain)).verifyComplete();
+      assertEquals(HttpStatus.UNAUTHORIZED, denied.getResponse().getStatusCode());
+    }
+    verifyNoInteractions(filterChain, identityService);
+  }
+
+  @Test
   void filter_shouldStripSpoofedHeadersOnPublicEndpointsAndInjectTrustedClaimsOnValidJwt() {
     when(filterChain.filter(any())).thenReturn(Mono.empty());
 

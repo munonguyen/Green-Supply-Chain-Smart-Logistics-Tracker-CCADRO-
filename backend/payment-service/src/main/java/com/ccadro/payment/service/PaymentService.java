@@ -3,7 +3,6 @@ package com.ccadro.payment.service;
 import com.ccadro.payment.configuration.PaymentProperties;
 import com.ccadro.payment.dto.request.ConfirmPaymentRequest;
 import com.ccadro.payment.dto.request.CreatePaymentRequest;
-import com.ccadro.payment.dto.request.PaymentWebhookCallbackRequest;
 import com.ccadro.payment.dto.request.RefundPaymentRequest;
 import com.ccadro.payment.dto.response.PaymentAuditLogResponse;
 import com.ccadro.payment.dto.response.PaymentSummaryResponse;
@@ -22,21 +21,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.time.Year;
-import java.util.Objects;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 
 @Service
@@ -58,17 +48,7 @@ public class PaymentService {
     private final PaymentProperties paymentProperties;
     private final PaymentEvidenceService evidenceService;
     private final FinancialGovernanceValidator financialValidator;
-
-    public PaymentService(
-            com.ccadro.payment.mapper.PaymentMapper paymentMapper,
-            PaymentTransactionRepository transactionRepository,
-            PaymentAuditLogRepository auditLogRepository,
-            B2bContractRepository contractRepository,
-            PaymentProperties paymentProperties,
-            PaymentEvidenceService evidenceService) {
-        this(paymentMapper, transactionRepository, auditLogRepository, contractRepository,
-                paymentProperties, evidenceService, new FinancialGovernanceValidator());
-    }
+    private final InvoicePreparation invoicePreparation;
 
     @Autowired
     public PaymentService(
@@ -78,7 +58,8 @@ public class PaymentService {
             B2bContractRepository contractRepository,
             PaymentProperties paymentProperties,
             PaymentEvidenceService evidenceService,
-            FinancialGovernanceValidator financialValidator) {
+            FinancialGovernanceValidator financialValidator,
+            InvoicePreparation invoicePreparation) {
         this.paymentMapper = paymentMapper;
         this.transactionRepository = transactionRepository;
         this.auditLogRepository = auditLogRepository;
@@ -86,6 +67,7 @@ public class PaymentService {
         this.paymentProperties = paymentProperties;
         this.evidenceService = evidenceService;
         this.financialValidator = financialValidator;
+        this.invoicePreparation = invoicePreparation;
     }
 
     @Transactional(readOnly = true)
@@ -187,17 +169,31 @@ public class PaymentService {
     @Transactional
     @com.ccadro.payment.observability.FinancialOperation("INVOICE_CREATE")
     public PaymentTransactionResponse createPayment(CreatePaymentRequest request) {
+        invoicePreparation.prepare(request);
+        var existing = invoicePreparation.existingInvoice(request);
+        if (existing.isPresent()) {
+            var invoice = findOrThrow(existing.get());
+            if (!java.util.Objects.equals(invoice.getBaseFreightVnd(), request.getBaseFreightVnd()))
+                throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "Vận đơn đã có hóa đơn của giá cước khác; cần đối soát trước");
+            if (workflow != null) { workflow.reference(invoice.getTransactionCode()); workflow.duplicate(); }
+            return toResponse(invoice);
+        }
         String method = financialValidator.normalizeAndValidatePaymentMethod(request.getPaymentMethod());
         String powertrain = financialValidator.normalizePowertrain(request.getPowertrainType());
 
         long baseFreight = request.getBaseFreightVnd();
         double discountRate = resolveDiscountRate(powertrain);
-        long greenDiscount = Math.round(baseFreight * discountRate);
-        long taxableAmount = Math.max(0L, baseFreight - greenDiscount);
-        long vatAmount = Math.round(taxableAmount * paymentProperties.getVatRate());
-        long totalAmount = taxableAmount + vatAmount;
+        long greenDiscount, vatAmount, totalAmount;
+        try {
+            greenDiscount = java.math.BigDecimal.valueOf(baseFreight).multiply(java.math.BigDecimal.valueOf(discountRate)).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
+            long taxableAmount = Math.subtractExact(baseFreight, greenDiscount);
+            vatAmount = java.math.BigDecimal.valueOf(taxableAmount).multiply(java.math.BigDecimal.valueOf(paymentProperties.getVatRate())).setScale(0, java.math.RoundingMode.HALF_UP).longValueExact();
+            totalAmount = Math.addExact(taxableAmount, vatAmount);
+        } catch (ArithmeticException overflow) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, "Giá trị hóa đơn vượt phạm vi tiền tệ hỗ trợ");
+        }
 
-        String suffix = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        String suffix = UUID.randomUUID().toString().replace("-", "").toUpperCase();
         String year = String.valueOf(Year.now().getValue());
         String transactionCode = "PAY-" + year + "-" + suffix;
         String invoiceNumber = "INV-CCADRO-" + year + "-" + suffix;
@@ -240,7 +236,7 @@ public class PaymentService {
                 .greenEsgDiscountVnd(greenDiscount)
                 .vatAmountVnd(vatAmount)
                 .totalAmountVnd(totalAmount)
-                .co2SavedKg(request.getCo2SavedKg() != null ? request.getCo2SavedKg() : 0.0)
+                .co2SavedKg(request.getCo2SavedKg())
                 .paymentStatus(initialStatus)
                 .gatewayProvider(gatewayProvider)
                 .gatewayReference("GW-" + suffix)
@@ -330,65 +326,6 @@ public class PaymentService {
     }
 
     @Transactional
-    @com.ccadro.payment.observability.FinancialOperation("LEGACY_WEBHOOK")
-    public PaymentTransactionResponse processWebhookCallback(
-            String provider,
-            PaymentWebhookCallbackRequest request) {
-        PaymentTransaction tx = findOrThrow(request.getTransactionCode());
-        if(workflow!=null)workflow.reference(tx.getTransactionCode());
-        if (Boolean.TRUE.equals(tx.getIsDeleted())) {
-            throw new AppException(ErrorCode.PAYMENT_NOT_FOUND);
-        }
-        if (!verifyWebhookSignature(request, tx)) {
-            throw new AppException(ErrorCode.WEBHOOK_SIGNATURE_INVALID);
-        }
-        if (request.getPaidAmountVnd() != null && !Objects.equals(request.getPaidAmountVnd(), tx.getTotalAmountVnd())) {
-            throw new AppException(ErrorCode.PAYMENT_INVALID_STATE,
-                    "Số tiền thanh toán thực tế (" + request.getPaidAmountVnd() + " ₫) không khớp giá trị hóa đơn ("
-                            + tx.getTotalAmountVnd() + " ₫)");
-        }
-        if ("PAID".equals(tx.getPaymentStatus())) {
-            if(workflow!=null)workflow.duplicate();
-            return toResponse(tx);
-        }
-        if ("REFUNDED".equals(tx.getPaymentStatus())) {
-            throw new AppException(ErrorCode.PAYMENT_INVALID_STATE, "Giao dịch đã hoàn tiền trước khi nhận webhook");
-        }
-
-        String previousStatus = tx.getPaymentStatus();
-        tx.setPaymentStatus("PAID");
-        tx.setConfirmationSource("VERIFIED_WEBHOOK");
-        tx.setPaidAt(Instant.now());
-        tx.setGatewayProvider(
-                provider != null && !provider.isBlank() ? provider.toUpperCase() : tx.getGatewayProvider());
-        tx.setGatewayReference(
-                request.getGatewayReference() != null && !request.getGatewayReference().isBlank()
-                        ? request.getGatewayReference().trim()
-                        : "WH-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
-        if (request.getPayerName() != null && !request.getPayerName().isBlank()) {
-            tx.setPayerName(request.getPayerName().trim());
-        }
-        tx.setNotes("Xác nhận tự động qua Webhook " + tx.getGatewayProvider() + " (" + tx.getGatewayReference() + ")");
-
-        if(workflow!=null)workflow.transition(tx.getTransactionCode(),previousStatus,tx.getPaymentStatus());
-        PaymentTransaction saved = transactionRepository.save(tx);
-        transactionRepository.flush();
-        if ("PAID".equals(saved.getPaymentStatus()))
-            evidenceService.capture(saved);
-        if ("NET30_CREDIT".equals(previousStatus)) {
-            releaseMsaCreditIfPresent(saved.getCustomerId(), saved.getTotalAmountVnd());
-        }
-        recordAudit(
-                saved.getTransactionCode(),
-                "WEBHOOK_CONFIRMED",
-                previousStatus,
-                "PAID",
-                tx.getGatewayProvider(),
-                "Webhook đối soát tự động thành công: " + saved.getGatewayReference());
-        return toResponse(saved);
-    }
-
-    @Transactional
     @com.ccadro.payment.observability.FinancialOperation("REFUND_RECONCILE")
     public PaymentTransactionResponse refundPayment(String transactionCode, RefundPaymentRequest request) {
         PaymentTransaction tx = findOrThrow(transactionCode);
@@ -462,6 +399,7 @@ public class PaymentService {
     }
 
     private String buildQrPayload(String transactionCode, String shipmentCode, long amountVnd, String method) {
+        if (!isNotBlank(paymentProperties.getMerchantBankCode()) || !isNotBlank(paymentProperties.getMerchantAccountNo()) || !isNotBlank(paymentProperties.getMerchantAccountName())) return null;
         return String.format(
                 "VIETQR|BANK=%s|ACC=%s|NAME=%s|AMT=%d|CUR=VND|ADDINFO=CCADRO %s %s|METHOD=%s",
                 paymentProperties.getMerchantBankCode(),
@@ -515,96 +453,6 @@ public class PaymentService {
                 "note", anyLive
                         ? "Đã cấu hình cổng thanh toán bên thứ 3 (VNPay/PayOS)."
                         : "Đang chạy sổ cái Sandbox nội bộ & VietQR tĩnh. Để tự động trừ tiền/nhận biến động số dư thật, cần cấu hình VNPay (CCADRO_VNPAY_TMN_CODE + CCADRO_VNPAY_HASH_SECRET) hoặc PayOS/SePay.");
-    }
-
-    @Transactional
-    public Map<String, Object> createCheckoutSession(String transactionCode, String provider) {
-        PaymentTransaction tx = findOrThrow(transactionCode);
-        String resolvedProvider = isNotBlank(provider) ? provider.trim().toUpperCase() : "VNPAY";
-
-        if ("VNPAY".equals(resolvedProvider)
-                && isNotBlank(paymentProperties.getVnpayTmnCode())
-                && isNotBlank(paymentProperties.getVnpayHashSecret())) {
-            String checkoutUrl = buildSignedVnpayUrl(tx);
-            return Map.of(
-                    "provider", "VNPAY",
-                    "mode", "LIVE_SIGNED_URL",
-                    "transactionCode", tx.getTransactionCode(),
-                    "amountVnd", tx.getTotalAmountVnd(),
-                    "checkoutUrl", checkoutUrl);
-        }
-
-        return Map.of(
-                "provider", resolvedProvider,
-                "mode", "SANDBOX",
-                "transactionCode", tx.getTransactionCode(),
-                "amountVnd", tx.getTotalAmountVnd(),
-                "qrPayload", tx.getQrPayload() != null ? tx.getQrPayload() : "",
-                "note", "Chưa cấu hình Merchant Key bên thứ 3; sử dụng VietQR tĩnh & xác nhận Sandbox.");
-    }
-
-    private boolean verifyWebhookSignature(PaymentWebhookCallbackRequest request, PaymentTransaction tx) {
-        String provided = request.getSignature();
-        String secret = paymentProperties.getWebhookSecret();
-        if (!isNotBlank(provided) || !isNotBlank(secret)) {
-            return false;
-        }
-        // Strict cryptographic HMAC-SHA256 verification:
-        // HmacSHA256(transactionCode|amount, webhookSecret)
-        long amount = request.getPaidAmountVnd() != null ? request.getPaidAmountVnd() : tx.getTotalAmountVnd();
-        String data = tx.getTransactionCode() + "|" + amount;
-        String expectedHmac = hmacHex("HmacSHA256", secret, data);
-        return MessageDigest.isEqual(
-                provided.trim().toLowerCase().getBytes(StandardCharsets.UTF_8),
-                expectedHmac.getBytes(StandardCharsets.UTF_8));
-    }
-
-    private String buildSignedVnpayUrl(PaymentTransaction tx) {
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneId.of("Asia/Ho_Chi_Minh"));
-        String now = fmt.format(Instant.now());
-        Map<String, String> params = new TreeMap<>();
-        params.put("vnp_Version", "2.1.0");
-        params.put("vnp_Command", "pay");
-        params.put("vnp_TmnCode", paymentProperties.getVnpayTmnCode().trim());
-        params.put("vnp_Amount", String.valueOf(tx.getTotalAmountVnd() * 100L));
-        params.put("vnp_CurrCode", "VND");
-        params.put("vnp_TxnRef", tx.getTransactionCode());
-        params.put("vnp_OrderInfo", "Thanh toan CCADRO " + tx.getTransactionCode());
-        params.put("vnp_OrderType", "other");
-        params.put("vnp_Locale", "vn");
-        params.put("vnp_ReturnUrl", paymentProperties.getVnpayReturnUrl());
-        params.put("vnp_IpAddr", "127.0.0.1");
-        params.put("vnp_CreateDate", now);
-
-        StringBuilder hashData = new StringBuilder();
-        StringBuilder query = new StringBuilder();
-        for (Map.Entry<String, String> entry : params.entrySet()) {
-            String encodedKey = URLEncoder.encode(entry.getKey(), StandardCharsets.US_ASCII);
-            String encodedVal = URLEncoder.encode(entry.getValue(), StandardCharsets.US_ASCII);
-            if (hashData.length() > 0) {
-                hashData.append('&');
-                query.append('&');
-            }
-            hashData.append(entry.getKey()).append('=').append(encodedVal);
-            query.append(encodedKey).append('=').append(encodedVal);
-        }
-        String secureHash = hmacHex("HmacSHA512", paymentProperties.getVnpayHashSecret().trim(), hashData.toString());
-        return paymentProperties.getVnpayPayUrl() + "?" + query + "&vnp_SecureHash=" + secureHash;
-    }
-
-    static String hmacHex(String algorithm, String secret, String data) {
-        try {
-            Mac mac = Mac.getInstance(algorithm);
-            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), algorithm));
-            byte[] bytes = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder(bytes.length * 2);
-            for (byte b : bytes) {
-                sb.append(String.format("%02x", b));
-            }
-            return sb.toString();
-        } catch (Exception e) {
-            throw new IllegalStateException("HMAC calculation failed", e);
-        }
     }
 
     private boolean isNotBlank(String s) {

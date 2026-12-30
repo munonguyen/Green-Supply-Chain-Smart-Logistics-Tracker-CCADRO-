@@ -911,12 +911,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload)
     }),
-  simulatePaymentWebhook: (provider, payload) =>
-    fetchJson(`/api/v1/payments/webhook/${encodeURIComponent(provider)}`, {
-      method: 'POST',
-      body: JSON.stringify(payload)
-    }),
-
   // B2B Contracts & SLA Settlement (Port 8088 via Gateway :8888)
   getContracts: (params = {}) => {
     const query = new URLSearchParams();

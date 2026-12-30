@@ -67,7 +67,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
     "/auth/logout",
     "/auth/register",
     "/careers/apply",
-    "/payments/webhook/[^/]+"
+    "/payments/webhook/payos"
   };
 
   @Value("${app.api-prefix:/api/v1}")
@@ -503,6 +503,7 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
       return true;
     }
     HttpMethod method = request.getMethod();
+    if (path.equals(apiPrefix + "/payments/ipn/vnpay")) return HttpMethod.GET.equals(method);
     if (path.equals(apiPrefix + "/careers/openings")
         || path.equals(apiPrefix + "/careers/status")) {
       return HttpMethod.GET.equals(method);

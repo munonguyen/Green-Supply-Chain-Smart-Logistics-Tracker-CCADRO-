@@ -46,6 +46,7 @@ class PayosServiceTest {
     service =
         new PayosService(
             properties, payments, reviews, access, evidence, jdbc, manager, builder.build());
+    when(jdbc.queryForObject(contains("FROM b2b_contracts"), eq(Integer.class), any(), any(), any())).thenReturn(1);
     tx =
         PaymentTransaction.builder()
             .transactionCode("PAY-TEST")

@@ -252,6 +252,7 @@ public class ContractReviewService {
             SELECT COUNT(*)
             FROM b2b_contracts AS c
             JOIN contract_review AS r ON r.contract_number = c.contract_number
+            JOIN shipment AS s ON s.shipment_code=c.shipment_code AND s.customer_id=c.customer_id AND NOT s.is_deleted
             JOIN companies AS co ON co.company_code = c.customer_id
             WHERE co.kyc_status = 'VERIFIED'
               AND co.is_deleted = FALSE

@@ -106,6 +106,8 @@ public class PayosService {
                     HttpStatus.CONFLICT, "Chỉ thanh toán hóa đơn đang chờ");
               reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
               requireContractPrice(tx);
+              Integer vnpay = jdbc.queryForObject("SELECT COUNT(*) FROM vnpay_orders WHERE transaction_code=?", Integer.class, code);
+              if (vnpay != null && vnpay > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Hóa đơn đã mở phiên VNPay; cần tiếp tục cùng cổng");
               jdbc.update(
                   "INSERT INTO payos_orders (transaction_code, amount_vnd, shipment_code, customer_id) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE transaction_code=payos_orders.transaction_code",
                   code,
@@ -192,8 +194,10 @@ public class PayosService {
         || !"00".equals(data.path("code").asText())) return;
     if (!"VND".equals(data.path("currency").asText())
         || !data.path("amount").isIntegralNumber()
+        || !data.path("amount").canConvertToLong()
         || data.path("amount").asLong() <= 0
         || !data.path("orderCode").isIntegralNumber()
+        || !data.path("orderCode").canConvertToLong()
         || data.path("reference").asText().isBlank())
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dữ liệu thanh toán không hợp lệ");
     long orderCode = data.path("orderCode").asLong();
@@ -222,6 +226,9 @@ public class PayosService {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT, "Trạng thái hóa đơn cần đối soát");
           reviews.requireApproved(tx.getShipmentCode(), tx.getCustomerId());
+          requireContractPrice(tx);
+          jdbc.update("INSERT INTO payment_gateway_receipts(provider,provider_reference,transaction_code,amount_vnd) VALUES('PAYOS',?,?,?)",
+              data.path("reference").asText(), tx.getTransactionCode(), amount);
           if(workflow!=null)workflow.transition(tx.getTransactionCode(),tx.getPaymentStatus(),"PAID");
           tx.setPaymentStatus("PAID");
           tx.setGatewayProvider("PAYOS");

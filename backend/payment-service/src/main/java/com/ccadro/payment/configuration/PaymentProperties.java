@@ -4,6 +4,7 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @Data
+@org.springframework.validation.annotation.Validated
 @ConfigurationProperties(prefix = "ccadro.payment")
 public class PaymentProperties {
 
@@ -11,16 +12,22 @@ public class PaymentProperties {
      * Thuế giá trị gia tăng mặc định cho dịch vụ vận tải xanh (8%).
      */
     private boolean allowInstantConfirm = false;
+    @jakarta.validation.constraints.DecimalMin("0.0")
+    @jakarta.validation.constraints.DecimalMax("1.0")
     private double vatRate = 0.08;
 
     /**
      * Ưu đãi chiết khấu ESG cho xe đầu kéo điện (EV).
      */
+    @jakarta.validation.constraints.DecimalMin("0.0")
+    @jakarta.validation.constraints.DecimalMax(value="1.0",inclusive=false)
     private double evGreenDiscountRate = 0.05;
 
     /**
      * Ưu đãi chiết khấu ESG cho xe tải Hybrid LNG.
      */
+    @jakarta.validation.constraints.DecimalMin("0.0")
+    @jakarta.validation.constraints.DecimalMax(value="1.0",inclusive=false)
     private double lngGreenDiscountRate = 0.03;
 
     /**
@@ -36,14 +43,9 @@ public class PaymentProperties {
     /**
      * Thông tin tài khoản thụ hưởng VietQR / Napas.
      */
-    private String merchantBankCode = "VCB";
-    private String merchantAccountNo = "1038889999";
-    private String merchantAccountName = "CCADRO GREEN LOGISTICS JSC";
-
-    /**
-     * Khóa bí mật xác thực Webhook từ cổng thanh toán (VietQR/VNPay/MoMo).
-     */
-    private String webhookSecret = "";
+    private String merchantBankCode = "";
+    private String merchantAccountNo = "";
+    private String merchantAccountName = "";
 
     /**
      * Cấu hình cổng thanh toán bên thứ 3 (VNPay / PayOS) qua biến môi trường.

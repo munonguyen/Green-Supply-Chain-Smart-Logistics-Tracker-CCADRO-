@@ -66,6 +66,18 @@ class FinancialWorkflowTest {
   }
 
   @Test
+  void providerHttpAcknowledgementDoesNotTurnARejectedIpnIntoBusinessSuccess() {
+    var attempt = workflow.begin("VNPAY_IPN", null);
+    workflow.enter(attempt);
+    workflow.rejected();
+    workflow.finish(attempt, true, null);
+    workflow.restore(null);
+    assertEquals(1, meters.get("verdant.financial.operations").tags("outcome", "REJECTED").counter().count());
+    assertNull(meters.find("verdant.financial.operations").tags("outcome", "COMPLETED").counter());
+    verifyNoInteractions(business);
+  }
+
+  @Test
   void committedCounterIsSeparateFromAttemptAndRollback() {
     var attempt = workflow.begin("INVOICE_CREATE", "PAY-QA");
     workflow.enter(attempt);

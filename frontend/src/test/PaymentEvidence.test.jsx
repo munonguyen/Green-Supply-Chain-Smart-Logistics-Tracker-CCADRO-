@@ -15,5 +15,6 @@ it('creates pending server payments and never accepts an unsigned browser webhoo
   expect(api.createPayment).toHaveBeenCalledWith({ instantConfirm: false });
   expect(result.payment.paymentStatus).toBe('PENDING');
   await expect(triggerWebhookPaymentConfirm('VNPAY', { transactionCode: 'PAY-1' })).rejects.toThrow('Chờ webhook');
+  await expect(triggerWebhookPaymentConfirm('VNPAY', { transactionCode: 'PAY-1', signature: 'client-supplied' })).rejects.toThrow('Chờ webhook');
   expect(api.simulatePaymentWebhook).not.toHaveBeenCalled();
 });

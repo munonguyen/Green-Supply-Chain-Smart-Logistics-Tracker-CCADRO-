@@ -360,29 +360,11 @@ export async function confirmCustomerPayment(transactionCode, payload = {}) {
   return { payment: matched, source: 'LOCAL_CACHE' };
 }
 export async function triggerWebhookPaymentConfirm(provider, payload) {
-  if (!isDemoMode()) { if (!payload?.signature) throw new Error('Chờ webhook có chữ ký từ cổng thanh toán.'); return { payment: await requireResult(api.simulatePaymentWebhook(provider, payload)), source: 'LIVE_DB' }; }
-  // Never bundle backend webhook secrets inside browser JavaScript:
-  // Only call webhook endpoint when an external signed payload is explicitly supplied;
-  // interactive UI Sandbox confirmation uses the JWT-authenticated confirm endpoint.
-  if (payload?.signature) {
-    try {
-      const res = await api.simulatePaymentWebhook(provider, payload);
-      if (res?.result) {
-        const updated = readLocalPayments().map((p) =>
-          p.transactionCode === res.result.transactionCode ? res.result : p
-        );
-        writeLocalPayments(updated);
-        return { payment: res.result, source: 'LIVE_DB' };
-      }
-    } catch (_) {
-      // Fallback local webhook capture when backend is offline
-    }
-  }
-
+  if (!isDemoMode()) throw new Error('Chờ webhook máy chủ từ cổng thanh toán; trình duyệt không được gửi callback thanh toán.');
   return confirmCustomerPayment(payload.transactionCode, {
-    gatewayReference: payload.gatewayReference || `WH-${provider}-${Date.now().toString().slice(-6)}`,
+    gatewayReference: payload.gatewayReference || `DEMO-${provider}-${Date.now().toString().slice(-6)}`,
     payerName: payload.payerName,
-    notes: `Xác nhận tự động qua Webhook ${provider}`
+    notes: `Mô phỏng thanh toán ${provider}; không phải giao dịch thực`
   });
 }
 
@@ -395,7 +377,7 @@ const CONTRACT_EVENTS_STORAGE_KEY = 'ccadro_contract_sla_events_v1';
 
 export const CONTRACT_STATUS_META = {
   DRAFT: { label: 'Dự thảo chờ ký', color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)' },
-  SIGNED_ACTIVE: { label: 'Đã ký số • Hiệu lực', color: '#10b981', bg: 'rgba(16, 185, 129, 0.14)' },
+  SIGNED_ACTIVE: { label: 'Đã duyệt • Hiệu lực', color: '#10b981', bg: 'rgba(16, 185, 129, 0.14)' },
   SETTLED: { label: 'Đã nghiệm thu ePOD & Chốt SLA', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.14)' },
   CANCELLED: { label: 'Đã hủy', color: '#f87171', bg: 'rgba(248, 113, 113, 0.14)' }
 };

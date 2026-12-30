@@ -3,7 +3,6 @@ package com.ccadro.payment.controller;
 import com.ccadro.payment.dto.ApiResponse;
 import com.ccadro.payment.dto.request.ConfirmPaymentRequest;
 import com.ccadro.payment.dto.request.CreatePaymentRequest;
-import com.ccadro.payment.dto.request.PaymentWebhookCallbackRequest;
 import com.ccadro.payment.dto.request.RefundPaymentRequest;
 import com.ccadro.payment.dto.response.PaymentAuditLogResponse;
 import com.ccadro.payment.dto.response.PaymentSummaryResponse;
@@ -26,6 +25,7 @@ import java.util.Map;
 public class PaymentController {
 
     private final PaymentService paymentService;
+    private final com.ccadro.payment.service.VnpayService vnpayService;
     private final com.ccadro.payment.service.FinancialActorAccess access;
     private final com.ccadro.payment.service.PayosService payosService;
     private final com.ccadro.payment.service.PaymentEvidenceService evidenceService;
@@ -161,13 +161,15 @@ public class PaymentController {
     }
 
     @PostMapping("/{transactionCode}/checkout-session")
-    @Operation(summary = "Khởi tạo phiên chuyển hướng cổng thanh toán bên thứ 3 (VNPay HMAC-SHA512 / PayOS / Sandbox QR)")
+    @Operation(summary = "Khởi tạo phiên thanh toán PayOS hoặc VNPay")
     public ApiResponse<Map<String, Object>> createCheckoutSession(
             @PathVariable String transactionCode,
             @RequestParam(defaultValue = "PAYOS") String provider,
             @RequestHeader("X-Auth-Username") String actor,
-            @RequestHeader("X-Auth-Scope") String scope
+            @RequestHeader("X-Auth-Scope") String scope,
+            jakarta.servlet.http.HttpServletRequest http
     ) {
+        if ("VNPAY".equalsIgnoreCase(provider)) return ApiResponse.success(vnpayService.checkout(transactionCode, actor, scope, http.getRemoteAddr()));
         if (!"PAYOS".equalsIgnoreCase(provider)) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,"Sử dụng PAYOS cho luồng thanh toán này");
         return ApiResponse.success(
                 "Đã khởi tạo phiên thanh toán",
@@ -181,16 +183,17 @@ public class PaymentController {
         return ApiResponse.success("Đã tiếp nhận PayOS");
     }
 
+    @GetMapping("/ipn/vnpay")
+    public Map<String,String> vnpayIpn(@RequestParam org.springframework.util.MultiValueMap<String,String> params) {
+        if (params.size() > 40 || params.entrySet().stream().anyMatch(e -> e.getValue().size() != 1
+                || e.getKey().length() > 80 || e.getValue().get(0).length() > 2048))
+            return Map.of("RspCode", "97", "Message", "Invalid parameters");
+        return vnpayService.ipn(params.toSingleValueMap());
+    }
+
     @PostMapping("/webhook/{provider}")
-    @Operation(summary = "Nhận Webhook đối soát tự động từ cổng thanh toán (VietQR / VNPay / MoMo) kèm chữ ký HMAC")
-    public ApiResponse<PaymentTransactionResponse> handleWebhook(
-            @PathVariable String provider,
-            @Valid @RequestBody PaymentWebhookCallbackRequest request
-    ) {
-        return ApiResponse.success(
-                "Webhook đối soát thành công",
-                paymentService.processWebhookCallback(provider, request)
-        );
+    public ApiResponse<String> legacyWebhook(@PathVariable String provider) {
+        throw new org.springframework.web.server.ResponseStatusException(HttpStatus.GONE,
+                "Callback cũ đã ngừng hỗ trợ. Dùng PayOS webhook hoặc VNPay IPN chính thức.");
     }
 }
-
