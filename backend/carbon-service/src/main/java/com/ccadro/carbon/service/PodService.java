@@ -10,6 +10,13 @@ import com.ccadro.carbon.exception.ErrorCode;
 import com.ccadro.carbon.mapper.PodMapper;
 import com.ccadro.carbon.repository.ProofOfDeliveryRepository;
 import com.ccadro.carbon.validate.CarbonComplianceValidator;
+import com.ccadro.document.PrivateDocumentArchive;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
@@ -21,11 +28,6 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
-
-import java.math.BigDecimal;
-import java.time.Instant;
-import java.util.Map;
-import java.util.UUID;
 
 /**
  * Quản trị xác nhận giao hàng điện tử (Electronic Proof of Delivery - ePOD - UC11):
@@ -48,19 +50,37 @@ public class PodService {
     CarbonComplianceValidator carbonComplianceValidator;
 
     TripCompletion tripCompletion;
-    @Autowired
-    @NonFinal
-    com.ccadro.document.PrivateDocumentArchive archive;
+    PrivateDocumentArchive archive;
+
+    PodService(
+            ProofOfDeliveryRepository proofOfDeliveryRepository,
+            PodMapper podMapper,
+            @Lazy EmissionAccountingService emissionAccountingService,
+            CarbonComplianceValidator carbonComplianceValidator,
+            TripCompletion tripCompletion) {
+        this(
+                proofOfDeliveryRepository,
+                podMapper,
+                emissionAccountingService,
+                carbonComplianceValidator,
+                tripCompletion,
+                null);
+    }
 
     @Autowired
-    public PodService(ProofOfDeliveryRepository proofOfDeliveryRepository, PodMapper podMapper,
+    public PodService(
+            ProofOfDeliveryRepository proofOfDeliveryRepository,
+            PodMapper podMapper,
             @Lazy EmissionAccountingService emissionAccountingService,
-            CarbonComplianceValidator carbonComplianceValidator, TripCompletion tripCompletion) {
+            CarbonComplianceValidator carbonComplianceValidator,
+            TripCompletion tripCompletion,
+            @Autowired(required = false) PrivateDocumentArchive archive) {
         this.proofOfDeliveryRepository = proofOfDeliveryRepository;
         this.podMapper = podMapper;
         this.emissionAccountingService = emissionAccountingService;
         this.carbonComplianceValidator = carbonComplianceValidator;
         this.tripCompletion = tripCompletion;
+        this.archive = archive;
     }
 
     @NonFinal
@@ -76,10 +96,12 @@ public class PodService {
         var existing = proofOfDeliveryRepository.findByTripId(request.getTripId());
         if (existing.isPresent()) {
             var current = existing.get();
-            if (java.util.Objects.equals(current.getShipmentId(), request.getShipmentId())
-                    && java.util.Objects.equals(current.getRecipientName(), request.getRecipientName())
-                    && java.util.Objects.equals(current.getSignatureUrl(), request.getSignatureUrl())
-                    && java.util.Objects.equals(current.getPhotoEvidenceUrl(), request.getPhotoEvidenceUrl())) return podMapper.toResponse(current);
+            if (Objects.equals(current.getShipmentId(), request.getShipmentId())
+                    && Objects.equals(current.getRecipientName(), request.getRecipientName())
+                    && Objects.equals(current.getSignatureUrl(), request.getSignatureUrl())
+                    && Objects.equals(current.getPhotoEvidenceUrl(), request.getPhotoEvidenceUrl())) {
+                return podMapper.toResponse(current);
+            }
             throw new AppException(ErrorCode.POD_ALREADY_SUBMITTED);
         }
 
@@ -93,8 +115,10 @@ public class PodService {
         tripCompletion.complete(request.getTripId());
         ProofOfDelivery savedPod = proofOfDeliveryRepository.save(pod);
         if (archive != null) {
-            for (String image : new String[]{request.getSignatureUrl(), request.getPhotoEvidenceUrl()}) {
-                if (image != null && image.startsWith("data:image/")) archive.enqueue(java.util.Base64.getDecoder().decode(image.substring(image.indexOf(',') + 1)));
+            for (String image : new String[] {request.getSignatureUrl(), request.getPhotoEvidenceUrl()}) {
+                if (image != null && image.startsWith("data:image/")) {
+                    archive.enqueue(Base64.getDecoder().decode(image.substring(image.indexOf(',') + 1)));
+                }
             }
         }
 
