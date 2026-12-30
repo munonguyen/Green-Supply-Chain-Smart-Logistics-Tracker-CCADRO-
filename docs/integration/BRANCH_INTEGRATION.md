@@ -25,7 +25,7 @@ git fetch origin '+refs/heads/*:refs/remotes/origin/*'
 python3 scripts/verify-branch-integration.py
 ```
 
-Script kiểm tra ancestry của các SHA đã chụp trong manifest; nhánh remote có commit mới sau thời điểm chụp cần được đối chiếu lại. Nó không thay cho kiểm thử hành vi.
+Script kiểm tra ancestry của các SHA đã chụp trong manifest. Sau lần tái lập ngày lịch sử được yêu cầu, SHA gốc có thể chỉ còn trên nhánh backup. Khi đó script dùng đúng bảng [cũ → mới](../development/history-rewrite/commit-map-20261210.csv), buộc SHA mới là tổ tiên của HEAD và đối chiếu cây mã nguồn của cả hai commit phải giống hệt nhau. Thiếu object gốc, sai cây hoặc không có ancestry đều thất bại; không tự coi một dòng ánh xạ là bằng chứng hợp nhất. Lệnh fetch trên lấy cả nhánh backup để đối chiếu. Nhánh remote có commit mới sau thời điểm chụp vẫn cần được kiểm tra riêng; script không thay cho kiểm thử hành vi.
 
 Nhánh tích hợp giữ frontend React/Vite theo cấu trúc `frontend/src/systems/*`, 13 module backend và migrations tại `backend/db/migration`. Các tài khoản, dữ liệu local và kết quả kiểm thử của monolith không được dùng để khẳng định kết quả cho kiến trúc này. Chạy runtime trên database riêng để không làm thay đổi schema/data đã dùng cho phiên kiểm thử trước.
 
