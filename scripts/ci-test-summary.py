@@ -24,6 +24,7 @@ missing = [name for name in args.require if not any(row['suite'].endswith('.' + 
            and row['tests'] > row['skipped'] for row in rows)]
 result = {'totals': totals, 'requiredSuitesNotExecuted': missing, 'suites': rows}
 if args.json:
+    args.json.parent.mkdir(parents=True, exist_ok=True)
     args.json.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
 print('| Suite | Cases | Skipped | Failed | Seconds |\n|---|---:|---:|---:|---:|')
 for row in rows:
