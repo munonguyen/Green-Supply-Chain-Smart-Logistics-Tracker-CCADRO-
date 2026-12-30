@@ -28,10 +28,12 @@ import com.ccadro.identity.entity.BusinessRole;
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class RoleService {
+    com.ccadro.cache.CatalogCache catalogCache;
     RoleRepository roleRepository;
     PermissionRepository permissionRepository;
     RoleMapper roleMapper;
 
+    @org.springframework.transaction.annotation.Transactional
     public RoleResponse create(RoleRequest request) {
         String normalizedName = request.getName().trim().toUpperCase(Locale.ROOT);
         if (BusinessRole.forProfile(normalizedName) == null) {
@@ -51,13 +53,14 @@ public class RoleService {
         }
 
         role = roleRepository.save(role);
+        catalogCache.invalidateAfterCommit("roles");
+        catalogCache.invalidateAfterCommit("permissions");
         return roleMapper.toResponse(role);
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly=true)
     public List<RoleResponse> getAll() {
-        return roleRepository.findAll().stream()
-                .map(roleMapper::toResponse)
-                .toList();
+        return catalogCache.getList("roles", RoleResponse.class, () -> roleRepository.findAll().stream().map(roleMapper::toResponse).toList());
     }
 
     public Map<BusinessRole, List<RoleResponse>> businessCatalogue() {
@@ -69,6 +72,7 @@ public class RoleService {
         return groups;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void delete(String role) {
         String normalizedName = role == null ? "" : role.trim().toUpperCase(Locale.ROOT);
         if (BusinessRole.forProfile(normalizedName) != null) {
@@ -78,6 +82,8 @@ public class RoleService {
             );
         }
         roleRepository.deleteById(normalizedName);
+        catalogCache.invalidateAfterCommit("roles");
+        catalogCache.invalidateAfterCommit("permissions");
     }
 }
 

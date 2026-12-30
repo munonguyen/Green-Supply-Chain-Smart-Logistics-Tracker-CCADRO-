@@ -33,6 +33,7 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CarbonService {
 
+    com.ccadro.cache.CatalogCache catalogCache;
     FuelCostService fuelCostService;
     PodService podService;
     EmissionAccountingService emissionAccountingService;
@@ -41,7 +42,7 @@ public class CarbonService {
 
     // --- 1. Fuel Price Catalog & Multi-fuel model (TASK-18) ---
     public List<FuelPriceCatalog> getAllActiveFuels() {
-        return fuelCostService.getAllActiveFuels();
+        return catalogCache.getList("fuels", FuelPriceCatalog.class, fuelCostService::getAllActiveFuels);
     }
 
     public FuelCostCalculationResponse calculateFromFuelCostAndTelemetry(FuelCostCalculationRequest request) {
@@ -56,7 +57,7 @@ public class CarbonService {
 
     // --- 3. GLEC v3 Emission Accounting (UC12) ---
     public List<EmissionFactor> getAllFactors() {
-        return emissionAccountingService.getAllFactors();
+        return catalogCache.getList("emission-factors", EmissionFactor.class, emissionAccountingService::getAllFactors);
     }
 
     public Optional<EmissionFactor> getFactorByCode(String code) {
