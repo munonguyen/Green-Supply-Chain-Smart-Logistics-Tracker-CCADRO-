@@ -1,7 +1,9 @@
-> **Current source baseline:** use `develop` and the domain portals under `frontend/src/systems/*`. `main` is the older monolith snapshot. Branch `codex/integrate-all-branches` reconciles all 53 captured remote branch tips. See [branch integration and verification](docs/integration/BRANCH_INTEGRATION.md) and run `python3 scripts/verify-branch-integration.py` on the integration checkout.
+> **Current integrated source:** use `codex/integrate-all-branches` and the domain portals under `frontend/src/systems/*`. This branch reconciles all 53 captured remote branch tips and contains the security, payment and operational remedies. `develop` supplied the portal baseline; `main` is the older monolith snapshot. See [branch integration and verification](docs/integration/BRANCH_INTEGRATION.md) and run `python3 scripts/verify-branch-integration.py` on the integration checkout.
 
 
 Cơ sở dữ liệu quan hệ hiện dùng **MySQL 8.4 LTS**. Xem [cách cài mới, chuyển dữ liệu và quay lui có đối soát](docs/MYSQL_MIGRATION.md) và [luồng thanh toán, Kafka, health/metrics/traces](docs/PAYMENT_OBSERVABILITY.md). PostgreSQL migrations được giữ làm lịch sử; startup dùng `backend/db/mysql`.
+
+Tài liệu hiện hành: [flow theo vai trò](docs/workflows/verified-operations.md), [các biện pháp bảo vệ và giới hạn](docs/security/REMEDIATION.md), [kết quả kiểm thử](docs/security/VERIFICATION.md), [triển khai HTTPS bằng Compose](docs/deployment/production.md) và [thu thập, kiểm chứng CO₂](docs/energy/FUEL-AND-CO2-VALIDATION.md). Các phần hướng dẫn monolith bên dưới được giữ làm tài liệu lịch sử; dùng `scripts/dev-start.sh` hoặc hướng dẫn Compose mới cho bố cục dịch vụ hiện tại.
 
 # Verdant
 

@@ -1,0 +1,12 @@
+{
+  "scope": "SYNTHETIC_FUNCTIONAL_SCENARIOS_NOT_FIELD_ACCURACY",
+  "checksPassed": 14,
+  "free40kmLiters": 10.467215187,
+  "congested40kmLiters": 13.726424635,
+  "steady50kmLiters": 13.084018984,
+  "headwind40kmLiters": 15.409797434,
+  "uphill40kmLiters": 36.019720536,
+  "auxiliary40kmLiters": 11.133881854,
+  "actualCan12LitersTtwCo2Kg": 32.366359855,
+  "accuracy90To99Established": false
+}

@@ -1,0 +1,945 @@
+{
+  "capturedAtUtc": "2026-12-30T07:51:29.255465+00:00",
+  "scope": "Local synthetic verification of the audit remedies. Backend totals combine the latest passing report for each suite from module-by-module verification; not one simultaneous load test or provider certification.",
+  "sourceBase": "b3470b385dcfff03484bfa406829d3ef12e2a2a7",
+  "backend": {
+    "totals": {
+      "tests": 352,
+      "skipped": 0,
+      "failed": 0,
+      "seconds": 731.437
+    },
+    "requiredSuitesNotExecuted": [],
+    "suites": [
+      {
+        "suite": "com.ccadro.gateway.configuration.AuthenticationFilterTest",
+        "tests": 17,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 12.737
+      },
+      {
+        "suite": "com.ccadro.gateway.configuration.ChatRouteTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 7.882
+      },
+      {
+        "suite": "com.ccadro.gateway.configuration.PublicSurfaceFilterTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 52.814
+      },
+      {
+        "suite": "com.ccadro.gateway.configuration.SwaggerAggregationTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 15.968
+      },
+      {
+        "suite": "com.ccadro.gateway.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.271
+      },
+      {
+        "suite": "com.ccadro.asset.controller.ContainerDispatchNoteControllerTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.111
+      },
+      {
+        "suite": "com.ccadro.asset.controller.ContainerProfileControllerTest",
+        "tests": 5,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.272
+      },
+      {
+        "suite": "com.ccadro.asset.fuel.FuelStationAutomationServiceTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 2.002
+      },
+      {
+        "suite": "com.ccadro.asset.fuel.VehicleFuelServiceTest",
+        "tests": 10,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 2.811
+      },
+      {
+        "suite": "com.ccadro.asset.infrastructure.json.JacksonDriverCertificationCodecTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 10.33
+      },
+      {
+        "suite": "com.ccadro.asset.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 7.533
+      },
+      {
+        "suite": "com.ccadro.asset.mapper.ContainerMapperTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.203
+      },
+      {
+        "suite": "com.ccadro.asset.service.ContainerControlEvidenceTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.401
+      },
+      {
+        "suite": "com.ccadro.asset.service.ContainerControlSafetyGateTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.149
+      },
+      {
+        "suite": "com.ccadro.asset.service.ContainerDeliveryGateTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.042
+      },
+      {
+        "suite": "com.ccadro.asset.service.ContainerDeviceServiceTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.41
+      },
+      {
+        "suite": "com.ccadro.asset.service.ContainerSafetyInspectionServiceTest",
+        "tests": 10,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.806
+      },
+      {
+        "suite": "com.ccadro.asset.service.ContainerTelemetryFreshnessTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.166
+      },
+      {
+        "suite": "com.ccadro.asset.service.DriverProfileIsolationTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.427
+      },
+      {
+        "suite": "com.ccadro.asset.service.ThirdPartyHandoverServiceTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.884
+      },
+      {
+        "suite": "com.ccadro.asset.warehouse.WarehouseHttpContractTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 4.909
+      },
+      {
+        "suite": "com.ccadro.asset.warehouse.WarehouseIntegrityIntegrationTest",
+        "tests": 11,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 35.908
+      },
+      {
+        "suite": "com.ccadro.cache.CatalogCacheRedisTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 17.906
+      },
+      {
+        "suite": "com.ccadro.cache.CatalogCacheTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 11.153
+      },
+      {
+        "suite": "com.ccadro.carbon.energy.EnergyServiceTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 6.624
+      },
+      {
+        "suite": "com.ccadro.carbon.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 2.656
+      },
+      {
+        "suite": "com.ccadro.carbon.service.CarbonAccountingMySqlTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 40.101
+      },
+      {
+        "suite": "com.ccadro.carbon.service.CarbonResourceAccessTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.625
+      },
+      {
+        "suite": "com.ccadro.carbon.service.PodAndEmissionServiceTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.464
+      },
+      {
+        "suite": "com.ccadro.carbon.service.PodCompletionFailureTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 2.015
+      },
+      {
+        "suite": "com.ccadro.chat.controller.ChatOpenApiContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.051
+      },
+      {
+        "suite": "com.ccadro.chat.integration.ChatIntegrationTest",
+        "tests": 7,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 47.3
+      },
+      {
+        "suite": "com.ccadro.chat.json.JsonContractTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.634
+      },
+      {
+        "suite": "com.ccadro.chat.service.ChatAuthenticationServiceTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.203
+      },
+      {
+        "suite": "com.ccadro.chat.service.ChatTicketServiceTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.536
+      },
+      {
+        "suite": "com.ccadro.chat.service.MessageServiceTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.689
+      },
+      {
+        "suite": "com.ccadro.database.MySqlDataSourceTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 6.297
+      },
+      {
+        "suite": "com.ccadro.database.MySqlIntegrationTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 2.471
+      },
+      {
+        "suite": "com.ccadro.document.DocumentConfigurationTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 8.276
+      },
+      {
+        "suite": "com.ccadro.document.PrivateDocumentsTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.235
+      },
+      {
+        "suite": "com.ccadro.energy.EnergyModelTest",
+        "tests": 11,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.531
+      },
+      {
+        "suite": "com.ccadro.discovery.EurekaRegistryIntegrationTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 65.868
+      },
+      {
+        "suite": "com.ccadro.discovery.json.JsonContractTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.188
+      },
+      {
+        "suite": "com.ccadro.hubshipper.configuration.OpenApiConfigTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.451
+      },
+      {
+        "suite": "com.ccadro.hubshipper.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 7.175
+      },
+      {
+        "suite": "com.ccadro.hubshipper.service.HubShipperWorkspaceServiceTest",
+        "tests": 9,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 9.419
+      },
+      {
+        "suite": "com.ccadro.identity.controller.ChatDirectoryTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.886
+      },
+      {
+        "suite": "com.ccadro.identity.controller.DashboardSummaryControllerTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.243
+      },
+      {
+        "suite": "com.ccadro.identity.controller.IdentityBoundaryTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.611
+      },
+      {
+        "suite": "com.ccadro.identity.json.HubIamAccountJsonTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.143
+      },
+      {
+        "suite": "com.ccadro.identity.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 5.227
+      },
+      {
+        "suite": "com.ccadro.identity.security.AccessTokenPolicyTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.22
+      },
+      {
+        "suite": "com.ccadro.identity.security.IdentityAuthenticationFilterTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 6.322
+      },
+      {
+        "suite": "com.ccadro.identity.service.AuthenticationAndHubIamServiceTest",
+        "tests": 9,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 9.548
+      },
+      {
+        "suite": "com.ccadro.identity.service.BranchAndStaffServiceTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.494
+      },
+      {
+        "suite": "com.ccadro.identity.service.CompanyApplicationServiceTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.424
+      },
+      {
+        "suite": "com.ccadro.identity.service.HubIamScopePolicyTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.011
+      },
+      {
+        "suite": "com.ccadro.identity.service.JobApplicationServiceTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.005
+      },
+      {
+        "suite": "com.ccadro.identity.service.RefreshRotationMySqlTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 51.977
+      },
+      {
+        "suite": "com.ccadro.identity.service.TokenSessionValidationTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.113
+      },
+      {
+        "suite": "com.ccadro.identity.service.UserAndCompanyManagementTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.774
+      },
+      {
+        "suite": "com.ccadro.incident.json.GeometryJsonContractTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.191
+      },
+      {
+        "suite": "com.ccadro.incident.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 8.143
+      },
+      {
+        "suite": "com.ccadro.incident.service.IncidentAndDemeritServiceTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 5.571
+      },
+      {
+        "suite": "com.ccadro.notification.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 12.101
+      },
+      {
+        "suite": "com.ccadro.notification.service.BusinessEmailServiceTest",
+        "tests": 8,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.694
+      },
+      {
+        "suite": "com.ccadro.notification.service.DocumentEmailDeliveryTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.532
+      },
+      {
+        "suite": "com.ccadro.notification.service.EmailDeliveryClaimsTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.094
+      },
+      {
+        "suite": "com.ccadro.notification.service.PaymentEvidenceEmailTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 4.67
+      },
+      {
+        "suite": "com.ccadro.notification.service.PaymentEvidenceKafkaConsumerTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.386
+      },
+      {
+        "suite": "com.ccadro.notification.service.TransactionalEmailServiceTest",
+        "tests": 5,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.912
+      },
+      {
+        "suite": "com.ccadro.notification.service.WorkflowMonitorServiceTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.774
+      },
+      {
+        "suite": "com.ccadro.observability.FinancialKafkaPolicyTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 5.962
+      },
+      {
+        "suite": "com.ccadro.observability.ObservabilityContractTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 3.612
+      },
+      {
+        "suite": "com.ccadro.pagination.PageContractTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.223
+      },
+      {
+        "suite": "com.ccadro.payment.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 3.521
+      },
+      {
+        "suite": "com.ccadro.payment.mapper.ContractMapperTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.464
+      },
+      {
+        "suite": "com.ccadro.payment.observability.FinancialWorkflowTest",
+        "tests": 5,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 6.098
+      },
+      {
+        "suite": "com.ccadro.payment.service.ContractIssueDocumentTest",
+        "tests": 1,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 6.076
+      },
+      {
+        "suite": "com.ccadro.payment.service.ContractReturnChecksTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.513
+      },
+      {
+        "suite": "com.ccadro.payment.service.ContractReviewServiceTest",
+        "tests": 5,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.465
+      },
+      {
+        "suite": "com.ccadro.payment.service.ContractServiceTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.939
+      },
+      {
+        "suite": "com.ccadro.payment.service.PaymentEvidenceOutboxKafkaTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 5.357
+      },
+      {
+        "suite": "com.ccadro.payment.service.PaymentEvidenceServiceTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 2.67
+      },
+      {
+        "suite": "com.ccadro.payment.service.PaymentServiceTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.701
+      },
+      {
+        "suite": "com.ccadro.payment.service.PayosServiceTest",
+        "tests": 6,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.793
+      },
+      {
+        "suite": "com.ccadro.payment.service.VnpayMySqlTest",
+        "tests": 5,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 45.995
+      },
+      {
+        "suite": "com.ccadro.payment.service.VnpayServiceTest",
+        "tests": 6,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.29
+      },
+      {
+        "suite": "com.ccadro.routing.json.GeometryJsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.607
+      },
+      {
+        "suite": "com.ccadro.routing.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 34.507
+      },
+      {
+        "suite": "com.ccadro.routing.repository.adapter.RoadRoutingProviderTest",
+        "tests": 7,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 12.775
+      },
+      {
+        "suite": "com.ccadro.routing.service.MinimumFuelRouteTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.28
+      },
+      {
+        "suite": "com.ccadro.routing.service.RoutePlanningAndDecisionServiceTest",
+        "tests": 10,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 18.96
+      },
+      {
+        "suite": "com.ccadro.shipment.json.GeometryJsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.241
+      },
+      {
+        "suite": "com.ccadro.shipment.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 8.076
+      },
+      {
+        "suite": "com.ccadro.shipment.saga.DispatchRegistrationMySqlTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 12.594
+      },
+      {
+        "suite": "com.ccadro.shipment.validator.DispatchEligibilityAndSagaTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 14.699
+      },
+      {
+        "suite": "com.ccadro.tracking.infrastructure.json.JacksonRouteWaypointDecoderTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.358
+      },
+      {
+        "suite": "com.ccadro.tracking.json.GeometryJsonContractTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.503
+      },
+      {
+        "suite": "com.ccadro.tracking.json.JsonContractTest",
+        "tests": 2,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 8.873
+      },
+      {
+        "suite": "com.ccadro.tracking.service.DeviceTelemetryRetryTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.31
+      },
+      {
+        "suite": "com.ccadro.tracking.service.DriverTripAccessTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.054
+      },
+      {
+        "suite": "com.ccadro.tracking.service.FleetTelemetryServiceTest",
+        "tests": 9,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 1.414
+      },
+      {
+        "suite": "com.ccadro.tracking.service.RoadRerouteServiceTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 11.65
+      },
+      {
+        "suite": "com.ccadro.tracking.service.TelemetryAndRerouteServiceTest",
+        "tests": 3,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.489
+      },
+      {
+        "suite": "com.ccadro.tracking.service.TripCodeGeneratorTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.217
+      },
+      {
+        "suite": "com.ccadro.tracking.service.TripQualityGateTest",
+        "tests": 4,
+        "skipped": 0,
+        "failed": 0,
+        "seconds": 0.181
+      }
+    ]
+  },
+  "frontend": {
+    "fullSuite": {
+      "files": 59,
+      "tests": 265,
+      "failed": 0,
+      "skipped": 0
+    },
+    "finalAffectedRegression": {
+      "files": 5,
+      "tests": 19,
+      "failed": 0,
+      "note": "Repeated affected tests after retiring the legacy browser callback; included in, not added to, the 265 unique cases."
+    },
+    "finalLintPassed": true,
+    "finalProductionBuildPassed": true,
+    "remainingBuildWarning": "Main JavaScript chunk 3,066.37 kB minified / 792.46 kB gzip; mobile load performance has not been established."
+  },
+  "tlsBoundary": {
+    "scope": "Local CA TLS and controlled upstream; no public DNS or ACME certificate requested.",
+    "checksPassed": 6,
+    "checks": [
+      {
+        "path": "/",
+        "expected": 200,
+        "actual": 200,
+        "tlsChainVerified": true
+      },
+      {
+        "path": "/api/check",
+        "expected": 200,
+        "actual": 200,
+        "tlsChainVerified": true
+      },
+      {
+        "path": "/actuator/health",
+        "expected": 404,
+        "actual": 404,
+        "tlsChainVerified": true
+      },
+      {
+        "path": "/internal/test",
+        "expected": 404,
+        "actual": 404,
+        "tlsChainVerified": true
+      },
+      {
+        "path": "/services/identity/v3/api-docs",
+        "expected": 404,
+        "actual": 404,
+        "tlsChainVerified": true
+      },
+      {
+        "path": "/readyz",
+        "expected": 404,
+        "actual": 404,
+        "tlsChainVerified": true
+      }
+    ]
+  },
+  "runtimeSmoke": {
+    "scope": "Actual local Identity and Gateway applications, real MySQL and Redis. Synthetic QA accounts and unsigned blank PDF fixture; no email provider or payment executed.",
+    "checksPassed": 18,
+    "privateDocumentHashMatched": true,
+    "refreshReplayRevokedSession": true,
+    "checks": [
+      {
+        "path": "/api/v1/auth/register",
+        "httpStatus": 200,
+        "durationMs": 8750.29
+      },
+      {
+        "path": "/api/v1/auth/register",
+        "httpStatus": 200,
+        "durationMs": 772.13
+      },
+      {
+        "path": "/api/v1/auth/token",
+        "httpStatus": 200,
+        "durationMs": 1759.8
+      },
+      {
+        "path": "/api/v1/auth/token",
+        "httpStatus": 200,
+        "durationMs": 892.43
+      },
+      {
+        "path": "/api/v1/roles",
+        "httpStatus": 200,
+        "durationMs": 8043.4
+      },
+      {
+        "path": "/api/v1/roles",
+        "httpStatus": 200,
+        "durationMs": 673.11
+      },
+      {
+        "path": "/api/v1/roles",
+        "httpStatus": 403,
+        "durationMs": 321.19
+      },
+      {
+        "path": "/api/v1/companies/onboarding/me",
+        "httpStatus": 200,
+        "durationMs": 1654.12
+      },
+      {
+        "path": "/api/v1/companies/onboarding/{id}/private-link",
+        "httpStatus": 200,
+        "durationMs": 733.76
+      },
+      {
+        "path": "/api/v1/companies/onboarding/{id}/private-document",
+        "httpStatus": 200,
+        "durationMs": 890.32
+      },
+      {
+        "path": "/api/v1/companies/onboarding/{id}/private-document",
+        "httpStatus": 403,
+        "durationMs": 416.55
+      },
+      {
+        "path": "/api/v1/companies/onboarding/{id}/private-document",
+        "httpStatus": 401,
+        "durationMs": 26.8
+      },
+      {
+        "path": "/api/v1/auth/refresh",
+        "httpStatus": 200,
+        "durationMs": 876.52
+      },
+      {
+        "path": "/api/v1/auth/refresh",
+        "httpStatus": 200,
+        "durationMs": 285.53
+      },
+      {
+        "path": "/api/v1/auth/refresh",
+        "httpStatus": 200,
+        "durationMs": 491.89
+      },
+      {
+        "path": "/api/v1/auth/refresh",
+        "httpStatus": 401,
+        "durationMs": 440.63
+      },
+      {
+        "path": "/api/v1/companies/onboarding/me",
+        "httpStatus": 401,
+        "durationMs": 144.73
+      },
+      {
+        "path": "/api/v1/roles",
+        "httpStatus": 200,
+        "durationMs": 1045.88
+      }
+    ]
+  },
+  "branchSnapshot": {
+    "baseline": {
+      "branch": "develop",
+      "commit": "f4b1dca5535c8983c691dd9ccf7164f99e8b4448"
+    },
+    "resolvedBaselineCommit": "2a027aa628bbf8e6831f82a9624b50f814d0a1f8",
+    "capturedBranches": 53,
+    "verifiedThroughTreeIdenticalRewrite": 53,
+    "missing": [],
+    "failureDetails": [],
+    "objectRequirement": "Fetch all branches including backup/integrate-before-redate-20261210 to compare original trees.",
+    "result": "PASS"
+  },
+  "productionComposeSyntaxValidated": true,
+  "productionDeploymentPerformed": false,
+  "externalProviderVerification": {
+    "livePayment": false,
+    "realEmailDelivery": false,
+    "cloudinaryUpload": false,
+    "publicDnsAcmeCertificate": false,
+    "productionTraceCollection": false,
+    "fieldCo2Accuracy90To99Established": false
+  }
+}
