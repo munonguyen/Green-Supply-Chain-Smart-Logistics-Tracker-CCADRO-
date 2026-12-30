@@ -228,28 +228,19 @@ public class AuthenticationService {
 
         String tokenHash = hashRefreshToken(rawRefreshToken.trim());
 
-        // 1. Reuse Detection: phát hiện token đã xoay vòng trước đó bị dùng lại -> thu hồi toàn bộ token family
-        Optional<UserSession> reusedSession = userSessionRepository.findByPreviousRefreshTokenHash(tokenHash);
-        if (reusedSession.isPresent()) {
-            UserSession compromised = reusedSession.get();
-            revokeFamilySessions(compromised.getFamilyId(), compromised.getUsername(), "REFRESH_TOKEN_REUSE_DETECTED");
-            writeAudit(
-                    compromised.getUsername(),
-                    null,
-                    null,
-                    "TOKEN_REUSE_DETECTED",
-                    401,
-                    "Phát hiện Refresh Token cũ bị sử dụng lại cho familyId=" + compromised.getFamilyId() + " — đã thu hồi toàn bộ phiên."
-            );
-            throw new AppException(
-                    ErrorCode.UNAUTHENTICATED,
-                    "Phát hiện dấu hiệu dùng lại Refresh Token bất thường. Toàn bộ phiên đã bị thu hồi để bảo vệ tài khoản."
-            );
+        UUID sessionId=userSessionRepository.findSessionIdForRefresh(tokenHash)
+                .orElseThrow(()->new AppException(ErrorCode.UNAUTHENTICATED,"Refresh Token không hợp lệ hoặc không tồn tại."));
+        UserSession session=userSessionRepository.lockForRefresh(sessionId)
+                .orElseThrow(()->new AppException(ErrorCode.UNAUTHENTICATED));
+        if(!session.isRotationHistoryReady()){
+            revokeFamilySessions(session.getFamilyId(),session.getUsername(),"ROTATION_SECURITY_UPGRADE");
+            throw new AppException(ErrorCode.UNAUTHENTICATED,"Phiên cần đăng nhập lại sau nâng cấp bảo mật.");
         }
-
-        // 2. Lookup active session by current refresh hash
-        UserSession session = userSessionRepository.findByRefreshTokenHash(tokenHash)
-                .orElseThrow(() -> new AppException(ErrorCode.UNAUTHENTICATED, "Refresh Token không hợp lệ hoặc không tồn tại."));
+        if(!MessageDigest.isEqual(tokenHash.getBytes(StandardCharsets.US_ASCII),session.getRefreshTokenHash().getBytes(StandardCharsets.US_ASCII))){
+            revokeFamilySessions(session.getFamilyId(),session.getUsername(),"REFRESH_TOKEN_REUSE_DETECTED");
+            writeAudit(session.getUsername(),null,null,"TOKEN_REUSE_DETECTED",401,"Refresh token đã dùng lại; thu hồi token family.");
+            throw new AppException(ErrorCode.UNAUTHENTICATED,"Phát hiện token cũ bị dùng lại. Phiên đã bị thu hồi.");
+        }
 
         Instant now = Instant.now();
         if (session.isRevoked() || session.getExpiresAt().isBefore(now)) {
@@ -275,6 +266,7 @@ public class AuthenticationService {
         String nextHash = hashRefreshToken(nextRawRefreshToken);
         Date nextRefreshExpiry = new Date(now.plus(REFRESHABLE_DURATION, ChronoUnit.SECONDS).toEpochMilli());
 
+        userSessionRepository.recordConsumedRefresh(tokenHash,session.getId());
         session.setPreviousRefreshTokenHash(tokenHash);
         session.setRefreshTokenHash(nextHash);
         session.setLastRefreshedAt(now);
@@ -351,7 +343,7 @@ public class AuthenticationService {
                     if (sid == null || sid.isBlank()) return IntrospectResponse.builder().valid(false).build();
                     UUID sidUuid = UUID.fromString(sid);
                     Optional<UserSession> sessionOpt = userSessionRepository.findById(sidUuid);
-                    if (sessionOpt.isEmpty() || sessionOpt.get().isRevoked()
+                    if (sessionOpt.isEmpty() || sessionOpt.get().isRevoked() || !sessionOpt.get().isRotationHistoryReady()
                             || !username.equals(sessionOpt.get().getUsername())
                             || !Objects.equals(u.getId(), sessionOpt.get().getUserId())
                             || sessionOpt.get().getExpiresAt() == null

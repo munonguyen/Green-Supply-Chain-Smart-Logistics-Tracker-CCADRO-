@@ -394,14 +394,13 @@ class AuthenticationAndHubIamServiceTest {
             return s;
         });
         when(sessionRepo.findById(any())).thenAnswer(inv -> Optional.ofNullable(sessionStore.get(inv.getArgument(0))));
-        when(sessionRepo.findByRefreshTokenHash(any())).thenAnswer(inv -> {
-            String h = inv.getArgument(0);
-            return sessionStore.values().stream().filter(s -> h.equals(s.getRefreshTokenHash())).findFirst();
+        java.util.Map<String,UUID> consumed=new java.util.HashMap<>();
+        when(sessionRepo.findSessionIdForRefresh(any())).thenAnswer(inv->{
+            String hash=inv.getArgument(0);
+            return sessionStore.values().stream().filter(s->hash.equals(s.getRefreshTokenHash())).map(UserSession::getId).findFirst().or(()->Optional.ofNullable(consumed.get(hash)));
         });
-        when(sessionRepo.findByPreviousRefreshTokenHash(any())).thenAnswer(inv -> {
-            String h = inv.getArgument(0);
-            return sessionStore.values().stream().filter(s -> h.equals(s.getPreviousRefreshTokenHash())).findFirst();
-        });
+        when(sessionRepo.lockForRefresh(any())).thenAnswer(inv->Optional.ofNullable(sessionStore.get(inv.getArgument(0))));
+        doAnswer(inv->{consumed.put(inv.getArgument(0),inv.getArgument(1));return null;}).when(sessionRepo).recordConsumedRefresh(any(),any());
         when(sessionRepo.findByFamilyIdAndRevokedFalse(any())).thenAnswer(inv -> {
             UUID fid = inv.getArgument(0);
             return sessionStore.values().stream().filter(s -> fid.equals(s.getFamilyId()) && !s.isRevoked()).toList();
@@ -452,6 +451,8 @@ class AuthenticationAndHubIamServiceTest {
         assertNotNull(rotatedRes.getRefreshToken());
         assertNotEquals(loginRes.getRefreshToken(), rotatedRes.getRefreshToken());
 
+        // Multiple rotations must retain the oldest consumed token, not only the previous one.
+        enterpriseAuth.refreshAccessToken(RefreshTokenRequest.builder().refreshToken(rotatedRes.getRefreshToken()).build(),"Browser","127.0.0.1");
         // 3. Replaying old rotated Refresh Token triggers Reuse Detection and revokes family!
         assertThrows(AppException.class, () ->
                 enterpriseAuth.refreshAccessToken(

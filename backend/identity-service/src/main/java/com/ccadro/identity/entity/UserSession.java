@@ -35,6 +35,10 @@ public class UserSession {
     @Column(name = "previous_refresh_token_hash", length = 128)
     String previousRefreshTokenHash;
 
+    @Builder.Default
+    @Column(name = "rotation_history_ready", nullable = false)
+    boolean rotationHistoryReady = true;
+
     @Column(name = "device_info", length = 255)
     String deviceInfo;
 
