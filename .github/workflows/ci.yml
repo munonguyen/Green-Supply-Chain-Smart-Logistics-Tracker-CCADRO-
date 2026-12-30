@@ -1,12 +1,37 @@
-name: CCADRO Continuous Integration
+name: Verdant Continuous Integration
 
 on:
   push:
-    branches: [ main, master, 'feature/**' ]
+    branches: [ main, master, 'feature/**', 'codex/**' ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  https-boundary:
+    name: HTTPS and Private Endpoint Boundary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify TLS and reject private routes
+        run: python3 scripts/check-caddy-boundary.py --report test-results/caddy.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: https-boundary-results
+          path: test-results/caddy.json
+          retention-days: 14
+
   backend-ci:
     name: Backend Compile & Test
     runs-on: ubuntu-latest
@@ -15,7 +40,7 @@ jobs:
       mysql:
         image: mysql:8.4
         env:
-          MYSQL_DATABASE: ccadro_ci
+          MYSQL_DATABASE: warehouse_fix_ci
           MYSQL_USER: ccadro
           MYSQL_PASSWORD: ci_isolated_only
           MYSQL_ROOT_PASSWORD: ci_root_isolated_only
@@ -62,13 +87,36 @@ jobs:
         env:
           CHAT_TEST_MONGODB_URI: mongodb://localhost:27017/ccadro_chat_ci
           MYSQL_PASSWORD: ci_isolated_only
-          MYSQL_TEST_URL: jdbc:mysql://localhost:3306/ccadro_ci?connectionTimeZone=UTC&useAffectedRows=true&treatMysqlDatetimeAsTimestamp=true
+          MYSQL_TEST_URL: jdbc:mysql://localhost:3306/warehouse_fix_ci?connectionTimeZone=UTC&useAffectedRows=true&treatMysqlDatetimeAsTimestamp=true
           MYSQL_TEST_USER: ccadro
           MYSQL_TEST_PASSWORD: ci_isolated_only
+          WAREHOUSE_TEST_URL: jdbc:mysql://localhost:3306/warehouse_fix_ci?connectionTimeZone=UTC&useAffectedRows=true&treatMysqlDatetimeAsTimestamp=true
+          WAREHOUSE_TEST_USER: ccadro
+          WAREHOUSE_TEST_PASSWORD: ci_isolated_only
+          WAREHOUSE_TEST_ADMIN_USER: root
+          WAREHOUSE_TEST_ADMIN_PASSWORD: ci_root_isolated_only
+          REDIS_TEST_HOST: localhost
         run: |
           cd backend
-          MYSQL_PASSWORD=ci_root_isolated_only mvn -N -B flyway:migrate -DMYSQL_DATABASE=ccadro_ci -DMYSQL_USER=root
-          mvn -B test
+          MYSQL_PASSWORD=ci_root_isolated_only mvn -N -B -ntp flyway:migrate -DMYSQL_DATABASE=warehouse_fix_ci -DMYSQL_USER=root
+          mvn -B -ntp test
+
+      - name: Summarize tests and require native integration suites
+        if: always()
+        run: |
+          python3 scripts/ci-test-summary.py backend --json backend-test-summary.json \
+            --require MySqlIntegrationTest WarehouseIntegrityIntegrationTest ChatIntegrationTest \
+              RefreshRotationMySqlTest DispatchRegistrationMySqlTest VnpayMySqlTest CatalogCacheRedisTest CarbonAccountingMySqlTest >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload backend test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: |
+            backend/**/target/surefire-reports/TEST-*.xml
+            backend-test-summary.json
+          retention-days: 14
 
   frontend-ci:
     name: Frontend Lint, Test & Build
@@ -83,12 +131,12 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: frontend/package.json
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install Dependencies
         run: |
           cd frontend
-          npm ci || npm install
+          npm ci
 
       - name: Run ESLint
         run: |
@@ -98,9 +146,17 @@ jobs:
       - name: Run Vitest Suite
         run: |
           cd frontend
-          npm test
+          npm test -- --reporter=default --reporter=junit --outputFile=test-results/vitest.xml
 
       - name: Build Production Bundle
         run: |
           cd frontend
           npm run build
+
+      - name: Upload frontend test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-results
+          path: frontend/test-results/vitest.xml
+          retention-days: 14

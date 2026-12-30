@@ -91,6 +91,7 @@ class RefreshRotationMySqlTest {
 
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry r) {
+    r.add("spring.datasource.driver-class-name", () -> "com.mysql.cj.jdbc.Driver");
     r.add("spring.datasource.url", () -> System.getenv("MYSQL_TEST_URL"));
     r.add("spring.datasource.username", () -> System.getenv("MYSQL_TEST_USER"));
     r.add("spring.datasource.password", () -> System.getenv("MYSQL_TEST_PASSWORD"));

@@ -6,6 +6,9 @@ Thumbs.db
 .env
 .env.local
 .env.*.local
+.env.production
+.env.production.*
+!infra/production/.env.production.example
 !.env.example
 
 # Java / Maven
@@ -50,6 +53,7 @@ pnpm-debug.log*
 
 # Test / Coverage
 coverage/
+test-results/
 .nyc_output/
 
 # Docker volumes / local data

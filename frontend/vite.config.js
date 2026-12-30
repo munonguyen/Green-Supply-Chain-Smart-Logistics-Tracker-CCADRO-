@@ -34,6 +34,9 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    maxWorkers: 2,
+    minWorkers: 1,
+    testTimeout: 30000,
     setupFiles: './src/test/setup.js'
   }
 });

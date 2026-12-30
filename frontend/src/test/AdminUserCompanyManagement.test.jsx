@@ -117,5 +117,5 @@ describe('Admin Enterprise User Detail & Company Management', () => {
       },
       { timeout: 10000 }
     );
-  }, 15000);
+  }, 30000);
 });

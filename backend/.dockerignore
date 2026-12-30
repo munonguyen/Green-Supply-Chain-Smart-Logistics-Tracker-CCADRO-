@@ -1,6 +1,3 @@
-**/target/
-**/.idea/
+**/target
 **/*.log
-**/.env
-**/.env.local
-.git/
+.git

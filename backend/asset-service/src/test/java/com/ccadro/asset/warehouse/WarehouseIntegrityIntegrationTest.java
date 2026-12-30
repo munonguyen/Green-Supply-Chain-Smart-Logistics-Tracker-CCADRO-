@@ -419,7 +419,10 @@ class WarehouseIntegrityIntegrationTest {
   void forcedAuditWriteFailureRollsBackBothStockAndInvoiceRelease() {
     service.receiveStock(warehouse, receipt("IN", 120), MAKER);
     String trigger = "qa_fail_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-    jdbc.execute(
+    String adminUser = System.getenv("WAREHOUSE_TEST_ADMIN_USER");
+    assertNotNull(adminUser, "Configure a separate test DDL administrator; do not grant SUPER to the application user");
+    var ddl = new JdbcTemplate(new DriverManagerDataSource(System.getenv("WAREHOUSE_TEST_URL"), adminUser, System.getenv("WAREHOUSE_TEST_ADMIN_PASSWORD")));
+    ddl.execute(
         "CREATE TRIGGER "
             + trigger
             + " BEFORE INSERT ON warehouse_movement FOR EACH ROW SIGNAL SQLSTATE '45000' SET"
@@ -440,7 +443,7 @@ class WarehouseIntegrityIntegrationTest {
               Integer.class,
               warehouse));
     } finally {
-      jdbc.execute("DROP TRIGGER " + trigger);
+      ddl.execute("DROP TRIGGER " + trigger);
     }
   }
 

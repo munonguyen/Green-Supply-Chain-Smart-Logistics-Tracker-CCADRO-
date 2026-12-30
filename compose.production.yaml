@@ -1,0 +1,397 @@
+# Single-host deployment; only Caddy publishes ports. See docs/deployment/production.md.
+x-environment: &environment
+  SERVER_ADDRESS: 0.0.0.0
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError
+  DB_HOST: mysql
+  DB_NAME: ${MYSQL_DATABASE:-verdant}
+  DB_USER: ${MYSQL_USER:-verdant_app}
+  DB_PASSWORD: ${MYSQL_PASSWORD:?Generate production secrets}
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: '8'
+  REDIS_HOST: redis
+  REDIS_PORT: '6379'
+  SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate production secrets}
+  SPRING_DATA_REDIS_CONNECT_TIMEOUT: 500ms
+  SPRING_DATA_REDIS_TIMEOUT: 500ms
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  EUREKA_CLIENT_ENABLED: 'false'
+  API_DOCS_ENABLED: 'false'
+  CCADRO_CORS_ALLOWED_ORIGINS: https://${VERDANT_DOMAIN:?Set the domain}
+  JWT_SIGNER_KEY: ${JWT_SIGNER_KEY:?Generate production secrets}
+  DOCUMENT_SIGNING_KEY: ${DOCUMENT_SIGNING_KEY:?Generate production secrets}
+  CCADRO_INTERNAL_TOKEN: ${CCADRO_INTERNAL_TOKEN:?Generate production secrets}
+  DOCUMENT_ARCHIVE_PROVIDER: ${DOCUMENT_ARCHIVE_PROVIDER:-database}
+  CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+  CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+  CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+  CCADRO_TRACE_SAMPLE_PROBABILITY: ${CCADRO_TRACE_SAMPLE_PROBABILITY:-0.1}
+  IDENTITY_SERVICE_URL: http://identity-service:8080
+  SERVICES_IDENTITY_URL: http://identity-service:8080
+  ASSET_SERVICE_URL: http://asset-service:8081
+  SERVICES_ASSET_URL: http://asset-service:8081
+  SHIPMENT_SERVICE_URL: http://shipment-service:8082
+  SERVICES_SHIPMENT_URL: http://shipment-service:8082
+  ROUTING_SERVICE_URL: http://routing-service:8083
+  SERVICES_ROUTING_URL: http://routing-service:8083
+  TRACKING_SERVICE_URL: http://tracking-service:8084
+  SERVICES_TRACKING_URL: http://tracking-service:8084
+  CARBON_SERVICE_URL: http://carbon-service:8085
+  SERVICES_CARBON_URL: http://carbon-service:8085
+  INCIDENT_SERVICE_URL: http://incident-service:8086
+  SERVICES_INCIDENT_URL: http://incident-service:8086
+  NOTIFICATION_SERVICE_URL: http://notification-service:8087
+  SERVICES_NOTIFICATION_URL: http://notification-service:8087
+  PAYMENT_SERVICE_URL: http://payment-service:8088
+  SERVICES_PAYMENT_URL: http://payment-service:8088
+  HUB_SHIPPER_SERVICE_URL: http://hub-shipper-service:8089
+  SERVICES_HUB_SHIPPER_URL: http://hub-shipper-service:8089
+  CHAT_SERVICE_URL: http://chat-service:8090
+  SERVICES_CHAT_URL: http://chat-service:8090
+  CHAT_SOCKET_URL: ws://chat-service:8091
+  CHAT_SOCKET_HTTP_URL: http://chat-service:8091
+x-backend: &backend
+  restart: unless-stopped
+  networks:
+  - application
+  - data
+  mem_limit: 768m
+  cpus: 1.0
+  security_opt:
+  - no-new-privileges:true
+  depends_on:
+    migrations:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+    kafka:
+      condition: service_healthy
+  healthcheck:
+    test:
+    - CMD-SHELL
+    - wget -qO- http://127.0.0.1:$$SERVER_PORT/readyz >/dev/null
+    interval: 15s
+    timeout: 5s
+    retries: 12
+    start_period: 90s
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    networks:
+    - data
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-verdant}
+      MYSQL_USER: ${MYSQL_USER:-verdant_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Generate production secrets}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Generate production secrets}
+    command:
+    - --character-set-server=utf8mb4
+    - --collation-server=utf8mb4_0900_bin
+    - --default-time-zone=+00:00
+    - --innodb-flush-log-at-trx-commit=1
+    - --sync-binlog=1
+    volumes:
+    - mysql:/var/lib/mysql
+    - ./infra/production/mysql-app-grants.sh:/docker-entrypoint-initdb.d/10-app-grants.sh:ro
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -u$$MYSQL_USER -Nse "SELECT 1"
+        $$MYSQL_DATABASE
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+    - data
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate production secrets}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Generate production secrets}
+    command:
+    - sh
+    - -c
+    - exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+    volumes:
+    - redis:/data
+    healthcheck:
+      test:
+      - CMD
+      - redis-cli
+      - ping
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  mongodb:
+    image: mongo:7.0
+    restart: unless-stopped
+    networks:
+    - data
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: verdant_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Generate production secrets}
+      MONGO_APP_DATABASE: verdant_chat
+      MONGO_APP_USER: verdant_chat
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Generate production secrets}
+    volumes:
+    - mongo:/data/db
+    - ./infra/production/mongo-app-user.js:/docker-entrypoint-initdb.d/10-app-user.js:ro
+    healthcheck:
+      test:
+      - CMD
+      - mongosh
+      - --quiet
+      - --eval
+      - 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)'
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  kafka:
+    image: apache/kafka:3.7.1
+    restart: unless-stopped
+    networks:
+    - data
+    environment:
+      KAFKA_NODE_ID: '1'
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: '1'
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: '1'
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+    - kafka:/var/lib/kafka/data
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list >/dev/null
+      interval: 15s
+      timeout: 10s
+      retries: 20
+  migrations:
+    image: redgate/flyway:11.20.2
+    networks:
+    - data
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      FLYWAY_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-verdant}?connectionTimeZone=UTC
+      FLYWAY_USER: root
+      FLYWAY_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Generate production secrets}
+      FLYWAY_CONNECT_RETRIES: '60'
+    volumes:
+    - ./backend/db/mysql:/flyway/sql:ro
+    command:
+    - migrate
+  identity-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: identity-service
+    image: verdant/identity-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8080'
+  asset-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: asset-service
+    image: verdant/asset-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8081'
+  shipment-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: shipment-service
+    image: verdant/shipment-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8082'
+  routing-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: routing-service
+    image: verdant/routing-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8083'
+      ROUTING_PROVIDER: ${ROUTING_PROVIDER:-osrm}
+      ROUTING_BASE_URL: ${ROUTING_BASE_URL:-https://router.project-osrm.org}
+      TOMTOM_API_KEY: ${TOMTOM_API_KEY:-}
+  tracking-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: tracking-service
+    image: verdant/tracking-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8084'
+  carbon-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: carbon-service
+    image: verdant/carbon-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8085'
+  incident-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: incident-service
+    image: verdant/incident-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8086'
+  notification-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: notification-service
+    image: verdant/notification-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8087'
+      CCADRO_EMAIL_MODE: ${CCADRO_EMAIL_MODE:-}
+      CCADRO_BREVO_API_KEY: ${CCADRO_BREVO_API_KEY:-}
+      CCADRO_EMAIL_SENDER: ${CCADRO_EMAIL_SENDER:-}
+      CCADRO_EMAIL_SENDER_NAME: ${CCADRO_EMAIL_SENDER_NAME:-}
+      CCADRO_CONTRACT_PORTAL_URL: https://${VERDANT_DOMAIN:?Set the domain}/customer
+  payment-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: payment-service
+    image: verdant/payment-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8088'
+      CCADRO_PAYOS_CLIENT_ID: ${CCADRO_PAYOS_CLIENT_ID:-}
+      CCADRO_PAYOS_API_KEY: ${CCADRO_PAYOS_API_KEY:-}
+      CCADRO_PAYOS_CHECKSUM_KEY: ${CCADRO_PAYOS_CHECKSUM_KEY:-}
+      CCADRO_VNPAY_TMN_CODE: ${CCADRO_VNPAY_TMN_CODE:-}
+      CCADRO_VNPAY_HASH_SECRET: ${CCADRO_VNPAY_HASH_SECRET:-}
+      CCADRO_PAYOS_RETURN_URL: https://${VERDANT_DOMAIN:?Set the domain}/customer?payment=return
+      CCADRO_PAYOS_CANCEL_URL: https://${VERDANT_DOMAIN:?Set the domain}/customer?payment=cancel
+      CCADRO_VNPAY_RETURN_URL: https://${VERDANT_DOMAIN:?Set the domain}/customer?payment=vnpay-return
+      CCADRO_VNPAY_PAY_URL: ${CCADRO_VNPAY_PAY_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+      CCADRO_LEGAL_NAME: ${CCADRO_LEGAL_NAME:-}
+      CCADRO_LEGAL_TAX_CODE: ${CCADRO_LEGAL_TAX_CODE:-}
+      CCADRO_LEGAL_BUSINESS_LICENSE: ${CCADRO_LEGAL_BUSINESS_LICENSE:-}
+      CCADRO_LEGAL_ADDRESS: ${CCADRO_LEGAL_ADDRESS:-}
+      CCADRO_LEGAL_REPRESENTATIVE: ${CCADRO_LEGAL_REPRESENTATIVE:-}
+      CCADRO_LEGAL_REP_TITLE: ${CCADRO_LEGAL_REP_TITLE:-}
+      CCADRO_LEGAL_SUPPORT_EMAIL: ${CCADRO_LEGAL_SUPPORT_EMAIL:-}
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+  hub-shipper-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: hub-shipper-service
+    image: verdant/hub-shipper-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8089'
+  chat-service:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: chat-service
+    image: verdant/chat-service:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8090'
+      CHAT_MONGODB_URI: mongodb://verdant_chat:${MONGO_APP_PASSWORD:?Generate production
+        secrets}@mongodb:27017/verdant_chat?authSource=verdant_chat
+      CHAT_TICKET_SECRET: ${CHAT_TICKET_SECRET:?Generate production secrets}
+      CHAT_SOCKET_BIND_ADDRESS: 0.0.0.0
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+  api-gateway:
+    <<: *backend
+    build:
+      context: ./backend
+      args:
+        SERVICE: api-gateway
+    image: verdant/api-gateway:${VERDANT_IMAGE_TAG:-local}
+    environment:
+      <<: *environment
+      SERVER_PORT: '8888'
+      CCADRO_GATEWAY_MANAGEMENT_PORT: '9888'
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    networks:
+    - application
+    environment:
+      API_GATEWAY_URL: http://api-gateway:8888
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - wget -qO- http://127.0.0.1/ >/dev/null
+      interval: 15s
+      timeout: 3s
+      retries: 10
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    networks:
+    - application
+    environment:
+      VERDANT_DOMAIN: ${VERDANT_DOMAIN:?Set the domain}
+      ACME_EMAIL: ${ACME_EMAIL:?Set certificate contact email}
+    ports:
+    - 80:80
+    - 443:443
+    - 443:443/udp
+    volumes:
+    - ./infra/production/Caddyfile:/etc/caddy/Caddyfile:ro
+    - caddy_data:/data
+    - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+volumes:
+  mysql: {}
+  redis: {}
+  mongo: {}
+  kafka: {}
+  caddy_data: {}
+  caddy_config: {}
+networks:
+  application: {}
+  data:
+    internal: true
