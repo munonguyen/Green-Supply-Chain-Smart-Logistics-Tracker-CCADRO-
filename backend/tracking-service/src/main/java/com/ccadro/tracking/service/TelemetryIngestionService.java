@@ -89,39 +89,51 @@ public class TelemetryIngestionService {
 
     @Transactional
     public TelemetryEvent ingestTelemetry(IngestTelemetryRequest req) {
-        if (req.getExternalEventId()!=null) {
-            var trip=tripRepository.findForDeviceTelemetry(req.getTripId())
+        Trip trip = tripRepository.findForDeviceTelemetry(req.getTripId())
                 .orElseThrow(() -> new com.ccadro.tracking.exception.AppException(com.ccadro.tracking.exception.ErrorCode.TRIP_NOT_FOUND));
-            var previous=telemetryEventRepository.findByExternalEventId(req.getExternalEventId());
-            if(previous.isPresent()) {
-                if(!req.getTripId().equals(previous.get().getTripId())) {
-                    throw new com.ccadro.tracking.exception.AppException(com.ccadro.tracking.exception.ErrorCode.INVALID_REQUEST_ARGUMENT,
-                        "Mã gói tin đã thuộc chuyến khác");
-                }
+        if (req.getExternalEventId() != null) {
+            var previous = telemetryEventRepository.findByExternalEventId(req.getExternalEventId());
+            if (previous.isPresent()) {
+                if (!req.getTripId().equals(previous.get().getTripId())) throw invalid("Mã gói tin đã thuộc chuyến khác");
                 return previous.get();
             }
-            if(Boolean.TRUE.equals(trip.getIsDeleted()) || !java.util.List.of("EN_ROUTE","DELAYED").contains(trip.getStatus())
-                || !trip.getVehicleId().equals(req.getVehicleId())
-                || (req.getRouteVersionId() != null && !req.getRouteVersionId().equals(trip.getActiveRouteVersionId()))) {
-                throw new com.ccadro.tracking.exception.AppException(com.ccadro.tracking.exception.ErrorCode.INVALID_REQUEST_ARGUMENT,
-                    "Chuyến không còn nhận gói tin thiết bị");
-            }
         }
+        if (Boolean.TRUE.equals(trip.getIsDeleted()) || !java.util.List.of("EN_ROUTE", "DELAYED").contains(trip.getStatus())
+                || trip.getStartTime() == null || trip.getVehicleId() == null
+                || (req.getVehicleId() != null && !trip.getVehicleId().equals(req.getVehicleId()))
+                || (req.getRouteVersionId() != null && !req.getRouteVersionId().equals(trip.getActiveRouteVersionId())))
+            throw invalid("Chuyến chưa xuất bến hoặc gói tin không khớp xe/tuyến hiện tại");
+        req.setVehicleId(trip.getVehicleId());
+        var lastPoint = telemetryEventRepository.findFirstByTripIdAndQualityPassedTrueOrderByTimestampDesc(req.getTripId());
+        boolean coordsValid = req.getLatitude() != null && req.getLongitude() != null
+                && Double.isFinite(req.getLatitude()) && Double.isFinite(req.getLongitude())
+                && (req.getLatitude() >= -90.0 && req.getLatitude() <= 90.0
+                && req.getLongitude() >= -180.0 && req.getLongitude() <= 180.0);
+        if (!coordsValid || req.getTimestamp() == null) throw invalid("Tọa độ GPS hoặc thời gian quan sát không hợp lệ");
         TelemetryEvent event = trackingMapper.toEntity(req);
 
         // 1. SOP-10: GPS Quality Gate (chống nhiễu nhảy tọa độ / tốc độ âm hoặc vượt ngưỡng maxValidSpeedKmh)
         double maxSpeed = ccadroProperties.getDeviation().getMaxValidSpeedKmh();
-        boolean coordsValid = req.getLatitude() == null || req.getLongitude() == null
-                || (req.getLatitude() >= -90.0 && req.getLatitude() <= 90.0
-                && req.getLongitude() >= -180.0 && req.getLongitude() <= 180.0);
         boolean speedValid = req.getSpeedKmh() == null
                 || (req.getSpeedKmh().doubleValue() >= 0.0 && req.getSpeedKmh().doubleValue() <= maxSpeed);
-        boolean qualityPassed = coordsValid && speedValid;
+        boolean timeValid = req.getTimestamp() != null && !req.getTimestamp().isAfter(Instant.now().plusSeconds(120))
+                && !req.getTimestamp().isBefore(trip.getStartTime());
+        boolean movementValid = true;
+        if (timeValid && coordsValid && lastPoint.isPresent()) {
+            TelemetryEvent previous = lastPoint.get();
+            timeValid = previous.getTimestamp() != null && req.getTimestamp().isAfter(previous.getTimestamp());
+            if (timeValid && previous.getLatitude() != null && previous.getLongitude() != null) {
+                double seconds = java.time.Duration.between(previous.getTimestamp(), req.getTimestamp()).toMillis() / 1000.0;
+                double meters = calculateHaversineKm(previous.getLatitude(), previous.getLongitude(), req.getLatitude(), req.getLongitude()) * 1000.0;
+                movementValid = meters <= maxSpeed / 3.6 * seconds + ccadroProperties.getDeviation().getGpsJitterMeters();
+            }
+        }
+        boolean qualityPassed = coordsValid && speedValid && timeValid && movementValid;
         event.setQualityPassed(qualityPassed);
 
         // 2. Cộng dồn quãng đường thực tế & cập nhật trạng thái tới điểm giao hàng cho Trip
         if (qualityPassed && req.getLatitude() != null && req.getLongitude() != null) {
-            updateTripCumulativeDistance(req.getTripId(), req.getLatitude(), req.getLongitude());
+            updateTripCumulativeDistance(trip, lastPoint, req.getLatitude(), req.getLongitude());
             updateTripArrivalState(req.getTripId(), req.getLatitude(), req.getLongitude(), req.getSpeedKmh());
         }
 
@@ -165,18 +177,7 @@ public class TelemetryIngestionService {
         return savedEvent;
     }
 
-    private void updateTripCumulativeDistance(UUID tripId, Double lat, Double lon) {
-        Optional<Trip> tripOpt = tripRepository.findById(tripId);
-        if (tripOpt.isEmpty()) {
-            return;
-        }
-        Trip trip = tripOpt.get();
-        if (Boolean.TRUE.equals(trip.getIsDeleted()) || "COMPLETED".equalsIgnoreCase(trip.getStatus())) {
-            return;
-        }
-
-        Optional<TelemetryEvent> lastPointOpt = telemetryEventRepository
-                .findFirstByTripIdAndQualityPassedTrueOrderByTimestampDesc(tripId);
+    private void updateTripCumulativeDistance(Trip trip, Optional<TelemetryEvent> lastPointOpt, Double lat, Double lon) {
         if (lastPointOpt.isPresent()) {
             TelemetryEvent prev = lastPointOpt.get();
             if (prev.getLatitude() != null && prev.getLongitude() != null) {
@@ -209,14 +210,6 @@ public class TelemetryIngestionService {
         }
 
         boolean changed = false;
-        if ("SCHEDULED".equalsIgnoreCase(trip.getStatus())
-                && speedKmh != null && speedKmh.doubleValue() > 2.0) {
-            trip.setStatus("EN_ROUTE");
-            if (trip.getStartTime() == null) {
-                trip.setStartTime(Instant.now());
-            }
-            changed = true;
-        }
 
         try {
             List<Object[]> coordsRows = tripRepository.findDestinationCoordinatesByTripId(tripId);
@@ -231,7 +224,8 @@ public class TelemetryIngestionService {
 
                     trip.setDistanceToDestinationMeters(
                             BigDecimal.valueOf(distMeters).setScale(2, RoundingMode.HALF_UP));
-                    if (distMeters <= arrivalRadius) {
+                    if (distMeters <= arrivalRadius && speedKmh != null
+                            && speedKmh.doubleValue() <= ccadroProperties.getArrival().getMaxArrivalSpeedKmh()) {
                         trip.setArrivalStatus("ARRIVED_AT_DESTINATION");
                         if (trip.getArrivedAt() == null) {
                             trip.setArrivedAt(Instant.now());
@@ -273,6 +267,10 @@ public class TelemetryIngestionService {
             }
         }
         return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private com.ccadro.tracking.exception.AppException invalid(String message) {
+        return new com.ccadro.tracking.exception.AppException(com.ccadro.tracking.exception.ErrorCode.INVALID_REQUEST_ARGUMENT, message);
     }
 
     private double calculateHaversineKm(double lat1, double lon1, double lat2, double lon2) {

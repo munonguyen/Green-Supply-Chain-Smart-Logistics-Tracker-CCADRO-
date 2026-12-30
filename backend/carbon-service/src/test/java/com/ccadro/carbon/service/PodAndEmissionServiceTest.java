@@ -123,7 +123,7 @@ class PodAndEmissionServiceTest {
   @Test
   void submitPod_shouldBlockDuplicatesAndUseExplicitPayloadFuelInAccounting() {
     EmissionAccountingService accountingService = mock(EmissionAccountingService.class);
-    PodService podService = new PodService(proofOfDeliveryRepository, podMapper, accountingService);
+    PodService podService = new PodService(proofOfDeliveryRepository, podMapper, accountingService, new com.ccadro.carbon.validate.CarbonComplianceValidator(proofOfDeliveryRepository), mock(TripCompletion.class));
 
     UUID tripId = UUID.randomUUID();
     UUID shipmentId = UUID.randomUUID();

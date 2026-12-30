@@ -34,6 +34,7 @@ public class CarbonController {
 
     CarbonService carbonService;
     CarbonMapper carbonMapper;
+    com.ccadro.carbon.service.CarbonResourceAccess access;
 
     @GetMapping("/factors")
     @Operation(summary = "List emission factors with GLEC v3 lineage (UC12, BRULE-12)")
@@ -43,7 +44,8 @@ public class CarbonController {
 
     @PostMapping("/pod")
     @Operation(summary = "Submit electronic Proof of Delivery (ePOD) & trigger GLEC v3 post-trip accounting (UC11, UC12, BRULE-11)")
-    public ApiResponse<PodResponse> submitPod(@Valid @RequestBody PodSubmissionRequest request) {
+    public ApiResponse<PodResponse> submitPod(@Valid @RequestBody PodSubmissionRequest request, jakarta.servlet.http.HttpServletRequest http) {
+        access.preparePod(request,http);
         return ApiResponse.success("Xác nhận biên bản giao hàng ePOD và hoàn tất kế toán phát thải GLEC v3",
                 carbonService.submitPodAndCalculateEmissions(request));
     }
@@ -51,14 +53,16 @@ public class CarbonController {
     @PostMapping("/calculate")
     @Operation(summary = "Calculate or recalculate trip carbon emissions per GLEC v3 with immutable versioning (UC12, BRULE-06, 11, 12, 13, 14)")
     public ApiResponse<EmissionCalculationResponse> calculateEmissions(
-            @Valid @RequestBody EmissionCalculationRequest request) {
+            @Valid @RequestBody EmissionCalculationRequest request, jakarta.servlet.http.HttpServletRequest http) {
+        access.prepareCalculation(request,http);
         return ApiResponse.success("Tính toán phát thải khí nhà kính chuẩn GLEC v3 thành công",
                 carbonService.calculateGlecV3Emissions(request));
     }
 
     @GetMapping("/trips/{tripId}")
     @Operation(summary = "Get emission calculation audit trail for a trip (UC12, BRULE-14)")
-    public ApiResponse<List<EmissionCalculationResponse>> getTripCalculations(@PathVariable UUID tripId) {
+    public ApiResponse<List<EmissionCalculationResponse>> getTripCalculations(@PathVariable UUID tripId, jakarta.servlet.http.HttpServletRequest http) {
+        access.requireTrip(tripId,http,false);
         return ApiResponse.success(carbonService.getTripCalculationResponses(tripId));
     }
 
@@ -72,14 +76,16 @@ public class CarbonController {
 
     @PostMapping("/benchmarks/evaluate/{tripId}")
     @Operation(summary = "Evaluate trip carbon performance against corridor baseline (UC13, BRULE-15)")
-    public ApiResponse<CarbonBenchmarkResult> evaluateTripBenchmark(@PathVariable UUID tripId) {
+    public ApiResponse<CarbonBenchmarkResult> evaluateTripBenchmark(@PathVariable UUID tripId, jakarta.servlet.http.HttpServletRequest http) {
+        access.requireTrip(tripId,http,true);
         return ApiResponse.success("Đối chuẩn hiệu quả giảm phát thải hành lang thành công",
                 carbonService.evaluateTripBenchmark(tripId));
     }
 
     @GetMapping("/benchmarks/trips/{tripId}")
     @Operation(summary = "Get corridor benchmark comparison results for trip (UC13, BRULE-15)")
-    public ApiResponse<List<CarbonBenchmarkResult>> getTripBenchmarkResults(@PathVariable UUID tripId) {
+    public ApiResponse<List<CarbonBenchmarkResult>> getTripBenchmarkResults(@PathVariable UUID tripId, jakarta.servlet.http.HttpServletRequest http) {
+        access.requireTrip(tripId,http,false);
         return ApiResponse.success(carbonService.getBenchmarkResultsByTrip(tripId));
     }
 
@@ -88,14 +94,17 @@ public class CarbonController {
     public ApiResponse<CarbonReportExport> exportReport(
             @RequestParam(required = false) String reportName,
             @RequestParam(required = false, defaultValue = "CSV") String exportFormat,
-            @RequestParam(required = false, defaultValue = "SUSTAINABILITY_MANAGER") String exportedBy) {
+            jakarta.servlet.http.HttpServletRequest http) {
+        access.requireStaff(http);
+        String exportedBy=http.getHeader("X-Auth-Username");
         return ApiResponse.success("Kết xuất báo cáo kiểm toán phát thải ESG thành công",
                 carbonService.exportAuditReport(reportName, exportFormat, exportedBy));
     }
 
     @GetMapping("/reports")
     @Operation(summary = "List exported ESG carbon audit reports (UC14)")
-    public ApiResponse<List<CarbonReportExport>> getReports() {
+    public ApiResponse<List<CarbonReportExport>> getReports(jakarta.servlet.http.HttpServletRequest http) {
+        access.requireStaff(http);
         return ApiResponse.success(carbonService.getAllReportExports());
     }
 

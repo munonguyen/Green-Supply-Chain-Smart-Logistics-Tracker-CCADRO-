@@ -145,7 +145,17 @@ public class TripService {
 
     @Transactional
     public Trip completeTrip(UUID tripId) {
-        Trip trip = getTripById(tripId);
+        Trip trip = tripRepository.findForDeviceTelemetry(tripId)
+                .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
+        if ("COMPLETED".equals(trip.getStatus())) return trip;
+        if (Boolean.TRUE.equals(trip.getIsDeleted())
+                || !List.of("EN_ROUTE", "DELAYED").contains(trip.getStatus())
+                || trip.getStartTime() == null || trip.getArrivedAt() == null
+                || !"ARRIVED_AT_DESTINATION".equals(trip.getArrivalStatus())
+                || trip.getActualDistanceMeters() == null || trip.getActualDistanceMeters().signum() <= 0) {
+            throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,
+                    "Chỉ hoàn tất chuyến đã khởi hành, có GPS hợp lệ và đã đến điểm giao");
+        }
         Instant now = Instant.now();
         trip.setStatus("COMPLETED");
         trip.setArrivalStatus("DELIVERED");
@@ -163,7 +173,13 @@ public class TripService {
     private void broadcastLiveState(UUID tripId) {
         if (fleetTelemetryService != null && fleetTelemetryStreamService != null && tripId != null) {
             fleetTelemetryService.getLiveSnapshotForTrip(tripId)
-                    .ifPresent(fleetTelemetryStreamService::broadcastUpdate);
+                    .ifPresent(snapshot -> {
+                        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+                            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
+                                @Override public void afterCommit() { fleetTelemetryStreamService.broadcastUpdate(snapshot); }
+                            });
+                        } else fleetTelemetryStreamService.broadcastUpdate(snapshot);
+                    });
         }
     }
 }

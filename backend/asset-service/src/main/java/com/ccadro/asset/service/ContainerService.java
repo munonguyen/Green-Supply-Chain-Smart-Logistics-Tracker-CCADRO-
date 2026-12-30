@@ -45,6 +45,7 @@ public class ContainerService {
     ContainerMapper containerMapper;
     DriverDispatchEligibility driverEligibility;
     ContainerControlService controlService;
+    ContainerDeliveryGate deliveryGate;
 
     public List<ContainerResponse> getAllContainersResponse(ContainerStatus status, UUID driverId) {
         return getAllContainersResponse(status, driverId, null, false);
@@ -301,6 +302,9 @@ public class ContainerService {
         Container container = containerRepository.findForControlUpdate(containerCode)
                 .orElseThrow(() -> new AppException(ErrorCode.CONTAINER_NOT_FOUND, "Không tìm thấy container có mã: " + containerCode));
 
+        var delivery = deliveryGate.require(container, request.getRecipientName());
+        if (container.getStatus() == ContainerStatus.DELIVERED) return containerMapper.toResponse(container);
+        if (!controlService.hasRound(containerCode)) throw new AppException(ErrorCode.CONTAINER_CONTROL_CONFLICT, "Thiếu hồ sơ kiểm soát chuyến container");
         if (controlService.hasRound(containerCode)) {
             if (container.getStatus() == ContainerStatus.DELIVERED) {
                 throw new AppException(ErrorCode.POD_ALREADY_SUBMITTED);
@@ -311,7 +315,7 @@ public class ContainerService {
         }
         container.setCompletedAt(Instant.now());
         container.setEpodRecipient(request.getRecipientName());
-        container.setEpodSignature(request.getSignature());
+        container.setEpodSignature(delivery.signatureReference());
         container.setEpodNotes(request.getNotes());
         container.setStatus(ContainerStatus.DELIVERED);
         container.setProgressPct(BigDecimal.valueOf(100.0));

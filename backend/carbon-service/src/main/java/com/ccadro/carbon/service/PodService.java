@@ -47,24 +47,20 @@ public class PodService {
 
     CarbonComplianceValidator carbonComplianceValidator;
 
-    public PodService(
-            ProofOfDeliveryRepository proofOfDeliveryRepository,
-            PodMapper podMapper,
-            @Lazy EmissionAccountingService emissionAccountingService) {
-        this(proofOfDeliveryRepository, podMapper, emissionAccountingService,
-                new CarbonComplianceValidator(proofOfDeliveryRepository));
-    }
+    TripCompletion tripCompletion;
+    @Autowired
+    @NonFinal
+    com.ccadro.document.PrivateDocumentArchive archive;
 
     @Autowired
-    public PodService(
-            ProofOfDeliveryRepository proofOfDeliveryRepository,
-            PodMapper podMapper,
+    public PodService(ProofOfDeliveryRepository proofOfDeliveryRepository, PodMapper podMapper,
             @Lazy EmissionAccountingService emissionAccountingService,
-            CarbonComplianceValidator carbonComplianceValidator) {
+            CarbonComplianceValidator carbonComplianceValidator, TripCompletion tripCompletion) {
         this.proofOfDeliveryRepository = proofOfDeliveryRepository;
         this.podMapper = podMapper;
         this.emissionAccountingService = emissionAccountingService;
         this.carbonComplianceValidator = carbonComplianceValidator;
+        this.tripCompletion = tripCompletion;
     }
 
     @NonFinal
@@ -75,22 +71,32 @@ public class PodService {
     @Value("${services.asset.url:http://localhost:8081}")
     String assetServiceUrl = "http://localhost:8081";
 
-    @NonFinal
-    @Value("${services.tracking.url:http://localhost:8084}")
-    String trackingServiceUrl = "http://localhost:8084";
-
     @Transactional
     public PodResponse submitPodAndCalculateEmissions(PodSubmissionRequest request) {
-        carbonComplianceValidator.ensurePodNotYetSubmitted(request.getTripId());
+        var existing = proofOfDeliveryRepository.findByTripId(request.getTripId());
+        if (existing.isPresent()) {
+            var current = existing.get();
+            if (java.util.Objects.equals(current.getShipmentId(), request.getShipmentId())
+                    && java.util.Objects.equals(current.getRecipientName(), request.getRecipientName())
+                    && java.util.Objects.equals(current.getSignatureUrl(), request.getSignatureUrl())
+                    && java.util.Objects.equals(current.getPhotoEvidenceUrl(), request.getPhotoEvidenceUrl())) return podMapper.toResponse(current);
+            throw new AppException(ErrorCode.POD_ALREADY_SUBMITTED);
+        }
 
         ProofOfDelivery pod = podMapper.toEntity(request);
         pod.setDeliveryTime(Instant.now());
         pod.setDistanceSource("GPS_ACTUAL");
         pod.setIsQualityApproved(false);
         carbonComplianceValidator.requirePositiveActualDistance(pod);
-        ProofOfDelivery savedPod = proofOfDeliveryRepository.save(pod);
-
         ShipmentVehicleContext context = resolveShipmentAndVehicleContext(request);
+        // Do not hold a POD FK lock while the remote completion waits for the trip row.
+        tripCompletion.complete(request.getTripId());
+        ProofOfDelivery savedPod = proofOfDeliveryRepository.save(pod);
+        if (archive != null) {
+            for (String image : new String[]{request.getSignatureUrl(), request.getPhotoEvidenceUrl()}) {
+                if (image != null && image.startsWith("data:image/")) archive.enqueue(java.util.Base64.getDecoder().decode(image.substring(image.indexOf(',') + 1)));
+            }
+        }
 
         EmissionCalculationRequest calcRequest = EmissionCalculationRequest.builder()
                 .tripId(request.getTripId())
@@ -102,8 +108,6 @@ public class PodService {
                 .euroStandard(context.euroStandard())
                 .build();
         emissionAccountingService.calculateGlecV3Emissions(calcRequest);
-
-        completeTripBestEffort(request.getTripId());
 
         return podMapper.toResponse(savedPod);
     }
@@ -160,18 +164,6 @@ public class PodService {
         if (payloadTons == null || payloadTons.signum() <= 0 || fuelType == null || fuelType.isBlank() || euroStandard == null || euroStandard.isBlank())
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT,"Thiếu tải trọng, nhiên liệu hoặc tiêu chuẩn phương tiện thực tế");
         return new ShipmentVehicleContext(payloadTons, fuelType.trim().toUpperCase(), euroStandard.trim().toUpperCase());
-    }
-
-    private void completeTripBestEffort(UUID tripId) {
-        try {
-            RestClient trackingClient = RestClient.builder().baseUrl(trackingServiceUrl).build();
-            trackingClient.put()
-                    .uri("/api/v1/tracking/trips/{tripId}/complete", tripId)
-                    .retrieve()
-                    .toBodilessEntity();
-        } catch (Exception ex) {
-            log.debug("Đồng bộ hoàn thành Trip {} sang tracking-service bỏ qua ({})", tripId, ex.getMessage());
-        }
     }
 
     private record ShipmentVehicleContext(BigDecimal payloadTons, String fuelType, String euroStandard) {}

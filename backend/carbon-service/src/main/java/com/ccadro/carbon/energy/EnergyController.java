@@ -10,13 +10,16 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/carbon/energy")
 public class EnergyController {
   private final EnergyService service;
+  private final com.ccadro.carbon.service.CarbonResourceAccess access;
 
-  public EnergyController(EnergyService service) {
+  public EnergyController(EnergyService service, com.ccadro.carbon.service.CarbonResourceAccess access) {
+    this.access = access;
     this.service = service;
   }
 
   @GetMapping
-  public ApiResponse<Map<String, Object>> overview(@RequestHeader("X-Auth-Scope") String scope) {
+  public ApiResponse<Map<String, Object>> overview(@RequestHeader("X-Auth-Scope") String scope, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireStaff(http);
     return ApiResponse.success(service.overview(scope));
   }
 
@@ -24,19 +27,22 @@ public class EnergyController {
   public PageEnvelope<PageResult<Map<String, Object>>> observations(
       @RequestHeader("X-Auth-Scope") String scope,
       @ModelAttribute PageInput input,
-      @RequestParam(required = false) UUID tripId) {
+      @RequestParam(required = false) UUID tripId, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireStaff(http);
     return PageEnvelope.of(service.observations(scope, input, tripId));
   }
 
   @GetMapping("/profiles/page")
   public PageEnvelope<PageResult<Map<String, Object>>> profiles(
-      @RequestHeader("X-Auth-Scope") String scope, @ModelAttribute PageInput input) {
+      @RequestHeader("X-Auth-Scope") String scope, @ModelAttribute PageInput input, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireStaff(http);
     return PageEnvelope.of(service.profiles(scope, input));
   }
 
   @GetMapping("/observations/{id}")
   public ApiResponse<Map<String, Object>> observation(
-      @PathVariable UUID id, @RequestHeader("X-Auth-Scope") String scope) {
+      @PathVariable UUID id, @RequestHeader("X-Auth-Scope") String scope, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireStaff(http);
     return ApiResponse.success(service.observationView(id, scope));
   }
 
@@ -45,14 +51,16 @@ public class EnergyController {
       @PathVariable UUID vehicleId,
       @Valid @RequestBody EnergyDtos.SaveProfile request,
       @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
+      @RequestHeader("X-Auth-Scope") String scope, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireStaff(http);
     return ApiResponse.success(service.saveProfile(vehicleId, request, actor, scope));
   }
 
   @PostMapping("/estimate")
   public ApiResponse<Map<String, Object>> estimate(
       @Valid @RequestBody EnergyDtos.Estimate request,
-      @RequestHeader("X-Auth-Scope") String scope) {
+      @RequestHeader("X-Auth-Scope") String scope, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireStaff(http);
     return ApiResponse.success(service.estimate(request, scope));
   }
 
@@ -60,7 +68,8 @@ public class EnergyController {
   public ApiResponse<Map<String, Object>> observe(
       @Valid @RequestBody EnergyDtos.Observation request,
       @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
+      @RequestHeader("X-Auth-Scope") String scope, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireTrip(request.tripId(), http, true);
     return ApiResponse.success(service.observe(request, actor, scope));
   }
 
@@ -69,7 +78,8 @@ public class EnergyController {
       @PathVariable UUID id,
       @Valid @RequestBody EnergyDtos.Review request,
       @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
+      @RequestHeader("X-Auth-Scope") String scope, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireStaff(http);
     return ApiResponse.success(service.review(id, request, actor, scope));
   }
 
@@ -77,7 +87,8 @@ public class EnergyController {
   public ApiResponse<Map<String, Object>> validate(
       @PathVariable UUID id,
       @RequestHeader("X-Auth-Username") String actor,
-      @RequestHeader("X-Auth-Scope") String scope) {
+      @RequestHeader("X-Auth-Scope") String scope, jakarta.servlet.http.HttpServletRequest http) {
+    access.requireStaff(http);
     return ApiResponse.success(service.validate(id, actor, scope));
   }
 

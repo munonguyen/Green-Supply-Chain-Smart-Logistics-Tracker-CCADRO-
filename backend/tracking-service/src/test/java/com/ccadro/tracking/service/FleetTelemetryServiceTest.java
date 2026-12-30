@@ -178,6 +178,9 @@ class FleetTelemetryServiceTest {
         );
 
         UUID tripId = UUID.randomUUID();
+        Trip active = new Trip(); active.setVehicleId(UUID.randomUUID()); active.setStartTime(Instant.now().minusSeconds(60)); active.setStatus("EN_ROUTE");
+        when(tripRepository.findForDeviceTelemetry(tripId)).thenReturn(Optional.of(active));
+        when(tripRepository.findById(tripId)).thenReturn(Optional.of(active));
         IngestTelemetryRequest req = new IngestTelemetryRequest();
         req.setTripId(tripId);
         req.setTimestamp(Instant.now());
@@ -258,7 +261,8 @@ class FleetTelemetryServiceTest {
         UUID tripId = UUID.randomUUID();
         Trip trip = new Trip();
         trip.setId(tripId);
-        trip.setStatus("SCHEDULED");
+        trip.setStatus("EN_ROUTE");
+        trip.setStartTime(Instant.now().minusSeconds(120)); trip.setVehicleId(UUID.randomUUID());
         trip.setArrivalStatus("AT_ORIGIN");
         trip.setActualDistanceMeters(BigDecimal.ZERO);
 
@@ -267,14 +271,15 @@ class FleetTelemetryServiceTest {
         req.setTimestamp(Instant.now());
         req.setLatitude(10.9243);
         req.setLongitude(106.7146);
-        req.setSpeedKmh(BigDecimal.valueOf(35.0));
+        req.setSpeedKmh(BigDecimal.valueOf(5.0));
 
         TelemetryEvent entity = new TelemetryEvent();
         entity.setTripId(tripId);
-        entity.setSpeedKmh(BigDecimal.valueOf(35.0));
+        entity.setSpeedKmh(BigDecimal.valueOf(5.0));
         when(trackingMapper.toEntity(req)).thenReturn(entity);
         when(telemetryEventRepository.save(any())).thenReturn(entity);
         when(tripRepository.findById(tripId)).thenReturn(Optional.of(trip));
+        when(tripRepository.findForDeviceTelemetry(tripId)).thenReturn(Optional.of(trip));
         when(tripRepository.findDestinationCoordinatesByTripId(tripId))
                 .thenReturn(List.<Object[]>of(new Object[] { 10.9242, 106.7145, 10.7623, 106.7824 }));
 

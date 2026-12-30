@@ -1,3 +1,4 @@
+import { completeContainerDelivery } from '../../../../services/deliveryWorkflow';
 import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -919,118 +920,30 @@ export default function DriverTerminalPage() {
       return;
     }
 
-    setSubmittingEpod(true);
-    const sigToken = hasSignature
-      ? `SIG-CANVAS-${Date.now().toString(36).toUpperCase()}`
-      : `EPOD-PIN-${activeContainer.eSealNumber || 'VERIFIED'}`;
-    let canvasDataUrl = null;
-    if (hasSignature && canvasRef.current) {
-      try {
-        canvasDataUrl = canvasRef.current.toDataURL('image/png');
-      } catch {
-        canvasDataUrl = null;
-      }
+    if (!hasSignature || !canvasRef.current) {
+      showToast('warning', 'Cần chữ ký trực tiếp của người nhận.');
+      return;
     }
-
-    const epodPayload = {
-      recipientName: epodRecipient.trim(),
-      signature: sigToken,
-      notes: epodNotes.trim()
-    };
-
+    setSubmittingEpod(true);
     try {
-      const res = await api.submitContainerEpod(activeContainer.containerCode, epodPayload);
-      const saved = res?.result || res?.data;
-      if (saved && saved.containerCode) {
-        setContainers((prev) =>
-          prev.map((c) => (c.containerCode === saved.containerCode ? saved : c))
-        );
-        setDbStatus('LIVE_DB');
-      } else {
-        setContainers((prev) =>
-          prev.map((c) =>
-            c.containerCode === activeContainer.containerCode
-              ? {
-                  ...c,
-                  status: 'DELIVERED',
-                  progressPct: 100,
-                  speedKmh: 0,
-                  etaMinutes: 0,
-                  eSealStatus: 'UNLOCKED_AUTHORIZED',
-                  epodRecipient: epodRecipient.trim(),
-                  epodSignature: sigToken,
-                  epodNotes: epodNotes.trim(),
-                  completedAt: new Date().toISOString()
-                }
-              : c
-          )
-        );
-      }
-
-      let carbonSaved = false;
-      if (activeTripId && activeShipmentId) {
-        const traveledKm =
-          activeLiveSnapshot?.traveledDistanceKm ||
-          Number((((Number(activeContainer.progressPct) || 100) / 100) * (routeData.distanceKm || 27.3)).toFixed(2)) ||
-          1.0;
-        try {
-          await api.submitCarbonPod({
-            tripId: activeTripId,
-            shipmentId: activeShipmentId,
-            recipientName: epodRecipient.trim(),
-            signatureUrl: canvasDataUrl || sigToken,
-            actualDistanceKm: traveledKm > 0 ? traveledKm : 1.0,
-            cargoPayloadTons: activeContainer.maxPayloadTons || 14.0,
-            fuelType: activeLiveSnapshot?.fuelType || 'ELECTRIC',
-            euroStandard: activeLiveSnapshot?.euroStandard || 'EURO_6'
-          });
-          carbonSaved = true;
-        } catch {
-          await api.completeTrip(activeTripId).catch(() => null);
-        }
-      }
-
+      const signature = canvasRef.current.toDataURL('image/png');
+      const { container } = await completeContainerDelivery(api, {
+        tripId: activeTripId, shipmentId: activeShipmentId, containerCode: activeContainer.containerCode,
+        recipientName: epodRecipient, signature, notes: epodNotes
+      });
+      setContainers((prev) => prev.map((c) => c.containerCode === container.containerCode ? container : c));
+      setDbStatus('LIVE_DB');
       setLastSyncTime(new Date().toLocaleTimeString('vi-VN'));
       publishCrossRoleNotification({
-        eventType: 'CONTAINER_EPOD_COMPLETED',
-        severity: 'INFO',
-        senderRole: 'DRIVER',
-        senderUsername: user?.username,
-        senderName: myDriverProfile?.fullName || user?.fullName || 'Tài xế Đội xe',
-        targetRoles: ['CUSTOMER', 'OPERATOR', 'ADMIN'],
-        tripId: activeTripId || null,
-        title: `Đã bàn giao ePOD Container ${activeContainer.containerCode}`,
-        message: `Người nhận ${epodRecipient.trim()} tại ${activeContainer.destinationName} đã ký nhận hoàn tất chứng từ điện tử.`
+        eventType: 'CONTAINER_EPOD_COMPLETED', severity: 'INFO', senderRole: 'DRIVER',
+        senderUsername: user?.username, senderName: myDriverProfile?.fullName || user?.fullName || 'Tài xế',
+        targetRoles: ['CUSTOMER', 'OPERATOR', 'ADMIN'], tripId: activeTripId,
+        title: `Đã bàn giao container ${container.containerCode}`,
+        message: `Hệ thống đã lưu biên bản giao hàng cho người nhận ${epodRecipient.trim()}.`
       });
-      showToast(
-        'success',
-        carbonSaved
-          ? `Hoàn tất bàn giao ePOD Container ${activeContainer.containerCode} & đã xác nhận hạch toán phát thải Carbon chuẩn GLEC v3!`
-          : `Hoàn tất bàn giao ePOD Container ${activeContainer.containerCode} & mở khóa niêm phong Seal điện tử!`
-      );
+      showToast('success', `Đã xác nhận bàn giao ${container.containerCode}. Xem kết quả phát thải trong hồ sơ chuyến.`);
     } catch (err) {
-      setContainers((prev) =>
-        prev.map((c) =>
-          c.containerCode === activeContainer.containerCode
-            ? {
-                ...c,
-                status: 'DELIVERED',
-                progressPct: 100,
-                speedKmh: 0,
-                etaMinutes: 0,
-                eSealStatus: 'UNLOCKED_AUTHORIZED',
-                epodRecipient: epodRecipient.trim(),
-                epodSignature: sigToken,
-                epodNotes: epodNotes.trim(),
-                completedAt: new Date().toISOString()
-              }
-            : c
-        )
-      );
-      showToast(
-        'warning',
-        `Lỗi kết nối khi nộp chứng từ ePOD (${err?.message || 'Ngoại tuyến'}) — đã lưu trạng thái tạm trên thiết bị.`
-      );
+      showToast('warning', `${err?.podCommitted ? 'Biên bản đã được lưu; cần thử lại xác nhận container. ' : 'Chưa xác nhận bàn giao. '}${err?.message || 'Kiểm tra kết nối.'}${err?.traceId ? ` Mã hỗ trợ: ${err.traceId}` : ''}`);
     } finally {
       setSubmittingEpod(false);
     }
@@ -2993,7 +2906,7 @@ export default function DriverTerminalPage() {
                     Người ký nhận: <strong>{activeContainer.epodRecipient || epodRecipient}</strong>
                   </div>
                   <div style={{ fontSize: '0.8rem', color: textMuted }}>
-                    Mã xác thực chữ ký số: <code>{activeContainer.epodSignature || 'VERIFIED'}</code>
+                    Bằng chứng chữ ký người nhận đã được lưu trong hồ sơ giao hàng.
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#10b981' }}>
                     Khóa Seal Hải quan {activeContainer.eSealNumber}:{' '}
@@ -3136,7 +3049,7 @@ export default function DriverTerminalPage() {
 
                   <button
                     type="submit"
-                    disabled={submittingEpod}
+                    disabled={submittingEpod || !hasSignature || !activeTripId || !arrivalStatusInfo.arrived}
                     style={{
                       padding: '12px 18px',
                       borderRadius: 12,
@@ -3156,7 +3069,7 @@ export default function DriverTerminalPage() {
                     <span>
                       {submittingEpod
                         ? 'Đang lưu chứng từ ePOD lên hệ thống...'
-                        : 'Xác Nhận Giao Hàng & Mở Khóa Seal (Lưu DB)'}
+                        : 'Xác nhận bàn giao'}
                     </span>
                   </button>
                 </form>

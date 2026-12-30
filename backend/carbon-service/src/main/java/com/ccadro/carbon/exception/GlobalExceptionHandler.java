@@ -43,6 +43,11 @@ public class GlobalExceptionHandler {
         .body(ApiResponse.builder().code(1400).message(reason).build());
   }
 
+  @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+  public ResponseEntity<ApiResponse<Object>> handleConflict(org.springframework.dao.DataIntegrityViolationException ex) {
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.builder().code(1409).message("Dữ liệu đã được ghi nhận hoặc đã thay đổi; vui lòng tải lại trạng thái").build());
+  }
+
   @ExceptionHandler(AppException.class)
   public ResponseEntity<ApiResponse<Object>> handleAppException(AppException ex) {
     ErrorCode errorCode = ex.getErrorCode();

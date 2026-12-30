@@ -99,7 +99,7 @@ class DispatchEligibilityAndSagaTest {
                 outboxEventRepository,
                 mock(com.ccadro.shipment.saga.DispatchReservation.class),
                 dispatchOrderMapper,
-                new ObjectMapper()
+                new ObjectMapper(), mock(com.ccadro.shipment.saga.SharedDatabaseTripRegistration.class)
         );
 
         UUID shipmentId = UUID.randomUUID();
@@ -130,7 +130,7 @@ class DispatchEligibilityAndSagaTest {
                 outboxEventRepository,
                 mock(com.ccadro.shipment.saga.DispatchReservation.class),
                 dispatchOrderMapper,
-                new ObjectMapper()
+                new ObjectMapper(), mock(com.ccadro.shipment.saga.SharedDatabaseTripRegistration.class)
         );
 
         UUID shipmentId = UUID.randomUUID();

@@ -40,7 +40,7 @@ public class OutboxRelayScheduler {
         if (!relayEnabled) {
             return;
         }
-        List<OutboxEvent> pendingEvents = outboxEventRepository.findTop50ByStatusOrderByCreatedAtAsc("PENDING");
+        List<OutboxEvent> pendingEvents = outboxEventRepository.findTop50ByAggregateTypeAndStatusOrderByCreatedAtAsc("DISPATCH_ORDER", "PENDING");
         if (pendingEvents.isEmpty()) {
             return;
         }

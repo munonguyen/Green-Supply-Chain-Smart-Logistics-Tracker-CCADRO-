@@ -68,6 +68,8 @@ public class EmissionAccountingService {
         || request.getEmptyRunningDistanceKm() != null
             && request.getEmptyRunningDistanceKm().signum() < 0)
       throw new IllegalArgumentException("Cự ly/tải trọng không hợp lệ");
+    // Serialize version assignment and supersession, including the first calculation.
+    emissionCalculationRepository.lockTripForAccounting(request.getTripId());
     List<EmissionCalculation> existingRecords =
         emissionCalculationRepository.findByTripId(request.getTripId());
     int nextVersion =
@@ -186,36 +188,6 @@ public class EmissionAccountingService {
     emissionCalculationRepository.saveAll(existingRecords);
 
     return carbonMapper.toResponse(emissionCalculationRepository.save(calculation));
-  }
-
-  @Transactional
-  public EmissionCalculation calculatePlanningCarbon(
-      UUID tripId, BigDecimal payloadTons, BigDecimal distanceKm, String factorCode) {
-    EmissionFactor factor =
-        emissionFactorRepository
-            .findByFactorCode(factorCode)
-            .orElseThrow(
-                () -> new IllegalArgumentException("Không tìm thấy đúng hệ số được yêu cầu"));
-
-    BigDecimal tonneKmFactor =
-        factor != null
-            ? factor.getDefaultTonneKmFactor()
-            : BigDecimal.valueOf(ccadroProperties.getCarbon().getDefaultTonneKmFactor());
-
-    BigDecimal tonneKm = payloadTons.multiply(distanceKm);
-    BigDecimal totalWtw = tonneKm.multiply(tonneKmFactor).setScale(4, RoundingMode.HALF_UP);
-    BigDecimal totalTtw = null, totalWtt = null;
-
-    EmissionCalculation calculation =
-        carbonMapper.toPlanningEntity(tripId, payloadTons, distanceKm, totalWtw);
-    calculation.setTtwCo2eKg(totalTtw);
-    calculation.setWttCo2eKg(totalWtt);
-    calculation.setWtwCo2eKg(
-        factor != null && "WTW".equals(factor.getAccountingBoundary()) ? totalWtw : null);
-    calculation.setAccountingBoundary(
-        factor == null ? "UNSPECIFIED" : factor.getAccountingBoundary());
-    calculation.setCalculationMethod("DISTANCE_FACTOR_ESTIMATE");
-    return emissionCalculationRepository.save(calculation);
   }
 
   public Optional<EmissionFactor> resolveEmissionFactor(String fuelType, String euroStandard) {

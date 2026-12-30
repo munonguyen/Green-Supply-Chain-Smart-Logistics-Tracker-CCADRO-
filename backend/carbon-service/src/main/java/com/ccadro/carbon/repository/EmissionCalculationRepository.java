@@ -9,5 +9,7 @@ import java.util.UUID;
 
 @Repository
 public interface EmissionCalculationRepository extends JpaRepository<EmissionCalculation, UUID> {
+    @org.springframework.data.jpa.repository.Query(value="SELECT id FROM trip WHERE id=:trip FOR UPDATE", nativeQuery=true)
+    List<String> lockTripForAccounting(@org.springframework.data.repository.query.Param("trip") UUID trip);
     List<EmissionCalculation> findByTripId(UUID tripId);
 }

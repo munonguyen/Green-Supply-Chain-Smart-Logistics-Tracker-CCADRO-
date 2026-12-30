@@ -15,7 +15,6 @@ import com.ccadro.shipment.repository.SagaStateLogRepository;
 import com.ccadro.shipment.repository.ShipmentRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -30,7 +29,7 @@ import org.springframework.web.client.RestClient;
 
 /**
  * Trip Dispatch Orchestration Saga (UC06): Quản lý giao dịch phân tán giữa 4 Microservices
- * (Shipment, Asset, Routing, Tracking) Giữ chỗ xe và tài xế cùng giao dịch PostgreSQL với lệnh điều
+ * (Shipment, Asset, Routing, Tracking) Giữ chỗ xe, tài xế và chuyến cùng giao dịch MySQL với lệnh điều
  * phối.
  */
 @Service
@@ -46,12 +45,12 @@ public class TripDispatchSagaOrchestrator {
   final DispatchReservation dispatchReservation;
   final DispatchOrderMapper dispatchOrderMapper;
   final ObjectMapper objectMapper;
+  final SharedDatabaseTripRegistration tripRegistration;
+  @org.springframework.beans.factory.annotation.Autowired
+  RestClient.Builder routingClientBuilder;
 
   @Value("${services.routing.url:http://localhost:8083}")
   String routingServiceUrl = "http://localhost:8083";
-
-  @Value("${services.tracking.url:http://localhost:8084}")
-  String trackingServiceUrl = "http://localhost:8084";
 
   @Value("${ccadro.dispatch.strict-remote-validation:true}")
   boolean strictRemoteValidation = true;
@@ -116,12 +115,7 @@ public class TripDispatchSagaOrchestrator {
 
       // Bước 4: Khởi tạo chuyến xe tại Tracking Service
       UUID tripId =
-          registerTripWithTrackingService(
-              shipment.getId(),
-              request.getVehicleId(),
-              request.getDriverId(),
-              activeRouteVersionId,
-              shipment.getCustomerId());
+          tripRegistration.register(shipment.getId(), request.getVehicleId(), request.getDriverId(), activeRouteVersionId);
 
       if (tripId == null || activeRouteVersionId == null) {
         throw new AppException(
@@ -176,7 +170,9 @@ public class TripDispatchSagaOrchestrator {
 
   private UUID verifyActiveRoute(UUID shipmentId, UUID vehicleId) {
     try {
-      RestClient routingClient = RestClient.builder().baseUrl(routingServiceUrl).build();
+      var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+      factory.setConnectTimeout(3000); factory.setReadTimeout(5000);
+      RestClient routingClient = routingClientBuilder.clone().baseUrl(routingServiceUrl).requestFactory(factory).build();
       com.ccadro.shipment.dto.ApiResponse<Map<String, Object>> resp =
           routingClient
               .get()
@@ -215,55 +211,6 @@ public class TripDispatchSagaOrchestrator {
       }
       log.info(
           "Non-strict mode: Chưa có phiên bản lộ trình chủ động cho đơn hàng {} ({})",
-          shipmentId,
-          e.getMessage());
-      return null;
-    }
-  }
-
-  private UUID registerTripWithTrackingService(
-      UUID shipmentId,
-      UUID vehicleId,
-      UUID driverId,
-      UUID activeRouteVersionId,
-      String companyCode) {
-    try {
-      Map<String, Object> body = new LinkedHashMap<>();
-      body.put("shipmentId", shipmentId);
-      body.put("vehicleId", vehicleId);
-      body.put("driverId", driverId);
-      body.put("companyCode", companyCode);
-      if (activeRouteVersionId != null) {
-        body.put("activeRouteVersionId", activeRouteVersionId);
-      }
-
-      RestClient trackingClient = RestClient.builder().baseUrl(trackingServiceUrl).build();
-      com.ccadro.shipment.dto.ApiResponse<Map<String, Object>> response =
-          trackingClient
-              .post()
-              .uri("/api/v1/tracking/trips")
-              .body(body)
-              .retrieve()
-              .body(new ParameterizedTypeReference<>() {});
-      if (response == null
-          || response.getResult() == null
-          || response.getResult().get("id") == null) {
-        throw new AppException(
-            ErrorCode.INVALID_REQUEST_ARGUMENT,
-            "Tracking Service không trả về mã chuyến sau khi khởi tạo");
-      }
-      return UUID.fromString(response.getResult().get("id").toString());
-    } catch (Exception e) {
-      if (strictRemoteValidation) {
-        throw new AppException(
-            ErrorCode.INVALID_REQUEST_ARGUMENT,
-            "Không thể khởi tạo chuyến xe tại Tracking Service cho đơn "
-                + shipmentId
-                + ": "
-                + e.getMessage());
-      }
-      log.warn(
-          "Non-strict mode: Tracking service chưa ghi nhận chuyến cho đơn {}: {}",
           shipmentId,
           e.getMessage());
       return null;

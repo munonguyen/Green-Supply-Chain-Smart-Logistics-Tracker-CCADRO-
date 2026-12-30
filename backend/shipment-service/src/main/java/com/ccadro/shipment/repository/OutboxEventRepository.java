@@ -9,6 +9,6 @@ import java.util.UUID;
 
 @Repository
 public interface OutboxEventRepository extends JpaRepository<OutboxEvent, UUID> {
-    List<OutboxEvent> findTop50ByStatusOrderByCreatedAtAsc(String status);
+    List<OutboxEvent> findTop50ByAggregateTypeAndStatusOrderByCreatedAtAsc(String aggregateType, String status);
 }
 

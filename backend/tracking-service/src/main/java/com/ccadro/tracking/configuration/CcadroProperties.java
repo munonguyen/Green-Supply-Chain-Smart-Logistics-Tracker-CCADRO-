@@ -42,6 +42,7 @@ public class CcadroProperties {
         private double redMeters = 200.0;
         private int consecutivePointsRequired = 3;
         private double maxValidSpeedKmh = 150.0;
+        private double gpsJitterMeters = 15.0;
     }
 
     @Getter
@@ -89,6 +90,7 @@ public class CcadroProperties {
     @AllArgsConstructor
     public static class Arrival {
         private double arrivalRadiusMeters = 250.0;
+        private double maxArrivalSpeedKmh = 15.0;
         private double approachingRadiusMeters = 2000.0;
     }
 }

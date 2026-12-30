@@ -13,7 +13,6 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -75,11 +74,6 @@ public class CarbonService {
     @Transactional
     public EmissionCalculationResponse calculateGlecV3Emissions(EmissionCalculationRequest request) {
         return emissionAccountingService.calculateGlecV3Emissions(request);
-    }
-
-    @Transactional
-    public EmissionCalculation calculatePlanningCarbon(UUID tripId, BigDecimal payloadTons, BigDecimal distanceKm, String factorCode) {
-        return emissionAccountingService.calculatePlanningCarbon(tripId, payloadTons, distanceKm, factorCode);
     }
 
     // --- 4. Corridor Benchmarking (UC13) ---

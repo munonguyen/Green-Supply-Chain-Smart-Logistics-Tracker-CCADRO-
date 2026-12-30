@@ -65,6 +65,10 @@ class TelemetryAndRerouteServiceTest {
         );
 
         UUID tripId = UUID.randomUUID();
+        var trip = new com.ccadro.tracking.entity.Trip();
+        trip.setStatus("EN_ROUTE"); trip.setVehicleId(UUID.randomUUID()); trip.setStartTime(Instant.now().minusSeconds(60));
+        when(tripRepository.findForDeviceTelemetry(tripId)).thenReturn(Optional.of(trip));
+        when(tripRepository.findById(tripId)).thenReturn(Optional.of(trip));
         IngestTelemetryRequest fastSpike = new IngestTelemetryRequest();
         fastSpike.setTripId(tripId);
         fastSpike.setTimestamp(Instant.now());
@@ -96,7 +100,7 @@ class TelemetryAndRerouteServiceTest {
         offRoutePoint.setLongitude(106.75);
         offRoutePoint.setSpeedKmh(BigDecimal.valueOf(55.0));
 
-        when(tripRepository.findById(tripId)).thenReturn(Optional.empty());
+
         when(tripRepository.findDistanceToActiveRouteMeters(tripId, 10.82, 106.75))
                 .thenReturn(Optional.of(245.5));
 
