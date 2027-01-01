@@ -25,8 +25,8 @@ spec:
         runAsGroup: 1000
       containers:
         - name: notification-service
-          image: logivern/notification-service:latest
-          imagePullPolicy: Never
+          image: nam140905/ccadro-notification-service:c8084e5
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8087
           envFrom:

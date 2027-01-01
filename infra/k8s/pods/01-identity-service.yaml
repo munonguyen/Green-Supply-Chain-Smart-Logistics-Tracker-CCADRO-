@@ -25,8 +25,8 @@ spec:
         runAsGroup: 1000
       containers:
         - name: identity-service
-          image: logivern/identity-service:latest
-          imagePullPolicy: Never
+          image: nam140905/ccadro-identity-service:c8084e5
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
           envFrom:

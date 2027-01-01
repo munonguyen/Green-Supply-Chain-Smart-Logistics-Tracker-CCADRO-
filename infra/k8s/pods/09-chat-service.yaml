@@ -25,8 +25,8 @@ spec:
         runAsGroup: 1000
       containers:
         - name: chat-service
-          image: logivern/chat-service:latest
-          imagePullPolicy: Never
+          image: nam140905/ccadro-chat-service:c8084e5
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8090
             - containerPort: 8091
