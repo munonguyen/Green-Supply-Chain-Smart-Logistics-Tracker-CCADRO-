@@ -1,0 +1,287 @@
+name: CCADRO Continuous Deployment (Docker Hub + Trivy + GitOps)
+
+on:
+  push:
+    branches: [ release/platform-integration, main, master ]
+    paths-ignore:
+      - 'infra/k8s/**'
+      - 'infra/argocd/**'
+      - 'docs/**'
+      - '**.md'
+  workflow_dispatch:
+    inputs:
+      trivy_fail_on_vuln:
+        description: 'Fail the CD job when HIGH or CRITICAL fixable CVEs are found'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TRIVY_FAIL_ON_VULN: ${{ inputs.trivy_fail_on_vuln == true && 'true' || vars.TRIVY_FAIL_ON_VULN || 'false' }}
+
+jobs:
+  build-scan-push-backend:
+    name: Build, Trivy Scan & Push Backend Images
+    runs-on: ubuntu-latest
+    outputs:
+      built_services: ${{ steps.docker.outputs.built_services }}
+      image_tag: ${{ steps.docker.outputs.image_tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Set up Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+
+      - name: Validate Docker Hub credentials
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "::error::Missing DOCKERHUB_USERNAME or DOCKERHUB_TOKEN secret. Add them in Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build Spring Boot executable JARs
+        run: |
+          cd backend
+          mvn -B -ntp package -DskipTests
+
+      - name: Build, Trivy Scan & Push Backend Services
+        id: docker
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          set -euo pipefail
+          IMAGE_TAG="${GITHUB_SHA::7}"
+          SERVICES=(
+            identity-service
+            profile-service
+            asset-service
+            shipment-service
+            tracking-service
+            carbon-service
+            notification-service
+            payment-service
+            chat-service
+            api-gateway
+          )
+          BUILT=()
+          mkdir -p trivy-reports
+          TRIVY_EXIT_CODE=0
+          if [ "${TRIVY_FAIL_ON_VULN}" = "true" ]; then
+            TRIVY_EXIT_CODE=1
+          fi
+
+          echo "## Backend Trivy Scan Summary (\`${IMAGE_TAG}\`)" >> "$GITHUB_STEP_SUMMARY"
+
+          for svc in "${SERVICES[@]}"; do
+            JAR="backend/${svc}/target/${svc}-0.1.0-SNAPSHOT.jar"
+            if [ ! -f "$JAR" ]; then
+              echo "::notice::Skipping ${svc} (JAR not found on this branch: ${JAR})"
+              continue
+            fi
+
+            IMAGE_REPO="${DOCKERHUB_USERNAME}/ccadro-${svc}"
+            echo "==> Building ${IMAGE_REPO}:${IMAGE_TAG}"
+            docker build -f backend/Dockerfile.prebuilt \
+              --build-arg "SERVICE=${svc}" \
+              -t "${IMAGE_REPO}:${IMAGE_TAG}" \
+              -t "${IMAGE_REPO}:latest" \
+              backend
+
+            echo "==> Scanning ${IMAGE_REPO}:${IMAGE_TAG} with Trivy"
+            trivy image \
+              --severity HIGH,CRITICAL \
+              --ignore-unfixed \
+              --format table \
+              --output "trivy-reports/${svc}.txt" \
+              --exit-code "${TRIVY_EXIT_CODE}" \
+              "${IMAGE_REPO}:${IMAGE_TAG}"
+
+            SUMMARY_LINE=$(grep -E '^Total:' "trivy-reports/${svc}.txt" | tail -n 1 || echo "Total: 0 (no summary line)")
+            echo "- **${svc}**: \`${IMAGE_REPO}:${IMAGE_TAG}\` — ${SUMMARY_LINE}" >> "$GITHUB_STEP_SUMMARY"
+
+            echo "==> Pushing ${IMAGE_REPO}:${IMAGE_TAG} and :latest"
+            docker push "${IMAGE_REPO}:${IMAGE_TAG}"
+            docker push "${IMAGE_REPO}:latest"
+
+            BUILT+=("${svc}")
+          done
+
+          echo "image_tag=${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+          echo "built_services=${BUILT[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Backend Trivy reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-backend-reports
+          path: trivy-reports/
+          retention-days: 14
+
+  build-scan-push-frontend:
+    name: Build, Trivy Scan & Push Frontend Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+
+      - name: Validate Docker Hub credentials
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "::error::Missing DOCKERHUB_USERNAME or DOCKERHUB_TOKEN secret. Add them in Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build Frontend Docker Image
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          set -euo pipefail
+          IMAGE_TAG="${GITHUB_SHA::7}"
+          IMAGE_REPO="${DOCKERHUB_USERNAME}/ccadro-frontend"
+          echo "IMAGE_TAG=${IMAGE_TAG}" >> "$GITHUB_ENV"
+          echo "IMAGE_REPO=${IMAGE_REPO}" >> "$GITHUB_ENV"
+          docker build -f frontend/Dockerfile \
+            -t "${IMAGE_REPO}:${IMAGE_TAG}" \
+            -t "${IMAGE_REPO}:latest" \
+            frontend
+
+      - name: Scan Frontend Image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: "${{ env.IMAGE_REPO }}:${{ env.IMAGE_TAG }}"
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          format: 'table'
+          output: 'trivy-frontend.txt'
+          exit-code: ${{ env.TRIVY_FAIL_ON_VULN == 'true' && '1' || '0' }}
+
+      - name: Summarize Frontend Trivy scan
+        if: always()
+        run: |
+          echo "## Frontend Trivy Scan Summary (\`${IMAGE_TAG}\`)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f trivy-frontend.txt ]; then
+            SUMMARY_LINE=$(grep -E '^Total:' trivy-frontend.txt | tail -n 1 || echo "Total: 0 (no summary line)")
+            echo "- **frontend**: \`${IMAGE_REPO}:${IMAGE_TAG}\` — ${SUMMARY_LINE}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Push Frontend Docker Image
+        run: |
+          set -euo pipefail
+          docker push "${IMAGE_REPO}:${IMAGE_TAG}"
+          docker push "${IMAGE_REPO}:latest"
+
+      - name: Upload Frontend Trivy report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-frontend-report
+          path: trivy-frontend.txt
+          retention-days: 14
+
+  update-k8s-manifests:
+    name: Update GitOps K8s Manifests (gitops/manifests)
+    needs: [build-scan-push-backend, build-scan-push-frontend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Update K8s image tags on gitops/manifests branch
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          BUILT_SERVICES: ${{ needs.build-scan-push-backend.outputs.built_services }}
+          IMAGE_TAG: ${{ needs.build-scan-push-backend.outputs.image_tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout -B gitops/manifests
+
+          python3 - <<'PY'
+          import glob, os, re
+
+          dockerhub_user = os.environ["DOCKERHUB_USERNAME"]
+          image_tag = os.environ["IMAGE_TAG"]
+          services = [s for s in os.environ.get("BUILT_SERVICES", "").split() if s]
+
+          files = sorted(glob.glob("infra/k8s/pods/*.yaml"))
+          if os.path.isfile("infra/k8s/10-services.yaml"):
+              files.append("infra/k8s/10-services.yaml")
+
+          updated = []
+          for path in files:
+              with open(path, "r", encoding="utf-8") as f:
+                  content = f.read()
+              original = content
+              for svc in services:
+                  pattern = rf"(image:\s*)[^\s/]+/(?:ccadro-)?{re.escape(svc)}:[^\s]+"
+                  replacement = rf"\1{dockerhub_user}/ccadro-{svc}:{image_tag}"
+                  content = re.sub(pattern, replacement, content)
+              if content != original:
+                  content = re.sub(r"imagePullPolicy:\s*Never", "imagePullPolicy: IfNotPresent", content)
+                  with open(path, "w", encoding="utf-8") as f:
+                      f.write(content)
+                  updated.append(path)
+
+          print("Updated manifests:", updated)
+          PY
+
+          git add infra/k8s/pods/
+          if [ -f infra/k8s/10-services.yaml ]; then
+            git add infra/k8s/10-services.yaml
+          fi
+
+          if git diff --cached --quiet; then
+            echo "No manifest changes to commit."
+          else
+            git commit -m "chore(gitops): deploy ccadro images ${IMAGE_TAG}"
+          fi
+
+          git push --force origin gitops/manifests

@@ -1,0 +1,8 @@
+# Fast runtime image using prebuilt Spring Boot executable JAR (avoids rebuilding Maven 10x on a 4GB VPS).
+FROM eclipse-temurin:17-jre-alpine
+WORKDIR /app
+RUN addgroup -g 1000 -S ccadro && adduser -u 1000 -S ccadro -G ccadro
+USER 1000:1000
+ARG SERVICE=identity-service
+COPY ${SERVICE}/target/${SERVICE}-0.1.0-SNAPSHOT.jar /app/app.jar
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

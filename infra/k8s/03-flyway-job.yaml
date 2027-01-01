@@ -1,0 +1,43 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: flyway-migrate
+  namespace: logivern
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: flyway
+          image: redgate/flyway:11.20.2
+          args: ["migrate"]
+          env:
+            - name: FLYWAY_URL
+              valueFrom:
+                secretKeyRef:
+                  name: logivern-secrets
+                  key: FLYWAY_URL
+            - name: FLYWAY_USER
+              valueFrom:
+                secretKeyRef:
+                  name: logivern-secrets
+                  key: DB_USER
+            - name: FLYWAY_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: logivern-secrets
+                  key: DB_PASSWORD
+            - name: FLYWAY_CONNECT_RETRIES
+              value: "20"
+            - name: FLYWAY_LOCATIONS
+              value: "filesystem:/flyway/sql"
+          volumeMounts:
+            - name: sql-migrations
+              mountPath: /flyway/sql
+              readOnly: true
+      volumes:
+        - name: sql-migrations
+          hostPath:
+            path: /opt/logivern/backend/db/mysql
+            type: Directory

@@ -112,6 +112,7 @@ jobs:
         if: >-
           github.event_name == 'pull_request' ||
           github.event_name == 'workflow_dispatch' ||
+          github.ref == 'refs/heads/release/platform-integration' ||
           github.ref == 'refs/heads/main' ||
           github.ref == 'refs/heads/master' ||
           (vars.SONAR_MAIN_BRANCH != '' && github.ref_name == vars.SONAR_MAIN_BRANCH)
@@ -187,10 +188,11 @@ jobs:
         if: >-
           github.event_name == 'pull_request' ||
           github.event_name == 'workflow_dispatch' ||
+          github.ref == 'refs/heads/release/platform-integration' ||
           github.ref == 'refs/heads/main' ||
           github.ref == 'refs/heads/master' ||
           (vars.SONAR_MAIN_BRANCH != '' && github.ref_name == vars.SONAR_MAIN_BRANCH)
-        uses: SonarSource/sonarqube-scan-action@v5
+        uses: SonarSource/sonarqube-scan-action@v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
