@@ -1,0 +1,12 @@
+# Override backend/.dockerignore (which excludes **/target) so Dockerfile.prebuilt can COPY prebuilt JARs.
+.git
+**/*.log
+**/src
+**/target/classes
+**/target/test-classes
+**/target/generated-sources
+**/target/generated-test-sources
+**/target/maven-archiver
+**/target/maven-status
+**/target/surefire-reports
+**/target/*.jar.original
