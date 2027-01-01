@@ -18,6 +18,11 @@ public enum ErrorCode {
     USER_EXISTED(1006, "Người dùng đã tồn tại", HttpStatus.BAD_REQUEST),
     ROLE_NOT_FOUND(1007, "Vai trò không tồn tại", HttpStatus.NOT_FOUND),
     USER_LOCKED(1008, "Tài khoản đang bị khóa hoặc ngưng hoạt động", HttpStatus.FORBIDDEN),
+    OTP_COOLDOWN_ACTIVE(1011, "Vui lòng đợi trước khi yêu cầu gửi lại mã OTP", HttpStatus.TOO_MANY_REQUESTS),
+    OTP_RATE_LIMITED(1012, "Bạn đã yêu cầu gửi mã OTP quá số lần cho phép trong 1 giờ", HttpStatus.TOO_MANY_REQUESTS),
+    OTP_INVALID_OR_EXPIRED(1013, "Mã OTP không hợp lệ hoặc đã hết hạn", HttpStatus.BAD_REQUEST),
+    OTP_LOCKED(1014, "Mã OTP đã bị khóa do nhập sai quá số lần quy định. Vui lòng gửi mã mới", HttpStatus.TOO_MANY_REQUESTS),
+    OTP_VERIFICATION_REQUIRED(1015, "Vui lòng xác thực mã OTP (Email hoặc SĐT) trước khi tiếp tục", HttpStatus.BAD_REQUEST),
 
     // 1100 - 1999: Asset Module
     VEHICLE_NOT_FOUND(1101, "Không tìm thấy phương tiện vận tải", HttpStatus.NOT_FOUND),

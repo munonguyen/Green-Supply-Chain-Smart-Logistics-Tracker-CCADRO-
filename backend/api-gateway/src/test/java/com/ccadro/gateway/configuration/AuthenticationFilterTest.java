@@ -111,6 +111,25 @@ class AuthenticationFilterTest {
   }
 
   @Test
+  void authOtpPublicAndAccountRoutesRespectBoundary() {
+    when(filterChain.filter(any())).thenReturn(Mono.empty());
+    for (String path : java.util.List.of(
+        "/api/v1/auth/otp/send",
+        "/api/v1/auth/otp/verify",
+        "/api/v1/auth/forgot-password/reset")) {
+      MockServerWebExchange ex = MockServerWebExchange.from(MockServerHttpRequest.post(path).build());
+      StepVerifier.create(filter.filter(ex, filterChain)).verifyComplete();
+    }
+    verify(filterChain, times(3)).filter(any());
+
+    for (String action : new String[] {"otp/account/status", "otp/account/send", "otp/account/verify"}) {
+      Boolean allowed = org.springframework.test.util.ReflectionTestUtils.invokeMethod(
+          filter, "isAuthorized", "/api/v1/auth/" + action, HttpMethod.POST, "ROLE_CUSTOMER", "COMPANY-A");
+      assertEquals(Boolean.TRUE, allowed, action);
+    }
+  }
+
+  @Test
   void onlyNativeProviderCallbacksArePublicAndUntrustedIdentityHeadersAreRemoved() {
     when(filterChain.filter(any())).thenReturn(Mono.empty());
     var nativeIpn = MockServerWebExchange.from(MockServerHttpRequest.get("/api/v1/payments/ipn/vnpay")

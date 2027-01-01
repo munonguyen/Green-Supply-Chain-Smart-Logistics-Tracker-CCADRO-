@@ -158,7 +158,10 @@ async function fetchJson(endpoint, options = {}) {
     endpoint.includes('/api/v1/auth/token') ||
     endpoint.includes('/api/v1/auth/refresh') ||
     endpoint.includes('/api/v1/auth/logout') ||
-    endpoint.includes('/api/v1/auth/register');
+    endpoint.includes('/api/v1/auth/register') ||
+    endpoint.includes('/api/v1/auth/otp/send') ||
+    endpoint.includes('/api/v1/auth/otp/verify') ||
+    endpoint.includes('/api/v1/auth/forgot-password/reset');
 
   const res = await fetch(url, {
     ...(isAuthSessionEndpoint ? { credentials: 'include' } : {}),
@@ -176,6 +179,9 @@ async function fetchJson(endpoint, options = {}) {
     !endpoint.includes('/api/v1/auth/refresh') &&
     !endpoint.includes('/api/v1/auth/logout') &&
     !endpoint.includes('/api/v1/auth/register') &&
+    !endpoint.includes('/api/v1/auth/otp/send') &&
+    !endpoint.includes('/api/v1/auth/otp/verify') &&
+    !endpoint.includes('/api/v1/auth/forgot-password/reset') &&
     !endpoint.includes('/api/v1/auth/introspect')
   ) {
     if (!_retriedAfterRefresh) {
@@ -360,6 +366,32 @@ export const api = {
     fetchJson('/api/v1/auth/register', {
       method: 'POST',
       body: JSON.stringify(data)
+    }),
+  sendAuthOtp: (payload) =>
+    fetchJson('/api/v1/auth/otp/send', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  verifyAuthOtp: (payload) =>
+    fetchJson('/api/v1/auth/otp/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  resetPasswordWithOtp: (payload) =>
+    fetchJson('/api/v1/auth/forgot-password/reset', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  getAccountOtpStatus: () => fetchJson('/api/v1/auth/otp/account/status'),
+  sendAccountOtp: (payload) =>
+    fetchJson('/api/v1/auth/otp/account/send', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    }),
+  verifyAccountOtp: (payload) =>
+    fetchJson('/api/v1/auth/otp/account/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload)
     }),
   changePassword: (currentPassword, newPassword) =>
     fetchJson('/api/v1/auth/change-password', {
