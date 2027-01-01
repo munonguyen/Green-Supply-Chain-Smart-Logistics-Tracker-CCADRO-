@@ -42,6 +42,7 @@ public class HubIamAccount {
 
     @Builder.Default
     @Column(name = "password_algo", nullable = false, length = 30)
+    @SuppressWarnings("java:S2068") // Hash algorithm identifier ("BCRYPT-10"), not a password
     String passwordAlgo = DEFAULT_HASH_ALGORITHM;
 
     @Column(name = "full_name", nullable = false, length = 150)
