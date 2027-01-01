@@ -2,9 +2,9 @@ name: Verdant Continuous Integration
 
 on:
   push:
-    branches: [ main, master, 'feature/**', 'release/**', 'refactor/**' ]
+    branches: [ main, master, dev, develop, 'feature/**', 'release/**', 'refactor/**' ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ main, master, 'release/**' ]
   workflow_dispatch:
 
 permissions:
@@ -13,6 +13,11 @@ permissions:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION || 'munonguyen' }}
+  SONAR_PROJECT_KEY_BACKEND: ${{ vars.SONAR_PROJECT_KEY_BACKEND || 'ccadro-backend' }}
+  SONAR_PROJECT_KEY_FRONTEND: ${{ vars.SONAR_PROJECT_KEY_FRONTEND || 'ccadro-frontend' }}
 
 jobs:
   https-boundary:
@@ -75,6 +80,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -101,6 +108,21 @@ jobs:
           MYSQL_PASSWORD=ci_root_isolated_only mvn -N -B -ntp flyway:migrate -DMYSQL_DATABASE=warehouse_fix_ci -DMYSQL_USER=root
           mvn -B -ntp test
 
+      - name: SonarCloud Scan (Backend)
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -z "$SONAR_TOKEN" ]; then
+            echo "::error::SONAR_TOKEN secret is not set. Add it in Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          cd backend
+          mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+            -Dsonar.host.url=https://sonarcloud.io \
+            -Dsonar.organization="${SONAR_ORGANIZATION}" \
+            -Dsonar.projectKey="${SONAR_PROJECT_KEY_BACKEND}" \
+            -Dsonar.qualitygate.wait=true
+
       - name: Summarize tests and require native integration suites
         if: always()
         run: |
@@ -125,6 +147,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -152,6 +176,17 @@ jobs:
         run: |
           cd frontend
           npm run build
+
+      - name: SonarCloud Scan (Frontend)
+        uses: SonarSource/sonarqube-scan-action@v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          projectBaseDir: frontend
+          args: >
+            -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY_FRONTEND }}
+            -Dsonar.qualitygate.wait=true
 
       - name: Upload frontend test evidence
         if: always()
