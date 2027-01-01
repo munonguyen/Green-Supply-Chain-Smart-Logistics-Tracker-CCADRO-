@@ -109,6 +109,12 @@ jobs:
           mvn -B -ntp test
 
       - name: SonarCloud Scan (Backend)
+        if: >-
+          github.event_name == 'pull_request' ||
+          github.event_name == 'workflow_dispatch' ||
+          github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/master' ||
+          (vars.SONAR_MAIN_BRANCH != '' && github.ref_name == vars.SONAR_MAIN_BRANCH)
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
@@ -178,6 +184,12 @@ jobs:
           npm run build
 
       - name: SonarCloud Scan (Frontend)
+        if: >-
+          github.event_name == 'pull_request' ||
+          github.event_name == 'workflow_dispatch' ||
+          github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/master' ||
+          (vars.SONAR_MAIN_BRANCH != '' && github.ref_name == vars.SONAR_MAIN_BRANCH)
         uses: SonarSource/sonarqube-scan-action@v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
