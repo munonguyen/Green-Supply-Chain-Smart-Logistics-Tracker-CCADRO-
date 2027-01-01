@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useTheme } from '../../../context/ThemeContext';
+import { secureRandomInt } from '../../../utils/secureRandom';
 import CcadroLogo from '../ui/CcadroLogo';
 
 const INCIDENT_CATEGORIES = [
@@ -64,7 +65,7 @@ export default function ErrorReportModal({
   if (!isOpen) return null;
 
   const diagnosticPayload = {
-    ticketId: submittedTicket || `INC-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 900 + 100)}`,
+    ticketId: submittedTicket || `INC-${Date.now().toString(36).toUpperCase()}-${secureRandomInt(100, 1000)}`,
     timestamp: new Date().toISOString(),
     vnTime: new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }),
     url: typeof window !== 'undefined' ? window.location.href : contextPath,

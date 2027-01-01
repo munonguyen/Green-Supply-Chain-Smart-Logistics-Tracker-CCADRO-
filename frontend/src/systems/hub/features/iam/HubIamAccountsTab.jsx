@@ -94,7 +94,7 @@ export default function HubIamAccountsTab({
         // Offline / Vite standalone mode uses AuthContext IAM ledger
       }
     };
-    syncRemoteIam();
+    void syncRemoteIam();
     return () => {
       active = false;
     };

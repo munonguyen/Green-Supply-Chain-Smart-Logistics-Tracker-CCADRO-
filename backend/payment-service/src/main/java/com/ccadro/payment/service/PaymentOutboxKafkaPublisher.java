@@ -94,27 +94,34 @@ public class PaymentOutboxKafkaPublisher {
                             evidenceId
                     );
                 }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                markPublishFailure(outboxId, evidenceId, retries, ex);
             } catch (Exception ex) {
-                int nextRetries = retries + 1;
-                boolean deadLetter = nextRetries >= properties.getMaxAttempts();
-                jdbc.update(
-                        "UPDATE outbox_event SET retry_count = ?, status = ? WHERE id = ?",
-                        nextRetries,
-                        deadLetter ? "FAILED_DLQ" : "PENDING",
-                        outboxId
-                );
-                if (evidenceId != null) {
-                    jdbc.update(
-                            "UPDATE payment_evidence SET attempts = ?, delivery_status = CASE WHEN delivery_status IN ('DELIVERED','PROVIDER_ACCEPTED','QUEUED','REVIEW_REQUIRED') THEN delivery_status ELSE ? END, last_error = ? WHERE id = ?",
-                            nextRetries,
-                            deadLetter ? "FAILED" : "PENDING",
-                            "Kafka publish error: " + truncate(ex.getMessage(), 300),
-                            evidenceId
-                    );
-                }
-                log.warn("event=outbox.payment.failed event_id={} attempt={} error_type={}",outboxId,nextRetries,ex.getClass().getSimpleName());
+                markPublishFailure(outboxId, evidenceId, retries, ex);
             }
         }
+    }
+
+    private void markPublishFailure(UUID outboxId, UUID evidenceId, int retries, Exception ex) {
+        int nextRetries = retries + 1;
+        boolean deadLetter = nextRetries >= properties.getMaxAttempts();
+        jdbc.update(
+                "UPDATE outbox_event SET retry_count = ?, status = ? WHERE id = ?",
+                nextRetries,
+                deadLetter ? "FAILED_DLQ" : "PENDING",
+                outboxId
+        );
+        if (evidenceId != null) {
+            jdbc.update(
+                    "UPDATE payment_evidence SET attempts = ?, delivery_status = CASE WHEN delivery_status IN ('DELIVERED','PROVIDER_ACCEPTED','QUEUED','REVIEW_REQUIRED') THEN delivery_status ELSE ? END, last_error = ? WHERE id = ?",
+                    nextRetries,
+                    deadLetter ? "FAILED" : "PENDING",
+                    "Kafka publish error: " + truncate(ex.getMessage(), 300),
+                    evidenceId
+            );
+        }
+        log.warn("event=outbox.payment.failed event_id={} attempt={} error_type={}", outboxId, nextRetries, ex.getClass().getSimpleName());
     }
 
     private String resolvePartitionKey(String payloadText, UUID evidenceId) {

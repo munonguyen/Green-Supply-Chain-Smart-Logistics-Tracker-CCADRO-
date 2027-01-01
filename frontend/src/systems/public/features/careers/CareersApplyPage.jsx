@@ -77,7 +77,7 @@ export default function CareersApplyPage() {
 
   useEffect(() => {
     let mounted = true;
-    (async () => {
+    void (async () => {
       try {
         const res = await api.getCareerOpenings();
         const rows = Array.isArray(res?.result) ? res.result : Array.isArray(res) ? res : [];

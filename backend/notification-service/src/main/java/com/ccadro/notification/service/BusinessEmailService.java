@@ -83,17 +83,24 @@ SELECT * FROM (
             "UPDATE business_email_outbox SET status='PUBLISHED',published_at=now(),last_error=NULL"
                 + " WHERE id=?",
             row.get("id"));
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        markBusinessEmailRetry(row);
       } catch (Exception e) {
-        int attempts = ((Number) row.get("attempts")).intValue() + 1;
-        jdbc.update(
-            "UPDATE business_email_outbox SET attempts = ?, status = ?, last_error = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND WHERE id = ?",
-            attempts,
-            "PENDING",
-            "Kafka publication unavailable",
-            retrySeconds,
-            row.get("id"));
+        markBusinessEmailRetry(row);
       }
     }
+  }
+
+  private void markBusinessEmailRetry(Map<String, Object> row) {
+    int attempts = ((Number) row.get("attempts")).intValue() + 1;
+    jdbc.update(
+        "UPDATE business_email_outbox SET attempts = ?, status = ?, last_error = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND WHERE id = ?",
+        attempts,
+        "PENDING",
+        "Kafka publication unavailable",
+        retrySeconds,
+        row.get("id"));
   }
 
   @KafkaListener(containerFactory="financialKafkaListenerContainerFactory",
@@ -261,10 +268,10 @@ SELECT * FROM (
     if (!Set.of("CONTRACT", "PAYMENT").contains(request.kind()))
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Loại email không hợp lệ");
     boolean payment = "PAYMENT".equals(request.kind());
-    String table = payment ? "payment_email_inbox" : "contract_mail_inbox";
-    String key = payment ? "event_id" : "id";
     var rows =
-        jdbc.queryForList("SELECT status FROM " + table + " WHERE " + key + "=? FOR UPDATE", id);
+        payment
+            ? jdbc.queryForList("SELECT status FROM payment_email_inbox WHERE event_id=? FOR UPDATE", id)
+            : jdbc.queryForList("SELECT status FROM contract_mail_inbox WHERE id=? FOR UPDATE", id);
     if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     if (!Set.of("FAILED", "REVIEW_REQUIRED").contains(rows.get(0).get("status"))
         || !request.providerChecked()
@@ -280,15 +287,15 @@ SELECT * FROM (
         id,
         actor,
         request.evidenceReference());
-    jdbc.update(
-        "UPDATE "
-            + table
-            + " SET status='PENDING',attempts=0,next_attempt_at=now(),processing_started_at=NULL,last_error=NULL"
-            + (payment ? ",status_callback_pending=false" : "")
-            + " WHERE "
-            + key
-            + "=?",
-        id);
+    if (payment) {
+      jdbc.update(
+          "UPDATE payment_email_inbox SET status='PENDING',attempts=0,next_attempt_at=now(),processing_started_at=NULL,last_error=NULL,status_callback_pending=false WHERE event_id=?",
+          id);
+    } else {
+      jdbc.update(
+          "UPDATE contract_mail_inbox SET status='PENDING',attempts=0,next_attempt_at=now(),processing_started_at=NULL,last_error=NULL WHERE id=?",
+          id);
+    }
   }
 
   boolean portalConfigured() {

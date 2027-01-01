@@ -18,6 +18,7 @@ import java.util.*;
 @Service
 @RequiredArgsConstructor
 public class ContainerDeviceService {
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private final JdbcTemplate jdbc;
     private final ContainerRepository containers;
     private final ContainerService containerService;
@@ -91,7 +92,7 @@ public class ContainerDeviceService {
             throw bad("Mã thiết bị đã được gắn cho container khác.");
         }
         byte[] random = new byte[32];
-        new SecureRandom().nextBytes(random);
+        SECURE_RANDOM.nextBytes(random);
         String key = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
         jdbc.update("INSERT INTO container_device_connection (container_code, device_id, label, key_hash, configured_by) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE  device_id=VALUES(device_id),label=VALUES(label),\n  key_hash=VALUES(key_hash),enabled=true,configured_by=VALUES(configured_by),\n  configured_at=now(),last_received_at=null,last_observed_at=null\n",code,request.deviceId(),request.label().trim(),hash(key),actor);
         jdbc.update("""

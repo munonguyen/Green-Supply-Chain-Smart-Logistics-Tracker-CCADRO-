@@ -45,7 +45,7 @@ export default function DispatchPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([
+    void Promise.allSettled([
       api.getShipmentById(shipmentId),
       api.getActiveRouteVersion(shipmentId),
       api.getVehicles(),

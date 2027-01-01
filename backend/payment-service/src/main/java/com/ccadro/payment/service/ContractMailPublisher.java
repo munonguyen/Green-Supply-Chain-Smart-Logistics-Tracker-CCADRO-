@@ -56,16 +56,23 @@ public class ContractMailPublisher {
         jdbc.update(
             "UPDATE contract_mail_outbox SET status='PUBLISHED',last_error=NULL WHERE id=?",
             row.get("id"));
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        markContractMailRetry(row);
       } catch (Exception e) {
-        int attempts = ((Number) row.get("attempts")).intValue() + 1;
-        jdbc.update(
-            "UPDATE contract_mail_outbox SET attempts = ?, status = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND, last_error = ? WHERE id = ?",
-            attempts,
-            attempts >= properties.getMaxAttempts() ? "FAILED" : "PENDING",
-            properties.getRetrySeconds(),
-            "Kafka publication failed",
-            row.get("id"));
+        markContractMailRetry(row);
       }
     }
+  }
+
+  private void markContractMailRetry(Map<String, Object> row) {
+    int attempts = ((Number) row.get("attempts")).intValue() + 1;
+    jdbc.update(
+        "UPDATE contract_mail_outbox SET attempts = ?, status = ?, next_attempt_at = CURRENT_TIMESTAMP() + INTERVAL ? SECOND, last_error = ? WHERE id = ?",
+        attempts,
+        attempts >= properties.getMaxAttempts() ? "FAILED" : "PENDING",
+        properties.getRetrySeconds(),
+        "Kafka publication failed",
+        row.get("id"));
   }
 }

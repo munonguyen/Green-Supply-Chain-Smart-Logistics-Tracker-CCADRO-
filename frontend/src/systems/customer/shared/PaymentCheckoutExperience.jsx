@@ -74,9 +74,9 @@ export default function PaymentCheckoutExperience({
   useEffect(() => {
     const requests = generation;
     setJourney(null);
-    refresh();
+    void refresh();
     const timer = setInterval(() => {
-      if (!document.hidden) refresh();
+      if (!document.hidden) void refresh();
     }, 5000);
     return () => {
       requests.current++;

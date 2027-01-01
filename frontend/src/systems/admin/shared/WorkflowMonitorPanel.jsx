@@ -79,7 +79,7 @@ export default function WorkflowMonitorPanel() {
   }, []);
   useEffect(() => {
     if (!open) return;
-    load();
+    void load();
     const timer = setInterval(load, REFRESH_MS);
     return () => clearInterval(timer);
   }, [open,load]);

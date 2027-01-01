@@ -1,5 +1,6 @@
 import Pagination from '../../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, hasBackendListSession } from '../../../../hooks/usePagedList';
+import { generateTemporaryPassword } from '../../../../utils/secureRandom';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Briefcase,
@@ -107,7 +108,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
   }, [remoteEnabled,reloadPage]);
 
   useEffect(() => {
-    loadApplications();
+    void loadApplications();
   }, [loadApplications]);
 
   const kpis = useMemo(() => {
@@ -211,7 +212,7 @@ export default function AdminApplicationsTab({ isAdmin = true, actorUsername = '
     setApproveModalApp(app);
     setApproveForm({
       username: suggestUsername(app),
-      temporaryPassword: 'Ccadro@2026',
+      temporaryPassword: generateTemporaryPassword(),
       department: DRIVER_ROLE_CODES.includes(app.roleCode) ? 'Đội Xe Vận Tải Xanh' : 'Phòng Nghiệp Vụ CCADRO',
       jobTitle: STAFF_ROLE_LABELS[app.roleCode] || app.roleCode,
       branchId: app.preferredBranchId || '',

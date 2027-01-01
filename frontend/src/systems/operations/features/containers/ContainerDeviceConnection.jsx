@@ -51,7 +51,7 @@ export default function ContainerDeviceConnection({ container, onRefresh, onSele
     }
   }, [container.containerCode]);
   useEffect(() => {
-    load();
+    void load();
     const timer = setInterval(load, 3000);
     return () => { clearInterval(timer); pending.current = null; };
   }, [load]);
@@ -110,7 +110,7 @@ export default function ContainerDeviceConnection({ container, onRefresh, onSele
   useEffect(() => {
     if (actionRequest?.target !== 'trip-link' || !state || linkedRequest.current === actionRequest.id) return;
     linkedRequest.current = actionRequest.id;
-    if (!route && container.status === 'IN_TRANSIT') openTripLink();
+    if (!route && container.status === 'IN_TRANSIT') void openTripLink();
   }, [actionRequest, state, route, container.status, openTripLink]);
   return (
     <section className="dispatch-device-binding" aria-label="Liên kết thiết bị GPS và định tuyến"

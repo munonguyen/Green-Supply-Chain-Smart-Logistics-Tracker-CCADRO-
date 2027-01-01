@@ -94,14 +94,17 @@ public class PagedListController {
     UUID driverId = driver(scope) ? assets.getCurrentDriverProfile(actor, scope).getId() : null;
     var values =
         driverId == null ? Map.<String, Object>of() : Map.<String, Object>of("driver", driverId);
-    String where =
-        " WHERE NOT is_deleted" + (driverId == null ? "" : " AND assigned_driver_id=:driver");
     var named = new NamedParameterJdbcTemplate(jdbc);
     var data = new LinkedHashMap<String, Object>();
     data.put(
         "statuses",
-        named.queryForList(
-            "SELECT status,count(*) AS count FROM container" + where + " GROUP BY status", values));
+        driverId == null
+            ? named.queryForList(
+                "SELECT status,count(*) AS count FROM container WHERE NOT is_deleted GROUP BY status",
+                values)
+            : named.queryForList(
+                "SELECT status,count(*) AS count FROM container WHERE NOT is_deleted AND assigned_driver_id=:driver GROUP BY status",
+                values));
     data.put(
         "attention",
         JpaPages.count(

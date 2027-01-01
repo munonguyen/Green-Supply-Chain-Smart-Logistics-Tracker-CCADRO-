@@ -95,7 +95,7 @@ export default function DataManagementPage() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => { void refresh(); }, [refresh]);
 
   const summary = useMemo(() => {
     const values = Object.values(records);

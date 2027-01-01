@@ -242,7 +242,7 @@ export default function EnergyMeasurements({
                 placeholder="Mã bản ghi CAN, biên bản chốt bồn, nguồn GPS, khoảng thời gian…"
               />
             </label>
-            <button className="btn btn-primary" disabled={busy || !selected || !observedTrip}>
+            <button type="submit" className="btn btn-primary" disabled={busy || !selected || !observedTrip}>
               Nộp phép đo để thẩm định
             </button>
           </form>

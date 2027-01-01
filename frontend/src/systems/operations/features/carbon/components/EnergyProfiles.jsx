@@ -116,7 +116,7 @@ export default function EnergyProfiles({
               placeholder="Tài liệu OEM, mã biên bản thử xe, ngày kiểm định…"
             />
           </label>
-          <button className="btn btn-primary" disabled={busy || !vehicleId}>
+          <button type="submit" className="btn btn-primary" disabled={busy || !vehicleId}>
             Lưu phiên bản hồ sơ
           </button>
         </form>

@@ -152,7 +152,7 @@ export default function ContainerRoutePlanner({ container, shipment, shipmentSta
   }, [shipmentId]);
 
   useEffect(() => {
-    refreshRoutes();
+    void refreshRoutes();
   }, [refreshRoutes]);
 
   const sortedCandidates = useMemo(

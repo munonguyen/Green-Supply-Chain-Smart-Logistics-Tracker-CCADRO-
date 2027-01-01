@@ -56,17 +56,18 @@ public class PagedListController {
 
   private Map<UUID, Long> counts(String table, String relation, List<UUID> ids) {
     if (ids.isEmpty()) return Map.of();
+    String sql;
+    if ("users".equals(table) && "company_id".equals(relation)) {
+      sql = "SELECT company_id AS owner,count(*) AS n FROM users WHERE is_deleted=false AND company_id IN (:ids) GROUP BY company_id";
+    } else if ("staff_profiles".equals(table) && "branch_id".equals(relation)) {
+      sql = "SELECT branch_id AS owner,count(*) AS n FROM staff_profiles WHERE is_deleted=false AND branch_id IN (:ids) GROUP BY branch_id";
+    } else {
+      throw new IllegalArgumentException("Unsupported count target: " + table + "." + relation);
+    }
     var result = new HashMap<UUID, Long>();
     new NamedParameterJdbcTemplate(jdbc)
         .query(
-            "SELECT "
-                + relation
-                + " AS owner,count(*) AS n FROM "
-                + table
-                + " WHERE is_deleted=false AND "
-                + relation
-                + " IN (:ids) GROUP BY "
-                + relation,
+            sql,
             Map.of("ids", ids),
             rs -> {
               result.put(com.ccadro.database.SqlValues.uuid(rs.getObject("owner")), rs.getLong("n"));
@@ -304,48 +305,56 @@ public class PagedListController {
       @RequestHeader("X-Auth-Scope") String scope,
       @RequestParam(required = false) String roleCodes) {
     read(scope, true);
-    String where = roleCodes == null || roleCodes.isBlank() ? "" : " WHERE role_code IN (:roles)";
+    boolean hasRoles = roleCodes != null && !roleCodes.isBlank();
     Map<String, Object> values =
-        where.isEmpty() ? Map.of() : Map.of("roles", Arrays.asList(roleCodes.split(",")));
+        hasRoles ? Map.of("roles", Arrays.asList(roleCodes.split(","))) : Map.of();
     var named = new NamedParameterJdbcTemplate(jdbc);
     var data =
         named.queryForMap(
-            """
-            SELECT COUNT(CASE WHEN NOT is_deleted THEN 1
-                         END) AS active, COUNT(CASE WHEN is_deleted THEN 1
-                                               END) AS deleted,
-                   COUNT(CASE WHEN NOT is_deleted
-                                  AND verification_status = 'APPROVED' THEN 1
-                         END) AS approved,
-                   COUNT(CASE
-                             WHEN NOT is_deleted
-                                  AND verification_status IN ('PENDING_REVIEW',
-                                                          'REVISION_REQUIRED') THEN 1
-                         END) AS pending, COALESCE(SUM(CASE WHEN NOT is_deleted THEN base_salary_vnd
-                                                       END), 0) AS salary
-            FROM staff_profiles
-            """
-                + where,
+            hasRoles
+                ? """
+                  SELECT COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active,
+                         COUNT(CASE WHEN is_deleted THEN 1 END) AS deleted,
+                         COUNT(CASE WHEN NOT is_deleted AND verification_status = 'APPROVED' THEN 1 END) AS approved,
+                         COUNT(CASE WHEN NOT is_deleted AND verification_status IN ('PENDING_REVIEW', 'REVISION_REQUIRED') THEN 1 END) AS pending,
+                         COALESCE(SUM(CASE WHEN NOT is_deleted THEN base_salary_vnd END), 0) AS salary
+                  FROM staff_profiles
+                  WHERE role_code IN (:roles)
+                  """
+                : """
+                  SELECT COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active,
+                         COUNT(CASE WHEN is_deleted THEN 1 END) AS deleted,
+                         COUNT(CASE WHEN NOT is_deleted AND verification_status = 'APPROVED' THEN 1 END) AS approved,
+                         COUNT(CASE WHEN NOT is_deleted AND verification_status IN ('PENDING_REVIEW', 'REVISION_REQUIRED') THEN 1 END) AS pending,
+                         COALESCE(SUM(CASE WHEN NOT is_deleted THEN base_salary_vnd END), 0) AS salary
+                  FROM staff_profiles
+                  """,
             values);
     data.put(
         "roles",
         named.queryForList(
-            """
-            SELECT role_code, COUNT(CASE WHEN NOT is_deleted THEN 1
-                                    END) AS COUNT,
-                   COUNT(CASE WHEN NOT is_deleted
-                                  AND status = 'ACTIVE' THEN 1
-                         END) AS active_count, COUNT(CASE WHEN NOT is_deleted
-                                                              AND status = 'ON_LEAVE' THEN 1
-                                                     END) AS leave_count,
-                   COUNT(CASE WHEN NOT is_deleted
-                                  AND status = 'SUSPENDED' THEN 1
-                         END) AS suspended_count, COALESCE(SUM(CASE WHEN NOT is_deleted THEN base_salary_vnd
-                                                               END), 0) AS payroll
-            FROM staff_profiles
-            """
-                + where
-                + " GROUP BY role_code",
+            hasRoles
+                ? """
+                  SELECT role_code,
+                         COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS COUNT,
+                         COUNT(CASE WHEN NOT is_deleted AND status = 'ACTIVE' THEN 1 END) AS active_count,
+                         COUNT(CASE WHEN NOT is_deleted AND status = 'ON_LEAVE' THEN 1 END) AS leave_count,
+                         COUNT(CASE WHEN NOT is_deleted AND status = 'SUSPENDED' THEN 1 END) AS suspended_count,
+                         COALESCE(SUM(CASE WHEN NOT is_deleted THEN base_salary_vnd END), 0) AS payroll
+                  FROM staff_profiles
+                  WHERE role_code IN (:roles)
+                  GROUP BY role_code
+                  """
+                : """
+                  SELECT role_code,
+                         COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS COUNT,
+                         COUNT(CASE WHEN NOT is_deleted AND status = 'ACTIVE' THEN 1 END) AS active_count,
+                         COUNT(CASE WHEN NOT is_deleted AND status = 'ON_LEAVE' THEN 1 END) AS leave_count,
+                         COUNT(CASE WHEN NOT is_deleted AND status = 'SUSPENDED' THEN 1 END) AS suspended_count,
+                         COALESCE(SUM(CASE WHEN NOT is_deleted THEN base_salary_vnd END), 0) AS payroll
+                  FROM staff_profiles
+                  GROUP BY role_code
+                  """,
             values));
     return PageEnvelope.of(data);
   }

@@ -20,10 +20,9 @@ public class PaymentEvidenceRelay {
  @Transactional
  public void relay() {
   if(properties.getInternalToken().isBlank()) return;
-  String outboxFilter = properties.isKafkaEnabled()
-    ? "AND NOT EXISTS (SELECT 1 FROM outbox_event o WHERE o.aggregate_type = 'PAYMENT_EVIDENCE' AND o.aggregate_id = payment_evidence.id)"
-    : "";
-  var rows=jdbc.queryForList("SELECT * FROM payment_evidence WHERE delivery_status='PENDING' AND next_attempt_at <= NOW() " + outboxFilter + " ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED");
+  var rows = properties.isKafkaEnabled()
+    ? jdbc.queryForList("SELECT * FROM payment_evidence WHERE delivery_status='PENDING' AND next_attempt_at <= NOW() AND NOT EXISTS (SELECT 1 FROM outbox_event o WHERE o.aggregate_type = 'PAYMENT_EVIDENCE' AND o.aggregate_id = payment_evidence.id) ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED")
+    : jdbc.queryForList("SELECT * FROM payment_evidence WHERE delivery_status='PENDING' AND next_attempt_at <= NOW() ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED");
   var factory=new SimpleClientHttpRequestFactory();factory.setConnectTimeout(3000);factory.setReadTimeout(10000);
   var client=observedClient().baseUrl(properties.getNotificationUrl()).requestFactory(factory).build();
   for(var row:rows){

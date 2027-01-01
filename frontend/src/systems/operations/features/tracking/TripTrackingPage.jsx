@@ -140,7 +140,7 @@ function TripTrackingView({ tripId }) {
   }, [tripId, acceptSnapshot]);
 
   useEffect(() => {
-    fetchRealTripData();
+    void fetchRealTripData();
   }, [fetchRealTripData]);
 
   // Live SSE Stream + 10s backend refresh

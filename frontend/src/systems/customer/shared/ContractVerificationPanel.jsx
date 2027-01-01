@@ -83,7 +83,7 @@ export default function ContractVerificationPanel({ number, user, contractType =
   };
   const submit = (event) => {
     event.preventDefault();
-    run(async () =>
+    void run(async () =>
       api.submitContractVerification(number, {
         representativeName: review.approved_representative_name,
         documentSha256: review.document_sha256,
@@ -178,7 +178,7 @@ export default function ContractVerificationPanel({ number, user, contractType =
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            run(() =>
+            void run(() =>
               api.reviewContractVerification(number, {
                 approve: true,
                 ...checks,

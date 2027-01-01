@@ -169,7 +169,10 @@ public class PaymentEvidenceEmailWorker {
                 event.put("errorMessage",row.get("last_error"));
                 kafkaTemplate.send(emailStatusTopic,row.get("event_id").toString(),objectMapper.writeValueAsString(event)).get(5,java.util.concurrent.TimeUnit.SECONDS);
                 jdbc.update("UPDATE payment_email_inbox SET status_callback_pending=false WHERE event_id=?",row.get("event_id"));
-            } catch(Exception ex) {
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                log.warn("Payment email status callback interrupted; remains pending for retry");
+            } catch (Exception ex) {
                 log.warn("Payment email status callback remains pending for retry");
             }
         }

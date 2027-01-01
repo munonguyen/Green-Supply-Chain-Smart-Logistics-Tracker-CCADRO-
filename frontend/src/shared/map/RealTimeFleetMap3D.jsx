@@ -61,9 +61,13 @@ export default function RealTimeFleetMap3D({
         if (active) setSyncing(false);
       }
     };
-    refreshRef.current = refresh;
-    refresh();
-    const poll = setInterval(refresh, 10000);
+    refreshRef.current = () => {
+      void refresh();
+    };
+    void refresh();
+    const poll = setInterval(() => {
+      void refresh();
+    }, 10000);
     const clock = setInterval(() => setNow(Date.now()), 1000);
     let es;
     if (window.EventSource) {

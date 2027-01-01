@@ -83,7 +83,7 @@ function ApplicationReview({ row, onChange }) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          decide(true);
+          void decide(true);
         }}
       >
         {Object.entries(CHECKS).map(([key, label]) => (
@@ -143,7 +143,7 @@ export default function CompanyRegistrationPanel({ admin = false }) {
     }
   }, [admin,remoteEnabled,reloadPage]);
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
   const submit = async (e) => {
     e.preventDefault();

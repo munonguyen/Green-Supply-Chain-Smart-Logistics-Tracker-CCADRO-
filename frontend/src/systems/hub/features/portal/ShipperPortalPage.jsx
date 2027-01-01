@@ -1240,9 +1240,9 @@ export default function ShipperPortalPage() {
     }, [selectedHubCode, strictHubIsolationEnforced, user?.username, demoIdentity]);
 
     useEffect(() => {
-        refreshHubEcosystem();
+        void refreshHubEcosystem();
         const pollTimer = setInterval(() => {
-            refreshHubEcosystem();
+            void refreshHubEcosystem();
         }, 12000);
         return () => clearInterval(pollTimer);
     }, [refreshHubEcosystem]);
@@ -1283,7 +1283,7 @@ export default function ShipperPortalPage() {
             });
             es.addEventListener('hub-workspace-update', () => {
                 setSseConnected(true);
-                refreshHubEcosystem();
+                void refreshHubEcosystem();
             });
             es.onerror = () => {
                 setSseConnected(false);
@@ -2320,7 +2320,7 @@ export default function ShipperPortalPage() {
                 return;
             }
             if (found.dispatchStatus === 'ASSIGNED_TO_SHIPPER') {
-                handleUpdateItemStatus(found, 'OUT_FOR_DELIVERY');
+                void handleUpdateItemStatus(found, 'OUT_FOR_DELIVERY');
                 return;
             }
             if (found.dispatchStatus === 'OUT_FOR_DELIVERY') {
@@ -2705,7 +2705,7 @@ export default function ShipperPortalPage() {
 
     const openDriverChat = useCallback(async (handover) => {
         setChatContainerCode(handover.containerCode);
-        markChatThreadRead(handover.containerCode, 'CUSTOMER');
+        void markChatThreadRead(handover.containerCode, 'CUSTOMER');
         setChatThreadsMap(loadChatThreadsMap());
         if (handover.driverCode) {
             await syncChatThreadFromDb(handover.containerCode, handover.driverCode);
@@ -4678,7 +4678,7 @@ export default function ShipperPortalPage() {
                                                                     type="button"
                                                                     data-testid={`btn-open-pod-${item.itemCode}`}
                                                                     onClick={() => {
-                                                                        handleCheckInStopArrival(item);
+                                                                        void handleCheckInStopArrival(item);
                                                                         setPhotoPodModalItem(item);
                                                                     }}
                                                                     style={{
@@ -4979,7 +4979,7 @@ export default function ShipperPortalPage() {
                                                             onClick={() => {
                                                                 setSelectedHubCode(h.hubCode);
                                                                 setActiveTab('dispatch');
-                                                                handleAutoDispatchByProximity(h.hubCode, h.containerCode);
+                                                                void handleAutoDispatchByProximity(h.hubCode, h.containerCode);
                                                             }}
                                                             style={{
                                                                 padding: '7px 12px',

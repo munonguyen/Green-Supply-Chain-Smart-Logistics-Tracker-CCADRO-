@@ -15,42 +15,38 @@ public class AdminDataService {
 
     private final JdbcTemplate jdbc;
 
-    private record Dataset(String key, String table, boolean softDelete) {}
+    private record Dataset(String key, String countSql) {}
 
     private static final List<Dataset> DATASETS = List.of(
-            new Dataset("users", "users", true),
-            new Dataset("staff", "staff_profiles", true),
-            new Dataset("branches", "branches", true),
-            new Dataset("companies", "companies", true),
-            new Dataset("drivers", "driver", true),
-            new Dataset("vehicles", "vehicle", true),
-            new Dataset("containers", "container", true),
-            new Dataset("manifest", "container_cargo_manifest_item", true),
-            new Dataset("shipments", "shipment", true),
-            new Dataset("trips", "trip", true),
-            new Dataset("incidents", "field_incident", true),
-            new Dataset("contracts", "b2b_contracts", true),
-            new Dataset("payments", "payment_transactions", true),
-            new Dataset("notifications", "emergency_notification", false),
-            new Dataset("routes", "route_version", false),
-            new Dataset("carbon", "emission_calculation", false),
-            new Dataset("inspections", "pre_trip_inspection", false),
-            new Dataset("applications", "job_applications", false),
-            new Dataset("hubs", "local_distribution_hub", false),
-            new Dataset("outbox", "outbox_event", false),
-            new Dataset("sagas", "saga_state_log", false),
-            new Dataset("hubAccounts", "hub_accounts", true));
+            new Dataset("users", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM users"),
+            new Dataset("staff", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM staff_profiles"),
+            new Dataset("branches", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM branches"),
+            new Dataset("companies", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM companies"),
+            new Dataset("drivers", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM driver"),
+            new Dataset("vehicles", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM vehicle"),
+            new Dataset("containers", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM container"),
+            new Dataset("manifest", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM container_cargo_manifest_item"),
+            new Dataset("shipments", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM shipment"),
+            new Dataset("trips", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM trip"),
+            new Dataset("incidents", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM field_incident"),
+            new Dataset("contracts", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM b2b_contracts"),
+            new Dataset("payments", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM payment_transactions"),
+            new Dataset("notifications", "SELECT count(*) AS total, count(*) AS active FROM emergency_notification"),
+            new Dataset("routes", "SELECT count(*) AS total, count(*) AS active FROM route_version"),
+            new Dataset("carbon", "SELECT count(*) AS total, count(*) AS active FROM emission_calculation"),
+            new Dataset("inspections", "SELECT count(*) AS total, count(*) AS active FROM pre_trip_inspection"),
+            new Dataset("applications", "SELECT count(*) AS total, count(*) AS active FROM job_applications"),
+            new Dataset("hubs", "SELECT count(*) AS total, count(*) AS active FROM local_distribution_hub"),
+            new Dataset("outbox", "SELECT count(*) AS total, count(*) AS active FROM outbox_event"),
+            new Dataset("sagas", "SELECT count(*) AS total, count(*) AS active FROM saga_state_log"),
+            new Dataset("hubAccounts", "SELECT count(*) AS total, COUNT(CASE WHEN NOT is_deleted THEN 1 END) AS active FROM hub_accounts"));
 
     public Map<String, Object> inventory() {
         Map<String, Object> datasets = new LinkedHashMap<>();
         for (Dataset dataset : DATASETS) {
             try {
-                // Table identifiers come only from the static allowlist above.
-                String sql = "SELECT count(*) AS total, "
-                        + (dataset.softDelete() ? "COUNT(CASE WHEN NOT is_deleted THEN 1 END)" : "count(*)")
-                        + " AS active FROM "
-                        + dataset.table();
-                Map<String, Object> row = jdbc.queryForMap(sql);
+                // SQL queries come exclusively from the static allowlist above.
+                Map<String, Object> row = jdbc.queryForMap(dataset.countSql());
                 datasets.put(
                         dataset.key(),
                         Map.of(

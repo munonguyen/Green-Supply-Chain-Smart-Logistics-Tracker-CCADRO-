@@ -285,7 +285,7 @@ export default function DriverTerminalPage() {
   }, []);
 
   useEffect(() => {
-    loadFromBackend();
+    void loadFromBackend();
     const unsubChat = subscribeDriverChat(() => {
       setChatThreads(loadChatThreadsMap());
     });
@@ -368,7 +368,7 @@ export default function DriverTerminalPage() {
       } catch { /* The navigation view ages the last GPS fix while disconnected. */ }
       finally { pending = false; }
     };
-    refresh();
+    void refresh();
     const timer = window.setInterval(refresh, 15000);
     return () => { active = false; window.clearInterval(timer); };
   }, [activeTripId]);
@@ -475,7 +475,7 @@ export default function DriverTerminalPage() {
       }
     };
 
-    resolveRoute();
+    void resolveRoute();
     return () => {
       cancelled = true;
     };
@@ -795,7 +795,7 @@ export default function DriverTerminalPage() {
           position.coords.speed != null && position.coords.speed >= 0
             ? Number((position.coords.speed * 3.6).toFixed(1))
             : 0;
-        pushTelemetryToDb(null, {
+        void pushTelemetryToDb(null, {
           latitude: Number(position.coords.latitude.toFixed(6)),
           longitude: Number(position.coords.longitude.toFixed(6)),
           speedKmh,
@@ -818,7 +818,7 @@ export default function DriverTerminalPage() {
   useEffect(() => {
     if (!autoStream) return;
     const timer = setInterval(() => {
-      pushTelemetryToDb();
+      void pushTelemetryToDb();
     }, 5000);
     return () => clearInterval(timer);
   }, [autoStream, pushTelemetryToDb]);

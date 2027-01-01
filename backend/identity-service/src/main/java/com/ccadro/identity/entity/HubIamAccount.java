@@ -38,9 +38,11 @@ public class HubIamAccount {
     @Column(name = "password_hash", nullable = false)
     String passwordHash;
 
+    public static final String DEFAULT_HASH_ALGORITHM = "BCRYPT-10";
+
     @Builder.Default
     @Column(name = "password_algo", nullable = false, length = 30)
-    String passwordAlgo = "BCRYPT-10";
+    String passwordAlgo = DEFAULT_HASH_ALGORITHM;
 
     @Column(name = "full_name", nullable = false, length = 150)
     String fullName;

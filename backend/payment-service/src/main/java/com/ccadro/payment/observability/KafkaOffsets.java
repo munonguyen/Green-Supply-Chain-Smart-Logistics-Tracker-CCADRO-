@@ -96,6 +96,9 @@ public class KafkaOffsets {
         }
       }
       latest = Map.of("status", "AVAILABLE", "observedAt", Instant.now(), "partitions", rows);
+    } catch (InterruptedException unavailable) {
+      Thread.currentThread().interrupt();
+      latest = Map.of("status", "UNAVAILABLE", "observedAt", Instant.now(), "partitions", rows);
     } catch (Exception unavailable) {
       latest = Map.of("status", "UNAVAILABLE", "observedAt", Instant.now(), "partitions", rows);
     }

@@ -155,7 +155,7 @@ export default function ContainerManagementPage() {
   }, [refreshContainers]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   useEffect(() => {

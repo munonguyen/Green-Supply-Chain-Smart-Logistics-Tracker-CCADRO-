@@ -64,19 +64,26 @@ public class EmergencyNotificationPublisher {
                 String key = tripId != null ? tripId.toString() : UUID.randomUUID().toString();
                 kafkaTemplate.send(emergencyTopic, key, json).get();
                 log.info("Đã phát cảnh báo lệch tuyến [{}] lên Kafka topic {}", severity, emergencyTopic);
+            } catch (InterruptedException kafkaEx) {
+                Thread.currentThread().interrupt();
+                fallbackDispatch(payload);
             } catch (Exception kafkaEx) {
-                try {
-                    restClient.post()
-                            .uri(notificationServiceUrl + "/api/v1/notifications/dispatch")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .body(payload)
-                            .retrieve()
-                            .toBodilessEntity();
-                } catch (Exception restEx) {
-                    log.debug("Bỏ qua gửi thông báo lệch tuyến dự phòng: {}", restEx.getMessage());
-                }
+                fallbackDispatch(payload);
             }
         });
+    }
+
+    private void fallbackDispatch(Map<String, Object> payload) {
+        try {
+            restClient.post()
+                    .uri(notificationServiceUrl + "/api/v1/notifications/dispatch")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception restEx) {
+            log.debug("Bỏ qua gửi thông báo lệch tuyến dự phòng: {}", restEx.getMessage());
+        }
     }
 }
 

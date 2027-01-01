@@ -72,7 +72,7 @@ export default function EmailNotificationPanel() {
       className="contract-verification"
       onToggle={(e) => {
         setOpen(e.currentTarget.open);
-        if (e.currentTarget.open && !data && !busy) load();
+        if (e.currentTarget.open && !data && !busy) void load();
       }}
     >
       <summary>Thông báo email doanh nghiệp</summary>

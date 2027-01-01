@@ -158,7 +158,7 @@ export default function PagedDashboard() {
         if (current) setBusy(false);
       }
     };
-    load();
+    void load();
     const timer = setInterval(load, 30000);
     const changed = () => load();
     window.addEventListener('verdant:list-changed', changed);
