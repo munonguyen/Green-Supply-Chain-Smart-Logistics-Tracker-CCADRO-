@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: logivern-config
+  namespace: logivern
+data:
+  SERVER_ADDRESS: "0.0.0.0"
+  # Low-memory JVM tuning so 10 Spring Boot Pods fit cleanly on a 4GB RAM VPS
+  JAVA_TOOL_OPTIONS: "-Xms48m -Xmx140m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -XX:+ExitOnOutOfMemoryError"
+  SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "3"
+  SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE: "1"
+  # Upstash Redis uses TLS
+  SPRING_DATA_REDIS_SSL_ENABLED: "true"
+  SPRING_DATA_REDIS_CONNECT_TIMEOUT: "1500ms"
+  SPRING_DATA_REDIS_TIMEOUT: "1500ms"
+  # Kafka broker is omitted on a 4GB VPS (producers fall back to OpenFeign / Outbox)
+  SPRING_KAFKA_LISTENER_AUTO_STARTUP: "false"
+  LOGGING_LEVEL_ORG_APACHE_KAFKA: "ERROR"
+  # Kubernetes CoreDNS handles internal service discovery
+  EUREKA_CLIENT_ENABLED: "false"
+  API_DOCS_ENABLED: "false"
+  CCADRO_PROFILE_SYNC_ENABLED: "true"
+  CCADRO_TRACE_SAMPLE_PROBABILITY: "0.0"
+  CCADRO_CORS_ALLOWED_ORIGINS: "https://logivern.online,https://www.logivern.online,https://d2a3d02r63cb2l.cloudfront.net"
+  CCADRO_CHAT_SOCKET_ORIGINS: "https://logivern.online,https://www.logivern.online,https://d2a3d02r63cb2l.cloudfront.net"
+  SERVER_FORWARD_HEADERS_STRATEGY: "framework"
+  API_GATEWAY_URL: "http://api-gateway:8888"
+  CCADRO_CONTRACT_PORTAL_URL: "https://logivern.online/customer"
+  CCADRO_PAYOS_RETURN_URL: "https://logivern.online/customer?payment=return"
+  CCADRO_PAYOS_CANCEL_URL: "https://logivern.online/customer?payment=cancel"
+  CCADRO_VNPAY_RETURN_URL: "https://logivern.online/customer?payment=vnpay-return"
+  CCADRO_VNPAY_PAY_URL: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+  ROUTING_PROVIDER: "osrm"
+  ROUTING_BASE_URL: "https://router.project-osrm.org"
+  DOCUMENT_ARCHIVE_PROVIDER: "database"
+  # K8s ClusterIP internal DNS (consolidated 9 business services + api-gateway)
+  IDENTITY_SERVICE_URL: "http://identity-service:8080"
+  SERVICES_IDENTITY_URL: "http://identity-service:8080"
+  ASSET_SERVICE_URL: "http://asset-service:8081"
+  SERVICES_ASSET_URL: "http://asset-service:8081"
+  HUB_SHIPPER_SERVICE_URL: "http://asset-service:8081"
+  SERVICES_HUB_SHIPPER_URL: "http://asset-service:8081"
+  SHIPMENT_SERVICE_URL: "http://shipment-service:8082"
+  SERVICES_SHIPMENT_URL: "http://shipment-service:8082"
+  ROUTING_SERVICE_URL: "http://shipment-service:8082"
+  SERVICES_ROUTING_URL: "http://shipment-service:8082"
+  TRACKING_SERVICE_URL: "http://tracking-service:8084"
+  SERVICES_TRACKING_URL: "http://tracking-service:8084"
+  INCIDENT_SERVICE_URL: "http://tracking-service:8084"
+  SERVICES_INCIDENT_URL: "http://tracking-service:8084"
+  CARBON_SERVICE_URL: "http://carbon-service:8085"
+  SERVICES_CARBON_URL: "http://carbon-service:8085"
+  NOTIFICATION_SERVICE_URL: "http://notification-service:8087"
+  SERVICES_NOTIFICATION_URL: "http://notification-service:8087"
+  PAYMENT_SERVICE_URL: "http://payment-service:8088"
+  SERVICES_PAYMENT_URL: "http://payment-service:8088"
+  CHAT_SERVICE_URL: "http://chat-service:8090"
+  SERVICES_CHAT_URL: "http://chat-service:8090"
+  CHAT_SOCKET_URL: "ws://chat-service:8091"
+  CHAT_SOCKET_HTTP_URL: "http://chat-service:8091"
+  PROFILE_SERVICE_URL: "http://profile-service:8092"
+  SERVICES_PROFILE_URL: "http://profile-service:8092"
