@@ -1,4 +1,5 @@
 import { readJsonStore, writeJsonStore } from './storage';
+import { secureRandomInt } from './secureRandom';
 
 export const STAFF_ROLE_COLORS = {
   ADMIN: '#a855f7',
@@ -982,7 +983,7 @@ export function submitLocalApplication(payload) {
     null;
   const seq = 10 + list.length;
   const applicationCode = `APP-2026-${String(seq).padStart(4, '0')}`;
-  const lookupPin = String(Math.floor(100000 + Math.random() * 900000));
+  const lookupPin = String(secureRandomInt(100000, 1000000));
   const now = new Date().toISOString();
   const created = {
     id: `app-${Date.now()}`,

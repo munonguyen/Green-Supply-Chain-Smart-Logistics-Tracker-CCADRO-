@@ -259,7 +259,7 @@ public class TelemetryIngestionService {
                         req.getLatitude(),
                         req.getLongitude()
                 );
-                if (spatialMeters != null && spatialMeters.isPresent() && spatialMeters.get() != null) {
+                if (spatialMeters.isPresent()) {
                     return BigDecimal.valueOf(spatialMeters.get()).setScale(2, RoundingMode.HALF_UP);
                 }
             } catch (Exception ex) {

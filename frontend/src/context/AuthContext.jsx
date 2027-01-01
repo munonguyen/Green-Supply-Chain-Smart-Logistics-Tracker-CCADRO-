@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { businessRoleLabels, scopedProfile } from '../config/businessRoles';
 import { api } from '../services/api';
+import { secureRandomHex } from '../utils/secureRandom';
 import { useLiveIdentity } from '../hooks/useLiveIdentity';
 
 /**
@@ -1077,7 +1078,7 @@ function appendHubAuthAuditLog(entry) {
   const existing = loadHubAuthAuditLogs();
   const next = [
     {
-      id: `audit-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+      id: `audit-${Date.now()}-${secureRandomHex(4)}`,
       createdAt: new Date().toISOString(),
       ...entry
     },
@@ -1245,7 +1246,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       setAuthMode('IAM_MANAGED');
     };
-    (async () => {
+    void (async () => {
       try {
         if (!expiredLocally) {
           // Token chưa hết hạn theo exp -> hỏi máy chủ xem đã bị Blacklist chưa (không chặn giao diện)
@@ -1893,7 +1894,7 @@ export function AuthProvider({ children }) {
     if (targetAcc?.userId && !String(targetAcc.userId).startsWith('iam-')) {
       const fullNameStr = (changes.fullName ?? targetAcc.fullName ?? '').trim();
       const parts = fullNameStr ? fullNameStr.split(/\s+/) : [];
-      Promise.resolve(
+      void Promise.resolve(
         api
           .updateUser(targetAcc.userId, {
             email: changes.email,
@@ -2174,7 +2175,7 @@ export function AuthProvider({ children }) {
     saveSystemAccounts(updated);
 
     if (target.userId || target.username) {
-      Promise.resolve(
+      void Promise.resolve(
         SHIPPER_PORTAL_ROLES.includes(target.role)
           ? api.softDeleteHubIamAccount(target.username).catch(() => {})
           : target.userId
@@ -2211,7 +2212,7 @@ export function AuthProvider({ children }) {
     saveSystemAccounts(updated);
 
     if (target.userId || target.username) {
-      Promise.resolve(
+      void Promise.resolve(
         SHIPPER_PORTAL_ROLES.includes(target.role)
           ? api.restoreHubIamAccount(target.username).catch(() => {})
           : target.userId

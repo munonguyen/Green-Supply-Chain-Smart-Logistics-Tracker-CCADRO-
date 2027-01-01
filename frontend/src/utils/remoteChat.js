@@ -28,7 +28,7 @@ async function refreshFromSocket() {
 
 export function setRemoteActiveConversation(id) {
   activeConversation = id;
-  if (realtime) refreshFromSocket();
+  if (realtime) void refreshFromSocket();
 }
 
 export function startRemoteChatSocket() {
@@ -39,7 +39,7 @@ export function startRemoteChatSocket() {
     realtimeUsers = 0;
   }
   if (!expected) {
-    refreshRemoteChat();
+    void refreshRemoteChat();
     return () => {};
   }
   realtimeUsers += 1;

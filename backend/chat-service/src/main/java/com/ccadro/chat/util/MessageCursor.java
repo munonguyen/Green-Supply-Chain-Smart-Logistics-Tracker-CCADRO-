@@ -15,6 +15,9 @@ public final class MessageCursor {
         try {
             String decoded = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8);
             String[] parts = decoded.split("\\|", 2);
+            if (parts.length < 2) {
+                throw AppException.invalidRequest("Cursor không hợp lệ");
+            }
             return new Position(Instant.parse(parts[0]), parts[1]);
         } catch (Exception ex) {
             throw AppException.invalidRequest("Cursor không hợp lệ");

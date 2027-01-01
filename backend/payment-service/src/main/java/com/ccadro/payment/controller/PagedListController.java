@@ -89,15 +89,19 @@ public class PagedListController {
     if (codes.size() > 100)
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Tối đa 100 vận đơn mỗi lần tra cứu");
-    var query =
-        em.createNativeQuery(
-                "SELECT latest.* FROM (SELECT t.*,ROW_NUMBER() OVER(PARTITION BY shipment_code ORDER BY created_at DESC,id DESC) AS rn FROM "
-                    + table
-                    + " t WHERE NOT is_deleted AND shipment_code IN (:codes)"
-                    + (customer == null ? "" : " AND customer_id=:customer")
-                    + ") latest WHERE rn=1 ORDER BY shipment_code",
-                type)
-            .setParameter("codes", codes);
+    String sql;
+    if ("payment_transactions".equals(table)) {
+      sql = customer == null
+          ? "SELECT latest.* FROM (SELECT t.*,ROW_NUMBER() OVER(PARTITION BY shipment_code ORDER BY created_at DESC,id DESC) AS rn FROM payment_transactions t WHERE NOT is_deleted AND shipment_code IN (:codes)) latest WHERE rn=1 ORDER BY shipment_code"
+          : "SELECT latest.* FROM (SELECT t.*,ROW_NUMBER() OVER(PARTITION BY shipment_code ORDER BY created_at DESC,id DESC) AS rn FROM payment_transactions t WHERE NOT is_deleted AND shipment_code IN (:codes) AND customer_id=:customer) latest WHERE rn=1 ORDER BY shipment_code";
+    } else if ("b2b_contracts".equals(table)) {
+      sql = customer == null
+          ? "SELECT latest.* FROM (SELECT t.*,ROW_NUMBER() OVER(PARTITION BY shipment_code ORDER BY created_at DESC,id DESC) AS rn FROM b2b_contracts t WHERE NOT is_deleted AND shipment_code IN (:codes)) latest WHERE rn=1 ORDER BY shipment_code"
+          : "SELECT latest.* FROM (SELECT t.*,ROW_NUMBER() OVER(PARTITION BY shipment_code ORDER BY created_at DESC,id DESC) AS rn FROM b2b_contracts t WHERE NOT is_deleted AND shipment_code IN (:codes) AND customer_id=:customer) latest WHERE rn=1 ORDER BY shipment_code";
+    } else {
+      throw new IllegalArgumentException("Unsupported table: " + table);
+    }
+    var query = em.createNativeQuery(sql, type).setParameter("codes", codes);
     if (customer != null) query.setParameter("customer", customer);
     @SuppressWarnings("unchecked")
     List<T> rows = query.getResultList();
@@ -138,31 +142,39 @@ public class PagedListController {
     String owner = access.effectiveCustomer(customerId, actor, scope);
     var values =
         owner == null ? Map.<String, Object>of() : Map.<String, Object>of("customer", owner);
-    String where = " WHERE NOT is_deleted" + (owner == null ? "" : " AND customer_id=:customer");
+    var named = new NamedParameterJdbcTemplate(jdbc);
     var data =
-        new NamedParameterJdbcTemplate(jdbc)
-            .queryForMap(
-                """
-            SELECT COUNT(*) AS total_count, COUNT(CASE WHEN contract_status = 'SIGNED_ACTIVE' THEN 1
-                                                  END) AS active_count,
-                   COUNT(CASE WHEN contract_status = 'DRAFT' THEN 1
-                         END) AS draft_count, COUNT(CASE WHEN contract_status = 'SETTLED' THEN 1
-                                                    END) AS settled_count,
-                   COALESCE(SUM(sla_penalty_deduction_vnd), 0) AS penalty_vnd,
-                   COALESCE(SUM(CASE WHEN contract_type = 'SPOT_TRIP' THEN final_settlement_vnd
-                                END), 0) AS settlement_vnd
-            FROM b2b_contracts
-            """
-                    + where,
-                values);
+        named.queryForMap(
+            owner == null
+                ? """
+                  SELECT COUNT(*) AS total_count,
+                         COUNT(CASE WHEN contract_status = 'SIGNED_ACTIVE' THEN 1 END) AS active_count,
+                         COUNT(CASE WHEN contract_status = 'DRAFT' THEN 1 END) AS draft_count,
+                         COUNT(CASE WHEN contract_status = 'SETTLED' THEN 1 END) AS settled_count,
+                         COALESCE(SUM(sla_penalty_deduction_vnd), 0) AS penalty_vnd,
+                         COALESCE(SUM(CASE WHEN contract_type = 'SPOT_TRIP' THEN final_settlement_vnd END), 0) AS settlement_vnd
+                  FROM b2b_contracts
+                  WHERE NOT is_deleted
+                  """
+                : """
+                  SELECT COUNT(*) AS total_count,
+                         COUNT(CASE WHEN contract_status = 'SIGNED_ACTIVE' THEN 1 END) AS active_count,
+                         COUNT(CASE WHEN contract_status = 'DRAFT' THEN 1 END) AS draft_count,
+                         COUNT(CASE WHEN contract_status = 'SETTLED' THEN 1 END) AS settled_count,
+                         COALESCE(SUM(sla_penalty_deduction_vnd), 0) AS penalty_vnd,
+                         COALESCE(SUM(CASE WHEN contract_type = 'SPOT_TRIP' THEN final_settlement_vnd END), 0) AS settlement_vnd
+                  FROM b2b_contracts
+                  WHERE NOT is_deleted AND customer_id=:customer
+                  """,
+            values);
     data.put(
         "deleted_count",
-        new NamedParameterJdbcTemplate(jdbc)
-            .queryForObject(
-                "SELECT count(*) FROM b2b_contracts WHERE is_deleted"
-                    + (owner == null ? "" : " AND customer_id=:customer"),
-                values,
-                Long.class));
+        named.queryForObject(
+            owner == null
+                ? "SELECT count(*) FROM b2b_contracts WHERE is_deleted"
+                : "SELECT count(*) FROM b2b_contracts WHERE is_deleted AND customer_id=:customer",
+            values,
+            Long.class));
     return PageEnvelope.of(data);
   }
 

@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
 import { chatApi, chatSocketPath, chatSocketUrl } from './api';
 import { localChatSessionIssue, chatRequestIssue } from '../utils/chatSession';
+import { secureRandomFloat } from '../utils/secureRandom';
 
 /** BookShop-style Socket.IO notifications. REST remains authoritative for writes/history. */
 export function createChatSocket({ onReady, onChanged, onStatus, sessionToken }) {
@@ -19,10 +20,10 @@ export function createChatSocket({ onReady, onChanged, onStatus, sessionToken })
     if (stopped || retryTimer || !sameSession()) return;
     ready = false;
     onStatus(message);
-    const delay = Math.min(10000, 500 * 2 ** Math.min(attempt++, 5)) + Math.random() * 200;
+    const delay = Math.min(10000, 500 * 2 ** Math.min(attempt++, 5)) + secureRandomFloat() * 200;
     retryTimer = window.setTimeout(() => {
       retryTimer = null;
-      connect();
+      void connect();
     }, delay);
   }
 
@@ -131,9 +132,9 @@ export function createChatSocket({ onReady, onChanged, onStatus, sessionToken })
     window.clearTimeout(retryTimer);
     retryTimer = null;
     closeCurrent();
-    connect();
+    void connect();
   }
 
-  connect();
+  void connect();
   return { stop, reconnect };
 }

@@ -61,7 +61,7 @@ export default function VehicleFuelPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   const selected = data?.vehicles.find((v) => v.id === selectedVehicleId);

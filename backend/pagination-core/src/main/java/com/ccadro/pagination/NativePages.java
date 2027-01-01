@@ -8,6 +8,8 @@ import java.util.Map;
 public final class NativePages {
   private NativePages() {}
 
+  /** Internal helper: callers pass compile-time SQL fragments and allowlisted order clauses only. */
+  @SuppressWarnings("java:S2077")
   public static <T> PageResult<T> query(
       EntityManager em,
       Class<T> type,

@@ -1,5 +1,6 @@
 import { api } from '../services/api';
 import { readJsonArrayAllowEmpty, readJsonObject, writeJsonStore } from './storage';
+import { secureRandomAlnum } from './secureRandom';
 
 // Local ledgers are explicitly demo-only. Never turn an API failure into a paid receipt.
 const isDemoMode = () => import.meta.env.VITE_DEMO_MODE === 'true';
@@ -263,7 +264,7 @@ export async function createCustomerPayment(payload) {
   }
 
   const breakdown = calculateGreenInvoiceBreakdown(payload.baseFreightVnd, payload.powertrainType);
-  const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const suffix = secureRandomAlnum(6);
   const year = new Date().getFullYear();
   const txCode = `PAY-${year}-${suffix}`;
   const isNet30 = payload.paymentMethod === 'GREEN_CREDIT_NET30';
@@ -656,7 +657,7 @@ export async function createCustomerContract(payload) {
   const contracts = readLocalContracts();
   const isMsa = payload.contractType === 'MASTER_MSA';
   const year = new Date().getFullYear();
-  const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+  const suffix = secureRandomAlnum(6);
   const contractNumber = isMsa
     ? `HDK-CCADRO-${year}-${suffix}`
     : payload.shipmentCode

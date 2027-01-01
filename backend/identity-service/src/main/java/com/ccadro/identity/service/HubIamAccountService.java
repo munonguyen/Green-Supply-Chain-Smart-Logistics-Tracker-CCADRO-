@@ -434,7 +434,6 @@ public class HubIamAccountService {
         }
     }
 
-    @Transactional
     public void recordAudit(String username, String role, String hubCode, String eventType, int httpStatus,
             String detail) {
         try {

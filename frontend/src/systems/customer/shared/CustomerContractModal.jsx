@@ -52,7 +52,7 @@ export default function CustomerContractModal({
   useEffect(() => {
     if (!isOpen || !contractNumber) return;
     let active = true;
-    loadContractSlaEvents(contractNumber).then((list) => {
+    void loadContractSlaEvents(contractNumber).then((list) => {
       if (active) setEvents(list || []);
     });
     return () => {

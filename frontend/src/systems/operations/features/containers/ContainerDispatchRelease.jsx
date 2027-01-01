@@ -25,7 +25,7 @@ export default function ContainerDispatchRelease({ container, onSelectTab, onRef
     });
   }, [container.assignedShipmentId]);
   useEffect(() => {
-    if (container.assignedShipmentId) load();
+    if (container.assignedShipmentId) void load();
   }, [container.assignedShipmentId, load]);
   const hasOrder = state.order?.tripId && !['FAILED', 'CANCELLED'].includes(state.order.status);
   const disabled =

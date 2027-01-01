@@ -65,21 +65,28 @@ public class EmergencyNotificationPublisher {
                 String key = tripId != null ? tripId.toString() : UUID.randomUUID().toString();
                 kafkaTemplate.send(emergencyTopic, key, json).get();
                 log.info("Đã phát sự kiện khẩn cấp [{}] lên Kafka topic {}", eventType, emergencyTopic);
+            } catch (InterruptedException kafkaEx) {
+                Thread.currentThread().interrupt();
+                fallbackDispatch(payload, kafkaEx);
             } catch (Exception kafkaEx) {
-                log.debug("Kafka broker không khả dụng ({}), chuyển sang gọi trực tiếp notification-service (:8087)",
-                        kafkaEx.getMessage());
-                try {
-                    restClient.post()
-                            .uri(notificationServiceUrl + "/api/v1/notifications/dispatch")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .body(payload)
-                            .retrieve()
-                            .toBodilessEntity();
-                } catch (Exception restEx) {
-                    log.debug("Bỏ qua gửi thông báo dự phòng: {}", restEx.getMessage());
-                }
+                fallbackDispatch(payload, kafkaEx);
             }
         });
+    }
+
+    private void fallbackDispatch(Map<String, Object> payload, Exception kafkaEx) {
+        log.debug("Kafka broker không khả dụng ({}), chuyển sang gọi trực tiếp notification-service (:8087)",
+                kafkaEx.getMessage());
+        try {
+            restClient.post()
+                    .uri(notificationServiceUrl + "/api/v1/notifications/dispatch")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (Exception restEx) {
+            log.debug("Bỏ qua gửi thông báo dự phòng: {}", restEx.getMessage());
+        }
     }
 }
 

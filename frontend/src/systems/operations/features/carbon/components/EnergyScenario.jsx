@@ -49,7 +49,7 @@ export default function EnergyScenario({
               setEstimate(null);
             }}
           />
-          <button className="btn btn-primary" disabled={busy || !selected}>
+          <button type="submit" className="btn btn-primary" disabled={busy || !selected}>
             <Gauge size={16} />
             Tính kịch bản
           </button>

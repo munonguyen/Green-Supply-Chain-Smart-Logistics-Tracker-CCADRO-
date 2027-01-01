@@ -63,6 +63,7 @@ public class RoleService {
         return catalogCache.getList("roles", RoleResponse.class, () -> roleRepository.findAll().stream().map(roleMapper::toResponse).toList());
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public Map<BusinessRole, List<RoleResponse>> businessCatalogue() {
         var groups = new EnumMap<BusinessRole, List<RoleResponse>>(BusinessRole.class);
         for (BusinessRole group : BusinessRole.values()) groups.put(group, new ArrayList<>());

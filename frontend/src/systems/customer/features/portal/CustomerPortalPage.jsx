@@ -2,6 +2,7 @@ import Pagination from '../../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
 import CompanyRegistrationPanel from '../../shared/CompanyRegistrationPanel';
 import { isDrawerViewport, useResponsiveSidebar } from '@/hooks/useResponsiveSidebar';
+import { secureRandomHex } from '../../../../utils/secureRandom';
 import { BRAND_NAME } from '@/config/brand';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import L from 'leaflet';
@@ -739,7 +740,7 @@ export default function CustomerPortalPage() {
 
   // Poll backend DB every 10 seconds for real-time telemetry updates
   useEffect(() => {
-    syncContainersFromDb();
+    void syncContainersFromDb();
     const timer = setInterval(syncContainersFromDb, 10000);
     return () => clearInterval(timer);
   }, [syncContainersFromDb]);
@@ -754,7 +755,7 @@ export default function CustomerPortalPage() {
 
   useEffect(() => {
     if (serverLists) return undefined;
-    syncPaymentsFromDb();
+    void syncPaymentsFromDb();
     const timer = setInterval(syncPaymentsFromDb, 10000);
     return () => clearInterval(timer);
   }, [syncPaymentsFromDb, serverLists]);
@@ -769,7 +770,7 @@ export default function CustomerPortalPage() {
 
   useEffect(() => {
     if (serverLists) return undefined;
-    syncContractsFromDb();
+    void syncContractsFromDb();
     const timer = setInterval(syncContractsFromDb, 10000);
     return () => clearInterval(timer);
   }, [syncContractsFromDb, serverLists]);
@@ -2190,9 +2191,7 @@ export default function CustomerPortalPage() {
       traveledKm: 0.0,
       remainingKm: bookingQuote.distanceKm,
       corridorState: 'ON_CORRIDOR (Bám sát tim đường lộ trình thực tế)',
-      certificateHash: `0x${Math.random().toString(16).slice(2, 18)}${Math.random()
-        .toString(16)
-        .slice(2, 18)}`,
+      certificateHash: `0x${secureRandomHex(32)}`,
       pickupDate: bookingForm.pickupDate,
       pickupTime: bookingForm.pickupTime,
       notes: bookingForm.notes,

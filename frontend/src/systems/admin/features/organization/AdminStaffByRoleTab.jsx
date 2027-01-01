@@ -1,5 +1,6 @@
 import PagedSelect from '../../../../shared/components/pagination/PagedSelect';
 import { useAuth } from '../../../../context/AuthContext';
+import { secureRandomHex } from '../../../../utils/secureRandom';
 import Pagination from '../../../../shared/components/pagination/Pagination';
 import { useRemoteList, useListPage, useListSummary } from '../../../../hooks/usePagedList';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -119,7 +120,7 @@ const FOCUS_CONFIG = {
 
 function generateClientUuid() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
-  return `st-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+  return `st-${Date.now()}-${secureRandomHex(8)}`;
 }
 
 export default function AdminStaffByRoleTab({
@@ -183,7 +184,7 @@ export default function AdminStaffByRoleTab({
   }, [onStaffChanged, remoteEnabled, reloadPage]);
 
   useEffect(() => {
-    loadData();
+    void loadData();
   }, [loadData]);
 
   const focusScopedStaff = useMemo(() => {

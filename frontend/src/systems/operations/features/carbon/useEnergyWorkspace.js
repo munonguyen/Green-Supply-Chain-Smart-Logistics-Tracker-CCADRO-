@@ -90,7 +90,7 @@ export default function useEnergyWorkspace(fixedTripId = null) {
     }
   }, []);
   useEffect(() => {
-    load();
+    void load();
     return () => overviewRequest.current?.abort();
   }, [load]);
   const run = async (action) => {
@@ -106,7 +106,7 @@ export default function useEnergyWorkspace(fixedTripId = null) {
     }
   };
   const refresh = () => {
-    load();
+    void load();
     profileRemote.reload();
     observationRemote.reload();
   };
@@ -118,7 +118,7 @@ export default function useEnergyWorkspace(fixedTripId = null) {
   };
   const saveProfile = (e) => {
     e.preventDefault();
-    run(async () => {
+    void run(async () => {
       const source = vehicles.items.find((v) => v.id === vehicleId);
       const existing = profileList.items.find((p) => p.vehicle_id === vehicleId);
       if (!source) throw new Error('Chọn xe trong trang danh sách đang hiển thị.');
@@ -134,7 +134,7 @@ export default function useEnergyWorkspace(fixedTripId = null) {
   };
   const calculate = (e) => {
     e.preventDefault();
-    run(async () => {
+    void run(async () => {
       if (!selected) throw new Error('Cần khai báo hồ sơ xe trước.');
       const response = await api.estimateEnergy(
         createScenarioRequest(selected.id, payloadTons, scenarioSegments)
@@ -151,7 +151,7 @@ export default function useEnergyWorkspace(fixedTripId = null) {
   };
   const submit = (e) => {
     e.preventDefault();
-    run(async () => {
+    void run(async () => {
       if (!selected || !observedTrip) throw new Error('Chọn chuyến hoàn tất và đúng hồ sơ xe.');
       await api.submitEnergyObservation(
         createObservationRequest(observedTrip, selected.id, measurement, observationSegments)

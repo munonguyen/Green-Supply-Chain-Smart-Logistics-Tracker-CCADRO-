@@ -56,9 +56,7 @@ public class TransportHistoryService {
         return history("h.driver_id", drivers.get(0), page, query);
     }
 
-    private History history(String column, UUID id, int page, String query) {
-        if (page < 0 || query.length() > 120) throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT);
-        var rows = jdbc.query("""
+    private static final String HISTORY_BY_CONTAINER_SQL = """
             SELECT h.*, c.container_code, d.driver_code, d.full_name, v.plate_number,
                    CAST(COALESCE(h.cargo,m.cargo,JSON_ARRAY()) AS CHAR) AS items
             FROM transport_history h
@@ -72,14 +70,42 @@ public class TransportHistoryService {
                 WHERE item.container_code = c.container_code AND item.shipment_code <=> h.shipment_code
                   AND NOT item.is_deleted
             ) m ON h.cargo IS NULL
-            WHERE %s = :id
+            WHERE h.container_id = :id
               AND (:query = '' OR LOCATE(lower(:query),lower(concat_ws(' ', h.trip_code, h.shipment_code, c.container_code,
                     d.driver_code, d.full_name, h.origin_name, h.destination_name, v.plate_number))) > 0
                    OR EXISTS (SELECT 1 FROM JSON_TABLE(COALESCE(h.cargo,m.cargo,JSON_ARRAY()),'$[*]' COLUMNS(name TEXT PATH '$.name',itemCode TEXT PATH '$.itemCode')) AS item
                         WHERE LOCATE(lower(:query),lower(concat_ws(' ', item.name, item.itemCode))) > 0))
             ORDER BY h.occurred_at DESC, h.record_id DESC
             LIMIT :limit OFFSET :offset
-            """.formatted(column), Map.of("id", id, "limit", PAGE_SIZE + 1, "offset", (long) page * PAGE_SIZE,
+            """;
+
+    private static final String HISTORY_BY_DRIVER_SQL = """
+            SELECT h.*, c.container_code, d.driver_code, d.full_name, v.plate_number,
+                   CAST(COALESCE(h.cargo,m.cargo,JSON_ARRAY()) AS CHAR) AS items
+            FROM transport_history h
+            LEFT JOIN container c ON c.id = h.container_id
+            LEFT JOIN driver d ON d.id = h.driver_id
+            LEFT JOIN vehicle v ON v.id = h.vehicle_id
+            LEFT JOIN LATERAL (
+                SELECT JSON_ARRAYAGG(JSON_OBJECT('itemCode', item.item_code, 'name', item.cargo_name,
+                    'category', item.cargo_category, 'weightKg', item.weight_kg, 'parcelCount', item.parcel_count)) AS cargo
+                FROM container_cargo_manifest_item item
+                WHERE item.container_code = c.container_code AND item.shipment_code <=> h.shipment_code
+                  AND NOT item.is_deleted
+            ) m ON h.cargo IS NULL
+            WHERE h.driver_id = :id
+              AND (:query = '' OR LOCATE(lower(:query),lower(concat_ws(' ', h.trip_code, h.shipment_code, c.container_code,
+                    d.driver_code, d.full_name, h.origin_name, h.destination_name, v.plate_number))) > 0
+                   OR EXISTS (SELECT 1 FROM JSON_TABLE(COALESCE(h.cargo,m.cargo,JSON_ARRAY()),'$[*]' COLUMNS(name TEXT PATH '$.name',itemCode TEXT PATH '$.itemCode')) AS item
+                        WHERE LOCATE(lower(:query),lower(concat_ws(' ', item.name, item.itemCode))) > 0))
+            ORDER BY h.occurred_at DESC, h.record_id DESC
+            LIMIT :limit OFFSET :offset
+            """;
+
+    private History history(String column, UUID id, int page, String query) {
+        if (page < 0 || query.length() > 120) throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT);
+        String sql = "h.container_id".equals(column) ? HISTORY_BY_CONTAINER_SQL : HISTORY_BY_DRIVER_SQL;
+        var rows = jdbc.query(sql, Map.of("id", id, "limit", PAGE_SIZE + 1, "offset", (long) page * PAGE_SIZE,
                 "query", query.trim()), (row, index) -> new Entry(
                     com.ccadro.database.SqlValues.uuid(row,"record_id"), row.getString("trip_code"), row.getString("shipment_code"),
                     row.getString("container_code"), row.getString("driver_code"), row.getString("full_name"),

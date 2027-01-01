@@ -119,9 +119,9 @@ export default function ObservabilityPage() {
     loading.current = null;
   }, [hours]);
   useEffect(() => {
-    refresh();
+    void refresh();
     const timer = setInterval(() => {
-      if (!document.hidden) refresh();
+      if (!document.hidden) void refresh();
     }, 15000);
     return () => clearInterval(timer);
   }, [refresh]);
@@ -192,7 +192,7 @@ export default function ObservabilityPage() {
             className="btn btn-secondary"
             type="button"
             onClick={() => {
-              refresh();
+              void refresh();
               remote.reload();
             }}
             disabled={busy}

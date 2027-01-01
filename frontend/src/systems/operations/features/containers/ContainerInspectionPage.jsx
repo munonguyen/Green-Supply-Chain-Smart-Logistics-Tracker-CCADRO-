@@ -64,13 +64,13 @@ export default function ContainerInspectionPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       setNow(Date.now());
-      load();
+      void load();
     }, 60000);
     return () => clearInterval(timer);
   }, [load]);

@@ -40,21 +40,23 @@ public class DriverDispatchEligibility {
     }
 
     private List<Assessment> load(UUID driverId) {
-        String sql = "SELECT * FROM driver_dispatch_qualification";
-        return jdbc.query(sql + (driverId == null ? " ORDER BY driver_code" : " WHERE driver_id = ?"),
-                (row, index) -> {
-                    List<String> reasons = new ArrayList<>();
-                    String status = row.getString("driver_status");
-                    if (!"AVAILABLE".equals(status)) reasons.add("Tài xế đang bận hoặc chưa sẵn sàng");
-                    String issue = row.getString("qualification_issue");
-                    if (issue != null) reasons.add(issue);
-                    return new Assessment(com.ccadro.database.SqlValues.uuid(row,"driver_id"), row.getString("driver_code"),
-                            row.getString("full_name"), status, row.getString("employee_code"),
-                            row.getString("verification_status"), row.getString("license_class"),
-                            row.getString("masked_license"), row.getObject("license_issue_date", LocalDate.class),
-                            row.getObject("license_expiry_date", LocalDate.class), row.getBoolean("health_check_passed"),
-                            row.getBoolean("safety_training_certified"), row.getObject("hos_continuous_min", Integer.class),
-                            row.getObject("hos_daily_min", Integer.class), reasons.isEmpty(), issue, List.copyOf(reasons));
-                }, driverId == null ? new Object[0] : new Object[]{driverId});
+        org.springframework.jdbc.core.RowMapper<Assessment> mapper = (row, index) -> {
+            List<String> reasons = new ArrayList<>();
+            String status = row.getString("driver_status");
+            if (!"AVAILABLE".equals(status)) reasons.add("Tài xế đang bận hoặc chưa sẵn sàng");
+            String issue = row.getString("qualification_issue");
+            if (issue != null) reasons.add(issue);
+            return new Assessment(com.ccadro.database.SqlValues.uuid(row,"driver_id"), row.getString("driver_code"),
+                    row.getString("full_name"), status, row.getString("employee_code"),
+                    row.getString("verification_status"), row.getString("license_class"),
+                    row.getString("masked_license"), row.getObject("license_issue_date", LocalDate.class),
+                    row.getObject("license_expiry_date", LocalDate.class), row.getBoolean("health_check_passed"),
+                    row.getBoolean("safety_training_certified"), row.getObject("hos_continuous_min", Integer.class),
+                    row.getObject("hos_daily_min", Integer.class), reasons.isEmpty(), issue, List.copyOf(reasons));
+        };
+        if (driverId == null) {
+            return jdbc.query("SELECT * FROM driver_dispatch_qualification ORDER BY driver_code", mapper);
+        }
+        return jdbc.query("SELECT * FROM driver_dispatch_qualification WHERE driver_id = ?", mapper, driverId);
     }
 }

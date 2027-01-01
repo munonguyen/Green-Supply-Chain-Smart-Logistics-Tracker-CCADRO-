@@ -32,14 +32,15 @@ public class EmailDeliveryClaims {
   }
 
   public void recover(Inbox inbox) {
-    jdbc.update(
-        "UPDATE "
-            + inbox.table
-            + " SET status='REVIEW_REQUIRED',last_error='Interrupted delivery; check provider"
-            + " before retry'"
-            + (inbox == Inbox.PAYMENT ? ",status_callback_pending=true" : "")
-            + " WHERE status='PROCESSING' AND processing_started_at<now()-INTERVAL ? SECOND",
-        timeout);
+    if (inbox == Inbox.PAYMENT) {
+      jdbc.update(
+          "UPDATE payment_email_inbox SET status='REVIEW_REQUIRED',last_error='Interrupted delivery; check provider before retry',status_callback_pending=true WHERE status='PROCESSING' AND processing_started_at<now()-INTERVAL ? SECOND",
+          timeout);
+    } else {
+      jdbc.update(
+          "UPDATE contract_mail_inbox SET status='REVIEW_REQUIRED',last_error='Interrupted delivery; check provider before retry' WHERE status='PROCESSING' AND processing_started_at<now()-INTERVAL ? SECOND",
+          timeout);
+    }
   }
 
   public void complete(Runnable operation) {
@@ -53,22 +54,26 @@ public class EmailDeliveryClaims {
     tx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     return tx.execute(
         status -> {
-          String sql =
-              "SELECT * FROM "
-                  + inbox.table
-                  + " WHERE status='PENDING' AND next_attempt_at<=now()"
-                  + (id == null ? "" : " AND " + inbox.key + "=?")
-                  + " ORDER BY created_at LIMIT 5 FOR UPDATE SKIP LOCKED";
-          var rows = id == null ? jdbc.queryForList(sql) : jdbc.queryForList(sql, id);
-          for (var row : rows)
-            jdbc.update(
-                "UPDATE "
-                    + inbox.table
-                    + " SET status='PROCESSING',processing_started_at=now(),attempts=attempts+1"
-                    + " WHERE "
-                    + inbox.key
-                    + "=?",
-                row.get(inbox.key));
+          List<Map<String, Object>> rows;
+          if (inbox == Inbox.PAYMENT) {
+            rows = id == null
+                ? jdbc.queryForList("SELECT * FROM payment_email_inbox WHERE status='PENDING' AND next_attempt_at<=now() ORDER BY created_at LIMIT 5 FOR UPDATE SKIP LOCKED")
+                : jdbc.queryForList("SELECT * FROM payment_email_inbox WHERE status='PENDING' AND next_attempt_at<=now() AND event_id=? ORDER BY created_at LIMIT 5 FOR UPDATE SKIP LOCKED", id);
+            for (var row : rows) {
+              jdbc.update(
+                  "UPDATE payment_email_inbox SET status='PROCESSING',processing_started_at=now(),attempts=attempts+1 WHERE event_id=?",
+                  row.get("event_id"));
+            }
+          } else {
+            rows = id == null
+                ? jdbc.queryForList("SELECT * FROM contract_mail_inbox WHERE status='PENDING' AND next_attempt_at<=now() ORDER BY created_at LIMIT 5 FOR UPDATE SKIP LOCKED")
+                : jdbc.queryForList("SELECT * FROM contract_mail_inbox WHERE status='PENDING' AND next_attempt_at<=now() AND id=? ORDER BY created_at LIMIT 5 FOR UPDATE SKIP LOCKED", id);
+            for (var row : rows) {
+              jdbc.update(
+                  "UPDATE contract_mail_inbox SET status='PROCESSING',processing_started_at=now(),attempts=attempts+1 WHERE id=?",
+                  row.get("id"));
+            }
+          }
           return rows;
         });
   }

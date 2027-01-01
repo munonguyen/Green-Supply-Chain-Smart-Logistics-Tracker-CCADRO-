@@ -8,6 +8,8 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 public final class JdbcPages {
   private JdbcPages() {}
 
+  /** Internal helper: callers pass compile-time SQL fragments and allowlisted order clauses only. */
+  @SuppressWarnings("java:S2077")
   public static PageResult<Map<String, Object>> query(
       JdbcTemplate jdbc,
       String select,

@@ -564,7 +564,7 @@ export function addMembersToMessengerThread({ threadId, newContacts = [], actorN
         : g
     );
   } else {
-    const newId = baseGroup ? threadId : threadId;
+    const newId = threadId;
     nextCustomThreads = [
       {
         id: newId,

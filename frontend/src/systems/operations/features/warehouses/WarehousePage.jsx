@@ -841,7 +841,7 @@ export function ReceiptForm({ busy, onSubmit }) {
         />
       </div>
       <Field label="Tham chiếu biên bản nhận" name="evidence" minLength={10} />
-      <button className="primary" disabled={busy}>
+      <button type="submit" className="primary" disabled={busy}>
         Xác nhận đã nhận hàng
       </button>
     </form>

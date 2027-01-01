@@ -275,7 +275,7 @@ export default function MessengerWorkspaceModal({
     if ((!isOpen && !inline) || minimized || !activeThreadId) return;
     if (!demoModeActive && connectionStatus) return;
     if (isChatDemoMode() && selectedThread.backendId) {
-      syncChatThreadFromDb(activeThreadId, selectedThread.backendId);
+      void syncChatThreadFromDb(activeThreadId, selectedThread.backendId);
     }
     markChatThreadRead({
       driverCode: activeThreadId,
@@ -523,7 +523,7 @@ export default function MessengerWorkspaceModal({
       activeShipment?.destinationName ||
       effectiveUser?.department ||
       'Kho nhận hàng Doanh nghiệp CCADRO';
-    handleSend(
+    void handleSend(
       `📍 Điểm giao nhận: ${dest} (10.9462°N, 106.8674°E) — Liên hệ bảo vệ cổng B khi xe tới.`,
       'LOCATION'
     );
@@ -538,7 +538,7 @@ export default function MessengerWorkspaceModal({
     const route = activeShipment
       ? `${activeShipment.originName} ➔ ${activeShipment.destinationName}`
       : selectedThread?.currentRoute || 'Tuyến điều phối xanh Pareto';
-    handleSend(`📦 Thẻ Vận Đơn / Container ${cont} • ${route}`, 'CARD');
+    void handleSend(`📦 Thẻ Vận Đơn / Container ${cont} • ${route}`, 'CARD');
   };
 
   const handleCreateConversation = async ({ type, title, containerCode, contacts: chosen }) => {
@@ -1988,7 +1988,7 @@ export default function MessengerWorkspaceModal({
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    handleSend();
+                    void handleSend();
                   }}
                   style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}
                 >
