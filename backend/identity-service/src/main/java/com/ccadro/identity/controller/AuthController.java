@@ -1,17 +1,26 @@
 package com.ccadro.identity.controller;
 
 import com.ccadro.identity.dto.ApiResponse;
+import com.ccadro.identity.dto.request.AccountOtpSendRequest;
+import com.ccadro.identity.dto.request.AccountOtpVerifyRequest;
 import com.ccadro.identity.dto.request.AuthenticationRequest;
 import com.ccadro.identity.dto.request.ChangePasswordRequest;
+import com.ccadro.identity.dto.request.ForgotPasswordResetRequest;
 import com.ccadro.identity.dto.request.IntrospectRequest;
 import com.ccadro.identity.dto.request.LogoutRequest;
 import com.ccadro.identity.dto.request.RefreshTokenRequest;
 import com.ccadro.identity.dto.request.RegisterCustomerRequest;
+import com.ccadro.identity.dto.request.SendOtpRequest;
+import com.ccadro.identity.dto.request.VerifyOtpRequest;
+import com.ccadro.identity.dto.response.AccountVerificationStatusResponse;
 import com.ccadro.identity.dto.response.AuthenticationResponse;
 import com.ccadro.identity.dto.response.IntrospectResponse;
+import com.ccadro.identity.dto.response.OtpSendResponse;
+import com.ccadro.identity.dto.response.OtpVerifyResponse;
 import com.ccadro.identity.dto.response.UserSessionResponse;
 import com.ccadro.identity.exception.AppException;
 import com.ccadro.identity.exception.ErrorCode;
+import com.ccadro.identity.service.AuthOtpService;
 import com.ccadro.identity.service.AuthenticationService;
 import com.nimbusds.jose.JOSEException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,8 +29,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
-import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +42,6 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/auth")
-@RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 @Tag(name = "Authentication & Authorization", description = "Quản lý phiên đăng nhập, Access/Refresh Token Rotation, Redis/DB Blacklist và thẩm định JWT")
 public class AuthController {
@@ -42,6 +50,23 @@ public class AuthController {
 
     AuthenticationService authenticationService;
     com.ccadro.identity.repository.UserRepository chatUsers;
+    AuthOtpService authOtpService;
+
+    public AuthController(
+            AuthenticationService authenticationService,
+            com.ccadro.identity.repository.UserRepository chatUsers) {
+        this(authenticationService, chatUsers, null);
+    }
+
+    @Autowired
+    public AuthController(
+            AuthenticationService authenticationService,
+            com.ccadro.identity.repository.UserRepository chatUsers,
+            @Autowired(required = false) AuthOtpService authOtpService) {
+        this.authenticationService = authenticationService;
+        this.chatUsers = chatUsers;
+        this.authOtpService = authOtpService;
+    }
 
     @PostMapping("/token")
     @Operation(summary = "Đăng nhập và lấy cặp Access + Refresh Token", description = "Cấp Access JWT ngắn hạn (15p) và Refresh Token (7 ngày) gắn HttpOnly Cookie + bảng user_sessions")
@@ -217,6 +242,61 @@ public class AuthController {
             @RequestBody @Valid ChangePasswordRequest request) throws ParseException, JOSEException {
         authenticationService.changePassword(authUsername, authorizationHeader, request);
         return ApiResponse.success(null);
+    }
+
+    @PostMapping("/otp/send")
+    @Operation(summary = "Gửi mã OTP công khai (Email Brevo / SMS eOTP)", description = "Gửi OTP cho đăng ký tài khoản hoặc quên mật khẩu, lưu tạm trong Redis với TTL & rate limiting")
+    public ApiResponse<OtpSendResponse> sendPublicOtp(@RequestBody @Valid SendOtpRequest request) {
+        return ApiResponse.success(requireOtpService().sendPublicOtp(request));
+    }
+
+    @PostMapping("/otp/verify")
+    @Operation(summary = "Xác thực mã OTP công khai", description = "Kiểm tra mã OTP hoặc kết quả popup eOTP và cấp verificationToken dùng một lần")
+    public ApiResponse<OtpVerifyResponse> verifyPublicOtp(@RequestBody @Valid VerifyOtpRequest request) {
+        return ApiResponse.success(requireOtpService().verifyPublicOtp(request));
+    }
+
+    @PostMapping("/forgot-password/reset")
+    @Operation(summary = "Đặt lại mật khẩu bằng mã xác thực OTP", description = "Tiêu thụ verificationToken dùng một lần, đổi mật khẩu BCrypt và thu hồi toàn bộ phiên cũ")
+    public ApiResponse<Void> resetPasswordWithOtp(@RequestBody @Valid ForgotPasswordResetRequest request) {
+        requireOtpService().resetPasswordWithOtp(request, authenticationService);
+        return ApiResponse.success(null);
+    }
+
+    @GetMapping("/otp/account/status")
+    @Operation(summary = "Xem trạng thái xác minh Email & SĐT của tài khoản đang đăng nhập")
+    public ApiResponse<AccountVerificationStatusResponse> accountVerificationStatus(
+            @RequestHeader(value = "X-Auth-Username", required = false) String authUsername,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader) {
+        String username = resolveCallerUsername(authUsername, authorizationHeader);
+        return ApiResponse.success(requireOtpService().getAccountVerificationStatus(username));
+    }
+
+    @PostMapping("/otp/account/send")
+    @Operation(summary = "Gửi OTP xác minh Email hoặc SĐT cho tài khoản đang đăng nhập")
+    public ApiResponse<OtpSendResponse> sendAccountVerificationOtp(
+            @RequestHeader(value = "X-Auth-Username", required = false) String authUsername,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
+            @RequestBody @Valid AccountOtpSendRequest request) {
+        String username = resolveCallerUsername(authUsername, authorizationHeader);
+        return ApiResponse.success(requireOtpService().sendAccountVerificationOtp(username, request));
+    }
+
+    @PostMapping("/otp/account/verify")
+    @Operation(summary = "Xác nhận OTP Email hoặc SĐT cho tài khoản đang đăng nhập")
+    public ApiResponse<AccountVerificationStatusResponse> verifyAccountVerificationOtp(
+            @RequestHeader(value = "X-Auth-Username", required = false) String authUsername,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorizationHeader,
+            @RequestBody @Valid AccountOtpVerifyRequest request) {
+        String username = resolveCallerUsername(authUsername, authorizationHeader);
+        return ApiResponse.success(requireOtpService().verifyAccountContactOtp(username, request));
+    }
+
+    private AuthOtpService requireOtpService() {
+        if (authOtpService == null) {
+            throw new AppException(ErrorCode.UNCATEGORIZED_EXCEPTION, "Dịch vụ OTP chưa sẵn sàng");
+        }
+        return authOtpService;
     }
 
     private IntrospectResponse introspectAuthorization(String authorizationHeader) {

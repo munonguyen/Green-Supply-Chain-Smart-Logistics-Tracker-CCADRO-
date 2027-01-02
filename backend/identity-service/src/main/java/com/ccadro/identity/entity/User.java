@@ -53,6 +53,20 @@ public class User {
     @Column(name = "phone_number", length = 30)
     String phoneNumber;
 
+    @Builder.Default
+    @Column(name = "email_verified", nullable = false)
+    boolean emailVerified = false;
+
+    @Column(name = "email_verified_at")
+    Instant emailVerifiedAt;
+
+    @Builder.Default
+    @Column(name = "phone_verified", nullable = false)
+    boolean phoneVerified = false;
+
+    @Column(name = "phone_verified_at")
+    Instant phoneVerifiedAt;
+
     @Column(name = "job_title", length = 100)
     String jobTitle;
 

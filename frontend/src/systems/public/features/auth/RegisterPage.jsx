@@ -1,20 +1,24 @@
 import { BRAND_NAME } from '@/config/brand';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import AuthPageHeader from './AuthPageHeader';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
   ArrowRight,
   Building2,
+  CheckCircle2,
   Eye,
   EyeOff,
   KeyRound,
   Mail,
   Phone,
+  ShieldCheck,
   User,
   UserPlus
 } from 'lucide-react';
 import { useAuth } from '../../../../context/AuthContext';
+import { api } from '../../../../services/api';
+import { describeEotpPopupError, openEotpPopup } from '../../../../utils/eotpPopup';
 import CcadroLogo from '../../../../shared/components/ui/CcadroLogo';
 import { IMAGES, VIDEOS } from '../../shared/landingContent';
 
@@ -46,8 +50,135 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // OTP Verification state (Email or SMS)
+  const [otpChannel, setOtpChannel] = useState('EMAIL');
+  const [otpChallengeId, setOtpChallengeId] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpVerificationToken, setOtpVerificationToken] = useState('');
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpFeedback, setOtpFeedback] = useState(null);
+  const [otpSandboxCode, setOtpSandboxCode] = useState('');
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return undefined;
+    const timer = window.setInterval(() => {
+      setOtpCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown]);
+
+  const resetOtpState = () => {
+    setOtpChallengeId('');
+    setOtpCode('');
+    setOtpVerificationToken('');
+    setOtpFeedback(null);
+    setOtpSandboxCode('');
+  };
+
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
+    if ((field === 'email' && otpChannel === 'EMAIL') || (field === 'phone' && otpChannel === 'SMS')) {
+      resetOtpState();
+    }
+  };
+
+  const handleSwitchOtpChannel = (nextChannel) => {
+    setOtpChannel(nextChannel);
+    resetOtpState();
+  };
+
+  const handleSendOtp = async () => {
+    const target = (otpChannel === 'EMAIL' ? formData.email : formData.phone).trim();
+    if (!target) {
+      setOtpFeedback({
+        type: 'error',
+        text: otpChannel === 'EMAIL' ? 'Vui lòng nhập email trước khi gửi mã OTP.' : 'Vui lòng nhập số điện thoại trước khi gửi mã OTP.'
+      });
+      return;
+    }
+    setOtpSending(true);
+    setOtpFeedback(null);
+    setOtpSandboxCode('');
+    try {
+      const res = await api.sendAuthOtp({ channel: otpChannel, target, purpose: 'REGISTER' });
+      const data = res?.result || res;
+      setOtpChallengeId(data?.challengeId || '');
+      setOtpCooldown(Number(data?.cooldownSeconds) || 60);
+      setOtpVerificationToken('');
+      setOtpSandboxCode(data?.sandboxOtpCode || '');
+      if (data?.popupSession) {
+        setOtpFeedback({
+          type: 'success',
+          text: `Đang mở cửa sổ xác thực OTP cho ${data?.maskedTarget || target}...`
+        });
+        try {
+          const popupPayload = await openEotpPopup({ session: data.popupSession, lang: 'vi' });
+          setOtpVerifying(true);
+          const verifyRes = await api.verifyAuthOtp({
+            challengeId: data?.challengeId || undefined,
+            channel: otpChannel,
+            target,
+            purpose: 'REGISTER',
+            popupResult: popupPayload?.result
+          });
+          const verifyData = verifyRes?.result || verifyRes;
+          setOtpVerificationToken(verifyData?.verificationToken || '');
+          setOtpSandboxCode('');
+          setOtpFeedback({
+            type: 'success',
+            text: 'Đã xác thực OTP thành công qua Popup eOTP.'
+          });
+        } catch (popupErr) {
+          setOtpFeedback({
+            type: popupErr?.reason === 'close' || popupErr?.reason === 'change_phone' ? 'info' : 'error',
+            text: popupErr?.message || describeEotpPopupError(popupErr?.reason)
+          });
+        } finally {
+          setOtpVerifying(false);
+        }
+        return;
+      }
+      setOtpFeedback({
+        type: 'success',
+        text: `Đã gửi mã OTP qua ${otpChannel === 'EMAIL' ? 'Email' : 'SMS'} tới ${data?.maskedTarget || target} (${data?.deliveryMode || 'SANDBOX'}).`
+      });
+    } catch (err) {
+      setOtpFeedback({ type: 'error', text: err?.message || 'Không thể gửi mã OTP. Vui lòng thử lại.' });
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    const target = (otpChannel === 'EMAIL' ? formData.email : formData.phone).trim();
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setOtpFeedback({ type: 'error', text: 'Vui lòng nhập đúng mã OTP gồm 6 chữ số.' });
+      return;
+    }
+    setOtpVerifying(true);
+    setOtpFeedback(null);
+    try {
+      const res = await api.verifyAuthOtp({
+        challengeId: otpChallengeId || undefined,
+        channel: otpChannel,
+        target,
+        purpose: 'REGISTER',
+        otpCode: otpCode.trim()
+      });
+      const data = res?.result || res;
+      setOtpVerificationToken(data?.verificationToken || '');
+      setOtpSandboxCode('');
+      setOtpFeedback({
+        type: 'success',
+        text: `Đã xác thực OTP thành công qua ${otpChannel === 'EMAIL' ? 'Email' : 'SĐT'}.`
+      });
+    } catch (err) {
+      setOtpFeedback({ type: 'error', text: err?.message || 'Mã OTP không chính xác hoặc đã hết hạn.' });
+    } finally {
+      setOtpVerifying(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -66,7 +197,10 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await registerUser(formData);
+      await registerUser({
+        ...formData,
+        ...(otpVerificationToken ? { otpVerificationToken, otpChannel } : {})
+      });
       navigate('/customer');
     } catch (err) {
       setError(err?.message || 'Không thể đăng ký tài khoản. Vui lòng kiểm tra lại thông tin.');
@@ -420,7 +554,207 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {error && (
+            {/* OTP Verification Block (Email or SMS) */}
+            <div
+              style={{
+                padding: '14px 16px',
+                borderRadius: 14,
+                background: 'rgba(15, 23, 42, 0.72)',
+                border: otpVerificationToken
+                  ? '1px solid rgba(16, 185, 129, 0.55)'
+                  : '1px solid rgba(148, 163, 184, 0.25)',
+                marginBottom: 18
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  flexWrap: 'wrap',
+                  marginBottom: 10
+                }}
+              >
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', fontWeight: 700, color: '#e2e8f0' }}>
+                  <ShieldCheck size={15} color="#34d399" />
+                  <span>Xác thực OTP (Email / SĐT)</span>
+                </div>
+                <div style={{ display: 'inline-flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    data-testid="reg-otp-channel-email"
+                    onClick={() => handleSwitchOtpChannel('EMAIL')}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      border: otpChannel === 'EMAIL' ? '1px solid #10b981' : '1px solid rgba(148,163,184,0.28)',
+                      background: otpChannel === 'EMAIL' ? 'rgba(16,185,129,0.2)' : 'transparent',
+                      color: otpChannel === 'EMAIL' ? '#6ee7b7' : '#cbd5e1',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Email
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="reg-otp-channel-sms"
+                    onClick={() => handleSwitchOtpChannel('SMS')}
+                    style={{
+                      padding: '5px 10px',
+                      borderRadius: 8,
+                      border: otpChannel === 'SMS' ? '1px solid #10b981' : '1px solid rgba(148,163,184,0.28)',
+                      background: otpChannel === 'SMS' ? 'rgba(16,185,129,0.2)' : 'transparent',
+                      color: otpChannel === 'SMS' ? '#6ee7b7' : '#cbd5e1',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    SĐT (SMS)
+                  </button>
+                </div>
+              </div>
+
+              {otpVerificationToken ? (
+                <div
+                  data-testid="reg-otp-verified-badge"
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '9px 12px',
+                    borderRadius: 10,
+                    background: 'rgba(16, 185, 129, 0.16)',
+                    color: '#6ee7b7',
+                    fontSize: '0.82rem',
+                    fontWeight: 700
+                  }}
+                >
+                  <CheckCircle2 size={16} />
+                  <span>Đã xác thực OTP qua {otpChannel === 'EMAIL' ? 'Email' : 'SMS'}. Bạn có thể hoàn tất đăng ký.</span>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    data-testid="reg-otp-input"
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="Nhập 6 số OTP"
+                    style={{
+                      flex: '1 1 140px',
+                      padding: '9px 12px',
+                      borderRadius: 10,
+                      background: 'rgba(15, 23, 42, 0.95)',
+                      border: '1px solid rgba(148, 163, 184, 0.32)',
+                      color: '#ffffff',
+                      fontSize: '0.9rem',
+                      letterSpacing: '0.2em',
+                      textAlign: 'center',
+                      fontWeight: 700,
+                      outline: 'none'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    data-testid="reg-otp-send-btn"
+                    disabled={otpSending || otpCooldown > 0}
+                    onClick={() => {
+                      void handleSendOtp();
+                    }}
+                    style={{
+                      padding: '9px 12px',
+                      borderRadius: 10,
+                      border: '1px solid rgba(52, 211, 153, 0.45)',
+                      background: 'rgba(16, 185, 129, 0.15)',
+                      color: '#6ee7b7',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: otpSending || otpCooldown > 0 ? 'not-allowed' : 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {otpSending ? 'Đang gửi...' : otpCooldown > 0 ? `Gửi lại (${otpCooldown}s)` : 'Gửi mã OTP'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="reg-otp-verify-btn"
+                    disabled={otpVerifying || otpCode.length !== 6}
+                    onClick={() => {
+                      void handleVerifyOtp();
+                    }}
+                    style={{
+                      padding: '9px 12px',
+                      borderRadius: 10,
+                      border: 'none',
+                      background: otpCode.length === 6 ? '#10b981' : 'rgba(100,116,139,0.45)',
+                      color: '#ffffff',
+                      fontSize: '0.78rem',
+                      fontWeight: 700,
+                      cursor: otpVerifying || otpCode.length !== 6 ? 'not-allowed' : 'pointer',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {otpVerifying ? 'Đang kiểm...' : 'Xác nhận'}
+                  </button>
+                </div>
+              )}
+
+              {otpSandboxCode && (
+                <div
+                  style={{
+                    marginTop: 8,
+                    padding: '7px 10px',
+                    borderRadius: 8,
+                    background: 'rgba(245, 158, 11, 0.16)',
+                    border: '1px solid rgba(245, 158, 11, 0.35)',
+                    color: '#fde68a',
+                    fontSize: '0.76rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8
+                  }}
+                >
+                  <span>Chế độ SANDBOX — mã test: <strong>{otpSandboxCode}</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => setOtpCode(otpSandboxCode)}
+                    style={{
+                      padding: '3px 8px',
+                      borderRadius: 6,
+                      border: '1px solid rgba(251, 191, 36, 0.5)',
+                      background: 'transparent',
+                      color: '#fde68a',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Điền nhanh
+                  </button>
+                </div>
+              )}
+
+              {otpFeedback && (
+                <div
+                  style={{
+                    marginTop: 8,
+                    fontSize: '0.76rem',
+                    color: otpFeedback.type === 'success' ? '#6ee7b7' : '#fca5a5',
+                    lineHeight: 1.45
+                  }}
+                >
+                  {otpFeedback.text}
+                </div>
+              )}
+            </div>
+{error && (
               <div
                 style={{
                   padding: '11px 14px',

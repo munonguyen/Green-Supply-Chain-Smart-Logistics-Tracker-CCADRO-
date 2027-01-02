@@ -97,8 +97,12 @@ export default function LandingFooter() {
         <div className="lp-footer__bottom">
           <span>© 2026 CCADRO Green Logistics Tracker Corporation. All rights reserved.</span>
           <div>
-            <span>Chính sách bảo mật</span>
-            <span>Điều khoản dịch vụ</span>
+            <Link to="/privacy" style={{ color: 'inherit', textDecoration: 'none' }}>
+              Chính sách bảo mật
+            </Link>
+            <Link to="/terms" style={{ color: 'inherit', textDecoration: 'none' }}>
+              Điều khoản dịch vụ
+            </Link>
             <span>Quy chuẩn ESG ISO 14083</span>
           </div>
         </div>

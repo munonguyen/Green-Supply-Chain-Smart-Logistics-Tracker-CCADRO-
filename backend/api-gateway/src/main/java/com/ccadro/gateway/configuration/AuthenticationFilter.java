@@ -66,6 +66,9 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
     "/auth/refresh",
     "/auth/logout",
     "/auth/register",
+    "/auth/otp/send",
+    "/auth/otp/verify",
+    "/auth/forgot-password/reset",
     "/careers/apply",
     "/payments/webhook/payos"
   };
@@ -377,7 +380,8 @@ public class AuthenticationFilter implements GlobalFilter, Ordered {
     if (path.startsWith(apiPrefix + "/auth/")) {
       String action = path.substring((apiPrefix + "/auth/").length());
       return !roles.isEmpty()
-          && (Set.of("introspect", "chat-directory", "logout-all", "sessions", "change-password")
+          && (Set.of("introspect", "chat-directory", "logout-all", "sessions", "change-password",
+                     "otp/account/status", "otp/account/send", "otp/account/verify")
                   .contains(action)
               || (verb.equals("DELETE") && action.matches("sessions/[^/]+")));
     }

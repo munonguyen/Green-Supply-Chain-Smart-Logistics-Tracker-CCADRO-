@@ -27,6 +27,7 @@ import {
 import { useAuth } from '../../../context/AuthContext';
 import { useTheme } from '../../../context/ThemeContext';
 import { api } from '../../../services/api';
+import { describeEotpPopupError, openEotpPopup } from '../../../utils/eotpPopup';
 import {
   getDefaultLandingOptionsForRole,
   getRoleHeaderMeta,
@@ -167,6 +168,16 @@ export default function AccountSettingsModal({
   const [profileStatus, setProfileStatus] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
 
+  // Contact OTP Verification (Email & Phone)
+  const [contactVerification, setContactVerification] = useState(null);
+  const [verifyChannel, setVerifyChannel] = useState(null); // 'EMAIL' | 'SMS' | null
+  const [verifyChallengeId, setVerifyChallengeId] = useState('');
+  const [verifyCode, setVerifyCode] = useState('');
+  const [verifyCooldown, setVerifyCooldown] = useState(0);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyStatus, setVerifyStatus] = useState(null);
+  const [verifySandboxCode, setVerifySandboxCode] = useState('');
+
   // Password form
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -187,10 +198,123 @@ export default function AccountSettingsModal({
       setProfileStatus(null);
       setPrefsSavedMsg('');
       setPwdStatus(null);
+      setVerifyChannel(null);
+      setVerifyChallengeId('');
+      setVerifyCode('');
+      setVerifyStatus(null);
+      setVerifySandboxCode('');
     } else if (!isOpen) {
       lastInitKeyRef.current = '';
     }
   }, [isOpen, initialTab, user]);
+
+  useEffect(() => {
+    if (verifyCooldown <= 0) return undefined;
+    const timer = window.setInterval(() => {
+      setVerifyCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [verifyCooldown]);
+
+  useEffect(() => {
+    if (!isOpen || settingsTab !== 'profile' || demoIdentity || typeof api?.getAccountOtpStatus !== 'function') {
+      return undefined;
+    }
+    let mounted = true;
+    void api
+      .getAccountOtpStatus()
+      .then((res) => {
+        if (!mounted) return;
+        setContactVerification(res?.result || res || null);
+      })
+      .catch(() => {
+        if (mounted) setContactVerification(null);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isOpen, settingsTab, demoIdentity]);
+
+  const handleSendAccountOtp = async (channel) => {
+    const target = (channel === 'EMAIL' ? profileEmail : profilePhone).trim();
+    if (!target) {
+      setVerifyStatus({
+        type: 'error',
+        text: channel === 'EMAIL' ? 'Vui lòng nhập email trước khi gửi mã OTP.' : 'Vui lòng nhập số điện thoại trước khi gửi mã OTP.'
+      });
+      return;
+    }
+    setVerifyBusy(true);
+    setVerifyStatus(null);
+    setVerifySandboxCode('');
+    try {
+      const res = await api.sendAccountOtp({ channel, target });
+      const data = res?.result || res;
+      setVerifyChannel(channel);
+      setVerifyChallengeId(data?.challengeId || '');
+      setVerifyCode('');
+      setVerifyCooldown(Number(data?.cooldownSeconds) || 60);
+      setVerifySandboxCode(data?.sandboxOtpCode || '');
+      if (data?.popupSession) {
+        setVerifyStatus({
+          type: 'success',
+          text: `Đang mở cửa sổ xác thực OTP cho ${data?.maskedTarget || target}...`
+        });
+        try {
+          const popupPayload = await openEotpPopup({ session: data.popupSession, lang: 'vi' });
+          const verifyRes = await api.verifyAccountOtp({
+            challengeId: data?.challengeId,
+            popupResult: popupPayload?.result
+          });
+          setContactVerification(verifyRes?.result || verifyRes || null);
+          setVerifyChannel(null);
+          setVerifyChallengeId('');
+          setVerifyCode('');
+          setVerifySandboxCode('');
+          setVerifyStatus({ type: 'success', text: 'Đã xác minh số điện thoại thành công qua Popup eOTP.' });
+        } catch (popupErr) {
+          setVerifyStatus({
+            type: popupErr?.reason === 'close' || popupErr?.reason === 'change_phone' ? 'info' : 'error',
+            text: popupErr?.message || describeEotpPopupError(popupErr?.reason)
+          });
+        }
+        return;
+      }
+      setVerifyStatus({
+        type: 'success',
+        text: `Đã gửi mã OTP tới ${data?.maskedTarget || target} (${data?.deliveryMode || 'SANDBOX'}).`
+      });
+    } catch (err) {
+      setVerifyStatus({ type: 'error', text: err?.message || 'Không thể gửi mã OTP xác minh.' });
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
+
+  const handleVerifyAccountOtp = async () => {
+    if (!verifyChallengeId || !/^\d{6}$/.test(verifyCode.trim())) {
+      setVerifyStatus({ type: 'error', text: 'Vui lòng nhập đúng mã OTP 6 chữ số.' });
+      return;
+    }
+    setVerifyBusy(true);
+    setVerifyStatus(null);
+    try {
+      const res = await api.verifyAccountOtp({
+        challengeId: verifyChallengeId,
+        otpCode: verifyCode.trim()
+      });
+      setContactVerification(res?.result || res || null);
+      setVerifyChannel(null);
+      setVerifyChallengeId('');
+      setVerifyCode('');
+      setVerifySandboxCode('');
+      setVerifyStatus({ type: 'success', text: 'Đã xác minh thông tin liên hệ thành công.' });
+    } catch (err) {
+      setVerifyStatus({ type: 'error', text: err?.message || 'Mã OTP không chính xác hoặc đã hết hạn.' });
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen || settingsTab !== 'security' || typeof api?.getActiveSessions !== 'function') {
@@ -1025,7 +1149,7 @@ export default function AccountSettingsModal({
                       type="email"
                       value={profileEmail}
                       onChange={(e) => setProfileEmail(e.target.value)}
-                      placeholder="name@ccadro.vn"
+                      placeholder="name@logivern.online"
                       style={inputStyle}
                     />
                   </div>
@@ -1085,6 +1209,165 @@ export default function AccountSettingsModal({
                 </div>
               </form>
 
+              {!demoIdentity && (
+                <div
+                  style={{
+                    padding: 14,
+                    borderRadius: 14,
+                    background: bgSubtle,
+                    border: `1px solid ${borderCol}`,
+                    display: 'grid',
+                    gap: 10
+                  }}
+                >
+                  <div style={{ fontSize: '0.74rem', fontWeight: 800, color: '#10b981' }}>
+                    XÁC MINH EMAIL &amp; SỐ ĐIỆN THOẠI (OTP)
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10 }}>
+                    <div
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        border: `1px solid ${borderCol}`,
+                        background: bgSurface,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 700 }}>Email</div>
+                        <div style={{ fontSize: '0.7rem', color: contactVerification?.emailVerified ? '#10b981' : '#f59e0b', fontWeight: 700 }}>
+                          {contactVerification?.emailVerified ? 'Đã xác minh' : 'Chưa xác minh'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="settings-send-email-otp"
+                        disabled={verifyBusy || verifyCooldown > 0}
+                        onClick={() => {
+                          void handleSendAccountOtp('EMAIL');
+                        }}
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: 8,
+                          border: `1px solid ${borderCol}`,
+                          background: bgSubtle,
+                          color: textMain,
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          cursor: verifyBusy || verifyCooldown > 0 ? 'not-allowed' : 'pointer',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {verifyCooldown > 0 && verifyChannel === 'EMAIL' ? `${verifyCooldown}s` : 'Gửi OTP Email'}
+                      </button>
+                    </div>
+
+                    <div
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        border: `1px solid ${borderCol}`,
+                        background: bgSurface,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: '0.72rem', fontWeight: 700 }}>Số điện thoại (SMS)</div>
+                        <div style={{ fontSize: '0.7rem', color: contactVerification?.phoneVerified ? '#10b981' : '#f59e0b', fontWeight: 700 }}>
+                          {contactVerification?.phoneVerified ? 'Đã xác minh' : 'Chưa xác minh'}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="settings-send-sms-otp"
+                        disabled={verifyBusy || verifyCooldown > 0}
+                        onClick={() => {
+                          void handleSendAccountOtp('SMS');
+                        }}
+                        style={{
+                          padding: '6px 10px',
+                          borderRadius: 8,
+                          border: `1px solid ${borderCol}`,
+                          background: bgSubtle,
+                          color: textMain,
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          cursor: verifyBusy || verifyCooldown > 0 ? 'not-allowed' : 'pointer',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {verifyCooldown > 0 && verifyChannel === 'SMS' ? `${verifyCooldown}s` : 'Gửi OTP SĐT'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {verifyChannel && (
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        data-testid="settings-otp-input"
+                        value={verifyCode}
+                        onChange={(e) => setVerifyCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="Nhập 6 số OTP"
+                        style={{ ...inputStyle, flex: '1 1 140px', textAlign: 'center', letterSpacing: '0.2em', fontWeight: 700 }}
+                      />
+                      <button
+                        type="button"
+                        data-testid="settings-verify-otp-btn"
+                        disabled={verifyBusy || verifyCode.length !== 6}
+                        onClick={() => {
+                          void handleVerifyAccountOtp();
+                        }}
+                        style={{
+                          padding: '7px 14px',
+                          borderRadius: 9,
+                          border: 'none',
+                          background: verifyCode.length === 6 ? '#10b981' : '#64748b',
+                          color: '#ffffff',
+                          fontSize: '0.76rem',
+                          fontWeight: 800,
+                          cursor: verifyBusy || verifyCode.length !== 6 ? 'not-allowed' : 'pointer'
+                        }}
+                      >
+                        {verifyBusy ? 'Đang xác minh...' : 'Xác nhận OTP'}
+                      </button>
+                    </div>
+                  )}
+
+                  {verifySandboxCode && (
+                    <div style={{ fontSize: '0.72rem', color: '#d97706', fontWeight: 700 }}>
+                      Chế độ SANDBOX — mã test: <code>{verifySandboxCode}</code>
+                    </div>
+                  )}
+
+                  {verifyStatus && (
+                    <div
+                      style={{
+                        padding: '7px 10px',
+                        borderRadius: 8,
+                        fontSize: '0.74rem',
+                        fontWeight: 700,
+                        background:
+                          verifyStatus.type === 'success'
+                            ? 'rgba(16,185,129,0.14)'
+                            : 'rgba(239,68,68,0.12)',
+                        color: verifyStatus.type === 'success' ? '#10b981' : '#ef4444'
+                      }}
+                    >
+                      {verifyStatus.text}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <div
                 style={{
                   padding: 14,
@@ -1114,7 +1397,7 @@ export default function AccountSettingsModal({
                     ĐƠN VỊ / CÔNG TY / TRỤ SỞ
                   </div>
                   <div style={{ fontWeight: 700, marginTop: 2 }}>
-                    {user.assignedHubCode || user.companyName || user.department || 'Toàn hệ thống CCADRO'}
+                    {user.assignedHubCode || user.companyName || user.department || 'Toàn hệ thống Logivern'}
                   </div>
                 </div>
                 <div>

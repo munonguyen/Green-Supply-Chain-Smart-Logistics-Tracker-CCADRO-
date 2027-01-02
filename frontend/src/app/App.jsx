@@ -15,6 +15,8 @@ import NetZeroPage from '../systems/public/features/marketing/NetZeroPage';
 import SolutionsPage from '../systems/public/features/marketing/SolutionsPage';
 import CarbonStatsPage from '../systems/public/features/marketing/CarbonStatsPage';
 import NewsPage from '../systems/public/features/marketing/NewsPage';
+import PrivacyPolicyPage from '../systems/public/features/legal/PrivacyPolicyPage';
+import TermsOfServicePage from '../systems/public/features/legal/TermsOfServicePage';
 import LoginPage from '../systems/public/features/auth/LoginPage';
 import RegisterPage from '../systems/public/features/auth/RegisterPage';
 import CareersApplyPage from '../systems/public/features/careers/CareersApplyPage';
@@ -51,6 +53,8 @@ export default function App() {
             <Route path="/giai-phap" element={<SolutionsPage />} />
             <Route path="/thong-ke-carbon" element={<CarbonStatsPage />} />
             <Route path="/tin-tuc" element={<NewsPage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsOfServicePage />} />
 
             {/* 2. Enterprise Authentication & Partner Registration */}
             <Route path="/login" element={<LoginPage />} />

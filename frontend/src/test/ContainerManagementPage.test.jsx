@@ -558,7 +558,7 @@ describe('Container presentation checks', () => {
       cscApprovalCountry: 'Vietnam',
       cscApprovalReference: 'CSC-VN-001',
       cscInspectionScheme: 'PERIODIC',
-      cscNextExaminationDate: '2027-01-01',
+      cscNextExaminationDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10),
       isReefer: true,
       supplyAirTempC: 3,
       returnAirTempC: 4,

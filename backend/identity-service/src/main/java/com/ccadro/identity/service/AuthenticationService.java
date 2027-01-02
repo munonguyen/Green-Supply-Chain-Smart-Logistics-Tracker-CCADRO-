@@ -72,6 +72,7 @@ public class AuthenticationService {
     PasswordEncoder passwordEncoder;
     UserSessionRepository userSessionRepository;
     TokenBlacklistRedisService tokenBlacklistRedisService;
+    AuthOtpService authOtpService;
 
     public AuthenticationService(
             UserRepository userRepository,
@@ -88,6 +89,28 @@ public class AuthenticationService {
                 roleRepository,
                 passwordEncoder,
                 null,
+                null,
+                null);
+    }
+
+    public AuthenticationService(
+            UserRepository userRepository,
+            InvalidatedTokenRepository invalidatedTokenRepository,
+            HubIamAccountRepository hubIamAccountRepository,
+            HubAuthAuditLogRepository hubAuthAuditLogRepository,
+            RoleRepository roleRepository,
+            PasswordEncoder passwordEncoder,
+            UserSessionRepository userSessionRepository,
+            TokenBlacklistRedisService tokenBlacklistRedisService) {
+        this(
+                userRepository,
+                invalidatedTokenRepository,
+                hubIamAccountRepository,
+                hubAuthAuditLogRepository,
+                roleRepository,
+                passwordEncoder,
+                userSessionRepository,
+                tokenBlacklistRedisService,
                 null);
     }
 
@@ -100,7 +123,8 @@ public class AuthenticationService {
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
             @Autowired(required = false) UserSessionRepository userSessionRepository,
-            @Autowired(required = false) TokenBlacklistRedisService tokenBlacklistRedisService) {
+            @Autowired(required = false) TokenBlacklistRedisService tokenBlacklistRedisService,
+            @Autowired(required = false) AuthOtpService authOtpService) {
         this.userRepository = userRepository;
         this.invalidatedTokenRepository = invalidatedTokenRepository;
         this.hubIamAccountRepository = hubIamAccountRepository;
@@ -109,6 +133,7 @@ public class AuthenticationService {
         this.passwordEncoder = passwordEncoder;
         this.userSessionRepository = userSessionRepository;
         this.tokenBlacklistRedisService = tokenBlacklistRedisService;
+        this.authOtpService = authOtpService;
     }
 
     @NonFinal
@@ -387,7 +412,7 @@ public class AuthenticationService {
         }
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void logout(LogoutRequest request) throws ParseException, JOSEException {
         String accessToken = request != null ? request.getToken() : null;
         String refreshToken = request != null ? request.getRefreshToken() : null;
@@ -564,6 +589,31 @@ public class AuthenticationService {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Mật khẩu tối thiểu 3 ký tự");
         }
 
+        String cleanPhone = request.getPhone() != null ? request.getPhone().trim() : null;
+        if (cleanPhone != null && cleanPhone.isBlank()) {
+            cleanPhone = null;
+        }
+        boolean emailVerified = false;
+        Instant emailVerifiedAt = null;
+        boolean phoneVerified = false;
+        Instant phoneVerifiedAt = null;
+        Instant now = Instant.now();
+
+        if (authOtpService != null
+                && ((request.getOtpVerificationToken() != null && !request.getOtpVerificationToken().isBlank())
+                        || authOtpService.isRequireOnRegister())) {
+            VerifiedOtpContext consumed = authOtpService.consumeVerifiedToken(
+                    request.getOtpVerificationToken(), "REGISTER", cleanEmail, cleanPhone);
+            if ("EMAIL".equals(consumed.channel())) {
+                emailVerified = true;
+                emailVerifiedAt = now;
+            } else if ("SMS".equals(consumed.channel())) {
+                phoneVerified = true;
+                phoneVerifiedAt = now;
+                cleanPhone = consumed.target();
+            }
+        }
+
         Role customerRole = roleRepository.findById("CUSTOMER")
                 .orElseThrow(
                         () -> new AppException(ErrorCode.ROLE_NOT_FOUND, "Không tìm thấy vai trò mặc định CUSTOMER"));
@@ -572,11 +622,19 @@ public class AuthenticationService {
                 .username(cleanUsername)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .email(cleanEmail)
+                .phoneNumber(cleanPhone)
+                .emailVerified(emailVerified)
+                .emailVerifiedAt(emailVerifiedAt)
+                .phoneVerified(phoneVerified)
+                .phoneVerifiedAt(phoneVerifiedAt)
+                .companyName(request.getCompanyName() != null && !request.getCompanyName().isBlank()
+                        ? request.getCompanyName().trim()
+                        : null)
                 .firstName(request.getFirstName() != null ? request.getFirstName().trim() : cleanUsername)
                 .lastName(request.getLastName() != null ? request.getLastName().trim() : "")
                 .status("ACTIVE")
                 .roles(Set.of(customerRole))
-                .lastLoginAt(Instant.now())
+                .lastLoginAt(now)
                 .build();
 
         User savedUser = userRepository.save(user);
@@ -589,7 +647,7 @@ public class AuthenticationService {
         return response;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void changePassword(String authUsername, String authorizationHeader, ChangePasswordRequest request)
             throws ParseException, JOSEException {
         String resolvedUsername = authUsername != null ? authUsername.trim() : "";

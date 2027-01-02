@@ -75,6 +75,24 @@ notification:
     brevo-apikey: ${CCADRO_BREVO_API_KEY:}
     sender-email: ${CCADRO_EMAIL_SENDER:}
     sender-name: ${CCADRO_EMAIL_SENDER_NAME:}
+  sms:
+    mode: ${CCADRO_SMS_MODE:AUTO}
+    provider: ${CCADRO_SMS_PROVIDER:ESMS}
+    eotp-base-url: ${EASYOTP_API_URL:https://eotp.com.vn/api/v1}
+    eotp-api-key: ${EASYOTP_API_KEY:}
+    eotp-api-secret: ${EASYOTP_API_SECRET:}
+    eotp-channel: ${EASYOTP_CHANNEL:sms}
+    eotp-sandbox: ${EASYOTP_SANDBOX:false}
+    eotp-popup-enabled: ${EASYOTP_POPUP_ENABLED:true}
+    esms-url: ${CCADRO_ESMS_URL:https://rest.esms.vn/MainService.svc/json/SendMultipleMessage_V4_post_json/}
+    esms-api-key: ${CCADRO_ESMS_API_KEY:}
+    esms-secret-key: ${CCADRO_ESMS_SECRET_KEY:}
+    esms-brandname: ${CCADRO_ESMS_BRANDNAME:}
+    esms-sms-type: ${CCADRO_ESMS_SMS_TYPE:8}
+    speedsms-url: ${CCADRO_SPEEDSMS_URL:https://api.speedsms.vn/index.php/sms/send}
+    speedsms-access-token: ${CCADRO_SPEEDSMS_ACCESS_TOKEN:}
+    speedsms-sender: ${CCADRO_SPEEDSMS_SENDER:}
+    speedsms-type: ${CCADRO_SPEEDSMS_TYPE:2}
 
 
 ccadro.internal-token: ${CCADRO_INTERNAL_TOKEN:}

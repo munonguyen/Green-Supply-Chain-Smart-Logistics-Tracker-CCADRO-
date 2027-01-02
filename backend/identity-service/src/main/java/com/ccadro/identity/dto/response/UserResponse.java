@@ -22,6 +22,10 @@ public class UserResponse {
     String assignedHubCode;
     String assignedShipperCode;
     String phoneNumber;
+    boolean emailVerified;
+    Instant emailVerifiedAt;
+    boolean phoneVerified;
+    Instant phoneVerifiedAt;
     String jobTitle;
     String department;
     String nationalId;

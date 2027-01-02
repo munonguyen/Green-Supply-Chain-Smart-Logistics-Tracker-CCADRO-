@@ -26,4 +26,8 @@ public class RegisterCustomerRequest {
 
     String firstName;
     String lastName;
+    String phone;
+    String companyName;
+    String otpVerificationToken;
+    String otpChannel;
 }

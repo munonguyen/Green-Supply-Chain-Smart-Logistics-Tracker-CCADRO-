@@ -23,7 +23,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class IdentityAuthenticationFilter extends OncePerRequestFilter {
     private final AuthenticationService authentication;
     private final ObjectMapper json;
-    private static final Set<String> PUBLIC_AUTH = Set.of("token", "refresh", "introspect", "logout", "register");
+    private static final Set<String> PUBLIC_AUTH = Set.of(
+            "token", "refresh", "introspect", "logout", "register",
+            "otp/send", "otp/verify", "forgot-password/reset");
 
     public IdentityAuthenticationFilter(AuthenticationService authentication, ObjectMapper json) {
         this.authentication = authentication;
