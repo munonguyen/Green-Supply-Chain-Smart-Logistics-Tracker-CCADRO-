@@ -198,4 +198,154 @@ class TransactionalSmsServiceTest {
 
         server.verify();
     }
+
+    @Test
+    void sendsViaEsmsAndHandlesRejectionAndErrors() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        SmsProperties props = new SmsProperties();
+        props.setProvider("ESMS");
+        props.setEsmsUrl("https://rest.esms.vn/send");
+        props.setEsmsApiKey("esms-api-key");
+        props.setEsmsSecretKey("esms-secret-key");
+        props.setEsmsBrandname("LOGIVERN");
+        props.setEsmsSmsType("2");
+
+        server.expect(requestTo("https://rest.esms.vn/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"CodeResult\":\"100\",\"SMSID\":\"sms-ok-1\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://rest.esms.vn/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"CodeResult\":\"104\",\"ErrorMessage\":\"Invalid Brandname\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://rest.esms.vn/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR).body("down"));
+
+        TransactionalSmsService service = new TransactionalSmsService(props, builder.build());
+        assertTrue(service.isLiveProviderConfigured());
+        var status = service.getProviderStatus();
+        assertEquals("ESMS", status.get("provider"));
+        assertEquals("LIVE", status.get("mode"));
+
+        InternalOtpDispatchResponse ok = service.sendSms("0901234567", "OTP 123456", "ref-esms-ok");
+        assertEquals("LIVE", ok.getMode());
+        assertEquals("SENT", ok.getStatus());
+        assertEquals("sms-ok-1", ok.getMessageId());
+
+        assertThrows(AppException.class, () -> service.sendSms("0901234567", "OTP 123456", "ref-esms-rej"));
+        assertThrows(AppException.class, () -> service.sendSms("0901234567", "OTP 123456", "ref-esms-err"));
+        server.verify();
+    }
+
+    @Test
+    void sendsViaSpeedSmsAndHandlesRejectionAndErrors() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        SmsProperties props = new SmsProperties();
+        props.setProvider("SPEEDSMS");
+        props.setSpeedsmsUrl("https://api.speedsms.vn/send");
+        props.setSpeedsmsAccessToken("speed-tok");
+        props.setSpeedsmsSender("LOGIVERN");
+        props.setSpeedsmsType(2);
+
+        server.expect(requestTo("https://api.speedsms.vn/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"status\":\"success\",\"data\":{\"tranId\":98765}}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.speedsms.vn/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"status\":\"error\",\"message\":\"Not enough balance\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://api.speedsms.vn/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.BAD_GATEWAY).body("bad gateway"));
+
+        TransactionalSmsService service = new TransactionalSmsService(props, builder.build());
+        var status = service.getProviderStatus();
+        assertEquals("SPEEDSMS", status.get("provider"));
+        assertEquals(true, status.get("configured"));
+
+        InternalOtpDispatchResponse ok = service.sendSms("+84901234567", "OTP 654321", "ref-speed-ok");
+        assertEquals("SPEEDSMS", ok.getProvider());
+        assertEquals("98765", ok.getMessageId());
+
+        assertThrows(AppException.class, () -> service.sendSms("0901234567", "OTP 654321", "ref-speed-rej"));
+        assertThrows(AppException.class, () -> service.sendSms("0901234567", "OTP 654321", "ref-speed-err"));
+        server.verify();
+    }
+
+    @Test
+    void reportsMissingConfigAndHandlesEotpErrorBranches() {
+        SmsProperties emptyProps = new SmsProperties();
+        emptyProps.setMode("SANDBOX");
+        emptyProps.setProvider("EOTP");
+        TransactionalSmsService emptyEotp = new TransactionalSmsService(emptyProps, RestClient.builder());
+        var eotpStatus = emptyEotp.getProviderStatus();
+        assertEquals("SANDBOX", eotpStatus.get("mode"));
+        assertEquals(false, eotpStatus.get("configured"));
+        assertThrows(AppException.class, () -> emptyEotp.verifyExternalOtp("ESMS", "r", "123456", "0901234567"));
+        assertThrows(AppException.class, () -> emptyEotp.verifyExternalOtp("EOTP", "r", "123456", "0901234567"));
+
+        emptyProps.setMode("AUTO");
+        emptyProps.setProvider("SPEEDSMS");
+        assertEquals(false, emptyEotp.getProviderStatus().get("configured"));
+        emptyProps.setProvider("UNKNOWN");
+        assertEquals("ESMS", emptyEotp.normalizedProvider());
+        assertEquals(false, emptyEotp.getProviderStatus().get("configured"));
+        emptyProps.setProvider(null);
+        assertEquals("ESMS", emptyEotp.normalizedProvider());
+
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        SmsProperties eotpProps = new SmsProperties();
+        eotpProps.setProvider("EOTP");
+        eotpProps.setEotpBaseUrl("https://eotp.com.vn/api/v1/");
+        eotpProps.setEotpApiKey("eo_live_test");
+        eotpProps.setEotpApiSecret("eo_sec_test");
+        eotpProps.setEotpPopupEnabled(false);
+
+        server.expect(requestTo("https://eotp.com.vn/api/v1/otp/send"))
+                .andRespond(withStatus(HttpStatus.PAYMENT_REQUIRED)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"ok\":false,\"error\":\"insufficient_balance\"}"));
+        server.expect(requestTo("https://eotp.com.vn/api/v1/otp/send"))
+                .andRespond(withSuccess("{\"ok\":false,\"error\":\"quota_exceeded\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://eotp.com.vn/api/v1/otp/send"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"ok\":false,\"error\":\"daily_quota_exceeded\"}"));
+        server.expect(requestTo("https://eotp.com.vn/api/v1/otp/send"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"ok\":false,\"error\":\"invalid_phone\"}"));
+        server.expect(requestTo("https://eotp.com.vn/api/v1/otp/send"))
+                .andRespond(withStatus(HttpStatus.FORBIDDEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"ok\":false,\"error\":\"project_not_active\"}"));
+        server.expect(requestTo("https://eotp.com.vn/api/v1/otp/send"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"ok\":false,\"error\":\"invalid_api_secret\"}"));
+        server.expect(requestTo("https://eotp.com.vn/api/v1/otp/verify"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"ok\":false,\"error\":\"auth_rate_limited\"}"));
+        server.expect(requestTo("https://eotp.com.vn/api/v1/popup/result"))
+                .andRespond(withSuccess("{\"ok\":true,\"verified\":false}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("https://eotp.com.vn/api/v1/popup/result"))
+                .andRespond(withStatus(HttpStatus.UNAUTHORIZED)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"ok\":false,\"error\":\"invalid_api_key\"}"));
+
+        TransactionalSmsService eotp = new TransactionalSmsService(eotpProps, builder.build());
+        assertThrows(AppException.class, () -> eotp.verifyExternalOtp("EOTP", "", "", "0901234567"));
+        assertTrue(assertThrows(AppException.class, () -> eotp.sendSms("0901234567", "m", "1")).getMessage().contains("Số dư ví"));
+        assertTrue(assertThrows(AppException.class, () -> eotp.sendSms("0901234567", "m", "2")).getMessage().contains("tháng"));
+        assertTrue(assertThrows(AppException.class, () -> eotp.sendSms("0901234567", "m", "3")).getMessage().contains("ngày"));
+        assertTrue(assertThrows(AppException.class, () -> eotp.sendSms("0901234567", "m", "4")).getMessage().contains("không hợp lệ"));
+        assertTrue(assertThrows(AppException.class, () -> eotp.sendSms("0901234567", "m", "5")).getMessage().contains("chưa được duyệt"));
+        assertTrue(assertThrows(AppException.class, () -> eotp.sendSms("0901234567", "m", "6")).getMessage().contains("Khóa API"));
+        assertTrue(assertThrows(AppException.class, () -> eotp.verifyExternalOtp("EOTP", "r", "123456", "0901234567")).getMessage().contains("giới hạn"));
+        assertEquals("NOT_FOUND", eotp.verifyExternalOtp("EOTP", "r", null, "0901234567", "eopr_unverified").getStatus());
+        assertTrue(assertThrows(AppException.class, () -> eotp.verifyExternalOtp("EOTP", "r", null, "0901234567", "eopr_bad")).getMessage().contains("Khóa API"));
+        server.verify();
+    }
 }

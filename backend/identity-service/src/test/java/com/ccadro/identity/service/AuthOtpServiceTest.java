@@ -513,4 +513,96 @@ class AuthOtpServiceTest {
         assertNotNull(verified.getVerificationToken());
         server.verify();
     }
+
+    @Test
+    void validatesEmailPhoneAndPurposeEdgeCases() {
+        // Invalid emails
+        for (String bad : new String[] { "", "no-at.com", "a b@c.com", "a@b@c.com", "a@.com", "a@b.", "a@b..com", "a@localhost" }) {
+            assertThrows(AppException.class, () -> service.sendPublicOtp(SendOtpRequest.builder()
+                    .channel("EMAIL").target(bad).purpose("REGISTER").build()));
+        }
+        // Invalid channel & purpose
+        assertThrows(AppException.class, () -> service.sendPublicOtp(SendOtpRequest.builder()
+                .channel("PUSH").target("a@b.com").purpose("REGISTER").build()));
+        assertThrows(AppException.class, () -> service.sendPublicOtp(SendOtpRequest.builder()
+                .channel("EMAIL").target("a@b.com").purpose("UNKNOWN").build()));
+        // Invalid VN phone
+        assertThrows(AppException.class, () -> service.sendPublicOtp(SendOtpRequest.builder()
+                .channel("SMS").target("12345").purpose("REGISTER").build()));
+        assertThrows(AppException.class, () -> service.normalizeVietnamPhone(""));
+
+        // Duplicate email during REGISTER
+        when(userRepository.existsByEmail("taken@logivern.online")).thenReturn(true);
+        assertThrows(AppException.class, () -> service.sendPublicOtp(SendOtpRequest.builder()
+                .channel("EMAIL").target("taken@logivern.online").purpose("REGISTER").build()));
+
+        // Missing user during FORGOT_PASSWORD email
+        when(userRepository.findByEmailIgnoreCase("missing@logivern.online")).thenReturn(Optional.empty());
+        assertThrows(AppException.class, () -> service.sendPublicOtp(SendOtpRequest.builder()
+                .channel("EMAIL").target("missing@logivern.online").purpose("FORGOT_PASSWORD").build()));
+    }
+
+    @Test
+    void accountStatusAndEmailVerificationAndTokenServiceFlow() {
+        User user = User.builder()
+                .id(UUID.randomUUID())
+                .username("carol")
+                .email("carol@logivern.online")
+                .phoneNumber("0912345678")
+                .emailVerified(false)
+                .phoneVerified(true)
+                .build();
+        when(userRepository.findByUsername("carol")).thenReturn(Optional.of(user));
+        when(userRepository.existsByEmail("carol@logivern.online")).thenReturn(true);
+
+        AccountVerificationStatusResponse initial = service.getAccountVerificationStatus("carol");
+        assertFalse(initial.isEmailVerified());
+        assertTrue(initial.isPhoneVerified());
+
+        OtpSendResponse sent = service.sendAccountVerificationOtp("carol", AccountOtpSendRequest.builder()
+                .channel("EMAIL")
+                .target("carol@logivern.online")
+                .build());
+        AccountVerificationStatusResponse after = service.verifyAccountContactOtp("carol", AccountOtpVerifyRequest.builder()
+                .challengeId(sent.getChallengeId())
+                .otpCode(sent.getSandboxOtpCode())
+                .build());
+        assertTrue(after.isEmailVerified());
+        assertNotNull(after.getEmailVerifiedAt());
+
+        // Blank verification token is rejected cleanly
+        assertThrows(AppException.class, () -> service.consumeVerifiedToken("", "REGISTER", "a@b.com", null));
+        assertThrows(AppException.class, () -> service.consumeVerifiedToken("nonexistent", "REGISTER", "a@b.com", null));
+    }
+
+    @Test
+    void dispatchesEmailOtpViaNotificationServiceInternalEndpoint() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://localhost:8087");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("http://localhost:8087/internal/otp/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(
+                        "{\"channel\":\"EMAIL\",\"provider\":\"BREVO\",\"mode\":\"LIVE\",\"status\":\"SENT\",\"messageId\":\"brevo-1\"}",
+                        MediaType.APPLICATION_JSON));
+
+        AuthOtpService liveEmailService = new AuthOtpService(
+                otpStore,
+                userRepository,
+                hubIamAccountRepository,
+                auditLogRepository,
+                passwordEncoder,
+                otpProperties,
+                builder.build(),
+                "internal-test-token");
+
+        when(userRepository.existsByEmail("live@logivern.online")).thenReturn(false);
+        OtpSendResponse sent = liveEmailService.sendPublicOtp(SendOtpRequest.builder()
+                .channel("EMAIL")
+                .target("live@logivern.online")
+                .purpose("REGISTER")
+                .build());
+        assertEquals("LIVE", sent.getDeliveryMode());
+        assertEquals("BREVO", sent.getDeliveryProvider());
+        server.verify();
+    }
 }

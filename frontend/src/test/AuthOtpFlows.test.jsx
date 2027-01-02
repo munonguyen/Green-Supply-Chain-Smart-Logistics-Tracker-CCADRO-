@@ -29,6 +29,12 @@ vi.mock('../context/AuthContext', () => ({
   getDefaultPortalPath: () => '/customer'
 }));
 
+vi.mock('../config/turnstile', () => ({
+  isTurnstileEnabled: () => false,
+  getTurnstileSiteKey: () => '',
+  TURNSTILE_SITE_KEY: ''
+}));
+
 vi.mock('../services/api', () => ({
   api: {
     sendAuthOtp: (...args) => mockSendAuthOtp(...args),
@@ -215,5 +221,93 @@ describe('Auth Email & SMS OTP Flows', () => {
       });
     });
     expect(screen.getByTestId('reg-otp-verified-badge')).toBeInTheDocument();
+  });
+
+  it('handles Forgot Password via eOTP popup and popup close error on LoginPage', async () => {
+    mockSendAuthOtp
+      .mockResolvedValueOnce({
+        result: {
+          challengeId: 'ch-forgot-pop',
+          channel: 'SMS',
+          maskedTarget: '090****567',
+          cooldownSeconds: 60,
+          popupSession: 'eops_forgot_1'
+        }
+      })
+      .mockResolvedValueOnce({
+        result: {
+          challengeId: 'ch-forgot-pop-2',
+          channel: 'SMS',
+          maskedTarget: '090****567',
+          cooldownSeconds: 60,
+          popupSession: 'eops_forgot_2'
+        }
+      });
+    mockOpenEotpPopup
+      .mockRejectedValueOnce(Object.assign(new Error('Người dùng đóng popup'), { reason: 'close' }))
+      .mockResolvedValueOnce({ result: 'eopr_forgot_ok' });
+    mockVerifyAuthOtp.mockResolvedValueOnce({
+      result: {
+        verified: true,
+        verificationToken: 'reset-pop-tok'
+      }
+    });
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByTestId('login-forgot-password-btn'));
+    fireEvent.click(screen.getByTestId('forgot-channel-sms'));
+    fireEvent.change(screen.getByTestId('forgot-target-input'), { target: { value: '0901234567' } });
+    fireEvent.click(screen.getByTestId('forgot-send-otp-btn'));
+    await waitFor(() => {
+      expect(screen.getByText(/Người dùng đóng popup/i)).toBeInTheDocument();
+    });
+    unmount();
+
+    render(
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByTestId('login-forgot-password-btn'));
+    fireEvent.click(screen.getByTestId('forgot-channel-sms'));
+    fireEvent.change(screen.getByTestId('forgot-target-input'), { target: { value: '0901234567' } });
+    fireEvent.click(screen.getByTestId('forgot-send-otp-btn'));
+    await waitFor(() => {
+      expect(screen.getByTestId('forgot-new-password-input')).toBeInTheDocument();
+    });
+  });
+
+  it('handles popup cancellation error gracefully during SMS registration', async () => {
+    mockSendAuthOtp.mockResolvedValueOnce({
+      result: {
+        challengeId: 'ch-pop-err',
+        channel: 'SMS',
+        maskedTarget: '090****567',
+        cooldownSeconds: 60,
+        popupSession: 'eops_cancel'
+      }
+    });
+    mockOpenEotpPopup.mockRejectedValueOnce(
+      Object.assign(new Error('Người dùng hủy xác thực'), { reason: 'change_phone' })
+    );
+
+    render(
+      <MemoryRouter>
+        <RegisterPage />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByTestId('reg-otp-channel-sms'));
+    fireEvent.change(screen.getByLabelText(/Số điện thoại/i), { target: { value: '0901234567' } });
+    fireEvent.click(screen.getByTestId('reg-otp-send-btn'));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Người dùng hủy xác thực/i)).toBeInTheDocument();
+    });
   });
 });

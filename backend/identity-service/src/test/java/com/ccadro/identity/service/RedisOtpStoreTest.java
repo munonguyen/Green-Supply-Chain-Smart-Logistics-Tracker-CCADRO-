@@ -130,4 +130,54 @@ class RedisOtpStoreTest {
                 store.enforceVerifyRateLimit("EMAIL", "u@test.vn", 15));
         assertEquals(ErrorCode.OTP_RATE_LIMITED, verifyRlEx.getErrorCode());
     }
+
+    @Test
+    void peekMetadataDeleteAndResolveByChallengeIdInRedisMode() {
+        String otpKey = RedisOtpStore.otpKey("REGISTER", "SMS", "0901234567");
+        java.util.UUID cid = java.util.UUID.randomUUID();
+        when(valueOps.get(RedisOtpStore.idKey(cid.toString()))).thenReturn(otpKey).thenReturn("  ");
+        assertEquals(Optional.of(otpKey), store.resolveKeyByChallengeId(cid));
+        assertTrue(store.resolveKeyByChallengeId(cid).isEmpty());
+        assertTrue(store.resolveKeyByChallengeId(null).isEmpty());
+
+        when(hashOps.multiGet(eq(otpKey), any())).thenReturn(List.of(
+                cid.toString(), "SMS", "0901234567", "REGISTER", "alice", "EOTP", "req-99"));
+        var meta = store.peekChallengeContext(otpKey);
+        assertTrue(meta.isPresent());
+        assertTrue(meta.get().isExternalManaged());
+        assertEquals("EOTP", meta.get().externalProvider());
+        assertEquals("req-99", meta.get().externalRequestId());
+
+        when(hashOps.get(otpKey, "challengeId")).thenReturn(cid.toString()).thenReturn(null);
+        assertEquals(Optional.of(cid.toString()), store.peekChallengeId(otpKey));
+        assertTrue(store.peekChallengeId(otpKey).isEmpty());
+
+        store.deleteOtp(otpKey, cid.toString());
+        verify(redisTemplate).delete(List.of(otpKey, RedisOtpStore.idKey(cid.toString())));
+
+        store.storeVerificationToken("tok-2", new VerifiedOtpContext("SMS", "0901234567", "REGISTER", "alice"), Duration.ofMinutes(5));
+        verify(valueOps).set(eq(RedisOtpStore.verificationTokenKey("tok-2")), any(), eq(Duration.ofMinutes(5)));
+
+        when(redisTemplate.execute(eq(RedisOtpStore.CONSUME_VERIFICATION_TOKEN_SCRIPT), eq(List.of(RedisOtpStore.verificationTokenKey("bad")))))
+                .thenReturn("{not-json");
+        assertTrue(store.consumeVerificationToken("bad").isEmpty());
+        assertTrue(store.consumeVerificationToken(" ").isEmpty());
+    }
+
+    @Test
+    void inMemoryFallbackHandlesMismatchDeleteAndMetadata() {
+        RedisOtpStore mem = new RedisOtpStore(null, new ObjectMapper());
+        java.util.UUID cid = java.util.UUID.randomUUID();
+        String key = RedisOtpStore.otpKey("REGISTER", "SMS", "0901234567");
+        mem.storeOtp(cid.toString(), "REGISTER", "SMS", "0901234567", "alice", "hash1", 2, Duration.ofMinutes(5), "EOTP", "req-1");
+        assertEquals(Optional.of(key), mem.resolveKeyByChallengeId(cid));
+        assertTrue(mem.peekChallengeContext(key).orElseThrow().isExternalManaged());
+        assertEquals(RedisOtpStore.VerifyStatus.MISMATCH,
+                mem.verifyAndDeleteOtp(key, cid.toString(), "FORGOT_PASSWORD", "SMS", "0901234567", "alice", "hash1").status());
+        assertEquals(RedisOtpStore.VerifyStatus.MISMATCH,
+                mem.verifyAndDeleteOtp(key, cid.toString(), "REGISTER", "SMS", "0901234567", "bob", "hash1").status());
+        mem.deleteOtp(key, cid.toString());
+        assertTrue(mem.resolveKeyByChallengeId(cid).isEmpty());
+        assertTrue(mem.peekChallengeContext(key).isEmpty());
+    }
 }
