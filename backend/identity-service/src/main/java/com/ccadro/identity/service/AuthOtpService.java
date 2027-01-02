@@ -57,7 +57,7 @@ import org.springframework.web.client.RestClient;
 @Slf4j
 public class AuthOtpService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+$");
     private static final Pattern VN_PHONE_PATTERN = Pattern.compile("^(0|84)(3|5|7|8|9)\\d{8}$");
     private static final String HMAC_ALGORITHM = "HmacSHA256";
 

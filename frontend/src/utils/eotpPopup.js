@@ -2,9 +2,31 @@ const EOTP_SDK_URL = 'https://eotp.com.vn/sdk/eotp-1.js';
 
 let sdkLoadPromise = null;
 
+export function describeEotpPopupError(reason) {
+  switch (reason) {
+    case 'change_phone':
+      return 'Bạn đã chọn đổi số điện thoại. Vui lòng nhập số mới và gửi lại.';
+    case 'close':
+      return 'Bạn đã đóng cửa sổ xác thực OTP. Bấm gửi lại để thử tiếp.';
+    case 'session_expired':
+    case 'session_closed':
+      return 'Phiên xác thực OTP đã hết hạn. Vui lòng gửi lại mã mới.';
+    case 'load_failed':
+      return 'Không tải được popup eOTP (kiểm tra tên miền logivern.online hoặc trình chặn quảng cáo).';
+    default:
+      return 'Không thể hoàn tất xác thực popup eOTP. Vui lòng thử lại.';
+  }
+}
+
+function createPopupError(reason) {
+  const err = new Error(describeEotpPopupError(reason));
+  err.reason = reason;
+  return err;
+}
+
 function loadEotpSdk() {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return Promise.reject({ reason: 'unsupported_env' });
+    return Promise.reject(createPopupError('unsupported_env'));
   }
   if (window.eOTP && typeof window.eOTP.open === 'function') {
     return Promise.resolve(window.eOTP);
@@ -21,12 +43,12 @@ function loadEotpSdk() {
           resolve(window.eOTP);
         } else {
           sdkLoadPromise = null;
-          reject({ reason: 'load_failed' });
+          reject(createPopupError('load_failed'));
         }
       });
       existing.addEventListener('error', () => {
         sdkLoadPromise = null;
-        reject({ reason: 'load_failed' });
+        reject(createPopupError('load_failed'));
       });
       return;
     }
@@ -39,12 +61,12 @@ function loadEotpSdk() {
         resolve(window.eOTP);
       } else {
         sdkLoadPromise = null;
-        reject({ reason: 'load_failed' });
+        reject(createPopupError('load_failed'));
       }
     };
     script.onerror = () => {
       sdkLoadPromise = null;
-      reject({ reason: 'load_failed' });
+      reject(createPopupError('load_failed'));
     };
     document.head.appendChild(script);
   });
@@ -58,7 +80,7 @@ function loadEotpSdk() {
  */
 export async function openEotpPopup({ session, lang = 'vi' }) {
   if (!session) {
-    throw { reason: 'invalid_session' };
+    throw createPopupError('invalid_session');
   }
   const sdk = await loadEotpSdk();
   return new Promise((resolve, reject) => {
@@ -74,29 +96,13 @@ export async function openEotpPopup({ session, lang = 'vi' }) {
       onClose: (reason) => {
         if (settled) return;
         settled = true;
-        reject({ reason: reason || 'close' });
+        reject(createPopupError(reason || 'close'));
       },
       onError: (code) => {
         if (settled) return;
         settled = true;
-        reject({ reason: code || 'load_failed' });
+        reject(createPopupError(code || 'load_failed'));
       }
     });
   });
-}
-
-export function describeEotpPopupError(reason) {
-  switch (reason) {
-    case 'change_phone':
-      return 'Bạn đã chọn đổi số điện thoại. Vui lòng nhập số mới và gửi lại.';
-    case 'close':
-      return 'Bạn đã đóng cửa sổ xác thực OTP. Bấm gửi lại để thử tiếp.';
-    case 'session_expired':
-    case 'session_closed':
-      return 'Phiên xác thực OTP đã hết hạn. Vui lòng gửi lại mã mới.';
-    case 'load_failed':
-      return 'Không tải được popup eOTP (kiểm tra tên miền logivern.online hoặc trình chặn quảng cáo).';
-    default:
-      return 'Không thể hoàn tất xác thực popup eOTP. Vui lòng thử lại.';
-  }
 }

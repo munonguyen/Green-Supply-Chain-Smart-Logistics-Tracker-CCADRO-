@@ -72,9 +72,6 @@ public class AuthenticationService {
     PasswordEncoder passwordEncoder;
     UserSessionRepository userSessionRepository;
     TokenBlacklistRedisService tokenBlacklistRedisService;
-
-    @NonFinal
-    @Autowired(required = false)
     AuthOtpService authOtpService;
 
     public AuthenticationService(
@@ -92,6 +89,28 @@ public class AuthenticationService {
                 roleRepository,
                 passwordEncoder,
                 null,
+                null,
+                null);
+    }
+
+    public AuthenticationService(
+            UserRepository userRepository,
+            InvalidatedTokenRepository invalidatedTokenRepository,
+            HubIamAccountRepository hubIamAccountRepository,
+            HubAuthAuditLogRepository hubAuthAuditLogRepository,
+            RoleRepository roleRepository,
+            PasswordEncoder passwordEncoder,
+            UserSessionRepository userSessionRepository,
+            TokenBlacklistRedisService tokenBlacklistRedisService) {
+        this(
+                userRepository,
+                invalidatedTokenRepository,
+                hubIamAccountRepository,
+                hubAuthAuditLogRepository,
+                roleRepository,
+                passwordEncoder,
+                userSessionRepository,
+                tokenBlacklistRedisService,
                 null);
     }
 
@@ -104,7 +123,8 @@ public class AuthenticationService {
             RoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
             @Autowired(required = false) UserSessionRepository userSessionRepository,
-            @Autowired(required = false) TokenBlacklistRedisService tokenBlacklistRedisService) {
+            @Autowired(required = false) TokenBlacklistRedisService tokenBlacklistRedisService,
+            @Autowired(required = false) AuthOtpService authOtpService) {
         this.userRepository = userRepository;
         this.invalidatedTokenRepository = invalidatedTokenRepository;
         this.hubIamAccountRepository = hubIamAccountRepository;
@@ -113,6 +133,7 @@ public class AuthenticationService {
         this.passwordEncoder = passwordEncoder;
         this.userSessionRepository = userSessionRepository;
         this.tokenBlacklistRedisService = tokenBlacklistRedisService;
+        this.authOtpService = authOtpService;
     }
 
     @NonFinal
@@ -391,7 +412,7 @@ public class AuthenticationService {
         }
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void logout(LogoutRequest request) throws ParseException, JOSEException {
         String accessToken = request != null ? request.getToken() : null;
         String refreshToken = request != null ? request.getRefreshToken() : null;
@@ -626,7 +647,7 @@ public class AuthenticationService {
         return response;
     }
 
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void changePassword(String authUsername, String authorizationHeader, ChangePasswordRequest request)
             throws ParseException, JOSEException {
         String resolvedUsername = authUsername != null ? authUsername.trim() : "";
