@@ -57,7 +57,6 @@ import org.springframework.web.client.RestClient;
 @Slf4j
 public class AuthOtpService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+$");
     private static final Pattern VN_PHONE_PATTERN = Pattern.compile("^(0|84)(3|5|7|8|9)\\d{8}$");
     private static final String HMAC_ALGORITHM = "HmacSHA256";
 
@@ -605,10 +604,30 @@ public class AuthOtpService {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Email không được để trống");
         }
         String clean = raw.trim().toLowerCase(Locale.ROOT);
-        if (!EMAIL_PATTERN.matcher(clean).matches()) {
+        if (!isValidEmail(clean)) {
             throw new AppException(ErrorCode.INVALID_REQUEST_ARGUMENT, "Email không đúng định dạng");
         }
         return clean;
+    }
+
+    private static boolean isValidEmail(String email) {
+        if (email == null || email.isEmpty() || email.length() > 254) {
+            return false;
+        }
+        for (int i = 0; i < email.length(); i++) {
+            if (Character.isWhitespace(email.charAt(i))) {
+                return false;
+            }
+        }
+        int at = email.indexOf('@');
+        if (at <= 0 || at != email.lastIndexOf('@') || at >= email.length() - 1) {
+            return false;
+        }
+        String domain = email.substring(at + 1);
+        return domain.indexOf('.') > 0
+                && !domain.startsWith(".")
+                && !domain.endsWith(".")
+                && !domain.contains("..");
     }
 
     public String normalizeVietnamPhone(String raw) {
